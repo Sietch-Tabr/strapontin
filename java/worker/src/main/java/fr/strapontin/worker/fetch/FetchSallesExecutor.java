@@ -106,6 +106,8 @@ class FetchSallesExecutor {
   }
 
   // false seulement sur panne réseau transitoire (retentée).
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private boolean fetchSalleSource(
       final SourceConcerts source,
       final IdentifiantSalle identifiantSalle,
@@ -309,6 +311,8 @@ class FetchSallesExecutor {
         .toList();
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ResultatPersistance traiterTousLesLotsSalles(final List<SalleAFetcher> sallesAFetcher) {
     ResultatPersistance resultat = new ResultatPersistance(0, 0);
     final List<String> echecsLots = new ArrayList<>();

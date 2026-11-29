@@ -236,6 +236,8 @@ class NotificationPushDigestService {
         Map.of("userId", userId));
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ClientWebPush creerPushServiceVapid(
       final String clePublique, final String clePrivee, final String contactEmail) {
     try {

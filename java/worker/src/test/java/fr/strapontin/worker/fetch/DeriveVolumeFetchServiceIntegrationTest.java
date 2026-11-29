@@ -74,4 +74,34 @@ class DeriveVolumeFetchServiceIntegrationTest extends AbstractWorkerIntegrationT
         jdbc.queryForObject(
             "SELECT count(*) FROM fetch_jobs_historique WHERE retry_cible", Map.of(), Long.class));
   }
+
+  @Test
+  void enregistrerStatJob_baisseQuiDure_resteSignaleeTantQueLeNiveauNEstPasRetabli() {
+    for (int i = 0; i < 5; i++) {
+      cycleComplet(5_800);
+    }
+
+    for (int i = 0; i < 4; i++) {
+      cycleComplet(1_600 + i);
+    }
+
+    // Quatre cycles bas ne font pas de 1 600 la nouvelle référence.
+    assertEquals(4, avertissementsDerive());
+  }
+
+  @Test
+  void enregistrerStatJob_lignesAVolumeNul_sontExcluesDeLaReference() {
+    for (int i = 0; i < 5; i++) {
+      cycleComplet(700);
+    }
+    for (int i = 0; i < 3; i++) {
+      jdbc.update(
+          "INSERT INTO fetch_jobs_historique (type_job, exec_le) VALUES ('fetch:region', now())",
+          Map.of());
+    }
+
+    cycleComplet(300);
+
+    assertEquals(1, avertissementsDerive());
+  }
 }

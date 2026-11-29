@@ -4,9 +4,11 @@
  */
 package fr.strapontin.web.securite;
 
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.email.EmailServiceSecurite;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -54,7 +56,7 @@ public class AlerteActiviteUtilisateurService {
     emailServiceSecurite.envoyerAlerteNouvelAppareil(email, userAgent, appareil.libelle());
     LOG.info(
         "Alerte nouvel appareil envoyée : emailHash={} appareil={}",
-        email.hashCode(),
+        EmpreinteJournal.empreinteDe(email),
         appareil.libelle());
   }
 
@@ -65,6 +67,7 @@ public class AlerteActiviteUtilisateurService {
    * @param identifiant l'identifiant ciblé par les échecs
    */
   public void notifierEchecsConnexionRepetes(final String identifiant) {
+    Objects.requireNonNull(identifiant, "identifiant");
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
             "SELECT email FROM users WHERE lower(username) = lower(:identifiant)",
@@ -75,6 +78,7 @@ public class AlerteActiviteUtilisateurService {
     final String email = (String) cible.get(0).get("email");
     emailServiceSecurite.envoyerAlerteEchecsConnexion(email);
     LOG.info(
-        "Alerte échecs de connexion répétés envoyée : identifiantHash={}", identifiant.hashCode());
+        "Alerte échecs de connexion répétés envoyée : identifiantHash={}",
+        EmpreinteJournal.empreinteDe(identifiant));
   }
 }

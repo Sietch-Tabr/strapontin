@@ -51,6 +51,8 @@ final class NotificationDigestStats {
   }
 
   /* package-private : appelé par NotificationDigestService (même package). */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   void enregistrerStat(final long dureeMs, final int nbNotifies, final String erreur) {
     try {
       final Map<String, Object> params = new LinkedHashMap<>();

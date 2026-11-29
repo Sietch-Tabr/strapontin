@@ -108,6 +108,8 @@ public class JobsAdminService {
                 null));
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private QuotaTM lireQuotaTM() {
     final Optional<String> quotaJson = new AccesAppConfig(jdbc).lire("TM_QUOTA_JSON");
     if (quotaJson.isEmpty()) {
@@ -121,6 +123,8 @@ public class JobsAdminService {
     }
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private Instant lireDernierSucces() {
     try {
       return jdbc.queryForObject(

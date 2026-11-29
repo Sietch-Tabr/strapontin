@@ -9,6 +9,7 @@ import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,6 +76,7 @@ public class SuiviSanteSourcesService {
    * @param nbResultats nombre de concerts retournés par ce fetch
    */
   public void enregistrerResultatSalle(final String identifiantPrefixe, final int nbResultats) {
+    Objects.requireNonNull(identifiantPrefixe, "identifiantPrefixe");
     final int sep = identifiantPrefixe.indexOf(':');
     if (sep < 0) {
       return;
@@ -90,6 +92,8 @@ public class SuiviSanteSourcesService {
    * fetch précédent (lieu passé à une autre billetterie, source devenue
    * partielle).
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void suivreVolumeSalle(
       final String source, final String identifiant, final int nbResultats) {
     try {
@@ -156,6 +160,7 @@ public class SuiviSanteSourcesService {
    */
   public void enregistrerResultatArtistesLot(
       final List<String> attractionIds, final List<ConcertBrut> concertsLot) {
+    Objects.requireNonNull(concertsLot, "concertsLot");
     for (final String attractionId : attractionIds) {
       final String artisteSourceId = "ticketmaster:" + attractionId;
       final boolean succes =
@@ -168,6 +173,8 @@ public class SuiviSanteSourcesService {
     return PREFIXES_ABREGES.getOrDefault(prefixe, prefixe);
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void mettreAJourCompteur(
       final TypeEntiteSource type,
       final String source,

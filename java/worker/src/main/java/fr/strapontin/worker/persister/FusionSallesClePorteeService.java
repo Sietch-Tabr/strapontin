@@ -48,6 +48,10 @@ public class FusionSallesClePorteeService {
   // qui désignent le même lieu suffisent alors.
   private static final double DISTANCE_MAX_FUSION_CONCERTS_PARTAGES_METRES = 5_000;
   private static final int NB_CONCERTS_PARTAGES_DISTANCE_ELARGIE = 2;
+  // Une salle renommée garde deux noms sans rapport : à cette distance, une
+  // même séance dans les deux ne laisse aucun doute, quels que soient les noms.
+  private static final double DISTANCE_MAX_MEME_SEANCE_METRES = 200;
+  private static final String ORIGINE_POSITION_SOURCES = "sources";
   // Deux billetteries publient la même séance à 30 ou 60 minutes d'écart
   // (ouverture des portes et début) ; au-delà, ce sont deux séances.
   private static final String CLE_CIBLE = "cible";
@@ -112,6 +116,7 @@ public class FusionSallesClePorteeService {
                    concat_ws(' ', sa.ville, sb.ville) AS villes,
                    sa.latitude AS lat_a, sa.longitude AS lon_a,
                    sb.latitude AS lat_b, sb.longitude AS lon_b,
+                   sa.origine_position AS origine_a, sb.origine_position AS origine_b,
                    count(*) AS nb_partages
             FROM concerts c1
             JOIN concerts c2
@@ -140,7 +145,8 @@ public class FusionSallesClePorteeService {
                 + """
 
             GROUP BY c1.salle_id, c2.salle_id, sa.nom_norm, sb.nom_norm, sa.nom, sb.nom,
-                     sa.ville, sb.ville, sa.latitude, sa.longitude, sb.latitude, sb.longitude
+                     sa.ville, sb.ville, sa.latitude, sa.longitude, sb.latitude, sb.longitude,
+                     sa.origine_position, sb.origine_position
             """,
             Map.of("ecartHeure", ReglesCommunes.ECART_MAX_HEURE_SECONDES));
     final List<PaireSalles> paires = new ArrayList<>();
@@ -157,11 +163,23 @@ public class FusionSallesClePorteeService {
     final String nomB = (String) ligne.get("nom_b");
     final boolean nomsDuMemeLieu =
         CorrespondanceSalle.estDoublonSalle(nomA, nomB)
-            || NomsDeLieu.designentFortementLeMemeLieu(nomA, nomB, (String) ligne.get("villes"));
+            || NomsDeLieu.designentFortementLeMemeLieu(nomA, nomB, (String) ligne.get("villes"))
+            || tresProchesDeSourcesFiables(ligne);
     return nomsDuMemeLieu
         && !QualificatifSalle.qualificatifsDivergents(
             (String) ligne.get("brut_a"), (String) ligne.get("brut_b"))
         && positionsCompatibles(ligne);
+  }
+
+  private static boolean tresProchesDeSourcesFiables(final Map<String, Object> ligne) {
+    return ORIGINE_POSITION_SOURCES.equals(ligne.get("origine_a"))
+        && ORIGINE_POSITION_SOURCES.equals(ligne.get("origine_b"))
+        && DistanceGeo.connuesEtProches(
+            (Double) ligne.get("lat_a"),
+            (Double) ligne.get("lon_a"),
+            (Double) ligne.get("lat_b"),
+            (Double) ligne.get("lon_b"),
+            DISTANCE_MAX_MEME_SEANCE_METRES);
   }
 
   private static boolean positionsCompatibles(final Map<String, Object> ligne) {

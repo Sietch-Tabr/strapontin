@@ -12,6 +12,7 @@ import fr.strapontin.web.securite.UtilisateurDetails;
 import fr.strapontin.web.utilisateur.UserController;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -61,6 +62,7 @@ public class ReauthentificationAdmin {
    * @return vrai si le TOTP est activé
    */
   public boolean totpActif(final UtilisateurDetails admin) {
+    Objects.requireNonNull(admin, "admin");
     return userController.deuxFacteursActif(admin.id());
   }
 
@@ -74,6 +76,7 @@ public class ReauthentificationAdmin {
    */
   public void exiger(
       final UtilisateurDetails admin, final String motDePasse, final String codeTotp) {
+    Objects.requireNonNull(admin, "admin");
     if (!totpActif(admin)) {
       throw new ErreurMetier(
           "Activez d'abord l'authentification à deux facteurs de votre compte.", 422);

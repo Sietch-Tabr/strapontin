@@ -5,9 +5,11 @@
 package fr.strapontin.sources.enrichissement;
 
 import fr.strapontin.core.CadenceurAppels;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.sources.http.CadenceurAppelsMemoire;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.IdentiteHttp;
+import fr.strapontin.sources.http.TypesJson;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -42,7 +44,16 @@ final class ClientSparqlWikidata {
 
   /* package-private : réutilisée par WikidataSalleSource/WikidataArtisteSource
    * (même package). */
-  static final String BASE_URL = "https://query.wikidata.org/sparql";
+  static final String BASE_URL = "https://query-next.wikidata.org/sparql";
+
+  /* package-private : libellé de ?item en français, à défaut en anglais
+   * (un OPTIONAL par langue : la forme IN sur LANG ne répond pas sur QLever). */
+  static final String LIBELLE_FR_EN =
+      """
+            OPTIONAL { ?item rdfs:label ?libelleFr . FILTER(LANG(?libelleFr) = "fr") }
+            OPTIONAL { ?item rdfs:label ?libelleEn . FILTER(LANG(?libelleEn) = "en") }
+            BIND(COALESCE(?libelleFr, ?libelleEn) AS ?itemLabel)
+      """;
 
   /* package-private : commune actuelle (code INSEE P374, déclaration sans
    * date de fin) de ?item et son code postal, hors arrondissement municipal.
@@ -59,7 +70,7 @@ final class ClientSparqlWikidata {
             OPTIONAL { ?item p:P131 ?declarationParent . ?declarationParent ps:P131 ?parent .
               FILTER NOT EXISTS { ?declarationParent pq:P582 [] }
               FILTER NOT EXISTS { ?declarationParent wikibase:rank wikibase:DeprecatedRank }
-              ?parent wdt:P131/wdt:P131? ?communeAncetre .
+              ?parent wdt:P131 ?communeAncetre .
               ?communeAncetre wdt:P374 [] .
               FILTER NOT EXISTS { ?communeAncetre wdt:P31 wd:Q702842 }
               ?communeAncetre rdfs:label ?libelleAncetre . FILTER(LANG(?libelleAncetre) = "fr")
@@ -84,16 +95,17 @@ final class ClientSparqlWikidata {
   // (requêtes lourdes, budget de temps de calcul par IP partagé avec la prod).
   private static final int DELAI_MIN_ENTRE_APPELS_MS = 4000;
   private static final Pattern MOTIF_Q_ID = Pattern.compile("^Q[0-9]+$");
-  // Wikidata renvoie P625 au format WKT "Point(lon lat)" (ordre longitude puis
-  // latitude, jamais l'inverse — convention géographique standard).
+  // P625 en WKT « Point(lon lat) » sur Blazegraph, « POINT(lon lat) » sur QLever
+  // (longitude puis latitude).
   private static final Pattern COORDONNEES_WKT =
-      Pattern.compile("Point\\(([-\\d.]+)\\s+([-\\d.]+)\\)");
+      Pattern.compile("(?i)Point\\(([-\\d.]+)\\s+([-\\d.]+)\\)");
 
   private final RestClient restClient;
   private final IdentiteHttp identite;
   private final fr.strapontin.core.CompteurBilanFetch compteurBilan =
       new fr.strapontin.core.CompteurBilanFetch();
   private final CadenceurAppels cadenceur = new CadenceurAppelsMemoire(DELAI_MIN_ENTRE_APPELS_MS);
+  private final RechercheEntitesWikidata recherche;
   // Fin et durée des requêtes de la dernière minute (situe un 429 dans le budget).
   private final ReentrantLock verrouRequetes = new ReentrantLock();
   private final Deque<long[]> requetesRecentes = new ArrayDeque<>();
@@ -119,6 +131,7 @@ final class ClientSparqlWikidata {
   ClientSparqlWikidata(final RestClient restClient, final IdentiteHttp identite) {
     this.restClient = restClient;
     this.identite = identite;
+    this.recherche = new RechercheEntitesWikidata(restClient, identite, compteurBilan);
   }
 
   private static RestClient construireRestClientParDefaut() {
@@ -128,7 +141,6 @@ final class ClientSparqlWikidata {
         .build();
   }
 
-  @SuppressWarnings("unchecked")
   private Map<String, Object> effectuerRequete(final String sparql) {
     return restClient
         .post()
@@ -138,7 +150,7 @@ final class ClientSparqlWikidata {
         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
         .body("query=" + URLEncoder.encode(sparql, StandardCharsets.UTF_8))
         .retrieve()
-        .body(Map.class);
+        .body(TypesJson.TABLE);
   }
 
   // Type de l'exception d'origine : le message d'une requête annulée au
@@ -160,6 +172,8 @@ final class ClientSparqlWikidata {
    */
   /* package-private : appelé par WikidataSalleSource/WikidataArtisteSource
    * (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   Map<String, Object> executer(final String sparql) {
     // un appel logique = un executer, quel que soit le nombre de retries
     // internes — seul un échec définitif (retries épuisés) compte comme erreur
@@ -205,6 +219,17 @@ final class ClientSparqlWikidata {
     compteurBilan.enregistrerErreur();
     LOG.warn("Wikidata SPARQL abandon après {} tentatives", RETRY_TOTAL_MAX);
     return Map.of();
+  }
+
+  /**
+   * Candidats d'une découverte par nom (recherche d'entités de Wikidata).
+   * @param nom nom recherché
+   * @param limite nombre maximal de candidats
+   * @return identifiants Q, vide en cas de panne ou sans résultat
+   */
+  /* package-private : appelé par les sources de découverte (même package). */
+  List<String> rechercherEntites(final String nom, final int limite) {
+    return recherche.rechercher(nom, limite);
   }
 
   /**
@@ -305,11 +330,10 @@ final class ClientSparqlWikidata {
    * @param cle nom de la variable SPARQL
    * @return valeur textuelle, ou null si absente
    */
-  @SuppressWarnings("unchecked")
   /* package-private : appelé par WikidataSalleSource/WikidataArtisteSource
    * (même package). */
   static String valeurBinding(final Map<String, Object> binding, final String cle) {
-    final Map<String, Object> valeur = (Map<String, Object>) binding.get(cle);
+    final Map<String, Object> valeur = JsonExterne.tableOuNull(binding.get(cle));
     return valeur != null ? (String) valeur.get("value") : null;
   }
 
@@ -321,15 +345,14 @@ final class ClientSparqlWikidata {
    * @param data réponse JSON désérialisée d'une requête SPARQL
    * @return la liste des bindings, vide si absente
    */
-  @SuppressWarnings("unchecked")
   /* package-private : appelé par WikidataSalleSource/WikidataArtisteSource
    * (même package). */
   static List<Map<String, Object>> extraireBindings(final Map<String, Object> data) {
-    final Map<String, Object> results = (Map<String, Object>) data.get("results");
+    final Map<String, Object> results = JsonExterne.tableOuNull(data.get("results"));
     if (results == null) {
       return List.of();
     }
-    final List<Map<String, Object>> bindings = (List<Map<String, Object>>) results.get("bindings");
+    final List<Map<String, Object>> bindings = JsonExterne.listeOuNull(results.get("bindings"));
     return bindings != null ? bindings : List.of();
   }
 

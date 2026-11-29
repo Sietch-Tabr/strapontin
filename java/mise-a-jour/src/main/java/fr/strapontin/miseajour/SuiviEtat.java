@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Objects;
 
 /**
  * Suivi d'une mise à jour : à chaque étape, l'état est réécrit d'un bloc
@@ -45,6 +46,7 @@ public final class SuiviEtat {
    * @param cible version en cours d'installation
    */
   public void demarrer(final Version cible) {
+    Objects.requireNonNull(cible, "cible");
     this.versionCible = cible.toString();
     this.debut = horloge.instant();
     this.etapeCourante = Etape.VERIFICATION;
@@ -72,6 +74,7 @@ public final class SuiviEtat {
    * @param message motif en français, tronqué à 500 caractères
    */
   public void echouer(final String message) {
+    Objects.requireNonNull(message, "message");
     final String borne =
         message.length() > MESSAGE_MAX ? message.substring(0, MESSAGE_MAX) : message;
     ecrire(Resultat.ECHEC, horloge.instant(), borne);

@@ -21,10 +21,8 @@ public record EnrichissementArtiste(
     String ticketmasterIdLegacy,
     List<String> aliasWikidata) {
 
-  // Remplace un aliasWikidata null par une liste vide.
+  // Un aliasWikidata null devient une liste vide ; sinon, copie non modifiable.
   public EnrichissementArtiste {
-    if (aliasWikidata == null) {
-      aliasWikidata = List.of();
-    }
+    aliasWikidata = aliasWikidata == null ? List.of() : List.copyOf(aliasWikidata);
   }
 }

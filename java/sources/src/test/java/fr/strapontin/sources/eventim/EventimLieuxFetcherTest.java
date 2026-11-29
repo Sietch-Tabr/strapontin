@@ -82,6 +82,41 @@ class EventimLieuxFetcherTest {
         .doesNotContain("in_stock");
   }
 
+  // Libellé périmé : le code postal retrouve les produits du lieu renommé, pas ceux des voisins.
+  @Test
+  void fetchLieuParCodePostal_lieuRenomme_neGardeQueLesProduitsDeCeLieu() {
+    final LocalDate demain = LocalDate.now().plusDays(1);
+    final ConcertBrut duLieu =
+        ConcertBrut.nouveau()
+            .artiste("Iramaku")
+            .date(demain.toString())
+            .heure("20:00")
+            .salle("Théâtre Jacques Prévert")
+            .dept("93")
+            .url("https://eventim.fr/iramaku")
+            .source("eventim")
+            .salleSourceId("eventim:internal:theatre jacques prevert@93600")
+            .construire();
+    final ConcertBrut voisin =
+        ConcertBrut.nouveau()
+            .artiste("Autre")
+            .date(demain.toString())
+            .heure("20:00")
+            .salle("Salle voisine")
+            .dept("93")
+            .url("https://eventim.fr/autre")
+            .source("eventim")
+            .salleSourceId("eventim:internal:salle voisine@93600")
+            .construire();
+
+    final List<ConcertBrut> concerts =
+        fetcher(_ -> reponse(List.of(duLieu, voisin), 2, 1))
+            .fetchLieuParCodePostal("93600", "eventim:internal:theatre jacques prevert@93600");
+
+    assertThat(concerts).containsExactly(duLieu);
+    assertThat(requetes.getFirst().getQuery()).contains("postal_code=93600");
+  }
+
   // Lieu en échec : ses concerts non reçus ne sont pas absents (ancien comportement : couverture
   // complète supposée, une absence par concert du lieu).
   @Test

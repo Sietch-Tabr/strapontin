@@ -115,6 +115,25 @@ class SalleRechercheNominatimServiceTest {
   }
 
   @Test
+  void parseNominatimResultats_resultatSansType_estIgnoreEtLesSuivantsSontGardes() {
+    final String json =
+        """
+        [
+          {"class": "amenity", "display_name": "Sans type, Lyon, France", "osm_type": "node",
+           "osm_id": 1, "address": {"city": "Lyon"}, "extratags": {}},
+          {"class": "amenity", "type": "arts_centre",
+           "display_name": "Rockstore, Montpellier, France", "osm_type": "way", "osm_id": 2,
+           "address": {"city": "Montpellier"}, "extratags": {}}
+        ]
+        """;
+
+    final List<ResultatSalle> resultats = service.parseNominatimResultats(json);
+
+    assertEquals(1, resultats.size());
+    assertEquals("Rockstore", resultats.get(0).salle());
+  }
+
+  @Test
   void rechercher_plafondGlobalAtteint_neContacteNiLeCadenceurNiNominatim() {
     final BudgetRecherchesExternes budget = mock(BudgetRecherchesExternes.class);
     when(budget.consommer(BudgetRecherchesExternes.Service.NOMINATIM)).thenReturn(false);

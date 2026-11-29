@@ -6,8 +6,10 @@ package fr.strapontin.web.salle;
 
 import fr.strapontin.core.CadenceurAppels;
 import fr.strapontin.core.CadenceurAppelsPartage;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.sources.enrichissement.ClientNominatim;
 import fr.strapontin.sources.http.IdentiteHttp;
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.web.BudgetRecherchesExternes;
 import fr.strapontin.web.WorkerTriggerUtils;
 import java.util.ArrayList;
@@ -103,6 +105,8 @@ class SalleRechercheNominatimService {
    * @return suggestions filtrées par type, vide si aucune ou échec réseau
    */
   /* package-private : appelé par SalleService (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   List<ResultatSalle> rechercher(final String terme) {
     if (!budgetRecherches.consommer(BudgetRecherchesExternes.Service.NOMINATIM)) {
       return List.of();
@@ -139,14 +143,15 @@ class SalleRechercheNominatimService {
    * @param json corps de la réponse Nominatim (tableau JSON)
    * @return suggestions filtrées, vide si aucune ou échec de parsing
    */
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par SalleService (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
   List<ResultatSalle> parseNominatimResultats(final String json) {
     final List<ResultatSalle> resultats = new ArrayList<>();
     try {
-      final List<Map<String, Object>> items = objectMapper.readValue(json, List.class);
+      final List<Map<String, Object>> items = objectMapper.readValue(json, TypesJson.LISTE_JACKSON);
       for (final Map<String, Object> item : items) {
-        final ResultatSalle resultat = parseNominatimItem(item);
+        final ResultatSalle resultat = parseNominatimItemOuNull(item);
         if (resultat != null) {
           resultats.add(resultat);
         }
@@ -157,14 +162,27 @@ class SalleRechercheNominatimService {
     return resultats;
   }
 
-  @SuppressWarnings("unchecked")
+  private static boolean estTypePertinent(final String type) {
+    return type != null && TYPES_SALLE_NOMINATIM.contains(type);
+  }
+
+  // Un résultat illisible est écarté seul : les autres de la réponse sont conservés.
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  private ResultatSalle parseNominatimItemOuNull(final Map<String, Object> item) {
+    try {
+      return parseNominatimItem(item);
+    } catch (RuntimeException e) {
+      LOG.warn("Nominatim : résultat ignoré, lecture impossible", e);
+      return null;
+    }
+  }
+
   private ResultatSalle parseNominatimItem(final Map<String, Object> item) {
     final String type = (String) item.get("type");
-    final Map<String, Object> extratags = (Map<String, Object>) item.get("extratags");
+    final Map<String, Object> extratags = JsonExterne.tableOuNull(item.get("extratags"));
     final String amenitySecondaire = extratags != null ? (String) extratags.get("amenity") : null;
-    final boolean pertinent =
-        TYPES_SALLE_NOMINATIM.contains(type)
-            || (amenitySecondaire != null && TYPES_SALLE_NOMINATIM.contains(amenitySecondaire));
+    final boolean pertinent = estTypePertinent(type) || estTypePertinent(amenitySecondaire);
     if (!pertinent) {
       return null;
     }
@@ -179,7 +197,7 @@ class SalleRechercheNominatimService {
     final Object osmIdBrut = item.get("osm_id");
     final String osmId = osmType != null && osmIdBrut != null ? osmType + "/" + osmIdBrut : null;
 
-    final Map<String, Object> address = (Map<String, Object>) item.get("address");
+    final Map<String, Object> address = JsonExterne.tableOuNull(item.get("address"));
     final String ville = extraireVille(address);
 
     final String wikidataId = extratags != null ? (String) extratags.get("wikidata") : null;

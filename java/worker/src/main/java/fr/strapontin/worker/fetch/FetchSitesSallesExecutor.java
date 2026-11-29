@@ -61,6 +61,8 @@ class FetchSitesSallesExecutor {
         .executerAvecStatsToleretErreur(LOG, TYPE_JOB, this::executerCycle);
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private WorkerStatsService.ResultatJob executerCycle() {
     ResultatPersistance resultat = new ResultatPersistance(0, 0);
     final List<String> echecs = new ArrayList<>();

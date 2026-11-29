@@ -7,6 +7,7 @@ package fr.strapontin.worker.notification;
 import fr.strapontin.worker.LogsAdminWorker;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -50,6 +51,7 @@ public class NotificationVersionEmailService {
    * @return nombre d'utilisateurs prévenus par email
    */
   public int notifierVersion(final String version) {
+    Objects.requireNonNull(version);
     final List<Map<String, Object>> destinataires =
         jdbc.queryForList(
             """

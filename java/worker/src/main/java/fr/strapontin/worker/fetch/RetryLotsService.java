@@ -14,6 +14,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.quartz.JobKey;
 import org.quartz.Scheduler;
 import org.quartz.SchedulerException;
@@ -75,6 +76,8 @@ public class RetryLotsService {
    * @param identifiantsEnEchec identifiants en échec, vide si cycle propre
    */
   public void gererResultat(final String typeJob, final List<String> identifiantsEnEchec) {
+    Objects.requireNonNull(identifiantsEnEchec, "identifiantsEnEchec");
+    Objects.requireNonNull(typeJob, "typeJob");
     final ConfigRetry config = CONFIGS_PAR_TYPE_JOB.get(typeJob);
     if (config == null) {
       return;

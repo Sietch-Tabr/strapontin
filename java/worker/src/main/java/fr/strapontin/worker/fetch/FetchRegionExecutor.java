@@ -11,6 +11,7 @@ import fr.strapontin.sources.ResultatRegion;
 import fr.strapontin.sources.SourceConcerts;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.maintenance.WorkerStatsService;
+import fr.strapontin.worker.persister.PersistanceIncompleteException;
 import fr.strapontin.worker.persister.PersisterConcerts;
 import fr.strapontin.worker.persister.PersisterConcerts.ResultatPersistance;
 import fr.strapontin.worker.persister.RecalculerMatchesService;
@@ -126,6 +127,8 @@ class FetchRegionExecutor {
     return tousLesDepts;
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ResultatPersistance traiterLots(
       final List<String> deptsListe, final List<SourceConcerts> actives) {
     ResultatPersistance resultat = new ResultatPersistance(0, 0);
@@ -142,6 +145,12 @@ class FetchRegionExecutor {
           echecsLots.add("depts=" + lotDepts + " : panne réseau transitoire");
           deptsEnEchec.addAll(lotDepts);
         }
+      } catch (PersistanceIncompleteException e) {
+        // Le reste du lot est écrit : le rejouer ne ferait échouer que les
+        // mêmes fiches.
+        LOG.error("fetch:region lot {} partiellement persisté : {}", lotDepts, e.getMessage(), e);
+        resultat = WorkerFetchCommun.accumuler(resultat, e.resultatPartiel());
+        echecsLots.add("depts=" + lotDepts + " : " + e.getMessage());
       } catch (Exception e) {
         LOG.error("fetch:region lot {} échoué : {}", lotDepts, e.getMessage(), e);
         echecsLots.add("depts=" + lotDepts + " : " + e.getMessage());
@@ -159,6 +168,8 @@ class FetchRegionExecutor {
    * @param actives sources interrogées (Ticketmaster retiré si quota bas)
    * @return bilan du lot
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ResultatLotDepartements traiterLotDepartements(
       final List<String> lotDepts, final List<SourceConcerts> actives) {
     final List<ConcertBrut> tous = new ArrayList<>();

@@ -1,0 +1,109 @@
+/*
+ * Strapontin — concert finder
+ * Copyright (C) 2025-2026 Kwaite
+ */
+package fr.strapontin.sources.enrichissement;
+
+import fr.strapontin.core.CompteurBilanFetch;
+import fr.strapontin.core.JsonExterne;
+import fr.strapontin.sources.http.IdentiteHttp;
+import fr.strapontin.sources.http.TypesJson;
+import java.util.List;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
+
+/**
+ * Candidats d'une découverte par nom, par la recherche d'entités de l'API
+ * Action de Wikidata : équivalent de {@code wikibase:mwapi}, que QLever ne gère
+ * pas. Hors cadencement SPARQL (service distinct) ; seules une panne et une
+ * recherche sans résultat comptent au bilan du client.
+ * @since 3.2.2
+ * @author Kwaite
+ */
+final class RechercheEntitesWikidata {
+
+  private static final Logger LOG = LoggerFactory.getLogger(RechercheEntitesWikidata.class);
+  private static final String URL_API = "https://www.wikidata.org/w/api.php";
+
+  private final RestClient restClient;
+  private final IdentiteHttp identite;
+  private final CompteurBilanFetch compteurBilan;
+
+  /* package-private : instancié par ClientSparqlWikidata (même package). */
+  RechercheEntitesWikidata(
+      final RestClient restClient,
+      final IdentiteHttp identite,
+      final CompteurBilanFetch compteurBilan) {
+    this.restClient = restClient;
+    this.identite = identite;
+    this.compteurBilan = compteurBilan;
+  }
+
+  /**
+   * Cherche les candidats d'un nom, dans l'ordre de pertinence.
+   * @param nom nom recherché
+   * @param limite nombre maximal de candidats
+   * @return identifiants Q des candidats, vide en cas de panne ou sans résultat
+   */
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  /* package-private : appelé par ClientSparqlWikidata (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  List<String> rechercher(final String nom, final int limite) {
+    try {
+      final Map<String, Object> reponse =
+          restClient
+              .get()
+              .uri(
+                  UriComponentsBuilder.fromUriString(URL_API)
+                      .queryParam("action", "wbsearchentities")
+                      .queryParam("search", nom)
+                      .queryParam("language", "fr")
+                      .queryParam("uselang", "fr")
+                      .queryParam("type", "item")
+                      .queryParam("limit", limite)
+                      .queryParam("format", "json")
+                      .build()
+                      .encode()
+                      .toUri())
+              .header("User-Agent", identite.userAgent())
+              .retrieve()
+              .body(TypesJson.TABLE);
+      final List<Map<String, Object>> trouves =
+          reponse != null && reponse.get("search") instanceof List<?> liste
+              ? JsonExterne.listeOuNull(liste)
+              : List.of();
+      final List<String> qIds =
+          trouves.stream()
+              .map(entite -> (String) entite.get("id"))
+              .filter(ClientSparqlWikidata::estQIdValide)
+              .toList();
+      if (qIds.isEmpty()) {
+        compteurBilan.enregistrerAppel();
+        compteurBilan.enregistrerReponseVide();
+      }
+      return qIds;
+    } catch (RuntimeException e) {
+      compteurBilan.enregistrerAppel();
+      compteurBilan.enregistrerErreur();
+      LOG.warn("Wikidata recherche d'entités erreur : {}", e.getMessage());
+      return List.of();
+    }
+  }
+
+  /**
+   * Clause {@code VALUES} des candidats, avec leur rang de pertinence.
+   * @param qIds identifiants Q des candidats, du plus au moins pertinent
+   * @return clause à insérer dans une requête
+   */
+  /* package-private : appelé par les sources de découverte (même package). */
+  static String valeursCandidats(final List<String> qIds) {
+    final StringBuilder valeurs = new StringBuilder("VALUES (?item ?num) {");
+    for (int rang = 0; rang < qIds.size(); rang++) {
+      valeurs.append(" (wd:").append(qIds.get(rang)).append(' ').append(rang + 1).append(')');
+    }
+    return valeurs.append(" }").toString();
+  }
+}

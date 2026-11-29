@@ -9,6 +9,8 @@ import fr.strapontin.sources.PlateauSoiree;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 /**
  * Autres artistes d'une soirée Eventim. Eventim attache les têtes d'affiche
@@ -25,6 +27,51 @@ final class InvitesEventim {
   private InvitesEventim() {}
 
   /**
+   * Noms des attractions que le titre annonce, dans l'ordre du titre.
+   * @param titre titre du produit
+   * @param attractions attractions du produit (liste de tables), ou null
+   * @return noms annoncés par le titre, vide si aucun
+   */
+  /* package-private : appelé par MapeurProduitEventim (même package). */
+  static List<String> nomsAnnoncesParLeTitre(final String titre, final Object attractions) {
+    if (titre == null || !(attractions instanceof List<?> liste)) {
+      return List.of();
+    }
+    final String partie =
+        " " + Normalisation.normaliserTexte(MapeurProduitEventim.extraireNomArtiste(titre)) + " ";
+    final SortedMap<Integer, String> trouves = new TreeMap<>();
+    for (final Object attraction : liste) {
+      if (attraction instanceof Map<?, ?> donnees && donnees.get(CLE_NOM) instanceof String nom) {
+        final String norm = Normalisation.normaliserTexte(nom);
+        final int rang = partie.indexOf(" " + norm + " ");
+        if (!norm.isEmpty() && rang >= 0) {
+          trouves.put(rang, nom.strip());
+        }
+      }
+    }
+    return new ArrayList<>(trouves.values());
+  }
+
+  /**
+   * Artiste principal d'un titre à plusieurs noms : le premier annoncé, quelle
+   * que soit la recherche qui a trouvé le produit (« Vitaa & Slimane »).
+   * @param titre titre du produit
+   * @param attractions attractions du produit
+   * @param artisteCherche nom recherché
+   * @return le premier nom annoncé si le nom recherché en fait partie, sinon lui
+   */
+  /* package-private : appelé par MapeurProduitEventim (même package). */
+  static String principalDuPlateau(
+      final String titre, final Object attractions, final String artisteCherche) {
+    final List<String> noms = nomsAnnoncesParLeTitre(titre, attractions);
+    final String cherche = Normalisation.normaliserTexte(artisteCherche);
+    final boolean cherchePresent =
+        noms.size() >= 2
+            && noms.stream().anyMatch(n -> Normalisation.normaliserTexte(n).equals(cherche));
+    return cherchePresent ? noms.get(0) : artisteCherche;
+  }
+
+  /**
    * @param titre titre du produit Eventim
    * @param attractions attractions du produit, peut être null
    * @param artistePrincipal artiste retenu pour le concert
@@ -33,20 +80,7 @@ final class InvitesEventim {
   /* package-private : appelé par MapeurProduitEventim (même package). */
   static List<String> depuis(
       final String titre, final Object attractions, final String artistePrincipal) {
-    if (titre == null || !(attractions instanceof List<?> liste)) {
-      return List.of();
-    }
-    final String partie =
-        " " + Normalisation.normaliserTexte(MapeurProduitEventim.extraireNomArtiste(titre)) + " ";
-    final List<String> noms = new ArrayList<>();
-    for (final Object attraction : liste) {
-      if (attraction instanceof Map<?, ?> donnees && donnees.get(CLE_NOM) instanceof String nom) {
-        final String norm = Normalisation.normaliserTexte(nom);
-        if (!norm.isEmpty() && partie.contains(" " + norm + " ")) {
-          noms.add(nom.strip());
-        }
-      }
-    }
-    return PlateauSoiree.sansArtistePrincipal(noms, artistePrincipal);
+    return PlateauSoiree.sansArtistePrincipal(
+        nomsAnnoncesParLeTitre(titre, attractions), artistePrincipal);
   }
 }

@@ -22,6 +22,7 @@ import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -109,6 +110,7 @@ public class WorkerStatsService {
       final ResultatPersistance resultat,
       final String erreur,
       final boolean retryCible) {
+    Objects.requireNonNull(typeJob, "typeJob");
     final Instant maintenant = Instant.now();
     signalerJobNonRepertorie(typeJob);
     enregistrerMetriqueDuree(typeJob, dureeMs);
@@ -139,6 +141,8 @@ public class WorkerStatsService {
         .record(dureeMs, TimeUnit.MILLISECONDS);
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void enregistrerLignesFetchJobs(
       final String typeJob,
       final Instant maintenant,
@@ -222,8 +226,12 @@ public class WorkerStatsService {
    * @param typeJob type de job (voir {@link #enregistrerStatJob})
    * @param travail travail à exécuter, retournant le bilan si succès
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void executerAvecStats(
       final Logger callerLog, final String typeJob, final Supplier<ResultatPersistance> travail) {
+    Objects.requireNonNull(callerLog, "callerLog");
+    Objects.requireNonNull(travail, "travail");
     final long debut = System.currentTimeMillis();
     try {
       final ResultatPersistance resultat = travail.get();
@@ -292,11 +300,13 @@ public class WorkerStatsService {
    * @param retryCible {@code true} pour un retry des lots en échec
    * @param travail travail à exécuter, retournant bilan + erreur optionnelle
    */
+  @SuppressWarnings({"PMD.ParametreObjetSansRequireNonNull", "PMD.AvoidCatchingGenericException"})
   public void executerAvecStatsToleretErreur(
       final Logger callerLog,
       final String typeJob,
       final boolean retryCible,
       final Supplier<ResultatJob> travail) {
+    Objects.requireNonNull(callerLog, "callerLog");
     final long debut = System.currentTimeMillis();
     try {
       final ResultatJob rj = travail.get();

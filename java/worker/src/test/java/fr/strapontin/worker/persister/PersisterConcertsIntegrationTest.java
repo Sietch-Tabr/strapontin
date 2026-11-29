@@ -205,6 +205,23 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
+  void persisterConcerts_ficheFautiveDansLeLot_ecrireLesAutresEtSignaleLEchec() {
+    final ConcertBrut valide = concert("Julien Clerc", "2098-09-15", "Accor Arena", "ticketmaster");
+    final ConcertBrut fautive =
+        concert("Autre Artiste", "date-illisible", "Accor Arena", "ticketmaster");
+
+    final PersistanceIncompleteException exception =
+        assertThrows(
+            PersistanceIncompleteException.class,
+            () -> persisterConcerts.persisterConcerts(List.of(fautive, valide)));
+
+    assertEquals(1, exception.nombreFichesEnEchec());
+    assertEquals(1, exception.resultatPartiel().nbInseres());
+    final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
+    assertEquals(1L, count);
+  }
+
+  @Test
   void persisterConcerts_concertValide_insereEnBase() {
     final List<ConcertBrut> liste =
         List.of(concert("Julien Clerc", "2098-09-15", "Accor Arena", "ticketmaster"));

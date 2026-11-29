@@ -6,6 +6,7 @@ package fr.strapontin.web;
 
 import fr.strapontin.web.securite.UtilisateurDetails;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -30,6 +31,7 @@ public final class ControllerUtils {
    * @throws IllegalStateException si le principal n'est pas un utilisateur
    */
   public static UtilisateurDetails utilisateur(final Authentication auth) {
+    Objects.requireNonNull(auth, "auth");
     if (!(auth.getPrincipal() instanceof UtilisateurDetails details)) {
       throw new IllegalStateException("Principal inattendu");
     }
@@ -44,6 +46,7 @@ public final class ControllerUtils {
    * @return la réponse HTTP
    */
   public static ResponseEntity<Map<String, Object>> erreur(final int status, final String message) {
+    Objects.requireNonNull(message, "message");
     return ResponseEntity.status(status).body(Map.of("erreur", message));
   }
 

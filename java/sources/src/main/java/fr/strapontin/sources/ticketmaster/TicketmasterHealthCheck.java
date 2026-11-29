@@ -5,8 +5,10 @@
 package fr.strapontin.sources.ticketmaster;
 
 import fr.strapontin.core.CadenceurAppels;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.PositionLieu;
 import fr.strapontin.sources.http.ConstantesSources;
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.sources.http.UriSources;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource.CandidatVenueTM;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource.StatutIdTM;
@@ -63,6 +65,8 @@ final class TicketmasterHealthCheck {
   }
 
   /* package-private : appelé par TicketmasterSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   PositionLieu lirePositionVenue(final String venueId) {
     final URI uri = uriRessource("/venues/" + venueId);
     cadenceur.attendre();
@@ -83,6 +87,8 @@ final class TicketmasterHealthCheck {
     return verifierRessource("/attractions/" + attractionId + SUFFIXE_JSON);
   }
 
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private StatutIdTM verifierRessource(final String chemin) {
     final URI uri =
         UriSources.encoder(
@@ -105,6 +111,8 @@ final class TicketmasterHealthCheck {
   }
 
   /* package-private : appelé par TicketmasterSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   String recupererNomAttraction(final String attractionId) {
     final URI uri = uriRessource("/attractions/" + attractionId);
 
@@ -122,8 +130,9 @@ final class TicketmasterHealthCheck {
     }
   }
 
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par TicketmasterSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   List<CandidatVenueTM> rechercherVenuesParNom(final String nom) {
     final URI uri =
         UriSources.encoder(
@@ -134,13 +143,13 @@ final class TicketmasterHealthCheck {
 
     cadenceur.attendre();
     try {
-      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(Map.class);
+      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(TypesJson.TABLE);
       if (data == null) {
         return List.of();
       }
-      final Map<String, Object> embedded = (Map<String, Object>) data.get(CLE_EMBEDDED);
+      final Map<String, Object> embedded = JsonExterne.tableOuNull(data.get(CLE_EMBEDDED));
       final List<Map<String, Object>> venues =
-          embedded != null ? (List<Map<String, Object>>) embedded.get("venues") : null;
+          embedded != null ? JsonExterne.listeOuNull(embedded.get("venues")) : null;
       if (venues == null) {
         return List.of();
       }
@@ -162,8 +171,9 @@ final class TicketmasterHealthCheck {
     }
   }
 
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par TicketmasterSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   int compterEventsVenue(final String venueId) {
     final URI uri =
         UriSources.encoder(
@@ -174,12 +184,12 @@ final class TicketmasterHealthCheck {
 
     cadenceur.attendre();
     try {
-      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(Map.class);
+      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(TypesJson.TABLE);
       if (data == null) {
         return 0;
       }
-      final Map<String, Object> page = (Map<String, Object>) data.get("page");
-      return page != null ? ((Number) page.get("totalElements")).intValue() : 0;
+      final Map<String, Object> page = JsonExterne.tableOuNull(data.get("page"));
+      return ChampsTM.entier(page, "totalElements", 0);
     } catch (Exception e) {
       noterQuotaEpuise(e);
       LOG.warn(
@@ -196,8 +206,7 @@ final class TicketmasterHealthCheck {
             .queryParam(PARAM_APIKEY, apiKey));
   }
 
-  @SuppressWarnings("unchecked")
   private Map<String, Object> lireObjet(final URI uri) {
-    return restClient.get().uri(uri).retrieve().body(Map.class);
+    return restClient.get().uri(uri).retrieve().body(TypesJson.TABLE);
   }
 }

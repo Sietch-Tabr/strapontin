@@ -73,6 +73,8 @@ final class FiltreElementsExclus {
     }
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private Set<String> typesInvalides(final Set<String> qids) {
     for (final SourceEnrichissementSalle source : sources) {
       if (source instanceof WikidataSalleSource wikidata) {

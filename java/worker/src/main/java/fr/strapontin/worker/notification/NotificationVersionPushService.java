@@ -11,6 +11,7 @@ import fr.strapontin.worker.LogsAdminWorker;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -85,7 +86,10 @@ public class NotificationVersionPushService {
    * @param version version applicative à annoncer (ex. {@code "3.0.0"})
    * @return le nombre d'abonnements notifiés avec succès
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public int notifierVersion(final String version) {
+    Objects.requireNonNull(version);
     final Optional<String> clePublique = configService.lireConfig("VAPID_PUBLIC_KEY");
     final Optional<String> clePrivee = configService.lireConfig("VAPID_PRIVATE_KEY");
     if (clePublique.isEmpty() || clePrivee.isEmpty()) {

@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -81,6 +82,8 @@ public class PreferencesService {
    * @param contenu octets du fichier JSON
    * @return l'export désérialisé, ou {@code null} si invalide
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ExportComplet deserialiserExport(final byte[] contenu) {
     try {
       return objectMapper.readValue(contenu, ExportComplet.class);
@@ -108,6 +111,7 @@ public class PreferencesService {
       final ExportComplet export,
       final boolean ecraser,
       final boolean importerConfig) {
+    Objects.requireNonNull(export, "export");
     final SuppressionEcraser suppression = supprimerExistantSiEcraser(userId, ecraser);
 
     int[] artistes = {0, 0};

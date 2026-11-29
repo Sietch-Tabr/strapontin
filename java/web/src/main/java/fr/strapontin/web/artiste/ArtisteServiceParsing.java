@@ -4,14 +4,18 @@
  */
 package fr.strapontin.web.artiste;
 
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.sources.http.TypesJson;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
+import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.ObjectMapper;
@@ -39,14 +43,15 @@ final class ArtisteServiceParsing {
 
   private ArtisteServiceParsing() {}
 
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par ArtisteService (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
   static List<SuggestionArtiste> parseWikidataResultats(
       final ObjectMapper objectMapper, final String json) {
     final List<SuggestionArtiste> resultats = new ArrayList<>();
     try {
-      final Map<String, Object> root = objectMapper.readValue(json, Map.class);
-      final List<Map<String, Object>> search = (List<Map<String, Object>>) root.get("search");
+      final Map<String, Object> root = objectMapper.readValue(json, TypesJson.TABLE_JACKSON);
+      final List<Map<String, Object>> search = JsonExterne.listeOuNull(root.get("search"));
       if (search == null) {
         return resultats;
       }
@@ -73,46 +78,44 @@ final class ArtisteServiceParsing {
     return resultats;
   }
 
-  // Deezer renvoie parfois deux fiches de même nom : la plus populaire, vue en
-  // premier, est gardée.
-  private static Predicate<Map<String, Object>> distinctParNom() {
-    final Set<String> vus = new HashSet<>();
-    return a -> vus.add((String) a.get("name"));
-  }
-
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par ArtisteService (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
   static List<SuggestionArtiste> parseDeezerResultats(
       final ObjectMapper objectMapper, final String json) {
-    final List<SuggestionArtiste> resultats = new ArrayList<>();
     try {
-      final Map<String, Object> root = objectMapper.readValue(json, Map.class);
-      final List<Map<String, Object>> data = (List<Map<String, Object>>) root.get("data");
+      final Map<String, Object> root = objectMapper.readValue(json, TypesJson.TABLE_JACKSON);
+      final List<Map<String, Object>> data = JsonExterne.listeOuNull(root.get("data"));
       if (data == null) {
-        return resultats;
+        return new ArrayList<>();
       }
-
-      data.stream()
-          .sorted(
-              (a, b) ->
-                  Integer.compare(
-                      ((Number) b.getOrDefault("nb_fan", 0)).intValue(),
-                      ((Number) a.getOrDefault("nb_fan", 0)).intValue()))
-          .filter(a -> a.get("name") instanceof String nom && !nom.isBlank())
-          .filter(distinctParNom())
-          .forEach(
+      // Deux fiches de même nom : la plus populaire, vue en premier, est
+      // gardée.
+      final Map<String, Map<String, Object>> parNom =
+          data.stream()
+              .filter(a -> a.get("name") instanceof String nom && !nom.isBlank())
+              .sorted(Comparator.comparingInt(ArtisteServiceParsing::nombreDeFans).reversed())
+              .collect(
+                  Collectors.toMap(
+                      a -> (String) a.get("name"),
+                      Function.identity(),
+                      (premier, _) -> premier,
+                      LinkedHashMap::new));
+      return parNom.values().stream()
+          .map(
               a ->
-                  resultats.add(
-                      new SuggestionArtiste(
-                          (String) a.get("name"),
-                          "deezer",
-                          null,
-                          null,
-                          ((Number) a.getOrDefault("nb_fan", 0)).intValue())));
-    } catch (Exception _) {
-      LOG.warn("Deezer parsing JSON échoué");
+                  new SuggestionArtiste(
+                      (String) a.get("name"), "deezer", null, null, nombreDeFans(a)))
+          .collect(Collectors.toCollection(ArrayList::new));
+    } catch (Exception e) {
+      LOG.warn("Deezer parsing JSON échoué", e);
+      return new ArrayList<>();
     }
-    return resultats;
+  }
+
+  // Un nb_fan nul ou absent compte pour 0.
+  private static int nombreDeFans(final Map<String, Object> artiste) {
+    return artiste.get("nb_fan") instanceof Number nombre ? nombre.intValue() : 0;
   }
 
   /* package-private : appelé par ArtisteService (même package). */

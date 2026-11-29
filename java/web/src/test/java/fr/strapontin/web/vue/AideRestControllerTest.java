@@ -86,6 +86,13 @@ class AideRestControllerTest {
   }
 
   @Test
+  void signaler_sansType_replieSurQuestion() {
+    final var rep = controller.signaler(new RequeteSignalement(null, "message test"), auth);
+
+    assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());
+  }
+
+  @Test
   void signaler_quatriemeSignalement_retourneErreurRateLimit() {
     for (int i = 0; i < 3; i++) {
       controller.signaler(new RequeteSignalement("bug", "message test"), auth);

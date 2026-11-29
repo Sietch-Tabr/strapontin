@@ -12,6 +12,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -100,6 +101,8 @@ public class IncidentService {
       final RequetePublicationIncident requete,
       final String adminId,
       final String sessionConservee) {
+    Objects.requireNonNull(requete, "requete");
+    Objects.requireNonNull(adminId, "adminId");
     final List<String> destinataires = destinatairesEmail(requete);
     final long id = enregistrer(requete);
     final int sessionsRevoquees =
@@ -191,7 +194,7 @@ public class IncidentService {
     if (requete.changementMdpForce()) {
       jdbc.update("UPDATE users SET changement_mdp_force_le = now()", Map.of());
     }
-    return id;
+    return Objects.requireNonNull(id);
   }
 
   /**

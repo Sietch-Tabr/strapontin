@@ -6,6 +6,7 @@ package fr.strapontin.core;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -120,6 +121,7 @@ public final class CorrespondanceSalle {
    * @return ensemble des tokens significatifs
    */
   public static Set<String> tokensSignificatifs(final String nomNorm) {
+    Objects.requireNonNull(nomNorm, "nomNorm");
     final Set<String> tokens = new HashSet<>(Arrays.asList(nomNorm.split("\\s+")));
     tokens.removeIf(t -> t.length() < LONGUEUR_MIN_TOKEN_JACCARD);
     return tokens;
@@ -208,13 +210,16 @@ public final class CorrespondanceSalle {
   /**
    * Variante désactivant pivot et containment de caractères (les deux plus
    * faibles des cinq, cf. CLAUDE.md) — réservé sans signal de localisation.
-   * @param nomA premier nom normalisé
-   * @param nomB deuxième nom normalisé
+   * @param nomBrutA premier nom normalisé, commune éventuellement accolée
+   * @param nomBrutB deuxième nom normalisé, commune éventuellement accolée
    * @param pivotAutorise {@code false} pour exclure pivot et containment
    * @return {@code true} si les salles sont considérées identiques
    */
   public static boolean estDoublonSalle(
-      final String nomA, final String nomB, final boolean pivotAutorise) {
+      final String nomBrutA, final String nomBrutB, final boolean pivotAutorise) {
+    final String[] noms = CommuneDuNom.sansCommune(nomBrutA, nomBrutB);
+    final String nomA = noms[0];
+    final String nomB = noms[1];
     return estDoublonTexte(
             nomA,
             nomB,
@@ -234,7 +239,8 @@ public final class CorrespondanceSalle {
    * @return {@code true} si les mots spécifiques désignent la même salle
    */
   public static boolean estDoublonSalleParMots(final String nomA, final String nomB) {
-    return estDoublonParMots(nomA, nomB, false);
+    final String[] noms = CommuneDuNom.sansCommune(nomA, nomB);
+    return estDoublonParMots(noms[0], noms[1], false);
   }
 
   private static boolean estDoublonParMots(
@@ -280,7 +286,8 @@ public final class CorrespondanceSalle {
     if (communs == 0 || communs == motsA.length || communs == motsB.length) {
       return Set.of();
     }
-    return Set.of(Arrays.copyOfRange(motsA, motsA.length - communs, motsA.length));
+    return Set.copyOf(
+        Arrays.asList(Arrays.copyOfRange(motsA, motsA.length - communs, motsA.length)));
   }
 
   private static Set<String> intersection(

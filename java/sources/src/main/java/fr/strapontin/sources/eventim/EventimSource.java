@@ -7,6 +7,7 @@ package fr.strapontin.sources.eventim;
 import fr.strapontin.core.BilanFetch;
 import fr.strapontin.core.CompteurBilanFetch;
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.ResultatRegion;
 import fr.strapontin.sources.SourceAvecBilanFetch;
@@ -14,6 +15,7 @@ import fr.strapontin.sources.SourceConcerts;
 import fr.strapontin.sources.http.CauseEchecHttp;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.ConstantesSources;
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.sources.http.UriSources;
 import java.net.URI;
 import java.time.Duration;
@@ -263,7 +265,7 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
     }
   }
 
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private PageProduitsEventim chargerPageProduits(
       final URI uri,
       final String artisteFallback,
@@ -271,7 +273,7 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
       final String artisteSourceId) {
     compteurBilan.enregistrerAppel();
     try {
-      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(Map.class);
+      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(TypesJson.TABLE);
       return parserReponseProduits(data, artisteFallback, deptFiltre, artisteSourceId);
     } catch (ResourceAccessException e) {
       // Panne réseau (DNS, I/O, timeout) : propagée pour que l'appelant ne la confonde
@@ -286,7 +288,6 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
     }
   }
 
-  @SuppressWarnings("unchecked")
   private PageProduitsEventim parserReponseProduits(
       final Map<String, Object> data,
       final String artisteFallback,
@@ -295,7 +296,7 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
     if (data == null) {
       return PageProduitsEventim.VIDE;
     }
-    final List<Map<String, Object>> produits = (List<Map<String, Object>>) data.get(CLE_PRODUCTS);
+    final List<Map<String, Object>> produits = JsonExterne.listeOuNull(data.get(CLE_PRODUCTS));
     if (produits == null || produits.isEmpty()) {
       return PageProduitsEventim.VIDE;
     }
@@ -469,8 +470,8 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   }
 
   /**
-   * Eventim n'expose aucun identifiant de lieu interrogeable : sans libellé
-   * exact, aucune requête n'est possible.
+   * Sans libellé exact, aucune requête (aucun identifiant de lieu exposé) ;
+   * un lieu sans résultat est repris par son code postal.
    * @param identifiant identifiant préfixé ({@code eventim:internal:...})
    * @param libelle nom exact du lieu chez Eventim
    * @return concerts à venir du lieu, vide si le libellé est inconnu
@@ -478,7 +479,7 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
    */
   @Override
   public List<ConcertBrut> fetchSalle(final String identifiant, final String libelle) {
-    return lieux.fetchLieu(libelle);
+    return lieux.fetchLieu(identifiant, libelle);
   }
 
   @Override

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.core;
 
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -33,6 +34,7 @@ public final class SalleHierarchie {
    */
   public static boolean creeraitCycle(
       final UUID candidatParentId, final UUID salleId, final Function<UUID, UUID> lecteurParent) {
+    Objects.requireNonNull(lecteurParent, "lecteurParent");
     if (candidatParentId == null || salleId == null) {
       return false;
     }

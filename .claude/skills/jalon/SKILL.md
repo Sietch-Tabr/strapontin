@@ -38,3 +38,5 @@ Terminé = run final de tests à zéro échec (chiffre exact), 12 jobs sur 12 sa
 20. Crée la PR avec `/pre-pr` : `Closes #N` répété devant chaque ticket du jalon, dans le corps (`--body-file`).
 
 Compte rendu final : tableau étape par étape avec la preuve de chacune (commande exécutée et résultat obtenu), chiffre exact du run final de tests, « N examinés sur M » pour les jobs.
+
+Termine le compte rendu par ce rappel : « PR créée. Relis-la, puis lance `/cloture-jalon` quand tu veux merger et clôturer le jalon. » Ne lance jamais `/cloture-jalon` toi-même : merge, déploiement prod, tag et release restent à ton déclenchement.

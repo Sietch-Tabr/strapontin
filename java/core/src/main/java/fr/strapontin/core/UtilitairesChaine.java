@@ -4,6 +4,8 @@
  */
 package fr.strapontin.core;
 
+import java.util.Objects;
+
 /**
  * Utilitaires de manipulation de chaînes partagés entre modules.
  *
@@ -24,6 +26,7 @@ public final class UtilitairesChaine {
    * @return la chaîne échappée
    * @since 2.2.3
    */
+  @SuppressWarnings("PMD.ParametreObjetSansRequireNonNull")
   public static String echapperJson(final String texte) {
     return texte
         .replace("\\", "\\\\")
@@ -65,6 +68,8 @@ public final class UtilitairesChaine {
       final String nomB,
       final int longueurMinContainment,
       final double ratioMinContainment) {
+    Objects.requireNonNull(nomA, "nomA");
+    Objects.requireNonNull(nomB, "nomB");
     final String court = nomA.length() <= nomB.length() ? nomA : nomB;
     final String plusLong = nomA.length() <= nomB.length() ? nomB : nomA;
     final double ratio = (double) court.length() / plusLong.length();
@@ -80,6 +85,8 @@ public final class UtilitairesChaine {
    * @since 2.9.1
    */
   public static boolean estEgaliteSansEspaces(final String nomA, final String nomB) {
+    Objects.requireNonNull(nomA, "nomA");
+    Objects.requireNonNull(nomB, "nomB");
     return nomA.replace(" ", "").equals(nomB.replace(" ", ""));
   }
 }

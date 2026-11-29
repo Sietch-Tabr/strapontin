@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.securite;
 
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.core.GenerateurSecrets;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailService;
@@ -11,6 +12,7 @@ import fr.strapontin.web.invitation.InvitationUtilisateurService;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -85,7 +87,7 @@ public class AuthService {
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
     emailService.envoyerResetMotDePasse(email, lienReset);
-    LOG.debug("Email reset MDP envoyé pour email hashé {}", email.hashCode());
+    LOG.debug("Email reset MDP envoyé pour email hashé {}", EmpreinteJournal.empreinteDe(email));
   }
 
   /**
@@ -135,8 +137,9 @@ public class AuthService {
       throw new ErreurMetier("Cet identifiant est déjà utilisé.");
     }
 
-    LOG.info("Activation compte invitation : emailHash={}", email.hashCode());
-    verificationRepository.majMotDePasseParEmail(email, passwordEncoder.encode(motDePasse));
+    LOG.info("Activation compte invitation : emailHash={}", EmpreinteJournal.empreinteDe(email));
+    verificationRepository.majMotDePasseParEmail(
+        email, Objects.requireNonNull(passwordEncoder.encode(motDePasse)));
     try {
       verificationRepository.majUsernameEtActiverParEmail(email, identifiant);
     } catch (DataIntegrityViolationException e) {
@@ -173,8 +176,9 @@ public class AuthService {
     LOG.info(
         "Réinitialisation mot de passe : type={}, emailHash={}",
         estInvitation ? "invite" : "reset",
-        email.hashCode());
-    verificationRepository.majMotDePasseParEmail(email, passwordEncoder.encode(motDePasse));
+        EmpreinteJournal.empreinteDe(email));
+    verificationRepository.majMotDePasseParEmail(
+        email, Objects.requireNonNull(passwordEncoder.encode(motDePasse)));
     if (!estInvitation) {
       verificationRepository.majMustChangeFalseParEmail(email);
     }

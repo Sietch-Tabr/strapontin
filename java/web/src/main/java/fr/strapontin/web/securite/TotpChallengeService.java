@@ -7,6 +7,7 @@ package fr.strapontin.web.securite;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.utilisateur.UserController;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -62,6 +63,7 @@ public class TotpChallengeService {
    * @return le résultat du challenge
    */
   public ResultatTotp verifier(final ChallengeTotp challenge) {
+    Objects.requireNonNull(challenge, "challenge");
     final String userId = challenge.userId();
     final String identifiant = challenge.identifiant();
     final String code = challenge.code();

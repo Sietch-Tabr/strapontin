@@ -78,16 +78,20 @@
       <property name="fieldCommentRequirement" value="ignored"/>
     </properties>
   </rule>
-  <!-- AvoidCatchingGenericException (déplacée de design.xml vers errorprone.xml depuis PMD 7.2x,
-       exclusion migrée à l'identique) exclue après mesure : 112 sites sur 58 fichiers, tous en
-       frontière d'appel externe (HTTP, parsing JSON/XML de réponse externe, envoi email) —
-       schéma de résilience délibéré et déjà documenté (BilanFetch/SourceAvecBilanFetch) : capter
-       large pour journaliser et retomber sur une valeur de repli plutôt que de laisser une
-       exception imprévue interrompre tout un cycle de fetch/job. Un typage précis introduirait un
-       risque réel (un type d'exception non anticipé romprait la résilience que ce pattern garantit
-       justement). -->
+  <!-- AvoidCatchingGenericException est contrôlée depuis la 3.2.2 (mesure : 112 sites sur 58
+       fichiers en frontière d'appel externe : HTTP, parsing JSON/XML, envoi e-mail, jobs). Un
+       catch large reste permis là où il est voulu (journaliser et retomber sur un repli plutôt
+       que d'interrompre un cycle) : la méthode porte alors
+       @SuppressWarnings("PMD.AvoidCatchingGenericException") et un commentaire de motif. Ailleurs
+       le type d'exception est précis. -->
   <rule ref="category/java/errorprone.xml">
-    <exclude name="AvoidCatchingGenericException"/>
+    <exclude name="AvoidDuplicateLiterals"/>
+  </rule>
+  <!-- Les noms de règle des annotations @SuppressWarnings ne sont pas des littéraux à factoriser. -->
+  <rule ref="category/java/errorprone.xml/AvoidDuplicateLiterals">
+    <properties>
+      <property name="skipAnnotations" value="true"/>
+    </properties>
   </rule>
   <!-- AvoidInstantiatingObjectsInLoops exclue après mesure : 21 sites, très majoritairement
        l'idiome computeIfAbsent(cle, _ -> new ArrayList<>()) — PMD ne peut pas voir statiquement
@@ -159,6 +163,42 @@
   <rule ref="category/java/design.xml/TooManyMethods">
     <properties>
       <property name="maxmethods" value="30"/>
+    </properties>
+  </rule>
+  <!-- Règle du mainteneur : un paramètre objet d'une méthode ou d'un constructeur public, dont le
+       corps se sert (appel de méthode, accès à un champ, parcours, Map.of/Set.of/List.of), est
+       refusé nul à l'entrée par Objects.requireNonNull : le null aurait levé plus loin une
+       NullPointerException sans nom. Un paramètre déjà comparé à null est traité ; un paramètre
+       qui accepte réellement null sans être comparé est annoté
+       @SuppressWarnings("PMD.ParametreObjetSansRequireNonNull") avec son motif. Les contrôleurs
+       Spring sont exclus : Bean Validation valide leurs paramètres. -->
+  <rule name="ParametreObjetSansRequireNonNull"
+        language="java"
+        message="Le paramètre ''{0}'' est déréférencé sans Objects.requireNonNull"
+        class="net.sourceforge.pmd.lang.rule.xpath.XPathRule">
+    <description>Un paramètre objet déréférencé par une méthode publique doit être refusé nul à l'entrée.</description>
+    <priority>3</priority>
+    <properties>
+      <property name="xpath">
+        <value><![CDATA[
+//(MethodDeclaration | ConstructorDeclaration)[@Visibility = 'public']
+  [not(ModifierList/Annotation[@SimpleName = 'Override'])]
+  [Block]
+  [not(ancestor::ClassDeclaration[ModifierList/Annotation[@SimpleName = ('RestController', 'Controller', 'ControllerAdvice')]])]
+  /FormalParameters/FormalParameter[not(PrimitiveType)]
+  [let $nom := VariableId/@Name
+   return
+     (ancestor::*[self::MethodDeclaration or self::ConstructorDeclaration][1]/Block//(
+         MethodCall[*[1][self::VariableAccess][@Name = $nom]]
+       | FieldAccess[*[1][self::VariableAccess][@Name = $nom]]
+       | ForeachStatement[*[3][self::VariableAccess][@Name = $nom]]
+       | MethodCall[@MethodName = ('of', 'copyOf')][ArgumentList/VariableAccess[@Name = $nom]]))
+     and not(ancestor::*[self::MethodDeclaration or self::ConstructorDeclaration][1]/Block//(
+         MethodCall[@MethodName = ('requireNonNull', 'requireNonNullElse', 'isNull', 'nonNull', 'ofNullable')]/ArgumentList/VariableAccess[1][@Name = $nom]
+       | InfixExpression[@Operator = ('==', '!=')][VariableAccess[@Name = $nom]][NullLiteral]))]
+/VariableId
+]]></value>
+      </property>
     </properties>
   </rule>
 </ruleset>

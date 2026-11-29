@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -116,6 +117,7 @@ public class ReferentielSallesService {
    * @return page de résultats
    */
   public ReponseReferentielSalles lister(final FiltresRechercheSalles filtresRecherche) {
+    Objects.requireNonNull(filtresRecherche, "filtresRecherche");
     final int pageNum = Math.max(0, filtresRecherche.page());
     final FiltresSalles filtres = construireFiltresSalles(filtresRecherche);
 
@@ -235,6 +237,7 @@ public class ReferentielSallesService {
    * @return {@code true} si la salle existe et a été réinitialisée
    */
   public boolean reinitialiserEnrichissement(final UUID salleId) {
+    Objects.requireNonNull(salleId, "salleId");
     final int nb =
         jdbc.update(
             """
@@ -265,6 +268,7 @@ public class ReferentielSallesService {
    * @return {@code true} si la salle existe et a été mise à jour
    */
   public boolean modifierNomAffiche(final UUID salleId, final String nomAffiche) {
+    Objects.requireNonNull(salleId, "salleId");
     final String valeur = nomAffiche == null || nomAffiche.isBlank() ? null : nomAffiche.strip();
     final Map<String, Object> params = new HashMap<>();
     params.put("nomAffiche", valeur);
@@ -284,6 +288,8 @@ public class ReferentielSallesService {
    */
   @Transactional
   public boolean fusionner(final UUID cibleId, final UUID sourceId) {
+    Objects.requireNonNull(cibleId, "cibleId");
+    Objects.requireNonNull(sourceId, "sourceId");
     if (cibleId.equals(sourceId)) {
       return false;
     }

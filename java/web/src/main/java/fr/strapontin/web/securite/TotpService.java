@@ -89,6 +89,8 @@ public class TotpService {
    * @return le contenu SVG (sans déclaration XML), ou {@code null} en cas
    *     d'erreur
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public String genererQrCodeSvg(final String otpUri) {
     try {
       final QrCode qrCode = new QrCode();
@@ -111,6 +113,8 @@ public class TotpService {
    * @param code le code à 6 chiffres saisi
    * @return {@code true} si valide dans la fenêtre et non déjà utilisé
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean verifierCode(final String secret, final String code) {
     if (secret == null || code == null) {
       return false;

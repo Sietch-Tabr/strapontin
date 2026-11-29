@@ -14,6 +14,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -120,6 +121,7 @@ public class InvitationUtilisateurService {
    */
   @Transactional(noRollbackFor = ErreurMetier.class)
   public void inviter(final String parrainId, final String emailBrut, final String baseUrl) {
+    Objects.requireNonNull(emailBrut, "emailBrut");
     final String email = emailBrut.strip().toLowerCase(Locale.ROOT);
     verrouillerEtVerifier(parrainId);
     if (depot.compterEnAttente(parrainId) >= plafond(parrainId)) {
@@ -192,6 +194,7 @@ public class InvitationUtilisateurService {
   @Transactional
   public Optional<String> activer(
       final String token, final String identifiant, final String motDePasse) {
+    Objects.requireNonNull(identifiant, "identifiant");
     final Optional<InvitationUtilisateurRepository.Active> invitation =
         depot.trouverEnAttenteParToken(GenerateurSecrets.sha256Hex(token));
     if (invitation.isEmpty()) {

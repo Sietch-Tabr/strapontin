@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.authentication.event.AbstractAuthenticationFailureEvent;
@@ -56,6 +57,7 @@ public class AuthEvenementListener {
    */
   @EventListener
   public void surSuccesAuthentification(final AuthenticationSuccessEvent event) {
+    Objects.requireNonNull(event, "event");
     final String identifiant = event.getAuthentication().getName();
     final String ip = obtenirIp(event.getAuthentication());
     final Map<String, Object> meta = new HashMap<>();
@@ -78,6 +80,7 @@ public class AuthEvenementListener {
    */
   @EventListener
   public void surEchecAuthentification(final AbstractAuthenticationFailureEvent event) {
+    Objects.requireNonNull(event, "event");
     final String identifiant = event.getAuthentication().getName();
     final String ip = obtenirIp(event.getAuthentication());
     final String raison =

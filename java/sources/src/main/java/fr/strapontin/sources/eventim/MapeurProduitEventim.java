@@ -7,6 +7,7 @@ package fr.strapontin.sources.eventim;
 import fr.strapontin.core.ConcertBrut;
 import fr.strapontin.core.Hommage;
 import fr.strapontin.core.IdentifiantLieuEventim;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.PositionLieu;
 import java.util.Map;
@@ -131,8 +132,9 @@ final class MapeurProduitEventim {
    *     si inconnu (fetch région ou salle)
    * @return concert extrait, ou null si le produit est invalide
    */
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par EventimSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   static ConcertBrut mapper(
       final Map<String, Object> produit,
       final String artisteFallback,
@@ -150,38 +152,41 @@ final class MapeurProduitEventim {
       }
 
       final String[] datHeure = parseDateEventim(dateStr);
-      final Map<String, Object> location = (Map<String, Object>) liveEnt.get("location");
+      final Map<String, Object> location = JsonExterne.tableOuNull(liveEnt.get("location"));
       final String artiste =
           artisteFallback != null
-              ? artisteFallback
+              ? InvitesEventim.principalDuPlateau(
+                  titre, produit.get("attractions"), artisteFallback)
               : TitreDuLieu.artisteHorsNomDuLieu(extraireNomArtiste(titre), location, produit);
+      // L'identifiant source est celui de l'artiste recherché : il ne suit
+      // pas un autre principal.
+      final String sourceId = Objects.equals(artiste, artisteFallback) ? artisteSourceId : null;
       return construireConcertEventim(
-          produit, location, artiste, datHeure[0], datHeure[1], artisteSourceId);
+          produit, location, artiste, datHeure[0], datHeure[1], sourceId);
     } catch (Exception e) {
       LOG.warn("erreur parsing produit Eventim", e);
       return null;
     }
   }
 
-  @SuppressWarnings("unchecked")
   private static Map<String, Object> extraireLiveEntertainment(final Map<String, Object> produit) {
-    final Map<String, Object> typeAttributes = (Map<String, Object>) produit.get("typeAttributes");
+    final Map<String, Object> typeAttributes =
+        JsonExterne.tableOuNull(produit.get("typeAttributes"));
     if (typeAttributes == null) {
       return Map.of();
     }
     final Map<String, Object> liveEntertainment =
-        (Map<String, Object>) typeAttributes.get("liveEntertainment");
+        JsonExterne.tableOuNull(typeAttributes.get("liveEntertainment"));
     return liveEntertainment != null ? liveEntertainment : Map.of();
   }
 
-  @SuppressWarnings("unchecked")
   /* package-private : appelé aussi par ProduitsDeLArtiste (même package). */
   static String extraireUrlProduit(final Map<String, Object> produit) {
     final String lienDirect = (String) produit.get("link");
     if (lienDirect != null && lienDirect.startsWith("http")) {
       return lienDirect;
     }
-    final Map<String, Object> urlObj = (Map<String, Object>) produit.get("url");
+    final Map<String, Object> urlObj = JsonExterne.tableOuNull(produit.get("url"));
     if (urlObj != null && urlObj.get("domain") != null && urlObj.get("path") != null) {
       return urlObj.get("domain") + (String) urlObj.get("path");
     }
@@ -195,6 +200,8 @@ final class MapeurProduitEventim {
    * @return lieu, ou null si le produit n'en porte pas d'exploitable
    */
   /* package-private : appelé par EventimSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   static LieuEventim extraireLieu(final Map<String, Object> produit) {
     try {
       if (!(extraireLiveEntertainment(produit).get("location") instanceof Map<?, ?> location)

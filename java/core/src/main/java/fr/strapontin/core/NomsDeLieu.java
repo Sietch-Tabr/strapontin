@@ -6,6 +6,7 @@ package fr.strapontin.core;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -250,6 +251,8 @@ public final class NomsDeLieu {
    *     figurent dans le plus long
    */
   public static boolean nomContenuDansLAutre(final String nomNormA, final String nomNormB) {
+    Objects.requireNonNull(nomNormA, "nomNormA");
+    Objects.requireNonNull(nomNormB, "nomNormB");
     final String court = nomNormA.length() <= nomNormB.length() ? nomNormA : nomNormB;
     if (court.length() < LONGUEUR_MIN_CONTAINMENT_DOUBLON) {
       return false;

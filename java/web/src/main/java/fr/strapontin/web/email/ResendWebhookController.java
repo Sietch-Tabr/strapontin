@@ -6,6 +6,7 @@ package fr.strapontin.web.email;
 
 import com.resend.Resend;
 import com.resend.services.webhooks.model.VerifyWebhookOptions;
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
 import java.util.Map;
@@ -68,6 +69,8 @@ public class ResendWebhookController {
    * @param svixSignature header svix-signature
    * @param corpsRaw corps brut, sensible à la moindre modification
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @PostMapping(value = "/api/webhooks/resend", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ResponseEntity<Void> recevoirEvenement(
       @RequestHeader(value = "svix-id", required = false) final String svixId,
@@ -116,6 +119,8 @@ public class ResendWebhookController {
    */
   /* package-private : visibilité élargie pour ResendWebhookControllerTest (même
    * package). */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   void traiterEvenement(final String corpsRaw, final String svixId) {
     try {
       final JsonNode racine = objectMapper.readTree(corpsRaw);
@@ -149,7 +154,7 @@ public class ResendWebhookController {
    */
   private void traiterIncidentEmail(
       final String libelle, final String messageLogAdmin, final String email, final String svixId) {
-    final String emailHash = String.valueOf(email.hashCode());
+    final String emailHash = EmpreinteJournal.empreinteDe(email);
     LOG.warn("{} email Resend : emailHash={}", libelle, emailHash);
     logAdminService.logAdmin(
         "warn", "web", messageLogAdmin, Map.of("email", emailHash, "svixId", nvl(svixId)));
@@ -161,7 +166,7 @@ public class ResendWebhookController {
    * simple trace, pas une alerte, contrairement à un bounce/une plainte).
    */
   private void traiterEvenementSuppression(final String type, final String email) {
-    final String emailHash = String.valueOf(email.hashCode());
+    final String emailHash = EmpreinteJournal.empreinteDe(email);
     final boolean ajoutee = EVENEMENT_SUPPRESSION_AJOUTEE.equals(type);
     logAdminService.logAdmin(
         "info",

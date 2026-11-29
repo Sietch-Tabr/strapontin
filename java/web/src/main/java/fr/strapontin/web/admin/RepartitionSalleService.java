@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -105,6 +106,8 @@ public class RepartitionSalleService {
    */
   @Transactional
   public ResultatRepartition repartir(final UUID salleId, final RequeteRepartitionSalle requete) {
+    Objects.requireNonNull(requete, "requete");
+    Objects.requireNonNull(salleId, "salleId");
     final Map<String, Object> salle =
         repository
             .lireSalle(salleId)

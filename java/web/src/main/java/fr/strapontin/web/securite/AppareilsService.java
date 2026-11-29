@@ -7,6 +7,7 @@ package fr.strapontin.web.securite;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +46,7 @@ public class AppareilsService {
    */
   public boolean estNouvelAppareil(
       final String userId, final String userAgent, final String modeAffichage) {
+    Objects.requireNonNull(userId);
     final String ua = userAgent == null ? "" : userAgent;
     try {
       final List<Map<String, Object>> connus =
@@ -94,6 +96,8 @@ public class AppareilsService {
       final String userId,
       final String userAgent,
       final String modeAffichage) {
+    Objects.requireNonNull(sessionId, "sessionId");
+    Objects.requireNonNull(userId);
     try {
       jdbc.update(
           "INSERT INTO session_appareils (session_id, user_id, user_agent, mode_affichage)"
@@ -122,6 +126,7 @@ public class AppareilsService {
    * @return les appareils actifs
    */
   public List<AppareilDto> listerAppareils(final String userId, final String sessionIdCourante) {
+    Objects.requireNonNull(userId);
     return jdbc.query(
         "SELECT sa.appareil_id AS appareil_id, sa.session_id AS session_id,"
             + "   s.CREATION_TIME AS creation_time, s.LAST_ACCESS_TIME AS last_access_time,"
@@ -150,6 +155,8 @@ public class AppareilsService {
    * @return {@code true} si une session a été supprimée
    */
   public boolean revoquerAppareil(final String userId, final String appareilId) {
+    Objects.requireNonNull(appareilId, "appareilId");
+    Objects.requireNonNull(userId);
     final int supprimees =
         jdbc.update(
             "DELETE FROM SPRING_SESSION WHERE SESSION_ID IN"

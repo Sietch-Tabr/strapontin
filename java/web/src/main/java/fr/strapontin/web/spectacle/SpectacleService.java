@@ -63,6 +63,8 @@ public class SpectacleService {
    * @return réponse paginée avec filtres disponibles
    */
   public ReponseSpectacles listerSpectacles(final String userId, final FiltreConcerts filtre) {
+    Objects.requireNonNull(filtre, "filtre");
+    Objects.requireNonNull(userId);
     final LocalDate aujourd8 = LocalDate.now();
     final int pageNum = Math.max(0, filtre.page());
     final boolean filtreDisponibles = userConfigService.lireFiltreDisponibles(userId);
@@ -361,6 +363,8 @@ public class SpectacleService {
    * @param masquer {@code true} pour masquer, {@code false} pour démasquer
    */
   public void modifierMatch(final String userId, final String concertId, final boolean masquer) {
+    Objects.requireNonNull(concertId, "concertId");
+    Objects.requireNonNull(userId);
     final String sql =
         masquer
             ? "UPDATE user_matches SET masque_le = now() WHERE user_id = :userId AND concert_id"
@@ -378,6 +382,8 @@ public class SpectacleService {
    * @param artisteId UUID stable de l'artiste dans le référentiel
    */
   public void masquerArtiste(final String userId, final UUID artisteId) {
+    Objects.requireNonNull(artisteId);
+    Objects.requireNonNull(userId);
     jdbc.update(
         """
         UPDATE user_matches SET masque_le = now()
@@ -407,6 +413,8 @@ public class SpectacleService {
    * @param artisteId UUID stable de l'artiste dans le référentiel
    */
   public void demasquerArtiste(final String userId, final UUID artisteId) {
+    Objects.requireNonNull(artisteId);
+    Objects.requireNonNull(userId);
     jdbc.update(
         """
         UPDATE user_matches SET masque_le = NULL

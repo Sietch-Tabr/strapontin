@@ -7,6 +7,7 @@ package fr.strapontin.web.concert;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Fragments SQL communs aux requêtes de listing de concerts — mutualise
@@ -53,6 +54,7 @@ public final class FiltreConcertsBuilder {
    * @return la saisie nettoyée et tronquée
    */
   public static String tronquer(final String valeur, final int maxLongueur) {
+    Objects.requireNonNull(valeur, "valeur");
     final String nettoyee = valeur.strip();
     return nettoyee.substring(0, Math.min(nettoyee.length(), maxLongueur));
   }
@@ -67,6 +69,9 @@ public final class FiltreConcertsBuilder {
    */
   public static void appliquerMois(
       final StringBuilder where, final Map<String, Object> params, final String mois) {
+    Objects.requireNonNull(mois, "mois");
+    Objects.requireNonNull(params, "params");
+    Objects.requireNonNull(where, "where");
     if (mois.isBlank() || !mois.matches("\\d{4}-\\d{2}")) {
       return;
     }
@@ -90,6 +95,9 @@ public final class FiltreConcertsBuilder {
    */
   public static void appliquerGenre(
       final StringBuilder where, final Map<String, Object> params, final String genreStr) {
+    Objects.requireNonNull(genreStr, "genreStr");
+    Objects.requireNonNull(params, "params");
+    Objects.requireNonNull(where, "where");
     if (!genreStr.isEmpty()) {
       where.append(" AND c.genre ILIKE :genre");
       params.put("genre", genreStr);
@@ -106,6 +114,9 @@ public final class FiltreConcertsBuilder {
    */
   public static void appliquerClassification(
       final StringBuilder where, final Map<String, Object> params, final String classification) {
+    Objects.requireNonNull(classification, "classification");
+    Objects.requireNonNull(params, "params");
+    Objects.requireNonNull(where, "where");
     if (!classification.isBlank()) {
       where.append(" AND c.classification = :classification");
       params.put("classification", classification);

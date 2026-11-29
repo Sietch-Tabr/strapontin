@@ -12,6 +12,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -119,6 +120,8 @@ public class ConfigAdminService {
    * @return {@code true} si la clé est configurée et acceptée par l'API TM
    *     (HTTP 200)
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean testerApiTm() {
     final Optional<String> cle = configService.lireConfig("TICKETMASTER_API_KEY");
     if (cle.isEmpty()) {
@@ -162,6 +165,7 @@ public class ConfigAdminService {
    * @throws ErreurMetier si la clé est non autorisée ou le format invalide
    */
   public void sauvegarderConfig(final String cle, final String valeur, final String adminId) {
+    Objects.requireNonNull(cle, "cle");
     if (!CLES_AUTORISEES.contains(cle)) {
       throw new ErreurMetier("Clé de configuration invalide.");
     }
@@ -192,6 +196,8 @@ public class ConfigAdminService {
     return CLE_PUBLIC_BASE_URL.equals(cle) ? validerFormatUrlPublique(valeur) : null;
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private static String validerFormatUrlPublique(final String valeur) {
     try {
       final URI uri = URI.create(valeur);

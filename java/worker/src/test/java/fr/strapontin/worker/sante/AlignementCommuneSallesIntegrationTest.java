@@ -7,6 +7,7 @@ package fr.strapontin.worker.sante;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -109,6 +110,14 @@ class AlignementCommuneSallesIntegrationTest extends AbstractWorkerIntegrationTe
 
     assertEquals("Reims", ville(salle));
     assertEquals(1L, signalementsActifs(salle));
+    final String details =
+        jdbc.queryForObject(
+            "SELECT details::text FROM signalements_matching WHERE type = 'ville_salle_divergente'"
+                + " AND entite_id = CAST(:id AS uuid)",
+            Map.of("id", salle.toString()),
+            String.class);
+    assertTrue(details.contains("\"positionPerimeePossible\": true"), details);
+    assertTrue(details.contains("51430"), details);
   }
 
   @Test

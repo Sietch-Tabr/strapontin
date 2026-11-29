@@ -9,6 +9,7 @@ import fr.strapontin.core.QuotaTM;
 import fr.strapontin.worker.LogsAdminWorker;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -109,6 +110,7 @@ public class GestionQuotaTM {
    * @return {@code true} si le job peut continuer
    */
   public boolean verifier(final String nomJob) {
+    Objects.requireNonNull(nomJob, "nomJob");
     final Optional<QuotaTM> quotaOpt = lireQuota();
     if (quotaOpt.isEmpty()) {
       return true;

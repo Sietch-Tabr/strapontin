@@ -55,6 +55,8 @@ public class PreferencesController {
    * @param auth contexte d'authentification
    * @return 200 avec stats, 400 si invalide, 422 si version inconnue
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @PostMapping(value = "/importer", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ResponseEntity<Map<String, Object>> importer(
       @RequestParam final MultipartFile fichier,

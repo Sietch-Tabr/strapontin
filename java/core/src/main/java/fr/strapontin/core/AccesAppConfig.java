@@ -7,6 +7,7 @@ package fr.strapontin.core;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -37,6 +38,7 @@ public final class AccesAppConfig {
    * @return la valeur telle que stockée, vide si la clé est absente
    */
   public Optional<String> lire(final String cle) {
+    Objects.requireNonNull(cle);
     final List<String> lignes =
         jdbc.queryForList(
             "SELECT valeur_chiffree FROM app_config WHERE cle = :cle",
@@ -51,6 +53,8 @@ public final class AccesAppConfig {
    * @param valeur valeur à stocker, telle quelle
    */
   public void ecrire(final String cle, final String valeur) {
+    Objects.requireNonNull(cle);
+    Objects.requireNonNull(valeur, "valeur");
     jdbc.update(
         """
         INSERT INTO app_config (cle, valeur_chiffree)
@@ -66,6 +70,7 @@ public final class AccesAppConfig {
    * @param cle clé de configuration à retirer
    */
   public void supprimer(final String cle) {
+    Objects.requireNonNull(cle);
     jdbc.update("DELETE FROM app_config WHERE cle = :cle", Map.of(CLE, cle));
   }
 

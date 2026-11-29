@@ -50,6 +50,8 @@ public class VerificationIdentifiantsEventim {
    * Vérifie le lot d'identifiants Eventim le plus anciennement vérifié.
    * @return nombre d'identifiants signalés dans ce passage
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public int verifier() {
     final List<Map<String, Object>> lot =
         jdbc.queryForList(

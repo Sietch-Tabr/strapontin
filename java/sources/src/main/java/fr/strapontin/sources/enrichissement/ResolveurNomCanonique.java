@@ -9,10 +9,12 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import fr.strapontin.core.BilanFetch;
 import fr.strapontin.core.CompteurBilanFetch;
 import fr.strapontin.core.DistanceTexte;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.SourceAvecBilanFetch;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.ConstantesSources;
+import fr.strapontin.sources.http.TypesJson;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -102,7 +104,7 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
     this.cache = cache;
   }
 
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String rechercherDeezerArtiste(final String nom) {
     final String gabarit =
         ConstantesSources.DEEZER_BASE_URL
@@ -111,11 +113,11 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
     compteurBilan.enregistrerAppel();
     try {
       final Map<String, Object> data =
-          restClient.get().uri(gabarit, nom).retrieve().body(Map.class);
+          restClient.get().uri(gabarit, nom).retrieve().body(TypesJson.TABLE);
       if (data == null) {
         return null;
       }
-      final List<Map<String, Object>> dataList = (List<Map<String, Object>>) data.get("data");
+      final List<Map<String, Object>> dataList = JsonExterne.listeOuNull(data.get("data"));
       if (dataList == null || dataList.isEmpty()) {
         return null;
       }

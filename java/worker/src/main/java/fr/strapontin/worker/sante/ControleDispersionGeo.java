@@ -103,12 +103,13 @@ final class ControleDispersionGeo {
         (salle, distance) -> {
           if (distance > EvaluationCoherenceWikidata.DISTANCE_AUTRE_LIEU_METRES) {
             incoherentes.add(salle);
+            final Map<String, Object> details = new LinkedHashMap<>();
+            if (elements.get(salle) != null) {
+              details.put("wikidataId", elements.get(salle));
+            }
+            details.put("distanceMetres", Math.round(distance));
             signalements.signaler(
-                "position_wikidata_incoherente",
-                "salle",
-                salle,
-                "haute",
-                Map.of("wikidataId", elements.get(salle), "distanceMetres", Math.round(distance)));
+                "position_wikidata_incoherente", "salle", salle, "haute", details);
           }
         });
     signalements.clore("position_wikidata_incoherente", incoherentes);

@@ -115,4 +115,19 @@ class DeriveVolumeFetchServiceTest {
     verify(logsAdminWorker, never())
         .inserer(anyString(), anyString(), anyString(), org.mockito.ArgumentMatchers.anyMap());
   }
+
+  @Test
+  void verifier_baisseDeQuatreCyclesDansLHistorique_resteSignalee() {
+    // Du plus récent au plus ancien : quatre nuits basses après le niveau d'avant la baisse.
+    stubHistorique(List.of(1_599, 1_607, 1_600, 1_602, 5_820, 5_858, 5_924, 5_947, 5_960));
+
+    service.verifier("fetch:region", 1_594, Instant.now());
+
+    verify(logsAdminWorker)
+        .inserer(
+            org.mockito.ArgumentMatchers.eq("warn"),
+            org.mockito.ArgumentMatchers.eq("derive-volume"),
+            contains("fetch:region"),
+            org.mockito.ArgumentMatchers.anyMap());
+  }
 }

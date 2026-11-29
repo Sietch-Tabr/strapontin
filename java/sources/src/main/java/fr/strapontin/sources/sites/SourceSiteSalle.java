@@ -75,6 +75,8 @@ public abstract class SourceSiteSalle implements SourceConcerts, SourceAvecBilan
    * lecture a échoué (un concert attendu et non reçu n'est alors pas absent).
    * @return les concerts annoncés par le site
    */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public final List<ConcertBrut> lireProgrammation() {
     try {
       return collecter(

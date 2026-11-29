@@ -52,6 +52,20 @@ class ChangelogServiceTest {
   }
 
   @Test
+  void estNonVu_versionInconnue_retourneFauxSansRequete() {
+    assertFalse(service.estNonVu("u1", null));
+
+    org.mockito.Mockito.verifyNoInteractions(jdbc);
+  }
+
+  @Test
+  void marquerVue_versionInconnue_neFaitRien() {
+    service.marquerVue("u1", null);
+
+    org.mockito.Mockito.verifyNoInteractions(jdbc);
+  }
+
+  @Test
   void marquerVue_ecritLaVersionCouranteDynamique() {
     service.marquerVue("u1", "2.6.4");
 

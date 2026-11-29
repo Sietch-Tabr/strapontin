@@ -231,4 +231,16 @@ class ClientNominatimTest {
     assertEquals(false, resultat.succes());
     assertTrue(resultat.commune().isEmpty());
   }
+
+  @Test
+  void lieuOsm_etiquetteSansValeur_estIgnoreeSansLever() {
+    final java.util.Map<String, String> etiquettes = new java.util.HashMap<>();
+    etiquettes.put("website", null);
+    etiquettes.put("wikidata", "Q810700");
+
+    final ClientNominatim.LieuOsm lieu = new ClientNominatim.LieuOsm("Bataclan", null, etiquettes);
+
+    org.junit.jupiter.api.Assertions.assertEquals(
+        java.util.Map.of("wikidata", "Q810700"), lieu.etiquettes());
+  }
 }

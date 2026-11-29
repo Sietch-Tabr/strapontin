@@ -40,6 +40,7 @@ public final class IdentifiantLieuEventim {
    * @return la forme historique (sans code postal) du même identifiant
    */
   public static String historique(final String identifiant) {
+    Objects.requireNonNull(identifiant, "identifiant");
     final int separateur = identifiant.lastIndexOf(SEPARATEUR_CODE_POSTAL);
     return separateur > 0 ? identifiant.substring(0, separateur) : identifiant;
   }

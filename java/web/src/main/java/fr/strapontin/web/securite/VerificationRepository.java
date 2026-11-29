@@ -8,6 +8,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -39,6 +40,7 @@ public class VerificationRepository {
    * @return {@code true} si un utilisateur existe avec cet email
    */
   public boolean utilisateurExistePourEmail(final String email) {
+    Objects.requireNonNull(email);
     return !jdbc.queryForList(
             "SELECT id FROM users WHERE email = :email", Map.of(CLE_EMAIL, email), String.class)
         .isEmpty();
@@ -51,6 +53,7 @@ public class VerificationRepository {
    *     "reset:user@example.com"})
    */
   public void supprimerParIdentifiant(final String identifiant) {
+    Objects.requireNonNull(identifiant);
     jdbc.update(
         "DELETE FROM verifications WHERE identifier = :prefixe", Map.of("prefixe", identifiant));
   }
@@ -65,6 +68,9 @@ public class VerificationRepository {
    */
   public void inserer(
       final String id, final String identifiant, final String tokenHash, final Instant expiresAt) {
+    Objects.requireNonNull(id, "id");
+    Objects.requireNonNull(identifiant);
+    Objects.requireNonNull(tokenHash);
     jdbc.update(
         """
         INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
@@ -85,6 +91,7 @@ public class VerificationRepository {
    *     {@link Optional#empty()} si invalide/expiré
    */
   public Optional<String> lireIdentifiantParTokenHash(final String tokenHash) {
+    Objects.requireNonNull(tokenHash);
     final List<String> lignes =
         jdbc.queryForList(
             "SELECT identifier FROM verifications WHERE value = :tokenHash AND expires_at > NOW()",
@@ -99,6 +106,7 @@ public class VerificationRepository {
    * @param tokenHash hash SHA-256 du token
    */
   public void supprimerParTokenHash(final String tokenHash) {
+    Objects.requireNonNull(tokenHash);
     jdbc.update(
         "DELETE FROM verifications WHERE value = :tokenHash", Map.of("tokenHash", tokenHash));
   }
@@ -110,6 +118,8 @@ public class VerificationRepository {
    * @param hash nouveau hash bcrypt
    */
   public void majMotDePasseParEmail(final String email, final String hash) {
+    Objects.requireNonNull(email);
+    Objects.requireNonNull(hash, "hash");
     jdbc.update(
         """
         UPDATE accounts SET password = :hash, updated_at = NOW()
@@ -127,6 +137,7 @@ public class VerificationRepository {
    * @param email email de l'utilisateur
    */
   public void majMustChangeFalseParEmail(final String email) {
+    Objects.requireNonNull(email);
     jdbc.update(
         "UPDATE users SET must_change_credentials = false, updated_at = NOW() WHERE email = :email",
         Map.of(CLE_EMAIL, email));
@@ -140,6 +151,8 @@ public class VerificationRepository {
    * @param identifiant nouvel identifiant (déjà normalisé)
    */
   public void majUsernameEtActiverParEmail(final String email, final String identifiant) {
+    Objects.requireNonNull(email);
+    Objects.requireNonNull(identifiant);
     jdbc.update(
         """
         UPDATE users
@@ -161,6 +174,7 @@ public class VerificationRepository {
    *     pas ou n'a pas de username
    */
   public Optional<String> lireUsernameParEmail(final String email) {
+    Objects.requireNonNull(email);
     final List<String> lignes =
         jdbc.queryForList(
             "SELECT username FROM users WHERE lower(email) = lower(:email)",
@@ -180,6 +194,8 @@ public class VerificationRepository {
    * @return {@code true} si l'identifiant est pris
    */
   public boolean identifiantDejaUtiliseParEmail(final String identifiant, final String email) {
+    Objects.requireNonNull(email);
+    Objects.requireNonNull(identifiant);
     return !jdbc.queryForList(
             "SELECT 1 FROM users WHERE lower(username) = :ident AND lower(email) != lower(:email)",
             Map.of("ident", identifiant, CLE_EMAIL, email),

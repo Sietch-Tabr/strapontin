@@ -4,12 +4,14 @@
  */
 package fr.strapontin.web.email;
 
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.config.ConfigService;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,6 +50,8 @@ public class EmailService {
    * @param email l'adresse email du destinataire
    * @param lienReset le lien de création de compte (valable 7 jours)
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerInvitation(final String email, final String lienReset) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -72,9 +76,9 @@ public class EmailService {
     try {
       emailSender.envoyer(
           ctx.get(), email, ctx.get().expediteur(), "Votre invitation Strapontin", corps, texte);
-      LOG.info("Invitation envoyée : emailHash={}", email.hashCode());
+      LOG.info("Invitation envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi invitation : emailHash={}", email.hashCode(), e);
+      LOG.error("Échec envoi invitation : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
     }
   }
 
@@ -84,6 +88,8 @@ public class EmailService {
    * @param email l'adresse email du destinataire
    * @param lienReset le lien de réinitialisation (valable 1 heure)
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerResetMotDePasse(final String email, final String lienReset) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -113,9 +119,9 @@ public class EmailService {
           "Réinitialisation de votre mot de passe Strapontin",
           corps,
           texte);
-      LOG.info("Email reset MDP envoyé : emailHash={}", email.hashCode());
+      LOG.info("Email reset MDP envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi reset MDP : emailHash={}", email.hashCode(), e);
+      LOG.error("Échec envoi reset MDP : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
     }
   }
 
@@ -124,6 +130,8 @@ public class EmailService {
    *
    * @param email l'adresse de l'utilisateur concerné
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyer2faReinitialisee(final String email) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -154,9 +162,9 @@ public class EmailService {
           "Votre double authentification Strapontin a été réinitialisée",
           corps,
           texte);
-      LOG.info("Email reset 2FA envoyé : emailHash={}", email.hashCode());
+      LOG.info("Email reset 2FA envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi reset 2FA : emailHash={}", email.hashCode(), e);
+      LOG.error("Échec envoi reset 2FA : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
     }
   }
 
@@ -166,6 +174,8 @@ public class EmailService {
    * @param email le nouvel email destinataire
    * @param lien le lien de confirmation (valable 24 heures)
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerConfirmationEmail(final String email, final String lien) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -195,9 +205,10 @@ public class EmailService {
           "Confirmez votre nouvelle adresse email — Strapontin",
           corps,
           texte);
-      LOG.info("Confirmation email envoyée : emailHash={}", email.hashCode());
+      LOG.info("Confirmation email envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi confirmation email : emailHash={}", email.hashCode(), e);
+      LOG.error(
+          "Échec envoi confirmation email : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
     }
   }
 
@@ -223,6 +234,7 @@ public class EmailService {
    * @param signalement le signalement à envoyer
    */
   public void envoyerSignalementSalleManquante(final SignalementSalleManquante signalement) {
+    Objects.requireNonNull(signalement, "signalement");
     final String nom = signalement.nom();
     final String ville = signalement.ville();
     final String urlSite = signalement.urlSite();
@@ -252,6 +264,8 @@ public class EmailService {
 
   // Extrait pour rester sous la limite de 50 lignes/méthode — comportement
   // inchangé, uniquement déplacé hors de envoyerSignalementSalleManquante.
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private boolean envoyerSignalementAdmin(
       final EmailSender.ContexteEmail ctx,
       final String emailUtilisateur,
@@ -267,7 +281,8 @@ public class EmailService {
           corpsAdmin,
           texteAdmin);
       LOG.info(
-          "Signalement salle manquante envoyé par : emailHash={}", emailUtilisateur.hashCode());
+          "Signalement salle manquante envoyé par : emailHash={}",
+          EmpreinteJournal.empreinteDe(emailUtilisateur));
       return true;
     } catch (Exception e) {
       LOG.error("Échec envoi signalement salle manquante", e);
@@ -275,6 +290,8 @@ public class EmailService {
     }
   }
 
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void envoyerConfirmationSignalement(
       final EmailSender.ContexteEmail ctx,
       final String emailUtilisateur,
@@ -289,11 +306,12 @@ public class EmailService {
           corpsUser,
           texteUser);
       LOG.info(
-          "Confirmation signalement salle envoyée : emailHash={}", emailUtilisateur.hashCode());
+          "Confirmation signalement salle envoyée : emailHash={}",
+          EmpreinteJournal.empreinteDe(emailUtilisateur));
     } catch (Exception e) {
       LOG.error(
           "Échec envoi confirmation signalement salle : emailHash={}",
-          emailUtilisateur.hashCode(),
+          EmpreinteJournal.empreinteDe(emailUtilisateur),
           e);
     }
   }
@@ -305,6 +323,8 @@ public class EmailService {
    * @param message le message
    * @param expediteurEmail l'email de l'expéditeur
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerSignalement(
       final String type, final String message, final String expediteurEmail) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
@@ -335,7 +355,7 @@ public class EmailService {
           "[Strapontin] Signalement — %s".formatted(typeLabel),
           corps,
           texte);
-      LOG.info("Signalement envoyé : emailHash={}", expediteurEmail.hashCode());
+      LOG.info("Signalement envoyé : emailHash={}", EmpreinteJournal.empreinteDe(expediteurEmail));
     } catch (Exception e) {
       LOG.error("Échec envoi signalement", e);
     }
@@ -348,7 +368,10 @@ public class EmailService {
    * @param concerts la liste des concerts à notifier (doit être non vide)
    * @return {@code true} si l'email a été envoyé avec succès
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean envoyerDigestConcerts(final String email, final List<ConcertDigest> concerts) {
+    Objects.requireNonNull(concerts, "concerts");
     if (concerts.isEmpty()) {
       return false;
     }
@@ -379,10 +402,11 @@ public class EmailService {
 
     try {
       emailSender.envoyer(ctx.get(), email, ctx.get().expediteur(), sujet, corps, sujet);
-      LOG.info("Digest envoyé : emailHash={} ({} concert(s))", email.hashCode(), nb);
+      LOG.info(
+          "Digest envoyé : emailHash={} ({} concert(s))", EmpreinteJournal.empreinteDe(email), nb);
       return true;
     } catch (Exception e) {
-      LOG.error("Échec envoi digest : emailHash={}", email.hashCode(), e);
+      LOG.error("Échec envoi digest : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
       return false;
     }
   }

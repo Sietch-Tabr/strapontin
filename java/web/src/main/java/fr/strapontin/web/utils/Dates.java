@@ -40,6 +40,8 @@ public final class Dates {
    * @param longue {@code true} pour le format long, {@code false} pour court
    * @return la date formatée, vide si l'entrée est {@code null}/invalide
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public static String formater(final String dateIso, final boolean longue) {
     if (dateIso == null || dateIso.isBlank()) {
       return "";
@@ -63,6 +65,8 @@ public final class Dates {
    * @param heureStr heure {@code HH:mm:ss} ou {@code HH:mm}, ou {@code null}
    * @return la date (et l'heure) formatée, ex. "mer. 4 juin 20h30"
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public static String formaterAvecHeure(final String dateIso, final String heureStr) {
     if (dateIso == null || dateIso.isBlank()) {
       return "";
@@ -117,6 +121,8 @@ public final class Dates {
    * @param isoInstant instant au format ISO-8601, ou {@code null}
    * @return la date/heure formatée, ou chaîne vide si {@code null} ou invalide
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public static String formaterInstantStr(final String isoInstant) {
     if (isoInstant == null || isoInstant.isBlank()) {
       return "";

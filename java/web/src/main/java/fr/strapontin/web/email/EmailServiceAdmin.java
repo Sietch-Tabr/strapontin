@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.email;
 
+import fr.strapontin.core.EmpreinteJournal;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +38,8 @@ public class EmailServiceAdmin {
    *
    * @param email l'adresse de l'utilisateur supprimé
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerSuppressionCompte(final String email) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -64,9 +67,11 @@ public class EmailServiceAdmin {
           "Votre compte Strapontin a été supprimé",
           corps,
           texte);
-      LOG.info("Email suppression compte envoyé : emailHash={}", email.hashCode());
+      LOG.info(
+          "Email suppression compte envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi suppression compte : emailHash={}", email.hashCode(), e);
+      LOG.error(
+          "Échec envoi suppression compte : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
     }
   }
 
@@ -76,6 +81,8 @@ public class EmailServiceAdmin {
    * @param emailAdmin l'adresse email de l'administrateur destinataire
    * @return {@code true} si l'email a été envoyé avec succès
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean envoyerEmailTest(final String emailAdmin) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -91,10 +98,11 @@ public class EmailServiceAdmin {
           EmailTemplates.emailTest(ctx.get().baseUrl()),
           "Test de configuration email Strapontin. Si vous recevez cet email, la configuration"
               + " Resend est correcte.");
-      LOG.info("Email de test envoyé : emailHash={}", emailAdmin.hashCode());
+      LOG.info("Email de test envoyé : emailHash={}", EmpreinteJournal.empreinteDe(emailAdmin));
       return true;
     } catch (Exception e) {
-      LOG.error("Échec envoi email de test : emailHash={}", emailAdmin.hashCode(), e);
+      LOG.error(
+          "Échec envoi email de test : emailHash={}", EmpreinteJournal.empreinteDe(emailAdmin), e);
       return false;
     }
   }
@@ -104,6 +112,8 @@ public class EmailServiceAdmin {
    *
    * @param email l'adresse de l'utilisateur promu
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerPromotionAdmin(final String email) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -130,9 +140,12 @@ public class EmailServiceAdmin {
           "Vous êtes maintenant administrateur Strapontin",
           corps,
           texte);
-      LOG.info("Email promotion admin envoyé : emailHash={}", email.hashCode());
+      LOG.info("Email promotion admin envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi email promotion admin : emailHash={}", email.hashCode(), e);
+      LOG.error(
+          "Échec envoi email promotion admin : emailHash={}",
+          EmpreinteJournal.empreinteDe(email),
+          e);
     }
   }
 
@@ -143,6 +156,8 @@ public class EmailServiceAdmin {
    * @param dateEffective la date effective de révocation formatée (ex. "22 juin
    *     2026")
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerPreavisRevocationAdmin(final String email, final String dateEffective) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -169,9 +184,14 @@ public class EmailServiceAdmin {
           "Strapontin — préavis de révocation admin",
           corps,
           texte);
-      LOG.info("Email préavis révocation admin envoyé : emailHash={}", email.hashCode());
+      LOG.info(
+          "Email préavis révocation admin envoyé : emailHash={}",
+          EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi préavis révocation admin : emailHash={}", email.hashCode(), e);
+      LOG.error(
+          "Échec envoi préavis révocation admin : emailHash={}",
+          EmpreinteJournal.empreinteDe(email),
+          e);
     }
   }
 }

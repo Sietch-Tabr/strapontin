@@ -137,6 +137,8 @@ public class NotificationDigestService {
    * @param frequence {@code "temps_reel"} (après chaque recalcul),
    *     {@code "quotidien"} (cron 12h) ou {@code "hebdomadaire"} (dimanche 12h)
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void executerDigest(final String frequence) {
     LOG.info("notifier:digest démarré frequence={}", frequence);
     final long debut = System.currentTimeMillis();
@@ -196,6 +198,8 @@ public class NotificationDigestService {
   private record BilanDigestUtilisateur(
       boolean emailOk, boolean pushOk, boolean erreur, int matchesNotifies) {}
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private BilanDigestUtilisateur traiterDigestUtilisateur(
       final String userId,
       final List<ConcertNotif> concerts,

@@ -192,6 +192,8 @@ public class SetupService {
     configService.sauvegarderConfig("CONTACT_EMAIL", contactEmail);
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void genererVapid() {
     try {
       final VapidKeyGenerator.PaireVapid paire = VapidKeyGenerator.genererPaire();

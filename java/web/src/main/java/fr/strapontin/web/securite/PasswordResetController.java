@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.securite;
 
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -133,7 +134,9 @@ public class PasswordResetController {
           EtablisseurSession.ouvrir(
                   auth, httpRequest, "Principal inattendu après activation invitation")
               .details();
-      LOG.debug("Activation compte invitation, connexion : {}", details.identifiant());
+      LOG.debug(
+          "Activation compte invitation, connexion : identifiantHash={}",
+          EmpreinteJournal.empreinteDe(details.identifiant()));
       return ResponseEntity.ok(
           new UtilisateurDto(
               details.id(), details.identifiant(), details.email(), details.role(), false, false));

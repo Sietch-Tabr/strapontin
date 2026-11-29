@@ -49,6 +49,7 @@ public class AccueilService {
    * @param userId identifiant de l'utilisateur
    */
   public void marquerVus(final String userId) {
+    Objects.requireNonNull(userId, "userId");
     jdbc.update(
         """
         UPDATE user_matches um

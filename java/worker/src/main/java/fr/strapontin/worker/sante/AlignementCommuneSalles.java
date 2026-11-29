@@ -8,6 +8,7 @@ import fr.strapontin.core.NomVille;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.enrichissement.ClientNominatim;
 import fr.strapontin.worker.LogsAdminWorker;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -180,6 +181,24 @@ public class AlignementCommuneSalles {
         && resultat.codePostal().filter(codePostalSalle.toString()::equals).isPresent();
   }
 
+  // Un code postal de la salle différent de celui de sa position désigne une
+  // position périmée (salle déménagée), pas une limite communale imprécise.
+  private static Map<String, Object> detailsDivergence(
+      final Map<String, Object> salle,
+      final ClientNominatim.ResultatCommune resultat,
+      final String commune) {
+    final Map<String, Object> details = new LinkedHashMap<>();
+    details.put(CLE_VILLE, salle.get(CLE_VILLE));
+    details.put("communeCalculee", commune);
+    final Object codePostalSalle = salle.get("code_postal");
+    if (codePostalSalle != null && resultat.codePostal().isPresent()) {
+      details.put("codePostalSalle", codePostalSalle.toString());
+      details.put("codePostalPosition", resultat.codePostal().get());
+      details.put("positionPerimeePossible", !codePostalConfirme(salle, resultat));
+    }
+    return details;
+  }
+
   private boolean corrigerSiBesoin(
       final Map<String, Object> salle, final ClientNominatim.ResultatCommune resultat) {
     final Optional<String> commune = resultat.commune().map(NomVille::nettoyer);
@@ -207,7 +226,7 @@ public class AlignementCommuneSalles {
           "salle",
           id,
           "basse",
-          Map.of(CLE_VILLE, ville, "communeCalculee", commune.get()));
+          detailsDivergence(salle, resultat, commune.get()));
       return false;
     }
     signalements.cloreEntite(TYPE_SIGNALEMENT, id);

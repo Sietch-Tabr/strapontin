@@ -44,6 +44,34 @@ class InvitesEventimTest {
             "Mumford & Sons - Tournée", attractions("Mumford & Sons"), "Mumford & Sons"));
   }
 
+  // « Vitaa & Slimane » trouvé par l'une ou l'autre recherche donne la même fiche.
+  @Test
+  void principalDuPlateau_titreANomsMultiples_memePrincipalQuelleQueLaRecherche() {
+    final String titre = "Vitaa & Slimane - Versus Tour II";
+    final List<Map<String, String>> attractions = attractions("Vitaa", "Slimane");
+
+    assertEquals("Vitaa", InvitesEventim.principalDuPlateau(titre, attractions, "Slimane"));
+    assertEquals("Vitaa", InvitesEventim.principalDuPlateau(titre, attractions, "Vitaa"));
+    assertEquals(List.of("Slimane"), InvitesEventim.depuis(titre, attractions, "Vitaa"));
+  }
+
+  // L'ordre des attractions de l'API ne décide pas : le premier nom du titre est le principal.
+  @Test
+  void principalDuPlateau_apiDansUnAutreOrdreQueLeTitre_suitLOrdreDuTitre() {
+    assertEquals(
+        "Vitaa",
+        InvitesEventim.principalDuPlateau(
+            "Vitaa & Slimane - Versus Tour II", attractions("Slimane", "Vitaa"), "Slimane"));
+  }
+
+  @Test
+  void principalDuPlateau_artisteRechercheAbsentDuTitre_resteLArtisteRecherche() {
+    assertEquals(
+        "Zaz",
+        InvitesEventim.principalDuPlateau(
+            "Vitaa & Slimane - Versus Tour II", attractions("Vitaa", "Slimane"), "Zaz"));
+  }
+
   @Test
   void depuis_titreDuSeulFestival_aucunInvite() {
     assertEquals(

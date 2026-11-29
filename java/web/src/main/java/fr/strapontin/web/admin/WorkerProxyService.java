@@ -4,10 +4,12 @@
  */
 package fr.strapontin.web.admin;
 
+import fr.strapontin.sources.http.TypesJson;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -83,6 +85,8 @@ public class WorkerProxyService {
    * @return la liste des jobs actifs, ou une liste vide si le worker est
    *     inaccessible
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public List<String> obtenirJobsEnCours() {
     try {
       final String corps =
@@ -90,7 +94,7 @@ public class WorkerProxyService {
               .retrieve()
               .body(String.class);
       @SuppressWarnings("unchecked")
-      final Map<String, Object> data = objectMapper.readValue(corps, Map.class);
+      final Map<String, Object> data = objectMapper.readValue(corps, TypesJson.TABLE_JACKSON);
       final Object actifs = data.get("actifs");
       if (actifs instanceof List<?> liste) {
         return liste.stream().map(Object::toString).toList();
@@ -107,6 +111,8 @@ public class WorkerProxyService {
    * @return map type de job vers prochaine exécution, vide si le worker est
    *     inaccessible
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Map<String, Instant> obtenirProchainesExec() {
     try {
       final String corps =
@@ -114,7 +120,7 @@ public class WorkerProxyService {
               .retrieve()
               .body(String.class);
       @SuppressWarnings("unchecked")
-      final Map<String, Object> data = objectMapper.readValue(corps, Map.class);
+      final Map<String, Object> data = objectMapper.readValue(corps, TypesJson.TABLE_JACKSON);
       final Map<String, Instant> resultat = new HashMap<>();
       data.forEach(
           (k, v) -> {
@@ -137,7 +143,10 @@ public class WorkerProxyService {
    * @return {@code true} si planifié, {@code false} si le worker est
    *     inaccessible
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean relancerSalle(final String identifiants) {
+    Objects.requireNonNull(identifiants, "identifiants");
     try {
       ajouterCorrelationId(
               restClient
@@ -160,6 +169,8 @@ public class WorkerProxyService {
    * @return le résultat métier (succès, ou échec avec message et code HTTP
    *     adapté à la cause — )
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ResultatRelance relancerFetches() {
     try {
       ajouterCorrelationId(restClient.post().uri(WORKER_BASE_URL + "/trigger/tout"))
@@ -183,7 +194,10 @@ public class WorkerProxyService {
    * @param typeJob identifiant lisible du job à relancer
    * @return le résultat métier (succès, ou échec avec message et code HTTP)
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ResultatRelance relancerJob(final String typeJob) {
+    Objects.requireNonNull(typeJob, "typeJob");
     try {
       ajouterCorrelationId(
               restClient.post().uri(WORKER_BASE_URL + "/trigger/job?typeJob={typeJob}", typeJob))
@@ -210,7 +224,10 @@ public class WorkerProxyService {
    * @param version version applicative courante
    * @return le résultat métier (succès, ou échec avec message et code HTTP)
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ResultatRelance notifierNouvelleVersion(final String version) {
+    Objects.requireNonNull(version, "version");
     try {
       ajouterCorrelationId(
               restClient

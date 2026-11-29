@@ -184,6 +184,8 @@ public class PushService {
    * @param endpoint URL de l'endpoint push à supprimer
    */
   public void desabonner(final String userId, final String endpoint) {
+    Objects.requireNonNull(endpoint);
+    Objects.requireNonNull(userId, "userId");
     jdbc.update(
         "DELETE FROM push_abonnements WHERE user_id = :userId AND endpoint = :endpoint",
         Map.of(CLE_USER_ID, userId, "endpoint", endpoint));
@@ -202,6 +204,7 @@ public class PushService {
    * @return les abonnements actifs, le plus récent en premier
    */
   public List<AbonnementDto> listerAbonnements(final String userId) {
+    Objects.requireNonNull(userId, "userId");
     return jdbc.query(
         "SELECT endpoint, cree_le, appareil, dernier_echec_le, dernier_echec_statut"
             + " FROM push_abonnements WHERE user_id = :userId ORDER BY cree_le DESC",

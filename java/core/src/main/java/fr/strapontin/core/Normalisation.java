@@ -6,6 +6,7 @@ package fr.strapontin.core;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -56,6 +57,7 @@ public final class Normalisation {
    * @return le texte normalisé, éventuellement vide
    */
   public static String normaliserTexte(final String texte) {
+    Objects.requireNonNull(texte, "texte");
     if (TexteRapide.estDejaNormalise(texte)) {
       return texte;
     }
@@ -74,6 +76,7 @@ public final class Normalisation {
    *     caractère valide)
    */
   public static String normaliserSalleCle(final String nom) {
+    Objects.requireNonNull(nom, "nom");
     final String ascii = TexteRapide.cleDepuisAscii(nom);
     if (ascii != null) {
       return ascii;
@@ -127,6 +130,7 @@ public final class Normalisation {
   // entièrement majuscule ou non), pas sur une comparaison insensible à la
   // casse entre deux chaînes distinctes.
   public static String normaliserCasse(final String nom) {
+    Objects.requireNonNull(nom, "nom");
     if (!nom.equals(nom.toUpperCase(Locale.ROOT))) {
       return nom;
     }

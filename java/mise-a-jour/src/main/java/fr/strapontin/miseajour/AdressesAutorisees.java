@@ -6,6 +6,7 @@ package fr.strapontin.miseajour;
 
 import java.net.URI;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -27,6 +28,7 @@ public final class AdressesAutorisees {
    * @param httpsExige vrai pour n'accepter que HTTPS sur son port usuel
    */
   public AdressesAutorisees(final Set<String> hotes, final boolean httpsExige) {
+    Objects.requireNonNull(hotes, "hotes");
     this.hotes = Set.copyOf(hotes);
     this.httpsExige = httpsExige;
   }
@@ -38,6 +40,7 @@ public final class AdressesAutorisees {
    * @throws SourceInaccessibleException si l'adresse est refusée
    */
   public void verifier(final URI adresse) {
+    Objects.requireNonNull(adresse, "adresse");
     final String hote = adresse.getHost() == null ? "" : adresse.getHost().toLowerCase(Locale.ROOT);
     if (!schemaValide(adresse) || adresse.getUserInfo() != null || !hotes.contains(hote)) {
       throw new SourceInaccessibleException("Adresse refusée : " + adresse.getHost());

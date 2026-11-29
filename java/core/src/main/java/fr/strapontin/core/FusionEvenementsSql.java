@@ -5,6 +5,7 @@
 package fr.strapontin.core;
 
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
@@ -48,6 +49,8 @@ public final class FusionEvenementsSql {
    */
   public static void fusionner(
       final NamedParameterJdbcTemplate jdbc, final Critere critere, final Map<String, Object> ids) {
+    Objects.requireNonNull(critere, "critere");
+    Objects.requireNonNull(jdbc, "jdbc");
     final String appariement =
         "e1."
             + critere.colonne()

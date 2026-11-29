@@ -11,6 +11,7 @@ import fr.strapontin.worker.maintenance.WorkerRevocationService;
 import fr.strapontin.worker.maintenance.WorkerService;
 import fr.strapontin.worker.maintenance.WorkerSuiviCyclesService;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.quartz.JobBuilder;
 import org.quartz.JobDetail;
@@ -63,6 +64,9 @@ public class TachesPlanifiees {
       final WorkerRevocationService revocation,
       final WorkerSuiviCyclesService suiviCycles,
       final WorkerService worker) {
+    Objects.requireNonNull(purge, "purge");
+    Objects.requireNonNull(perimetre, "perimetre");
+    Objects.requireNonNull(worker, "worker");
     this.taches =
         Map.ofEntries(
             Map.entry("fetchSitesSalles", fetch::executerFetchSitesSalles),

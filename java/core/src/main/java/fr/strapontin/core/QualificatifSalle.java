@@ -4,6 +4,7 @@
  */
 package fr.strapontin.core;
 
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
@@ -99,6 +100,7 @@ public final class QualificatifSalle {
    *     qualificatif
    */
   public static String extraireBase(final String nomBrut) {
+    Objects.requireNonNull(nomBrut, "nomBrut");
     final MatchResult separateur = dernierSeparateur(nomBrut);
     if (separateur == null || extraireQualificatif(nomBrut) == null) {
       return null;

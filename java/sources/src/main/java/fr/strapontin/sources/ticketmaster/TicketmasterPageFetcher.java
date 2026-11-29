@@ -6,8 +6,10 @@ package fr.strapontin.sources.ticketmaster;
 
 import fr.strapontin.core.CadenceurAppels;
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.QuotaTM;
 import fr.strapontin.sources.http.ConstantesSources;
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.sources.http.UriSources;
 import java.net.URI;
 import java.time.Duration;
@@ -77,7 +79,12 @@ final class TicketmasterPageFetcher {
   /* package-private : type de retour interne, utilisé par TicketmasterSource
    * (même package). */
   record ResultatPage(
-      List<ConcertBrut> concerts, int total, int totalPages, QuotaTM quota, boolean succes) {}
+      List<ConcertBrut> concerts,
+      int nbEvenementsRecus,
+      int total,
+      int totalPages,
+      QuotaTM quota,
+      boolean succes) {}
 
   /**
    * @param succes {@code false} si au moins une page a échoué (voir
@@ -88,11 +95,13 @@ final class TicketmasterPageFetcher {
   record ResultatMultiPage(List<ConcertBrut> concerts, boolean succes) {}
 
   /* package-private : appelé par TicketmasterSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   ResultatPage fetchPage(
       final UriComponentsBuilder uriBase, final int numPage, final String artisteFallback) {
     // Quota du jour épuisé : rien n'est demandé jusqu'à la date de nouvel essai.
     if (etatFetch.quotaEpuise()) {
-      return new ResultatPage(List.of(), 0, NB_PAGES_MAX, null, false);
+      return new ResultatPage(List.of(), 0, 0, NB_PAGES_MAX, null, false);
     }
     cadenceur.attendre();
     final URI uri = construireUriFetchPage(uriBase, numPage);
@@ -100,7 +109,8 @@ final class TicketmasterPageFetcher {
     etatFetch.enregistrerAppel();
     final Instant avantAppelHttp = Instant.now();
     try {
-      final ResponseEntity<Map> response = restClient.get().uri(uri).retrieve().toEntity(Map.class);
+      final ResponseEntity<Map<String, Object>> response =
+          restClient.get().uri(uri).retrieve().toEntity(TypesJson.TABLE);
       final QuotaTM quota = extraireQuotaTm(response.getHeaders());
       return construireResultatPage(response.getBody(), quota, artisteFallback);
     } catch (HttpClientErrorException httpEx) {
@@ -110,7 +120,7 @@ final class TicketmasterPageFetcher {
       if (EtatFetchTM.estQuotaEpuise(httpEx)) {
         LOG.warn("Ticketmaster : quota du jour épuisé url={}", uriMasquee(uri));
         etatFetch.signalerQuotaEpuise();
-        return new ResultatPage(List.of(), 0, NB_PAGES_MAX, null, false);
+        return new ResultatPage(List.of(), 0, 0, NB_PAGES_MAX, null, false);
       } else if (httpEx.getStatusCode().value() == ConstantesSources.STATUT_LIMITATION) {
         LOG.warn(
             "Ticketmaster 429 (Spike Arrest) url={} dureeAppelHttpMs={}",
@@ -123,7 +133,7 @@ final class TicketmasterPageFetcher {
             TicketmasterSource.redigerApiKey(httpEx.getMessage()));
       }
       etatFetch.enregistrerErreur();
-      return new ResultatPage(List.of(), 0, NB_PAGES_MAX, null, false);
+      return new ResultatPage(List.of(), 0, 0, NB_PAGES_MAX, null, false);
     } catch (ResourceAccessException e) {
       // Panne réseau (DNS, I/O, timeout) : propagée pour que l'appelant ne la confonde
       // pas avec une réponse vide (retry ciblé, absences non comptées).
@@ -139,7 +149,7 @@ final class TicketmasterPageFetcher {
           uriMasquee(uri),
           TicketmasterSource.redigerApiKey(e.getMessage()));
       etatFetch.enregistrerErreur();
-      return new ResultatPage(List.of(), 0, NB_PAGES_MAX, null, false);
+      return new ResultatPage(List.of(), 0, 0, NB_PAGES_MAX, null, false);
     }
   }
 
@@ -164,29 +174,27 @@ final class TicketmasterPageFetcher {
       return null;
     }
     return new QuotaTM(
-        Integer.parseInt(headers.getFirst("Rate-Limit-Available")),
-        Integer.parseInt(headers.getOrEmpty("Rate-Limit").stream().findFirst().orElse("0")),
-        Long.parseLong(headers.getOrEmpty("Rate-Limit-Reset").stream().findFirst().orElse("0")),
+        (int) ChampsTM.entete(headers.getFirst("Rate-Limit-Available"), "Rate-Limit-Available"),
+        (int) ChampsTM.entete(headers.getFirst("Rate-Limit"), "Rate-Limit"),
+        ChampsTM.entete(headers.getFirst("Rate-Limit-Reset"), "Rate-Limit-Reset"),
         Instant.now().toString());
   }
 
-  @SuppressWarnings("unchecked")
   private ResultatPage construireResultatPage(
       final Map data, final QuotaTM quota, final String artisteFallback) {
     if (data == null) {
-      return new ResultatPage(List.of(), 0, NB_PAGES_MAX, quota, true);
+      return new ResultatPage(List.of(), 0, 0, NB_PAGES_MAX, quota, true);
     }
 
-    final Map<String, Object> page = (Map<String, Object>) data.get("page");
-    final int total = page != null ? ((Number) page.get("totalElements")).intValue() : 0;
-    final int totalPages =
-        page != null ? ((Number) page.get("totalPages")).intValue() : NB_PAGES_MAX;
+    final Map<String, Object> page = JsonExterne.tableOuNull(data.get("page"));
+    final int total = ChampsTM.entier(page, "totalElements", 0);
+    final int totalPages = ChampsTM.entier(page, "totalPages", NB_PAGES_MAX);
 
-    final Map<String, Object> embedded = (Map<String, Object>) data.get(CLE_EMBEDDED);
+    final Map<String, Object> embedded = JsonExterne.tableOuNull(data.get(CLE_EMBEDDED));
     final List<Map<String, Object>> evts =
-        embedded != null ? (List<Map<String, Object>>) embedded.get("events") : null;
+        embedded != null ? JsonExterne.listeOuNull(embedded.get("events")) : null;
     if (evts == null) {
-      return new ResultatPage(List.of(), total, totalPages, quota, true);
+      return new ResultatPage(List.of(), 0, total, totalPages, quota, true);
     }
 
     final List<ConcertBrut> concerts = new ArrayList<>();
@@ -196,20 +204,24 @@ final class TicketmasterPageFetcher {
         concerts.add(concert);
       }
     }
-    return new ResultatPage(concerts, total, totalPages, quota, true);
+    return new ResultatPage(concerts, evts.size(), total, totalPages, quota, true);
   }
 
   /**
    * Résultat brut d'un parcours paginé, sans journalisation du plafond.
-   *
    * @param concerts concerts récupérés
    * @param succes {@code false} si au moins une page a échoué
    * @param totalElements total annoncé par TM pour la requête
    * @param plafonne {@code true} si NB_PAGES_MAX a empêché de tout récupérer
+   * @param nbEvenementsRecus événements reçus, y compris ceux sans concert
    */
   /* package-private : type de retour interne (même package). */
   record ResultatParcours(
-      List<ConcertBrut> concerts, boolean succes, int totalElements, boolean plafonne) {}
+      List<ConcertBrut> concerts,
+      boolean succes,
+      int totalElements,
+      boolean plafonne,
+      int nbEvenementsRecus) {}
 
   /**
    * Récupère toutes les pages disponibles (bornées à NB_PAGES_MAX).
@@ -223,6 +235,14 @@ final class TicketmasterPageFetcher {
   ResultatMultiPage fetchToutesPages(
       final UriComponentsBuilder uriBase, final String artisteFallback, final String contexte) {
     final ResultatParcours parcours = parcourirPages(uriBase, artisteFallback);
+    final int ecartes = parcours.nbEvenementsRecus() - parcours.concerts().size();
+    if (ecartes > 0) {
+      LOG.info(
+          "TM contexte={} : {} événement(s) reçu(s), {} écarté(s) faute d'artiste ou de date",
+          contexte,
+          parcours.nbEvenementsRecus(),
+          ecartes);
+    }
     if (parcours.plafonne()) {
       signalerPlafond(contexte, parcours.totalElements(), parcours.concerts().size());
     }
@@ -263,6 +283,7 @@ final class TicketmasterPageFetcher {
     final List<ConcertBrut> tousLesEvents = new ArrayList<>();
     int borneMax = NB_PAGES_MAX;
     int totalElements = 0;
+    int nbEvenementsRecus = 0;
     boolean continuer = true;
     boolean succes = true;
 
@@ -279,14 +300,18 @@ final class TicketmasterPageFetcher {
         borneMax = Math.min(resultat.totalPages(), NB_PAGES_MAX);
       }
       tousLesEvents.addAll(resultat.concerts());
+      nbEvenementsRecus += resultat.nbEvenementsRecus();
 
+      // Une page dont aucun événement ne donne de concert n'est pas la dernière : les
+      // suivantes peuvent en contenir (théâtre sans attraction en tête de liste).
       final boolean fini =
-          resultat.concerts().isEmpty()
-              || (totalElements > 0 && tousLesEvents.size() >= totalElements);
+          resultat.nbEvenementsRecus() == 0
+              || (totalElements > 0 && nbEvenementsRecus >= totalElements);
       continuer = !fini;
     }
 
     final int nbPagesTotal = (int) Math.ceil((double) totalElements / taillePage);
-    return new ResultatParcours(tousLesEvents, succes, totalElements, nbPagesTotal > NB_PAGES_MAX);
+    return new ResultatParcours(
+        tousLesEvents, succes, totalElements, nbPagesTotal > NB_PAGES_MAX, nbEvenementsRecus);
   }
 }

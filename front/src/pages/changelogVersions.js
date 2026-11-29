@@ -4,6 +4,35 @@
 // tableau : aucune conversion manuelle n'est nécessaire.
 export const versionsChangelog = [
   {
+    entete: "v 3.2.2 — 29 novembre 2026",
+    categories: [
+      {
+        categorie: "Concerts et salles",
+        items: [
+          "Les spectacles d'un théâtre dont la première page de résultats Ticketmaster ne contient aucun concert (Essaïon, La flûte enchantée) sont lus jusqu'au bout.",
+          "Un lieu dont Eventim écrit autrement le nom (accents, majuscules : Théâtre Jacques Prévert) est retrouvé par son code postal : ses spectacles ne disparaissent plus.",
+          "Deux lieux distincts d'une commune à nom composé (Le Potomak et Le Safran, à Brie-Comte-Robert) ne sont plus confondus, et une salle renommée (L'Échappée, ex-Théâtre de Châtillon) n'existe plus en double quand une même séance les relie.",
+          "Un concert annoncé sous un titre à deux artistes (Vitaa & Slimane) est une seule fiche, que l'on suive l'un ou l'autre ; les soirées à deux plateaux du Triton sont lues.",
+          "Une salle dont la position est périmée après un déménagement (Le K, à Reims) est signalée aux administrateurs : le changelog ne prétend plus qu'elle est à Tinqueux.",
+        ],
+      },
+      {
+        categorie: "Application",
+        items: [
+          "Un signalement ou une bannière sans type, un verrouillage de compte sans nom d'utilisateur, un résultat incomplet de Nominatim ou de Deezer et un champ absent chez Ticketmaster n'interrompent plus l'opération.",
+          "Les adresses e-mail des journaux d'administration sont représentées par une empreinte SHA-256 plutôt que par un code de 32 bits.",
+        ],
+      },
+      {
+        categorie: "Administration",
+        items: [
+          "L'alerte de baisse de volume reste affichée tant que le niveau n'est pas rétabli, et un lot de récupération qui contient une fiche fautive écrit les autres fiches.",
+          "La réconciliation Wikidata des salles et des artistes utilise le nouveau service de requêtes de Wikimedia (environ 4 minutes au lieu de 20 à 35).",
+        ],
+      },
+    ],
+  },
+  {
     entete: "v 3.2.1 — 23 novembre 2026",
     categories: [
       {
@@ -12,7 +41,7 @@ export const versionsChangelog = [
           "Les spectacles d'un lieu dont les premières pages de résultats sont des visites de musée (Institut du Monde Arabe) sont de nouveau rafraîchis : la fiche de Chayyel, Rayess Bek et Joan Baz n'est plus laissée de côté.",
           "Les événements du Triton republiés par le site sous une adresse suffixée (Antonio Barcelona, 21 janvier) sont de nouveau lus et leur fiche reste à jour.",
           "Deux productions de même titre dans deux salles proches (Casse-Noisette au 13e Art, à La Boussole et au Palais des Congrès de Paris) ne sont plus signalées comme une séance publiée deux fois.",
-          "La ville d'une salle suit sa commune réelle quand son code postal la confirme (Le K est à Tinqueux, et non à Reims).",
+          "La ville d'une salle suit la commune de sa position quand son code postal la confirme ; une salle dont la position est périmée (Le K, déménagé à Reims) est signalée aux administrateurs.",
           "Une salle dont un élément Wikidata est une œuvre d'art (la statue « La Nuit » de Maillol rattachée au club du même nom) n'est plus rattachée à ce faux élément, et un rattachement déjà posé est invalidé.",
         ],
       },
@@ -168,7 +197,7 @@ export const versionsChangelog = [
           "Un spectacle que la billetterie republie à une autre date ou à une autre heure reste une seule fiche : l'ancienne n'est plus affichée à côté de la nouvelle.",
           "Une fiche absente n'est plus fusionnée dans une autre date de la même série, et une fiche gardée par un administrateur n'est jamais absorbée.",
           "Deux salles voisines dont les noms ne diffèrent que par un article collé (« Essaion » / « Théâtre de l'Essaion ») sont reconnues comme un seul lieu.",
-          "La ville d'une salle suit sa commune réelle quand la billetterie annonce la grande ville voisine (Le K est à Tinqueux, pas à Reims).",
+          "La ville d'une salle suit la commune de sa position quand la billetterie annonce la grande ville voisine.",
           "Une séance publiée sans heure par une billetterie et avec une heure par l'autre n'apparaît plus en double (festival Aluna).",
           "Deux productions de même titre dans des salles éloignées d'une même ville, et les spectacles simultanés d'un théâtre à plusieurs salles, ne sont plus signalés comme des doublons.",
           "Le nom d'une salle ne change plus deux fois par jour quand deux billetteries l'écrivent presque pareil (Théâtre de l'Atelier).",

@@ -9,6 +9,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -166,6 +167,7 @@ public class LogAdminService {
    * @return le nombre d'échecs consignés depuis {@code depuisMs}
    */
   public long compterEchecsConnexionRecents(final String identifiant, final long depuisMs) {
+    Objects.requireNonNull(identifiant, "identifiant");
     final Long total =
         jdbc.queryForObject(
             """

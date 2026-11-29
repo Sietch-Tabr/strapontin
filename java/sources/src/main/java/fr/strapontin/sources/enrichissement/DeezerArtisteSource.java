@@ -4,10 +4,12 @@
  */
 package fr.strapontin.sources.enrichissement;
 
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.SourceAvecBilanFetch;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.ConstantesSources;
+import fr.strapontin.sources.http.TypesJson;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
@@ -86,7 +88,7 @@ public class DeezerArtisteSource implements SourceEnrichissementArtiste, SourceA
     return resultats;
   }
 
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private Optional<EnrichissementArtiste> decouvrirParNom(final ArtisteAEnrichir artiste) {
     if (artiste.spectacleNonMusical()) {
       // Un humoriste n'a pas de fiche Deezer : l'homonyme exact serait un musicien
@@ -102,11 +104,11 @@ public class DeezerArtisteSource implements SourceEnrichissementArtiste, SourceA
                   ConstantesSources.DEEZER_BASE_URL + "/search/artist?q={nom}&limit=25",
                   artiste.nom())
               .retrieve()
-              .body(Map.class);
+              .body(TypesJson.TABLE);
       if (data == null) {
         return Optional.empty();
       }
-      final List<Map<String, Object>> dataList = (List<Map<String, Object>>) data.get("data");
+      final List<Map<String, Object>> dataList = JsonExterne.listeOuNull(data.get("data"));
       if (dataList == null) {
         return Optional.empty();
       }
@@ -150,7 +152,7 @@ public class DeezerArtisteSource implements SourceEnrichissementArtiste, SourceA
     return Optional.ofNullable(retenu);
   }
 
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private Optional<EnrichissementArtiste> confirmerNom(final ArtisteAEnrichir artiste) {
     compteurBilan.enregistrerAppel();
     try {
@@ -159,7 +161,7 @@ public class DeezerArtisteSource implements SourceEnrichissementArtiste, SourceA
               .get()
               .uri(ConstantesSources.DEEZER_BASE_URL + "/artist/" + artiste.deezerId())
               .retrieve()
-              .body(Map.class);
+              .body(TypesJson.TABLE);
       if (data == null || data.get(CHAMP_NOM) == null || data.containsKey("error")) {
         return Optional.empty();
       }

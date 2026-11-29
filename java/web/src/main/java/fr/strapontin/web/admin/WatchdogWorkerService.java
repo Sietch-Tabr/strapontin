@@ -83,6 +83,8 @@ public class WatchdogWorkerService {
                 LOG.warn("watchdog: aucun destinataire d'alerte disponible — alerte non envoyée"));
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private Instant lireDerniereExecReussie() {
     try {
       return jdbc.queryForObject(

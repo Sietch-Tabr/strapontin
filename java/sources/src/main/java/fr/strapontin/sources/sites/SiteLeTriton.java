@@ -33,9 +33,10 @@ public class SiteLeTriton extends SourceSiteSalle {
 
   private static final Logger LOG = LoggerFactory.getLogger(SiteLeTriton.class);
 
-  // Suffixe numérique (« -2 ») ajouté par le site à un titre et une date déjà vus.
+  // Suffixe numérique (« -2 ») d'un titre et d'une date déjà vus ; une soirée
+  // à deux plateaux ajoute l'artiste après la date (« …-12-02/kalistrio »).
   private static final Pattern DATE_DANS_ADRESSE =
-      Pattern.compile("(\\d{4}-\\d{2}-\\d{2})(?:-\\d+)?$");
+      Pattern.compile("(\\d{4}-\\d{2}-\\d{2})(?:-\\d+)?(?:/[^/]+)?/?$");
   private static final Pattern MOTIF_HEURE = Pattern.compile("(\\d{1,2})h(\\d{2})?");
 
   /**

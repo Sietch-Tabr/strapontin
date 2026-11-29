@@ -9,6 +9,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.Objects;
 
 /**
  * Génération de secrets et de hachages pour l'invitation et
@@ -62,6 +63,7 @@ public final class GenerateurSecrets {
    * @throws IllegalStateException si l'algorithme SHA-256 est indisponible
    */
   public static String sha256Hex(final String entree) {
+    Objects.requireNonNull(entree, "entree");
     try {
       final MessageDigest md = MessageDigest.getInstance("SHA-256");
       final byte[] hash = md.digest(entree.getBytes(StandardCharsets.UTF_8));

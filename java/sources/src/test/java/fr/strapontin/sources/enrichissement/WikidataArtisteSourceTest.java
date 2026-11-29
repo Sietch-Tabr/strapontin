@@ -29,6 +29,19 @@ class WikidataArtisteSourceTest {
     return new WikidataArtisteSource(restClient, Caffeine.newBuilder().build(), IDENTITE);
   }
 
+  // La découverte cherche d'abord les candidats par l'API de recherche d'entités, puis lit
+  // leurs propriétés en SPARQL : seul l'appel SPARQL est précisé par chaque test.
+  private static MockRestServiceServer serveur(final RestClient.Builder builder) {
+    final MockRestServiceServer serveur =
+        MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
+    serveur
+        .expect(
+            org.springframework.test.web.client.ExpectedCount.between(0, Integer.MAX_VALUE),
+            requestTo(org.hamcrest.Matchers.containsString("www.wikidata.org/w/api.php")))
+        .andRespond(withSuccess("{\"search\":[{\"id\":\"Q1\"}]}", MediaType.APPLICATION_JSON));
+    return serveur;
+  }
+
   @Test
   void nom_retourneWikidata() {
     assertEquals("wikidata", new WikidataArtisteSource(IDENTITE).nom());
@@ -37,7 +50,7 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_wikidataIdConnu_requeteBatchEtRetourneP2722EtP7354() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final UUID id = UUID.randomUUID();
@@ -45,7 +58,7 @@ class WikidataArtisteSourceTest {
         new ArtisteAEnrichir(id, "Daft Punk", "daft punk", "Q167023", null);
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andRespond(
             withSuccess(
                 """
@@ -73,14 +86,14 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_wikidataIdConnu_extraitLesAliasSkosAltLabel() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final UUID id = UUID.randomUUID();
     final ArtisteAEnrichir artiste = new ArtisteAEnrichir(id, "-M-", "m", "Q313039", null);
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andRespond(
             withSuccess(
                 """
@@ -102,7 +115,7 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_wikidataIdConnu_aucunAlias_retourneListeVide() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final UUID id = UUID.randomUUID();
@@ -110,7 +123,7 @@ class WikidataArtisteSourceTest {
         new ArtisteAEnrichir(id, "Daft Punk", "daft punk", "Q167023", null);
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andRespond(
             withSuccess(
                 """
@@ -132,17 +145,17 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_wikidataIdInconnu_utiliseDecouverteMwapi() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final UUID id = UUID.randomUUID();
     final ArtisteAEnrichir artiste = new ArtisteAEnrichir(id, "Angele", "angele", null, null);
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andExpect(
             MockRestRequestMatchers.content()
-                .string(org.hamcrest.Matchers.containsString("wikibase%3Amwapi")))
+                .string(org.hamcrest.Matchers.containsString("wd%3AQ1")))
         .andRespond(
             withSuccess(
                 """
@@ -168,11 +181,11 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_decouverteElementAvecDeuxIdentifiantsDeezer_n_enFixeAucun() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final UUID id = UUID.randomUUID();
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andRespond(
             withSuccess(
                 """
@@ -200,11 +213,11 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_decouverteElementAvecUnSeulIdentifiantRepete_leConserve() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final UUID id = UUID.randomUUID();
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andRespond(
             withSuccess(
                 """
@@ -234,11 +247,11 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_wikidataIdConnuAvecDeuxIdentifiantsDeezer_n_enFixeAucun() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final UUID id = UUID.randomUUID();
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andRespond(
             withSuccess(
                 """
@@ -268,14 +281,14 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_decouverte_utiliseFiltreTypeTransitifPourLesGroupes() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final UUID id = UUID.randomUUID();
     final ArtisteAEnrichir artiste = new ArtisteAEnrichir(id, "Muse", "muse", null, null);
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andExpect(
             MockRestRequestMatchers.content().string(org.hamcrest.Matchers.containsString("P279")))
         .andRespond(
@@ -301,7 +314,7 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_decouverteAucunCandidat_retourneVide() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final UUID id = UUID.randomUUID();
@@ -309,7 +322,7 @@ class WikidataArtisteSourceTest {
         new ArtisteAEnrichir(id, "Artiste Inconnu", "artiste inconnu", null, null);
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andRespond(
             withSuccess(
                 """
@@ -330,7 +343,7 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_decouverteHumoriste_estRapproche() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final UUID id = UUID.randomUUID();
@@ -338,7 +351,7 @@ class WikidataArtisteSourceTest {
         new ArtisteAEnrichir(id, "Pierre-Emmanuel Barré", "pierre-emmanuel barre", null, null);
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andExpect(
             MockRestRequestMatchers.content()
                 .string(org.hamcrest.Matchers.containsString("Q245068")))
@@ -368,7 +381,7 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_decouverteAuteurComique_estRapproche() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final UUID id = UUID.randomUUID();
@@ -376,7 +389,7 @@ class WikidataArtisteSourceTest {
         new ArtisteAEnrichir(id, "Auteur Comique Inconnu", "auteur comique inconnu", null, null);
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andExpect(
             MockRestRequestMatchers.content()
                 .string(org.hamcrest.Matchers.containsString("Q12406482")))
@@ -405,14 +418,14 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_decouverteAmbigueGroupeEtPersonne_neRapprocheRien() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final UUID id = UUID.randomUUID();
     final ArtisteAEnrichir artiste = new ArtisteAEnrichir(id, "Van Halen", "van halen", null, null);
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("query.wikidata.org")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("query-next.wikidata.org")))
         .andRespond(
             withSuccess(
                 """
@@ -442,7 +455,7 @@ class WikidataArtisteSourceTest {
   @Test
   void enrichirLot_lotVide_retourneVideSansHttp() {
     final RestClient.Builder builder = RestClient.builder();
-    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
 
     final Map<UUID, EnrichissementArtiste> resultat = source(restClient).enrichirLot(List.of());

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.core;
 
+import java.util.Objects;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -31,6 +32,8 @@ public final class RetrySerialisable {
       final Logger log,
       final String contexte,
       final Supplier<T> operation) {
+    Objects.requireNonNull(log, "log");
+    Objects.requireNonNull(operation, "operation");
     for (int tentative = 1; ; tentative++) {
       try {
         return operation.get();
@@ -56,6 +59,7 @@ public final class RetrySerialisable {
    */
   public static void executer(
       final int maxTentatives, final Logger log, final String contexte, final Runnable operation) {
+    Objects.requireNonNull(operation, "operation");
     executer(
         maxTentatives,
         log,
