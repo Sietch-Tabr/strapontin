@@ -216,6 +216,33 @@ class AdminServiceTest {
   }
 
   @Test
+  void verrouillerCompte_usernameNul_verrouilleSansSessionEtNotifie() {
+    final Map<String, Object> sansNom = new HashMap<>();
+    sansNom.put("username", null);
+    sansNom.put("email", "user1@test.fr");
+    when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(sansNom));
+
+    assertTrue(adminService.verrouillerCompte("user-1", "admin-1"));
+
+    verify(jdbc, never())
+        .update(org.mockito.ArgumentMatchers.contains("DELETE FROM SPRING_SESSION"), anyMap());
+    verify(emailServiceSecurite).envoyerCompteVerrouille("user1@test.fr");
+    verify(logAdminService).logAdmin(eq("warn"), eq("admin"), eq("compte verrouillé"), anyMap());
+  }
+
+  @Test
+  void revoquerToutesSessions_usernameNul_retourneVraiSansSuppression() {
+    final Map<String, Object> sansNom = new HashMap<>();
+    sansNom.put("username", null);
+    when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(sansNom));
+
+    assertTrue(adminService.revoquerToutesSessions("user-1", "admin-1"));
+
+    verify(jdbc, never())
+        .update(org.mockito.ArgumentMatchers.contains("DELETE FROM SPRING_SESSION"), anyMap());
+  }
+
+  @Test
   void verrouillerCompte_utilisateurInexistant_retourneFalse() {
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
 

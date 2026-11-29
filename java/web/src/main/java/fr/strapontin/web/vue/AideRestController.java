@@ -96,7 +96,7 @@ public class AideRestController {
 
     final String msg = requete.message().strip();
     final String typeValide =
-        Set.of("bug", "suggestion", "question").contains(requete.type())
+        requete.type() != null && Set.of("bug", "suggestion", "question").contains(requete.type())
             ? requete.type()
             : "question";
     emailService.envoyerSignalement(typeValide, msg, utilisateur.email());

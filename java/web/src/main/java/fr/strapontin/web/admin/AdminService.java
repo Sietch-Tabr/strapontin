@@ -270,16 +270,23 @@ public class AdminService {
       return false;
     }
 
-    final int supprimees =
-        jdbc.update(
-            "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME = :username",
-            Map.of(CLE_USERNAME, cible.get(0).get(CLE_USERNAME)));
+    final int supprimees = supprimerSessions(cible.get(0).get(CLE_USERNAME));
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,
         "sessions révoquées",
         Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId, "sessionsSupprimees", supprimees));
     return true;
+  }
+
+  // Un compte sans username n'a aucune session à supprimer.
+  private int supprimerSessions(final Object username) {
+    if (username == null) {
+      return 0;
+    }
+    return jdbc.update(
+        "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME = :username",
+        Map.of(CLE_USERNAME, username));
   }
 
   /**
@@ -298,10 +305,7 @@ public class AdminService {
     }
 
     jdbc.update("UPDATE users SET verrouille = true WHERE id = :id", Map.of("id", userId));
-    final int supprimees =
-        jdbc.update(
-            "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME = :username",
-            Map.of(CLE_USERNAME, cible.get(0).get(CLE_USERNAME)));
+    final int supprimees = supprimerSessions(cible.get(0).get(CLE_USERNAME));
     emailServiceSecurite.envoyerCompteVerrouille((String) cible.get(0).get(CLE_EMAIL));
     logAdminService.logAdmin(
         NIVEAU_WARN,

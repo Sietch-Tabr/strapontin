@@ -181,7 +181,9 @@ public class SystemeAdminController {
   public ResponseEntity<Map<String, Object>> publierBanniere(
       @Valid @RequestBody final RequeteBanniere requete) {
     final String type =
-        Set.of("info", "warning", "error").contains(requete.type()) ? requete.type() : "info";
+        requete.type() != null && Set.of("info", "warning", "error").contains(requete.type())
+            ? requete.type()
+            : "info";
     banniereService.publierBanniere(requete.message().strip(), type);
     return ResponseEntity.ok(Map.of(CLE_SUCCES, true, CLE_ACTION, "publierBanniere"));
   }

@@ -34,10 +34,14 @@ class ChangelogService {
    * donnée.
    * @param userId identifiant de l'utilisateur
    * @param versionCourante version actuelle de l'application
-   * @return {@code true} si la dernière version vue diffère
+   * @return {@code true} si la dernière version vue diffère, {@code false}
+   *     si la version courante est inconnue
    */
   /* package-private : appelé par le contrôleur du même package. */
   boolean estNonVu(final String userId, final String versionCourante) {
+    if (versionCourante == null) {
+      return false;
+    }
     final List<String> lignes =
         jdbc.queryForList(
             "SELECT changelog_version_vue FROM user_config WHERE user_id = :u",
@@ -53,10 +57,13 @@ class ChangelogService {
    * verrait sinon le badge "nouveautés" rester affiché malgré un appel
    * réussi.
    * @param userId identifiant de l'utilisateur
-   * @param versionCourante version actuelle de l'application
+   * @param versionCourante version actuelle de l'application, sans effet si inconnue
    */
   /* package-private : appelé par le contrôleur du même package. */
   void marquerVue(final String userId, final String versionCourante) {
+    if (versionCourante == null) {
+      return;
+    }
     jdbc.update(
         """
         INSERT INTO user_config (user_id, changelog_version_vue)
