@@ -112,14 +112,14 @@ public class DeriveVolumeFetchService {
         Map.of("typeJob", typeJob, "volume", volumeCourant, "medianeRecente", mediane));
   }
 
-  // Historique du plus récent au plus ancien : une médiane par fenêtre de cycles consécutifs.
+  // Historique du plus récent au plus ancien : une médiane par fenêtre de
+  // cycles consécutifs.
   private static double medianeDeReference(final List<Integer> volumes) {
     double reference = 0;
     for (int debut = 0; debut + NB_EXECUTIONS_MOYENNE <= volumes.size(); debut++) {
       reference =
           Math.max(
-              reference,
-              calculerMediane(volumes.subList(debut, debut + NB_EXECUTIONS_MOYENNE)));
+              reference, calculerMediane(volumes.subList(debut, debut + NB_EXECUTIONS_MOYENNE)));
     }
     return reference;
   }

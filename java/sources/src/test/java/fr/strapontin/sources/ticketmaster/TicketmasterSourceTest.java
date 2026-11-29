@@ -609,17 +609,15 @@ class TicketmasterSourceTest {
         """
         {"_embedded":{"events":[%s]},"page":{"totalElements":201,"totalPages":2}}
         """
-            .formatted(String.join(",", java.util.Collections.nCopies(200, evenementSansAttraction)));
+            .formatted(
+                String.join(",", java.util.Collections.nCopies(200, evenementSansAttraction)));
 
     serveur
         .expect(requestTo(org.hamcrest.Matchers.containsString("page=0")))
         .andRespond(withSuccess(pageSansConcert, MediaType.APPLICATION_JSON));
     serveur
         .expect(requestTo(org.hamcrest.Matchers.containsString("page=1")))
-        .andRespond(
-            withSuccess(
-                reponsePageTMJson(201, true),
-                MediaType.APPLICATION_JSON));
+        .andRespond(withSuccess(reponsePageTMJson(201, true), MediaType.APPLICATION_JSON));
 
     final TicketmasterSource source = new TicketmasterSource("fake-key", restClient);
     final List<ConcertBrut> resultats = source.fetchSalle("tm:venue-essaion");

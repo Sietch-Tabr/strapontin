@@ -171,10 +171,14 @@ class CorrespondanceArtisteTest {
   void estNomSuiviDeLaSalle_salleAvecMotRepete_neLevePas() {
     assertTrue(
         CorrespondanceArtiste.estNomSuiviDeLaSalle(
-            "cirque de pekin courbevoie", "cirque de pekin", "centre evenementiel courbevoie courbevoie"));
+            "cirque de pekin courbevoie",
+            "cirque de pekin",
+            "centre evenementiel courbevoie courbevoie"));
     assertFalse(
         CorrespondanceArtiste.estNomSuiviDeLaSalle(
-            "cirque de pekin lille", "cirque de pekin", "centre evenementiel courbevoie courbevoie"));
+            "cirque de pekin lille",
+            "cirque de pekin",
+            "centre evenementiel courbevoie courbevoie"));
   }
 
   @Test

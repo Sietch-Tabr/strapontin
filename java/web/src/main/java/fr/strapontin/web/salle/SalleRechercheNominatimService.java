@@ -146,7 +146,7 @@ class SalleRechercheNominatimService {
     try {
       final List<Map<String, Object>> items = objectMapper.readValue(json, List.class);
       for (final Map<String, Object> item : items) {
-        final ResultatSalle resultat = parseNominatimItem(item);
+        final ResultatSalle resultat = parseNominatimItemOuNull(item);
         if (resultat != null) {
           resultats.add(resultat);
         }
@@ -157,14 +157,26 @@ class SalleRechercheNominatimService {
     return resultats;
   }
 
+  private static boolean estTypePertinent(final String type) {
+    return type != null && TYPES_SALLE_NOMINATIM.contains(type);
+  }
+
+  // Un résultat illisible est écarté seul : les autres de la réponse sont conservés.
+  private ResultatSalle parseNominatimItemOuNull(final Map<String, Object> item) {
+    try {
+      return parseNominatimItem(item);
+    } catch (RuntimeException e) {
+      LOG.warn("Nominatim : résultat ignoré, lecture impossible", e);
+      return null;
+    }
+  }
+
   @SuppressWarnings("unchecked")
   private ResultatSalle parseNominatimItem(final Map<String, Object> item) {
     final String type = (String) item.get("type");
     final Map<String, Object> extratags = (Map<String, Object>) item.get("extratags");
     final String amenitySecondaire = extratags != null ? (String) extratags.get("amenity") : null;
-    final boolean pertinent =
-        TYPES_SALLE_NOMINATIM.contains(type)
-            || (amenitySecondaire != null && TYPES_SALLE_NOMINATIM.contains(amenitySecondaire));
+    final boolean pertinent = estTypePertinent(type) || estTypePertinent(amenitySecondaire);
     if (!pertinent) {
       return null;
     }

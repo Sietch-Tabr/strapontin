@@ -287,6 +287,25 @@ class ArtisteServiceTest {
     assertEquals(0, resultats.get(1).fans());
   }
 
+  @Test
+  void parseDeezerResultats_nbFanNulExplicite_compteZeroEtGardeLesAutres() {
+    final String json =
+        """
+        {"data":[
+          {"id":1,"name":"Sans Fans","nb_fan":null},
+          {"id":2,"name":"Populaire","nb_fan":500}
+        ]}
+        """;
+
+    final List<SuggestionArtiste> resultats =
+        ArtisteServiceParsing.parseDeezerResultats(new ObjectMapper(), json);
+
+    assertEquals(2, resultats.size());
+    assertEquals("Populaire", resultats.get(0).nom());
+    assertEquals("Sans Fans", resultats.get(1).nom());
+    assertEquals(0, resultats.get(1).fans());
+  }
+
   // Wikidata et Deezer partent en parallèle dès que la recherche en base ne suffit pas — un
   // enchaînement séquentiel (Wikidata puis Deezer seulement si toujours insuffisant) pouvait
   // approcher la somme des deux timeouts réseau dans le pire cas, constaté en E2E (webkit).

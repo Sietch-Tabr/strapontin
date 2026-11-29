@@ -84,13 +84,42 @@ final class LieuxEventim {
   }
 
   /* package-private : appelé par EventimSource ; sans libellé, aucune requête. */
-  List<ConcertBrut> fetchLieu(final String libelle) {
+  List<ConcertBrut> fetchLieu(final String identifiant, final String libelle) {
     if (libelle == null || libelle.isBlank()) {
       return List.of();
     }
     final List<ConcertBrut> concerts = fetcher.fetchLieu(libelle);
     LOG.info("Eventim fetchSalle lieu={} total={}", libelle, concerts.size());
-    return concerts;
+    return concerts.isEmpty() ? repliParCodePostal(identifiant, libelle) : concerts;
+  }
+
+  // Le filtre venue_names est exact : un lieu renommé ne renvoie plus rien
+  // sous l'ancien libellé, ses produits restant publiés sous le nouveau.
+  private List<ConcertBrut> repliParCodePostal(final String identifiant, final String libelle) {
+    final String codePostal = codePostalDe(identifiant);
+    if (codePostal == null) {
+      return List.of();
+    }
+    final List<ConcertBrut> trouves = fetcher.fetchLieuParCodePostal(codePostal, identifiant);
+    if (!trouves.isEmpty()) {
+      LOG.warn(
+          "Eventim lieu={} : libellé périmé, {} produit(s) publiés sous « {} » (code postal {})",
+          libelle,
+          trouves.size(),
+          trouves.getFirst().sallePubliee(),
+          codePostal);
+    }
+    return trouves;
+  }
+
+  private static String codePostalDe(final String identifiant) {
+    if (identifiant == null) {
+      return null;
+    }
+    final int separateur = identifiant.lastIndexOf('@');
+    return separateur > 0 && separateur < identifiant.length() - 1
+        ? identifiant.substring(separateur + 1)
+        : null;
   }
 
   /* package-private : appelé par EventimSource ; -1 si vide ou injoignable. */

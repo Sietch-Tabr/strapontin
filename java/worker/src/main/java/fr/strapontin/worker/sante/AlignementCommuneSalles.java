@@ -181,8 +181,8 @@ public class AlignementCommuneSalles {
         && resultat.codePostal().filter(codePostalSalle.toString()::equals).isPresent();
   }
 
-  // Un code postal de la salle différent de celui de sa position désigne une position
-  // périmée (salle déménagée) plutôt qu'une limite communale imprécise.
+  // Un code postal de la salle différent de celui de sa position désigne une
+  // position périmée (salle déménagée), pas une limite communale imprécise.
   private static Map<String, Object> detailsDivergence(
       final Map<String, Object> salle,
       final ClientNominatim.ResultatCommune resultat,

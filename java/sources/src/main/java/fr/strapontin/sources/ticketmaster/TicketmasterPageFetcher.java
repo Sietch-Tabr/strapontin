@@ -169,9 +169,9 @@ final class TicketmasterPageFetcher {
       return null;
     }
     return new QuotaTM(
-        Integer.parseInt(headers.getFirst("Rate-Limit-Available")),
-        Integer.parseInt(headers.getOrEmpty("Rate-Limit").stream().findFirst().orElse("0")),
-        Long.parseLong(headers.getOrEmpty("Rate-Limit-Reset").stream().findFirst().orElse("0")),
+        (int) ChampsTM.entete(headers.getFirst("Rate-Limit-Available"), "Rate-Limit-Available"),
+        (int) ChampsTM.entete(headers.getFirst("Rate-Limit"), "Rate-Limit"),
+        ChampsTM.entete(headers.getFirst("Rate-Limit-Reset"), "Rate-Limit-Reset"),
         Instant.now().toString());
   }
 
@@ -183,9 +183,8 @@ final class TicketmasterPageFetcher {
     }
 
     final Map<String, Object> page = (Map<String, Object>) data.get("page");
-    final int total = page != null ? ((Number) page.get("totalElements")).intValue() : 0;
-    final int totalPages =
-        page != null ? ((Number) page.get("totalPages")).intValue() : NB_PAGES_MAX;
+    final int total = ChampsTM.entier(page, "totalElements", 0);
+    final int totalPages = ChampsTM.entier(page, "totalPages", NB_PAGES_MAX);
 
     final Map<String, Object> embedded = (Map<String, Object>) data.get(CLE_EMBEDDED);
     final List<Map<String, Object>> evts =
@@ -206,13 +205,11 @@ final class TicketmasterPageFetcher {
 
   /**
    * Résultat brut d'un parcours paginé, sans journalisation du plafond.
-   *
    * @param concerts concerts récupérés
    * @param succes {@code false} si au moins une page a échoué
    * @param totalElements total annoncé par TM pour la requête
    * @param plafonne {@code true} si NB_PAGES_MAX a empêché de tout récupérer
-   * @param nbEvenementsRecus événements reçus de Ticketmaster, y compris ceux qui ne donnent
-   *     aucun concert (sans artiste, accès sans spectacle)
+   * @param nbEvenementsRecus événements reçus, y compris ceux sans concert
    */
   /* package-private : type de retour interne (même package). */
   record ResultatParcours(

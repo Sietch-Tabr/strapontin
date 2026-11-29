@@ -348,7 +348,8 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
   @Test
   void fusionner_nomsSansRapportMemeSeancePositionsDeSourcesTresProches_fusionne() {
     final UUID echappee = creerSalle("L'Echappee", "92", null, 48.799927, 2.288083);
-    final UUID theatre = creerSalle("Theatre de Chatillon Chatillon", "92", null, 48.800089, 2.288592);
+    final UUID theatre =
+        creerSalle("Theatre de Chatillon Chatillon", "92", null, 48.800089, 2.288592);
     poserOriginePosition(echappee, "sources");
     poserOriginePosition(theatre, "sources");
     creerConcert("bombino", "20:00", "92", echappee);
@@ -360,7 +361,8 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
   @Test
   void fusionner_nomsSansRapportPositionGeocodee_neFusionnePas() {
     final UUID echappee = creerSalle("L'Echappee", "92", null, 48.799927, 2.288083);
-    final UUID theatre = creerSalle("Theatre de Chatillon Chatillon", "92", null, 48.800089, 2.288592);
+    final UUID theatre =
+        creerSalle("Theatre de Chatillon Chatillon", "92", null, 48.800089, 2.288592);
     poserOriginePosition(echappee, "sources");
     poserOriginePosition(theatre, "geocodage");
     creerConcert("bombino", "20:00", "92", echappee);

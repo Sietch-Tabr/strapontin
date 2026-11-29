@@ -96,6 +96,36 @@ final class EventimLieuxFetcher {
   }
 
   /**
+   * Concerts d'un lieu retrouvés par son code postal : repli d'un libellé
+   * stocké que l'API ne reconnaît plus (lieu renommé).
+   * @param codePostal code postal du lieu
+   * @param identifiantSalle identifiant préfixé du lieu
+   * @return concerts du code postal rattachés à ce lieu
+   * @throws ReponseIncompleteException si la couverture est tronquée
+   */
+  /* package-private : appelé par LieuxEventim (même package). */
+  List<ConcertBrut> fetchLieuParCodePostal(final String codePostal, final String identifiantSalle) {
+    final LocalDate fin = LocalDate.now().plusMonths(MOIS_HORIZON_SALLE);
+    final ResultatRegion resultat =
+        parcourirFenetres(
+            debut ->
+                requete(debut, fin)
+                    .queryParam("postal_code", codePostal)
+                    .queryParam(PARAM_TOP, TOP),
+            fin,
+            Set.of());
+    if (resultat.horizon() == null || resultat.horizon().isBefore(fin.minusDays(1))) {
+      throw new ReponseIncompleteException(
+          "Eventim code postal=" + codePostal + " : couverture tronquée au " + resultat.horizon(),
+          resultat.concerts(),
+          resultat.horizon());
+    }
+    return resultat.concerts().stream()
+        .filter(c -> identifiantSalle.equals(c.salleSourceId()))
+        .toList();
+  }
+
+  /**
    * Concerts à venir des villes d'une région (Paris aussi par code postal).
    * @param villes villes à interroger (orthographe Eventim)
    * @param depts départements retenus (une ville homonyme d'un autre
@@ -188,9 +218,10 @@ final class EventimLieuxFetcher {
         return new ResultatRegion(concerts, null);
       }
       final Parcours parcours = parcourirPages(requeteDepuis.apply(debut));
-      parcours.concerts().stream()
-          .filter(c -> depts.isEmpty() || depts.contains(c.dept()))
-          .forEach(concerts::add);
+      concerts.addAll(
+          parcours.concerts().stream()
+              .filter(c -> depts.isEmpty() || depts.contains(c.dept()))
+              .toList());
       if (!parcours.succes()) {
         return new ResultatRegion(concerts, null);
       }

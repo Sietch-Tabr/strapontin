@@ -66,6 +66,19 @@ class SiteLeTritonTest {
   }
 
   @Test
+  void extraire_soireeADeuxPlateaux_litLaDateDeChaqueFiche() {
+    final List<ConcertBrut> lus =
+        SiteLeTriton.extraire(
+            fiche("https://letriton.com/concert/kalistrio-sillages-2026-12-02/kalistrio")
+                + fiche(
+                    "https://letriton.com/concert/kalistrio-sillages-2026-12-02/ensemble-sillages"));
+
+    assertEquals(2, lus.size());
+    assertEquals("2026-12-02", lus.get(0).date());
+    assertEquals("2026-12-02", lus.get(1).date());
+  }
+
+  @Test
   void extraire_adresseSansDate_ignoreLaFiche() {
     assertTrue(
         SiteLeTriton.extraire(fiche("https://letriton.com/concert/antonio-barcelona")).isEmpty());

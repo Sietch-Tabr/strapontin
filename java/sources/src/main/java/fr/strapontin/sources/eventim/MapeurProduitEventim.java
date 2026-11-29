@@ -156,10 +156,9 @@ final class MapeurProduitEventim {
               ? InvitesEventim.principalDuPlateau(
                   titre, produit.get("attractions"), artisteFallback)
               : TitreDuLieu.artisteHorsNomDuLieu(extraireNomArtiste(titre), location, produit);
-      // L'identifiant source est celui de l'artiste recherché : il ne suit pas un autre principal.
-      final String sourceId = artiste.equals(artisteFallback) || artisteFallback == null
-          ? artisteSourceId
-          : null;
+      // L'identifiant source est celui de l'artiste recherché : il ne suit
+      // pas un autre principal.
+      final String sourceId = Objects.equals(artiste, artisteFallback) ? artisteSourceId : null;
       return construireConcertEventim(
           produit, location, artiste, datHeure[0], datHeure[1], sourceId);
     } catch (Exception e) {

@@ -179,7 +179,7 @@ final class TicketmasterHealthCheck {
         return 0;
       }
       final Map<String, Object> page = (Map<String, Object>) data.get("page");
-      return page != null ? ((Number) page.get("totalElements")).intValue() : 0;
+      return ChampsTM.entier(page, "totalElements", 0);
     } catch (Exception e) {
       noterQuotaEpuise(e);
       LOG.warn(

@@ -242,23 +242,24 @@ public class PersisterConcerts {
       final Map<String, UUID> cachesSallesParNom,
       final Map<UUID, String> deptsConnus) {
     return concerts.stream()
-        .map(c -> {
-          final UUID salleMappee =
-              c.salleSourceId() != null ? cachesSalles.get(c.salleSourceId()) : null;
-          final UUID salleId =
-              c.salleSourceId() != null
-                      && !mappingSalleIncoherent(salleMappee, c.dept(), deptsConnus)
-                  ? salleMappee
-                  : cachesSallesParNom.get(c.salleNorm());
-          final UUID artisteId =
-              c.artisteSourceId() != null ? cachesArtistes.get(c.artisteSourceId()) : null;
-          if (salleId == null && artisteId == null) {
-            return c;
-          }
-          return c.avecUuids(
-              salleId != null ? salleId : c.salleId(),
-              artisteId != null ? artisteId : c.artisteId());
-        })
+        .map(
+            c -> {
+              final UUID salleMappee =
+                  c.salleSourceId() != null ? cachesSalles.get(c.salleSourceId()) : null;
+              final UUID salleId =
+                  c.salleSourceId() != null
+                          && !mappingSalleIncoherent(salleMappee, c.dept(), deptsConnus)
+                      ? salleMappee
+                      : cachesSallesParNom.get(c.salleNorm());
+              final UUID artisteId =
+                  c.artisteSourceId() != null ? cachesArtistes.get(c.artisteSourceId()) : null;
+              if (salleId == null && artisteId == null) {
+                return c;
+              }
+              return c.avecUuids(
+                  salleId != null ? salleId : c.salleId(),
+                  artisteId != null ? artisteId : c.artisteId());
+            })
         .toList();
   }
 
@@ -290,17 +291,12 @@ public class PersisterConcerts {
   public record ResultatPersistance(int nbInseres, int nbMisAJour) {}
 
   /**
-   * Persiste les concerts dédoublonnés via upsert par lots de {@value
-   * #TAILLE_LOT}, chaque sous-lot dans sa propre transaction ({@link
-   * #persisterLotTransactionnel}) — une interruption ne perd que le
-   * sous-lot en cours, pas ceux déjà committés. Un sous-lot en échec est
-   * repris fiche par fiche : une fiche fautive n'empêche ni les autres ni les
-   * sous-lots suivants.
+   * Persiste les concerts par upsert, en sous-lots de {@value #TAILLE_LOT}
+   * chacun dans sa transaction ; un sous-lot en échec est repris fiche par fiche.
    * @param liste concerts à persister
    * @return résultat avec nombre d'insertions et de mises à jour
-   * @throws PersistanceIncompleteException si au moins une fiche n'a pas pu
-   *     être persistée, une fois toutes les autres écrites (le bilan des fiches
-   *     écrites est porté par l'exception)
+   * @throws PersistanceIncompleteException si une fiche n'a pas pu être
+   *     persistée (le bilan des fiches écrites est porté par l'exception)
    */
   public ResultatPersistance persisterConcerts(final List<ConcertBrut> liste) {
     if (liste.isEmpty()) {
@@ -361,7 +357,7 @@ public class PersisterConcerts {
     totaux[1] += resultatLot.nbMisAJour();
   }
 
-  // Chaque fiche dans sa propre transaction : seules celles qui échouent sont écartées.
+  // Chaque fiche a sa transaction : seules celles qui échouent sont écartées.
   private void reprendreFicheParFiche(
       final List<ConcertBrut> lot,
       final int[] totaux,
@@ -387,28 +383,29 @@ public class PersisterConcerts {
   private List<ConcertBrut> filtrerConcertsAPersister(final List<ConcertBrut> apresDedup) {
     final LocalDate aujourdHui = LocalDate.now();
     return apresDedup.stream()
-        .filter(c -> {
-          // Une source peut dater un produit sans séance réelle (billet à validité
-          // longue, visite) : un événement déjà passé n'est jamais ingéré.
-          if (estDejaPasse(c, aujourdHui)) {
-            LOG.info(
-                "concert ignoré — date déjà passée source={} artiste={} date={} url={}",
-                c.source(),
-                c.artiste(),
-                c.date(),
-                c.url());
-            return false;
-          }
-          if (Normalisation.normaliserTexte(c.artiste()).isBlank()) {
-            LOG.warn(
-                "concert rejeté — artiste_norm vide artiste={} date={} salle={}",
-                c.artiste(),
-                c.date(),
-                c.salle());
-            return false;
-          }
-          return true;
-        })
+        .filter(
+            c -> {
+              // Une source peut dater un produit sans séance réelle (billet à validité
+              // longue, visite) : un événement déjà passé n'est jamais ingéré.
+              if (estDejaPasse(c, aujourdHui)) {
+                LOG.info(
+                    "concert ignoré — date déjà passée source={} artiste={} date={} url={}",
+                    c.source(),
+                    c.artiste(),
+                    c.date(),
+                    c.url());
+                return false;
+              }
+              if (Normalisation.normaliserTexte(c.artiste()).isBlank()) {
+                LOG.warn(
+                    "concert rejeté — artiste_norm vide artiste={} date={} salle={}",
+                    c.artiste(),
+                    c.date(),
+                    c.salle());
+                return false;
+              }
+              return true;
+            })
         .toList();
   }
 

@@ -469,8 +469,8 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   }
 
   /**
-   * Eventim n'expose aucun identifiant de lieu interrogeable : sans libellé
-   * exact, aucune requête n'est possible.
+   * Sans libellé exact, aucune requête (aucun identifiant de lieu exposé) ;
+   * un lieu sans résultat est repris par son code postal.
    * @param identifiant identifiant préfixé ({@code eventim:internal:...})
    * @param libelle nom exact du lieu chez Eventim
    * @return concerts à venir du lieu, vide si le libellé est inconnu
@@ -478,7 +478,7 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
    */
   @Override
   public List<ConcertBrut> fetchSalle(final String identifiant, final String libelle) {
-    return lieux.fetchLieu(libelle);
+    return lieux.fetchLieu(identifiant, libelle);
   }
 
   @Override

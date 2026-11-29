@@ -144,7 +144,8 @@ class FetchRegionExecutor {
           deptsEnEchec.addAll(lotDepts);
         }
       } catch (PersistanceIncompleteException e) {
-        // Le reste du lot est écrit : rejouer le lot ne ferait échouer que les mêmes fiches.
+        // Le reste du lot est écrit : le rejouer ne ferait échouer que les
+        // mêmes fiches.
         LOG.error("fetch:region lot {} partiellement persisté : {}", lotDepts, e.getMessage(), e);
         resultat = WorkerFetchCommun.accumuler(resultat, e.resultatPartiel());
         echecsLots.add("depts=" + lotDepts + " : " + e.getMessage());

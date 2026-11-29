@@ -25,11 +25,12 @@ final class InvitesEventim {
   private InvitesEventim() {}
 
   /**
-   * Noms des attractions du produit que le titre annonce, dans l'ordre de l'API.
+   * Noms des attractions que le titre annonce, dans l'ordre de l'API.
    * @param titre titre du produit
    * @param attractions attractions du produit (liste de tables), ou null
    * @return noms annoncés par le titre, vide si aucun
    */
+  /* package-private : appelé par MapeurProduitEventim (même package). */
   static List<String> nomsAnnoncesParLeTitre(final String titre, final Object attractions) {
     if (titre == null || !(attractions instanceof List<?> liste)) {
       return List.of();
@@ -49,20 +50,21 @@ final class InvitesEventim {
   }
 
   /**
-   * Artiste principal d'un titre à plusieurs noms : le premier que le titre annonce
-   * parmi les attractions, quel que soit l'artiste dont la recherche a trouvé le
-   * produit (« Vitaa & Slimane » est une seule fiche pour l'une et l'autre recherche).
+   * Artiste principal d'un titre à plusieurs noms : le premier annoncé, quelle
+   * que soit la recherche qui a trouvé le produit (« Vitaa & Slimane »).
    * @param titre titre du produit
    * @param attractions attractions du produit
    * @param artisteCherche nom recherché
-   * @return le premier nom annoncé si le nom recherché en fait partie, sinon le nom recherché
+   * @return le premier nom annoncé si le nom recherché en fait partie, sinon lui
    */
+  /* package-private : appelé par MapeurProduitEventim (même package). */
   static String principalDuPlateau(
       final String titre, final Object attractions, final String artisteCherche) {
     final List<String> noms = nomsAnnoncesParLeTitre(titre, attractions);
     final String cherche = Normalisation.normaliserTexte(artisteCherche);
     final boolean cherchePresent =
-        noms.size() >= 2 && noms.stream().anyMatch(n -> Normalisation.normaliserTexte(n).equals(cherche));
+        noms.size() >= 2
+            && noms.stream().anyMatch(n -> Normalisation.normaliserTexte(n).equals(cherche));
     return cherchePresent ? noms.get(0) : artisteCherche;
   }
 
