@@ -12,6 +12,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import fr.strapontin.sources.http.IdentiteHttp;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -150,5 +151,84 @@ class ClientSparqlWikidataTest {
     client.executer("SELECT * WHERE {}");
 
     assertTrue(client.consommationRecente().startsWith("2 requête(s), "));
+  }
+
+  @Test
+  void rechercherEntites_reponseAvecCandidats_retourneLesIdentifiantsDansLOrdre() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("action=wbsearchentities")))
+        .andRespond(
+            withSuccess(
+                "{\"search\":[{\"id\":\"Q810700\"},{\"id\":\"Q4868519\"},{\"id\":\"pas-un-q\"}]}",
+                MediaType.APPLICATION_JSON));
+    final ClientSparqlWikidata client = new ClientSparqlWikidata(builder.build(), IDENTITE);
+
+    assertEquals(List.of("Q810700", "Q4868519"), client.rechercherEntites("Bataclan", 20));
+    assertEquals(0, client.preleverBilan().appels());
+    serveur.verify();
+  }
+
+  @Test
+  void rechercherEntites_aucunResultat_compteUneReponseVide() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("www.wikidata.org/w/api.php")))
+        .andRespond(withSuccess("{\"search\":[]}", MediaType.APPLICATION_JSON));
+    final ClientSparqlWikidata client = new ClientSparqlWikidata(builder.build(), IDENTITE);
+
+    assertTrue(client.rechercherEntites("Introuvable", 20).isEmpty());
+
+    final var bilan = client.preleverBilan();
+    assertEquals(1, bilan.appels());
+    assertEquals(1, bilan.reponsesVides());
+    assertEquals(0, bilan.erreursHttp());
+  }
+
+  @Test
+  void rechercherEntites_serviceEnPanne_compteUneErreurSansLever() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("www.wikidata.org/w/api.php")))
+        .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+    final ClientSparqlWikidata client = new ClientSparqlWikidata(builder.build(), IDENTITE);
+
+    assertTrue(client.rechercherEntites("Bataclan", 20).isEmpty());
+
+    final var bilan = client.preleverBilan();
+    assertEquals(1, bilan.appels());
+    assertEquals(1, bilan.erreursHttp());
+  }
+
+  @Test
+  void valeursCandidats_donneUnRangParCandidat() {
+    assertEquals(
+        "VALUES (?item ?num) { (wd:Q1 1) (wd:Q2 2) }",
+        RechercheEntitesWikidata.valeursCandidats(List.of("Q1", "Q2")));
+  }
+
+  @Test
+  void parserCoordonnees_pointEnMajusculesDeQLever_estLu() {
+    final double[] coordonnees =
+        ClientSparqlWikidata.parserCoordonnees("POINT(2.370833 48.863056)");
+
+    assertEquals(2.370833, coordonnees[0]);
+    assertEquals(48.863056, coordonnees[1]);
+  }
+
+  @Test
+  void parserCoordonnees_pointDeBlazegraph_resteLu() {
+    final double[] coordonnees = ClientSparqlWikidata.parserCoordonnees("Point(2.37 48.86)");
+
+    assertEquals(2.37, coordonnees[0]);
+  }
+
+  @Test
+  void motifCommune_suitUnSeulNiveauDAncetre() {
+    assertTrue(ClientSparqlWikidata.MOTIF_COMMUNE.contains("?parent wdt:P131 ?communeAncetre"));
+    assertTrue(!ClientSparqlWikidata.MOTIF_COMMUNE.contains("wdt:P131/wdt:P131?"));
   }
 }

@@ -44,6 +44,7 @@ final class WikidataSalleDecouverte {
   // contenu dans n'importe quel candidat plus long au seul motif qu'il partage
   // ce mot.
   private static final int TAILLE_MIN_TOKENS_CONTAINMENT = 2;
+  private static final int NB_CANDIDATS_RECHERCHE = 20;
 
   // Types Wikidata (P31) structurellement incompatibles avec un lieu de
   // spectacle : gare (Q3455524), arrêt de tram (Q6465), commune française
@@ -188,8 +189,12 @@ final class WikidataSalleDecouverte {
 
   private Optional<EnrichissementSalle> decouvrirParNom(
       final SalleAEnrichir salle, final String nomRecherche) {
-    final String sparql = construireRequeteDecouverte(nomRecherche);
-    final Map<String, Object> data = client.executer(sparql);
+    final List<String> candidats = client.rechercherEntites(nomRecherche, NB_CANDIDATS_RECHERCHE);
+    if (candidats.isEmpty()) {
+      LOG.info("Wikidata découverte salle — aucun candidat exact nom={}", nomRecherche);
+      return Optional.empty();
+    }
+    final Map<String, Object> data = client.executer(construireRequeteDecouverte(candidats));
     if (data == null) {
       return Optional.empty();
     }
@@ -374,7 +379,7 @@ final class WikidataSalleDecouverte {
     return tokensCandidat.containsAll(tokensCible);
   }
 
-  private static String construireRequeteDecouverte(final String nom) {
+  private static String construireRequeteDecouverte(final List<String> candidats) {
     final String typesExclusSparql =
         TYPES_EXCLUS.stream().map(qid -> "wd:" + qid).collect(Collectors.joining(" "));
     return """
@@ -382,14 +387,7 @@ final class WikidataSalleDecouverte {
       (GROUP_CONCAT(DISTINCT ?alias; separator="|") AS ?aliases) (SAMPLE(?cp) AS ?codePostal)
       (SAMPLE(?coordValue) AS ?coord)
     WHERE {
-      SERVICE wikibase:mwapi {
-        bd:serviceParam wikibase:api "EntitySearch".
-        bd:serviceParam wikibase:endpoint "www.wikidata.org".
-        bd:serviceParam mwapi:search "%s".
-        bd:serviceParam mwapi:language "fr".
-        ?item wikibase:apiOutputItem mwapi:item.
-        ?num wikibase:apiOrdinal true.
-      }
+      %s
       { ?item wdt:P625 [] . } UNION { ?item wdt:P31 wd:Q1060829 . }
       ?item wdt:P17 wd:Q142 .
       FILTER NOT EXISTS {
@@ -401,16 +399,17 @@ final class WikidataSalleDecouverte {
       OPTIONAL { ?item skos:altLabel ?alias . FILTER(LANG(?alias) = "fr") }
       OPTIONAL { ?item wdt:P625 ?coordValue }
       %s
-      SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }
+      %s
     }
     GROUP BY ?item ?itemLabel ?communeLabel ?num
     ORDER BY ?num
     LIMIT 5
     """
         .formatted(
-            ClientSparqlWikidata.echapperLitteral(nom),
+            RechercheEntitesWikidata.valeursCandidats(candidats),
             typesExclusSparql,
             CLASSE_OEUVRE_VISUELLE,
-            ClientSparqlWikidata.MOTIF_COMMUNE);
+            ClientSparqlWikidata.MOTIF_COMMUNE,
+            ClientSparqlWikidata.LIBELLE_FR_EN);
   }
 }

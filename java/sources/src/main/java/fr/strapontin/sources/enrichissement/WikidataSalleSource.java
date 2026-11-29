@@ -150,10 +150,10 @@ public class WikidataSalleSource
       VALUES ?item { %s }
       %s
       OPTIONAL { ?item wdt:P625 ?coord }
-      SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }
+      %s
     }
     """
-        .formatted(values, ClientSparqlWikidata.MOTIF_COMMUNE);
+        .formatted(values, ClientSparqlWikidata.MOTIF_COMMUNE, ClientSparqlWikidata.LIBELLE_FR_EN);
   }
 
   @SuppressWarnings("unchecked")

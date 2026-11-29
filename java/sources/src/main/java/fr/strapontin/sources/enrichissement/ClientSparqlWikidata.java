@@ -42,7 +42,16 @@ final class ClientSparqlWikidata {
 
   /* package-private : réutilisée par WikidataSalleSource/WikidataArtisteSource
    * (même package). */
-  static final String BASE_URL = "https://query.wikidata.org/sparql";
+  static final String BASE_URL = "https://query-next.wikidata.org/sparql";
+
+  /* package-private : libellé de ?item en français, à défaut en anglais
+   * (un OPTIONAL par langue : la forme IN sur LANG ne répond pas sur QLever). */
+  static final String LIBELLE_FR_EN =
+      """
+            OPTIONAL { ?item rdfs:label ?libelleFr . FILTER(LANG(?libelleFr) = "fr") }
+            OPTIONAL { ?item rdfs:label ?libelleEn . FILTER(LANG(?libelleEn) = "en") }
+            BIND(COALESCE(?libelleFr, ?libelleEn) AS ?itemLabel)
+      """;
 
   /* package-private : commune actuelle (code INSEE P374, déclaration sans
    * date de fin) de ?item et son code postal, hors arrondissement municipal.
@@ -59,7 +68,7 @@ final class ClientSparqlWikidata {
             OPTIONAL { ?item p:P131 ?declarationParent . ?declarationParent ps:P131 ?parent .
               FILTER NOT EXISTS { ?declarationParent pq:P582 [] }
               FILTER NOT EXISTS { ?declarationParent wikibase:rank wikibase:DeprecatedRank }
-              ?parent wdt:P131/wdt:P131? ?communeAncetre .
+              ?parent wdt:P131 ?communeAncetre .
               ?communeAncetre wdt:P374 [] .
               FILTER NOT EXISTS { ?communeAncetre wdt:P31 wd:Q702842 }
               ?communeAncetre rdfs:label ?libelleAncetre . FILTER(LANG(?libelleAncetre) = "fr")
@@ -84,16 +93,17 @@ final class ClientSparqlWikidata {
   // (requêtes lourdes, budget de temps de calcul par IP partagé avec la prod).
   private static final int DELAI_MIN_ENTRE_APPELS_MS = 4000;
   private static final Pattern MOTIF_Q_ID = Pattern.compile("^Q[0-9]+$");
-  // Wikidata renvoie P625 au format WKT "Point(lon lat)" (ordre longitude puis
-  // latitude, jamais l'inverse — convention géographique standard).
+  // P625 en WKT « Point(lon lat) » sur Blazegraph, « POINT(lon lat) » sur QLever
+  // (longitude puis latitude).
   private static final Pattern COORDONNEES_WKT =
-      Pattern.compile("Point\\(([-\\d.]+)\\s+([-\\d.]+)\\)");
+      Pattern.compile("(?i)Point\\(([-\\d.]+)\\s+([-\\d.]+)\\)");
 
   private final RestClient restClient;
   private final IdentiteHttp identite;
   private final fr.strapontin.core.CompteurBilanFetch compteurBilan =
       new fr.strapontin.core.CompteurBilanFetch();
   private final CadenceurAppels cadenceur = new CadenceurAppelsMemoire(DELAI_MIN_ENTRE_APPELS_MS);
+  private final RechercheEntitesWikidata recherche;
   // Fin et durée des requêtes de la dernière minute (situe un 429 dans le budget).
   private final ReentrantLock verrouRequetes = new ReentrantLock();
   private final Deque<long[]> requetesRecentes = new ArrayDeque<>();
@@ -119,6 +129,7 @@ final class ClientSparqlWikidata {
   ClientSparqlWikidata(final RestClient restClient, final IdentiteHttp identite) {
     this.restClient = restClient;
     this.identite = identite;
+    this.recherche = new RechercheEntitesWikidata(restClient, identite, compteurBilan);
   }
 
   private static RestClient construireRestClientParDefaut() {
@@ -205,6 +216,17 @@ final class ClientSparqlWikidata {
     compteurBilan.enregistrerErreur();
     LOG.warn("Wikidata SPARQL abandon après {} tentatives", RETRY_TOTAL_MAX);
     return Map.of();
+  }
+
+  /**
+   * Candidats d'une découverte par nom (recherche d'entités de Wikidata).
+   * @param nom nom recherché
+   * @param limite nombre maximal de candidats
+   * @return identifiants Q, vide en cas de panne ou sans résultat
+   */
+  /* package-private : appelé par les sources de découverte (même package). */
+  List<String> rechercherEntites(final String nom, final int limite) {
+    return recherche.rechercher(nom, limite);
   }
 
   /**

@@ -43,6 +43,7 @@ public class WikidataArtisteSource
 
   private static final int TAILLE_LOT_MAX = 50;
   private static final int TAILLE_CANDIDATS_DECOUVERTE = 5;
+  private static final int NB_CANDIDATS_RECHERCHE = 20;
   // Au-delà d'un seul type distinct parmi les candidats, l'ambiguïté ne peut
   // plus être tranchée.
   private static final int NB_TYPES_DISTINCTS_NON_AMBIGU = 1;
@@ -200,8 +201,12 @@ public class WikidataArtisteSource
    * entités distinctes en concurrence.
    */
   private Optional<EnrichissementArtiste> decouvrir(final ArtisteAEnrichir artiste) {
-    final String sparql = construireRequeteDecouverte(artiste.nom());
-    final Map<String, Object> data = client.executer(sparql);
+    final List<String> candidats = client.rechercherEntites(artiste.nom(), NB_CANDIDATS_RECHERCHE);
+    if (candidats.isEmpty()) {
+      LOG.info("Wikidata découverte — aucun candidat nom={}", artiste.nom());
+      return Optional.empty();
+    }
+    final Map<String, Object> data = client.executer(construireRequeteDecouverte(candidats));
     if (data == null) {
       return Optional.empty();
     }
@@ -245,17 +250,10 @@ public class WikidataArtisteSource
    * comique — trois branches SPARQL distinctes, détail : CLAUDE.md,
    * Enrichissement Wikidata/OSM), ou groupe musical.
    */
-  private static String construireRequeteDecouverte(final String nom) {
+  private static String construireRequeteDecouverte(final List<String> candidats) {
     return """
     SELECT ?item ?itemLabel ?deezerId ?tmId ?num ?typeMatch WHERE {
-      SERVICE wikibase:mwapi {
-        bd:serviceParam wikibase:api "EntitySearch".
-        bd:serviceParam wikibase:endpoint "www.wikidata.org".
-        bd:serviceParam mwapi:search "%s".
-        bd:serviceParam mwapi:language "fr".
-        ?item wikibase:apiOutputItem mwapi:item.
-        ?num wikibase:apiOrdinal true.
-      }
+      %s
       {
         ?item wdt:P31 wd:Q5 .
         { ?item wdt:P106/wdt:P279* wd:Q639669 . }
@@ -268,12 +266,15 @@ public class WikidataArtisteSource
       }
       OPTIONAL { ?item wdt:P2722 ?deezerId . }
       OPTIONAL { ?item wdt:P7354 ?tmId . }
-      SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }
+      %s
     }
     ORDER BY ?num
     LIMIT %d
     """
-        .formatted(ClientSparqlWikidata.echapperLitteral(nom), TAILLE_CANDIDATS_DECOUVERTE);
+        .formatted(
+            RechercheEntitesWikidata.valeursCandidats(candidats),
+            ClientSparqlWikidata.LIBELLE_FR_EN,
+            TAILLE_CANDIDATS_DECOUVERTE);
   }
 
   // --- Commun ---
