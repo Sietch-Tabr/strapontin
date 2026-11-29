@@ -417,4 +417,15 @@ class CorrespondanceSalleTest {
     assertTrue(
         CorrespondanceSalle.estDoublonSalle("comedie de paris paris 09", "comedie de paris"));
   }
+
+  // Un libellé « ville ville » répète un mot dans la fin commune des deux noms.
+  @Test
+  void estDoublonSalle_finCommuneAvecMotRepete_neLevePasEtRetourneFaux() {
+    assertFalse(
+        CorrespondanceSalle.estDoublonSalle(
+            "centre evenementiel courbevoie courbevoie", "mairie courbevoie courbevoie"));
+    assertFalse(
+        CorrespondanceSalle.estDoublonSalle(
+            "salle des fetes courbevoie courbevoie", "espace culturel courbevoie courbevoie"));
+  }
 }

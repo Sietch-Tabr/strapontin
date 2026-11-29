@@ -145,7 +145,7 @@ public final class CorrespondanceArtiste {
     if (titre == null || nom == null || salleNorm == null || !titre.startsWith(nom + " ")) {
       return false;
     }
-    final Set<String> motsSalle = Set.of(salleNorm.split("\\s+"));
+    final Set<String> motsSalle = Set.copyOf(Arrays.asList(salleNorm.split("\\s+")));
     final List<String> motsAjoutes =
         Arrays.stream(titre.substring(nom.length() + 1).split("\\s+"))
             .filter(mot -> !mot.isEmpty() && !MOTS_LIAISON_SALLE.contains(mot))

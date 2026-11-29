@@ -280,7 +280,7 @@ public final class CorrespondanceSalle {
     if (communs == 0 || communs == motsA.length || communs == motsB.length) {
       return Set.of();
     }
-    return Set.of(Arrays.copyOfRange(motsA, motsA.length - communs, motsA.length));
+    return Set.copyOf(Arrays.asList(Arrays.copyOfRange(motsA, motsA.length - communs, motsA.length)));
   }
 
   private static Set<String> intersection(

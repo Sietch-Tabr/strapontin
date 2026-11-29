@@ -591,6 +591,43 @@ class TicketmasterSourceTest {
     serveur.verify();
   }
 
+  // Essaïon : les premières pages sont du théâtre sans attraction, la page suivante porte un
+  // spectacle avec attraction, qu'une lecture arrêtée à la première page ne voyait jamais.
+  @Test
+  void fetchSalle_premierePageSansAucunConcert_litLesPagesSuivantes() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final RestClient restClient = builder.build();
+    final String evenementSansAttraction =
+        """
+        {"name":"MARLAGUETTE",
+         "dates":{"start":{"localDate":"2027-01-09","localTime":"16:00:00"},"status":{"code":"onsale"}},
+         "_embedded":{"venues":[{"name":"Essaion de Paris","city":{"name":"Paris"},"postalCode":"75004"}]},
+         "url":"https://example.com/marlaguette"}
+        """;
+    final String pageSansConcert =
+        """
+        {"_embedded":{"events":[%s]},"page":{"totalElements":201,"totalPages":2}}
+        """
+            .formatted(String.join(",", java.util.Collections.nCopies(200, evenementSansAttraction)));
+
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("page=0")))
+        .andRespond(withSuccess(pageSansConcert, MediaType.APPLICATION_JSON));
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("page=1")))
+        .andRespond(
+            withSuccess(
+                reponsePageTMJson(201, true),
+                MediaType.APPLICATION_JSON));
+
+    final TicketmasterSource source = new TicketmasterSource("fake-key", restClient);
+    final List<ConcertBrut> resultats = source.fetchSalle("tm:venue-essaion");
+
+    assertEquals(1, resultats.size());
+    serveur.verify();
+  }
+
   @Test
   void fetchSalle_aucunEvent_retourneListeVide() {
     final RestClient.Builder builder = RestClient.builder();

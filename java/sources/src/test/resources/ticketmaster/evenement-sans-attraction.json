@@ -1,0 +1,192 @@
+{
+  "name": "LE PETIT CHAT BOTTÉ",
+  "type": "event",
+  "id": "ZkyMmBwZ1A7C6of",
+  "test": false,
+  "description": "LE PETIT CHAT BOTTÉ Miam ! Crounch !  L'Ogre dévore tout dans la forêt, le Petit Chat Botté et ses ami·e·s parviendront-ils à l'arrêter ?Dans la forêt, tout le monde craint ce glouton d'Ogre. Tout le monde ? Non, pas le Petit Chat Botté qui avec l'aide de ses ami·e·s va tenter de délivrer le bois de ce vilain bonhomme vert. Un spectacle musical rempli d'aventures, d'humour et de poésie, inspiré du célèbre conte de Charles Perrault.Spectacle de 1 à 9 ans Avec: Anne Leterrier, Léna Tocquer ou Romane Coumes, Xavier Bartens ou Martin DesoutterMise en scène : Anne Leterrier, Xavier BartensAuteur : Xavier BartensDurée: 30 min",
+  "url": "https://www.ticketmaster.fr/fr/manifestation/le-petit-chat-botte-billet/idmanif/668141/idtier/18864121",
+  "locale": "fr-fr",
+  "images": [
+    {
+      "ratio": "16_9",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_RETINA_LANDSCAPE_16_9.jpg",
+      "width": 1136,
+      "height": 639,
+      "fallback": true
+    },
+    {
+      "ratio": "3_2",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_TABLET_LANDSCAPE_3_2.jpg",
+      "width": 1024,
+      "height": 683,
+      "fallback": true
+    },
+    {
+      "ratio": "16_9",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_TABLET_LANDSCAPE_16_9.jpg",
+      "width": 1024,
+      "height": 576,
+      "fallback": true
+    },
+    {
+      "ratio": "4_3",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_CUSTOM.jpg",
+      "width": 305,
+      "height": 225,
+      "fallback": true
+    },
+    {
+      "ratio": "3_2",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_ARTIST_PAGE_3_2.jpg",
+      "width": 305,
+      "height": 203,
+      "fallback": true
+    },
+    {
+      "ratio": "16_9",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_RETINA_PORTRAIT_16_9.jpg",
+      "width": 640,
+      "height": 360,
+      "fallback": true
+    },
+    {
+      "ratio": "16_9",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_TABLET_LANDSCAPE_LARGE_16_9.jpg",
+      "width": 2048,
+      "height": 1152,
+      "fallback": true
+    },
+    {
+      "ratio": "3_2",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_RETINA_PORTRAIT_3_2.jpg",
+      "width": 640,
+      "height": 427,
+      "fallback": true
+    },
+    {
+      "ratio": "16_9",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_RECOMENDATION_16_9.jpg",
+      "width": 100,
+      "height": 56,
+      "fallback": true
+    },
+    {
+      "ratio": "16_9",
+      "url": "https://s1.ticketm.net/dam/c/2b5/5a0a3487-492b-4072-9d8d-1fcda02bd2b5_781101_EVENT_DETAIL_PAGE_16_9.jpg",
+      "width": 205,
+      "height": 115,
+      "fallback": true
+    }
+  ],
+  "sales": {
+    "public": {
+      "startDateTime": "2026-07-17T06:30:42Z",
+      "startTBD": false,
+      "startTBA": false,
+      "endDateTime": "2026-11-29T10:00:00Z"
+    }
+  },
+  "dates": {
+    "start": {
+      "localDate": "2026-11-29",
+      "localTime": "11:00:00",
+      "dateTime": "2026-11-29T10:00:00Z",
+      "dateTBD": false,
+      "dateTBA": false,
+      "timeTBA": false,
+      "noSpecificTime": false
+    },
+    "timezone": "Europe/Paris",
+    "status": {
+      "code": "onsale"
+    },
+    "spanMultipleDays": false
+  },
+  "classifications": [
+    {
+      "primary": true,
+      "segment": {
+        "id": "KZFzniwnSyZfZ7v7na",
+        "name": "Arts et Théâtre"
+      },
+      "genre": {
+        "id": "KnvZfZ7v7na",
+        "name": "Théâtre pour enfants"
+      },
+      "subGenre": {
+        "id": "KZazBEonSMnZfZ7v7na",
+        "name": "Théâtre pour enfants"
+      },
+      "family": false
+    }
+  ],
+  "promoter": {
+    "id": "23085",
+    "name": "ESSAION DE PARIS"
+  },
+  "promoters": [
+    {
+      "id": "23085",
+      "name": "ESSAION DE PARIS"
+    }
+  ],
+  "nameOrigin": "custom",
+  "_links": {
+    "self": {
+      "href": "/discovery/v2/events/ZkyMmBwZ1A7C6of?locale=fr-fr"
+    },
+    "venues": [
+      {
+        "href": "/discovery/v2/venues/rZ6SnyZ6eF?locale=fr-fr"
+      }
+    ]
+  },
+  "_embedded": {
+    "venues": [
+      {
+        "name": "Essaion de Paris",
+        "type": "venue",
+        "id": "rZ6SnyZ6eF",
+        "test": false,
+        "url": "https://www.ticketmaster.fr/fr/salle/essaion-de-paris/idsite/596",
+        "locale": "fr-fr",
+        "images": [
+          {
+            "url": "https://website.tmaster.org/statics/salle/s_596_4.jpg",
+            "fallback": false
+          }
+        ],
+        "postalCode": "75004",
+        "timezone": "Europe/Paris",
+        "city": {
+          "name": "Paris"
+        },
+        "state": {
+          "name": "Idf",
+          "stateCode": "75"
+        },
+        "country": {
+          "name": "France",
+          "countryCode": "FR"
+        },
+        "address": {
+          "line1": "6 rue Pierre au Lard"
+        },
+        "location": {
+          "longitude": "2.353091",
+          "latitude": "48.859736"
+        },
+        "upcomingEvents": {
+          "trium": 772,
+          "_total": 772,
+          "_filtered": 0
+        },
+        "_links": {
+          "self": {
+            "href": "/discovery/v2/venues/rZ6SnyZ6eF?locale=fr-fr"
+          }
+        }
+      }
+    ]
+  }
+}
