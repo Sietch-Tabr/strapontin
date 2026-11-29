@@ -25,14 +25,12 @@ final class InvitesEventim {
   private InvitesEventim() {}
 
   /**
-   * @param titre titre du produit Eventim
-   * @param attractions attractions du produit, peut être null
-   * @param artistePrincipal artiste retenu pour le concert
-   * @return autres artistes nommés par le titre, dans l'ordre des attractions
+   * Noms des attractions du produit que le titre annonce, dans l'ordre de l'API.
+   * @param titre titre du produit
+   * @param attractions attractions du produit (liste de tables), ou null
+   * @return noms annoncés par le titre, vide si aucun
    */
-  /* package-private : appelé par MapeurProduitEventim (même package). */
-  static List<String> depuis(
-      final String titre, final Object attractions, final String artistePrincipal) {
+  static List<String> nomsAnnoncesParLeTitre(final String titre, final Object attractions) {
     if (titre == null || !(attractions instanceof List<?> liste)) {
       return List.of();
     }
@@ -47,6 +45,37 @@ final class InvitesEventim {
         }
       }
     }
-    return PlateauSoiree.sansArtistePrincipal(noms, artistePrincipal);
+    return noms;
+  }
+
+  /**
+   * Artiste principal d'un titre à plusieurs noms : le premier que le titre annonce
+   * parmi les attractions, quel que soit l'artiste dont la recherche a trouvé le
+   * produit (« Vitaa & Slimane » est une seule fiche pour l'une et l'autre recherche).
+   * @param titre titre du produit
+   * @param attractions attractions du produit
+   * @param artisteCherche nom recherché
+   * @return le premier nom annoncé si le nom recherché en fait partie, sinon le nom recherché
+   */
+  static String principalDuPlateau(
+      final String titre, final Object attractions, final String artisteCherche) {
+    final List<String> noms = nomsAnnoncesParLeTitre(titre, attractions);
+    final String cherche = Normalisation.normaliserTexte(artisteCherche);
+    final boolean cherchePresent =
+        noms.size() >= 2 && noms.stream().anyMatch(n -> Normalisation.normaliserTexte(n).equals(cherche));
+    return cherchePresent ? noms.get(0) : artisteCherche;
+  }
+
+  /**
+   * @param titre titre du produit Eventim
+   * @param attractions attractions du produit, peut être null
+   * @param artistePrincipal artiste retenu pour le concert
+   * @return autres artistes nommés par le titre, dans l'ordre des attractions
+   */
+  /* package-private : appelé par MapeurProduitEventim (même package). */
+  static List<String> depuis(
+      final String titre, final Object attractions, final String artistePrincipal) {
+    return PlateauSoiree.sansArtistePrincipal(
+        nomsAnnoncesParLeTitre(titre, attractions), artistePrincipal);
   }
 }

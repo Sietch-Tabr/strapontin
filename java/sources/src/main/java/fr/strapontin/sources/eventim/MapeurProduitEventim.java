@@ -153,10 +153,15 @@ final class MapeurProduitEventim {
       final Map<String, Object> location = (Map<String, Object>) liveEnt.get("location");
       final String artiste =
           artisteFallback != null
-              ? artisteFallback
+              ? InvitesEventim.principalDuPlateau(
+                  titre, produit.get("attractions"), artisteFallback)
               : TitreDuLieu.artisteHorsNomDuLieu(extraireNomArtiste(titre), location, produit);
+      // L'identifiant source est celui de l'artiste recherché : il ne suit pas un autre principal.
+      final String sourceId = artiste.equals(artisteFallback) || artisteFallback == null
+          ? artisteSourceId
+          : null;
       return construireConcertEventim(
-          produit, location, artiste, datHeure[0], datHeure[1], artisteSourceId);
+          produit, location, artiste, datHeure[0], datHeure[1], sourceId);
     } catch (Exception e) {
       LOG.warn("erreur parsing produit Eventim", e);
       return null;

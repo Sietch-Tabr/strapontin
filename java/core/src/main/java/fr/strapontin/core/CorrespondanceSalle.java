@@ -37,6 +37,9 @@ public final class CorrespondanceSalle {
   // "le", "de", "la"…).
   private static final int LONGUEUR_MIN_TOKEN_JACCARD = 3;
   private static final double SEUIL_JACCARD_SALLE = 0.5;
+  // Une commune de moins de trois mots (« le mans », « en champagne ») se confond avec
+  // un mot du nom : seule une commune composée est retirée avant comparaison.
+  private static final int LONGUEUR_MIN_COMMUNE_COMMUNE = 3;
   // Critère pivot : token commun ≥ LONGUEUR_MIN_PIVOT + Jaccard >
   // SEUIL_JACCARD_PIVOT. Couvre les variantes Eventim "grand kursaal"/"kursaal
   // besancon" (Jaccard=0.33, pivot≥7).
@@ -214,7 +217,10 @@ public final class CorrespondanceSalle {
    * @return {@code true} si les salles sont considérées identiques
    */
   public static boolean estDoublonSalle(
-      final String nomA, final String nomB, final boolean pivotAutorise) {
+      final String nomBrutA, final String nomBrutB, final boolean pivotAutorise) {
+    final String[] noms = sansCommune(nomBrutA, nomBrutB);
+    final String nomA = noms[0];
+    final String nomB = noms[1];
     return estDoublonTexte(
             nomA,
             nomB,
@@ -234,7 +240,74 @@ public final class CorrespondanceSalle {
    * @return {@code true} si les mots spécifiques désignent la même salle
    */
   public static boolean estDoublonSalleParMots(final String nomA, final String nomB) {
-    return estDoublonParMots(nomA, nomB, false);
+    final String[] noms = sansCommune(nomA, nomB);
+    return estDoublonParMots(noms[0], noms[1], false);
+  }
+
+  // Une commune de plusieurs mots accolée aux deux noms (« ... brie comte robert »)
+  // les rend trop proches : deux lieux distincts de la commune ressembleraient à un seul.
+  private static String[] sansCommune(final String nomA, final String nomB) {
+    final String a = sansBlocFinal(sansVilleRepetee(nomA), nomA, nomB);
+    final String b = sansBlocFinal(sansVilleRepetee(nomB), nomB, nomA);
+    final String[] motsA = a.split("\\s+");
+    final String[] motsB = b.split("\\s+");
+    int communs = 0;
+    while (communs < motsA.length
+        && communs < motsB.length
+        && motsA[motsA.length - 1 - communs].equals(motsB[motsB.length - 1 - communs])) {
+      communs++;
+    }
+    if (communs < LONGUEUR_MIN_COMMUNE_COMMUNE
+        || communs == motsA.length
+        || communs == motsB.length) {
+      return new String[] {a, b};
+    }
+    final String resteA = String.join(" ", Arrays.copyOfRange(motsA, 0, motsA.length - communs));
+    final String resteB = String.join(" ", Arrays.copyOfRange(motsB, 0, motsB.length - communs));
+    final boolean motSpecifiqueCommun =
+        !intersection(tokensSpecifiques(resteA), tokensSpecifiques(resteB)).isEmpty();
+    return aUnMotSpecifique(resteA) && aUnMotSpecifique(resteB) && !motSpecifiqueCommun
+        ? new String[] {resteA, resteB}
+        : new String[] {a, b};
+  }
+
+  private static boolean aUnMotSpecifique(final String nom) {
+    return !tokensSpecifiques(nom).isEmpty();
+  }
+
+  // Le nom de l'autre source, sans la commune répétée, la porte une seule fois :
+  // elle est retirée de lui aussi pour que le lieu soit comparé à lui-même.
+  private static String sansBlocFinal(
+      final String nomReduit, final String nomBrut, final String autre) {
+    if (!nomReduit.equals(nomBrut)) {
+      return nomReduit;
+    }
+    final String autreReduit = sansVilleRepetee(autre);
+    if (autreReduit.equals(autre)) {
+      return nomBrut;
+    }
+    final String bloc = autre.substring(autreReduit.length() + 1);
+    final String blocUnique = bloc.substring(bloc.length() / 2).strip();
+    return nomBrut.endsWith(" " + blocUnique)
+        ? nomBrut.substring(0, nomBrut.length() - blocUnique.length() - 1)
+        : nomBrut;
+  }
+
+  // Eventim répète la commune après le lieu (« le safran brie comte robert
+  // brie comte robert ») : le bloc répété est retiré, sans quoi il masque le nom.
+  private static String sansVilleRepetee(final String nom) {
+    final String[] mots = nom.split("\\s+");
+    for (int taille = mots.length / 2; taille >= LONGUEUR_MIN_COMMUNE_COMMUNE; taille--) {
+      final int debutSecond = mots.length - taille;
+      final int debutPremier = debutSecond - taille;
+      if (debutPremier >= 1
+          && Arrays.equals(
+              mots, debutPremier, debutSecond, mots, debutSecond, mots.length)) {
+        final String reste = String.join(" ", Arrays.copyOfRange(mots, 0, debutPremier));
+        return aUnMotSpecifique(reste) ? reste : nom;
+      }
+    }
+    return nom;
   }
 
   private static boolean estDoublonParMots(

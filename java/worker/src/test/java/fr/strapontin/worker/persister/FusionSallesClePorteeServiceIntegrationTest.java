@@ -338,6 +338,49 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
     assertEquals(1, fusions, "des coordonnées proches ne doivent pas bloquer une fusion légitime");
   }
 
+  private void poserOriginePosition(final UUID salleId, final String origine) {
+    jdbc.update(
+        "UPDATE salles SET origine_position = :origine WHERE id = CAST(:id AS uuid)",
+        Map.of("origine", origine, "id", salleId.toString()));
+  }
+
+  // Salle renommée : deux noms sans rapport, même séance, positions de billetterie à 40 m.
+  @Test
+  void fusionner_nomsSansRapportMemeSeancePositionsDeSourcesTresProches_fusionne() {
+    final UUID echappee = creerSalle("L'Echappee", "92", null, 48.799927, 2.288083);
+    final UUID theatre = creerSalle("Theatre de Chatillon Chatillon", "92", null, 48.800089, 2.288592);
+    poserOriginePosition(echappee, "sources");
+    poserOriginePosition(theatre, "sources");
+    creerConcert("bombino", "20:00", "92", echappee);
+    creerConcert("bombino", "20:00", "92", theatre);
+
+    assertEquals(1, fusionSallesClePortee.fusionner());
+  }
+
+  @Test
+  void fusionner_nomsSansRapportPositionGeocodee_neFusionnePas() {
+    final UUID echappee = creerSalle("L'Echappee", "92", null, 48.799927, 2.288083);
+    final UUID theatre = creerSalle("Theatre de Chatillon Chatillon", "92", null, 48.800089, 2.288592);
+    poserOriginePosition(echappee, "sources");
+    poserOriginePosition(theatre, "geocodage");
+    creerConcert("bombino", "20:00", "92", echappee);
+    creerConcert("bombino", "20:00", "92", theatre);
+
+    assertEquals(0, fusionSallesClePortee.fusionner());
+  }
+
+  @Test
+  void fusionner_nomsSansRapportPositionsAQuelquesCentainesDeMetres_neFusionnePas() {
+    final UUID salleA = creerSalle("L'Echappee", "92", null, 48.7999, 2.2881);
+    final UUID salleB = creerSalle("Theatre de Chatillon Chatillon", "92", null, 48.8049, 2.2881);
+    poserOriginePosition(salleA, "sources");
+    poserOriginePosition(salleB, "sources");
+    creerConcert("bombino", "20:00", "92", salleA);
+    creerConcert("bombino", "20:00", "92", salleB);
+
+    assertEquals(0, fusionSallesClePortee.fusionner());
+  }
+
   // Une salle fusionnée (source) peut déjà porter des sous-salles — leur salle_parent_id doit
   // suivre vers la cible, sinon la suppression de la source échoue (contrainte FK) ou les laisse
   // orphelines.

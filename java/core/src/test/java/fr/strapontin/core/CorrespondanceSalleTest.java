@@ -428,4 +428,24 @@ class CorrespondanceSalleTest {
         CorrespondanceSalle.estDoublonSalle(
             "salle des fetes courbevoie courbevoie", "espace culturel courbevoie courbevoie"));
   }
+
+  @Test
+  void estDoublonSalle_deuxLieuxDUneCommuneComposee_nonRapproches() {
+    assertFalse(
+        CorrespondanceSalle.estDoublonSalle(
+            "le potomak brie comte robert", "le safran brie comte robert brie comte robert"));
+    assertFalse(
+        CorrespondanceSalle.estDoublonSalle(
+            "le potomak brie comte robert", "le safran brie comte robert"));
+  }
+
+  @Test
+  void estDoublonSalle_memeLieuAvecOuSansCommuneRepetee_rapproches() {
+    assertTrue(
+        CorrespondanceSalle.estDoublonSalle(
+            "le safran", "le safran brie comte robert brie comte robert"));
+    assertTrue(
+        CorrespondanceSalle.estDoublonSalle(
+            "le safran brie comte robert", "le safran brie comte robert brie comte robert"));
+  }
 }
