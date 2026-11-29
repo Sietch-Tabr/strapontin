@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Décisions de départ sur SpotBugs (jalon 3.2.2). 322 alertes mesurées sur les 7 modules ;
+     chaque famille écartée ci-dessous l'est pour un motif écrit, le reste est corrigé. -->
+<FindBugsFilter>
+  <!-- Les beans Spring reçoivent leurs collaborateurs (JdbcTemplate, services, clients) par leur
+       constructeur : stocker la référence reçue est le principe de l'injection de dépendances. -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP2"/>
+  </Match>
+  <!-- Gabarits d'e-mail et de messages écrits en blocs de texte : le saut de ligne littéral est
+       voulu, aucun gabarit n'est reformaté par une plateforme à fin de ligne différente. -->
+  <Match>
+    <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
+  </Match>
+  <!-- Constructeurs qui refusent un argument invalide par une exception : l'attaque de
+       finaliseur que cette famille vise ne s'applique pas (aucun finaliseur, classes de service). -->
+  <Match>
+    <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+  </Match>
+  <!-- Contrôleurs : toute route hors accès libre exige une session authentifiée
+       (anyRequest().authenticated()), donc Authentication et son principal ne sont jamais nuls. -->
+  <Match>
+    <Class name="~fr\.strapontin\.web\..*Controller"/>
+    <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+  </Match>
+  <!-- L'identifiant de corrélation entrant n'est réutilisé que s'il correspond à
+       [a-zA-Z0-9-]{1,64} : aucun saut de ligne ne peut atteindre l'en-tête de réponse. -->
+  <Match>
+    <Class name="fr.strapontin.web.securite.CorrelationIdFilter"/>
+    <Bug pattern="HRS_REQUEST_PARAMETER_TO_HTTP_HEADER"/>
+  </Match>
+  <!-- Règle sur la copie défensive : les types de données partagés de core et sources copient leurs
+       collections à la construction ; les records de réponse du module web sont sérialisés aussitôt
+       en JSON et jamais conservés ni modifiés, ils en sont exemptés. -->
+  <Match>
+    <Class name="~fr\.strapontin\.web\..*"/>
+    <Bug pattern="EI_EXPOSE_REP"/>
+  </Match>
+</FindBugsFilter>

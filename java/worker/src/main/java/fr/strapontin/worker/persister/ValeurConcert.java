@@ -38,6 +38,7 @@ public record ValeurConcert(
    * @return les valeurs initiales du concert, avant toute résolution
    */
   public static ValeurConcert depuis(final ConcertBrut concert) {
+    Objects.requireNonNull(concert, "concert");
     return new ValeurConcert(
         concert,
         Normalisation.normaliserTexte(concert.artiste()),

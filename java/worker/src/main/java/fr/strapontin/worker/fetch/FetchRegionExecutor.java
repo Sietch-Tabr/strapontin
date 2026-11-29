@@ -127,6 +127,8 @@ class FetchRegionExecutor {
     return tousLesDepts;
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ResultatPersistance traiterLots(
       final List<String> deptsListe, final List<SourceConcerts> actives) {
     ResultatPersistance resultat = new ResultatPersistance(0, 0);
@@ -166,6 +168,8 @@ class FetchRegionExecutor {
    * @param actives sources interrogées (Ticketmaster retiré si quota bas)
    * @return bilan du lot
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ResultatLotDepartements traiterLotDepartements(
       final List<String> lotDepts, final List<SourceConcerts> actives) {
     final List<ConcertBrut> tous = new ArrayList<>();

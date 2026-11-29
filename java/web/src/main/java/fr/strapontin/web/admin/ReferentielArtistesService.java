@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -172,6 +173,7 @@ public class ReferentielArtistesService {
    * @return {@code true} si l'artiste existe et a été réinitialisé
    */
   public boolean reinitialiserEnrichissement(final UUID artisteId) {
+    Objects.requireNonNull(artisteId);
     final int nb =
         jdbc.update(
             """
@@ -197,6 +199,7 @@ public class ReferentielArtistesService {
    * @return {@code true} si au moins une ligne a été mise à jour
    */
   public boolean ignorerIntervention(final UUID artisteId) {
+    Objects.requireNonNull(artisteId);
     final int nb =
         jdbc.update(
             """
@@ -224,6 +227,8 @@ public class ReferentielArtistesService {
    * @return {@code true} si l'artiste a une source ticketmaster mise à jour
    */
   public boolean corrigerIdentifiantTm(final UUID artisteId, final String identifiantExterne) {
+    Objects.requireNonNull(artisteId);
+    Objects.requireNonNull(identifiantExterne, "identifiantExterne");
     final int nb =
         jdbc.update(
             """
@@ -252,6 +257,7 @@ public class ReferentielArtistesService {
    * @return {@code true} si l'artiste existe et a été mis à jour
    */
   public boolean modifierNomAffiche(final UUID artisteId, final String nomAffiche) {
+    Objects.requireNonNull(artisteId);
     final String valeur = nomAffiche == null || nomAffiche.isBlank() ? null : nomAffiche.strip();
     final Map<String, Object> params = new HashMap<>();
     params.put("nomAffiche", valeur);
@@ -272,6 +278,8 @@ public class ReferentielArtistesService {
    */
   @Transactional
   public boolean fusionner(final UUID cibleId, final UUID sourceId) {
+    Objects.requireNonNull(cibleId, "cibleId");
+    Objects.requireNonNull(sourceId, "sourceId");
     if (cibleId.equals(sourceId)) {
       return false;
     }

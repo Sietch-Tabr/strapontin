@@ -298,7 +298,10 @@ public class PersisterConcerts {
    * @throws PersistanceIncompleteException si une fiche n'a pas pu être
    *     persistée (le bilan des fiches écrites est porté par l'exception)
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ResultatPersistance persisterConcerts(final List<ConcertBrut> liste) {
+    Objects.requireNonNull(liste, "liste");
     if (liste.isEmpty()) {
       return new ResultatPersistance(0, 0);
     }
@@ -358,6 +361,8 @@ public class PersisterConcerts {
   }
 
   // Chaque fiche a sa transaction : seules celles qui échouent sont écartées.
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void reprendreFicheParFiche(
       final List<ConcertBrut> lot,
       final int[] totaux,

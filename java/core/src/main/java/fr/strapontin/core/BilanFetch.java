@@ -76,7 +76,14 @@ public record BilanFetch(
    * @param message message lisible
    * @param meta métadonnées structurées
    */
-  public record EntreeLog(String niveau, String message, Map<String, Object> meta) {}
+  public record EntreeLog(String niveau, String message, Map<String, Object> meta) {
+    /**
+     * Copie la table de métadonnées, valeurs nulles admises.
+     */
+    public EntreeLog {
+      meta = meta == null ? Map.of() : Map.copyOf(meta);
+    }
+  }
 
   /**
    * Indique si ce bilan représente une panne totale : 100% d'échec sur au moins

@@ -10,6 +10,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -155,6 +156,7 @@ public final class EchecPush {
    * @return {@code true} si la série est assez nombreuse et longue
    */
   public static boolean seuilAtteint(final Map<String, Object> serie) {
+    Objects.requireNonNull(serie, "serie");
     final Object echecs = serie.get(COLONNE_ECHECS);
     return echecs instanceof Number nombre
         && nombre.intValue() >= SEUIL_ECHECS_CONSECUTIFS
@@ -166,6 +168,7 @@ public final class EchecPush {
    * @return nombre d'échecs consécutifs de la série
    */
   public static int echecs(final Map<String, Object> serie) {
+    Objects.requireNonNull(serie, "serie");
     return serie.get(COLONNE_ECHECS) instanceof Number nombre ? nombre.intValue() : 0;
   }
 
@@ -255,7 +258,10 @@ public final class EchecPush {
    * @param source ouverture du corps
    * @return corps tronqué, ou null s'il est absent ou illisible
    */
+  // Frontière : l'erreur est rapportée à l'appelant sous une forme propre.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public static String lireCorps(final SourceCorps source) {
+    Objects.requireNonNull(source, "source");
     try (InputStream flux = source.ouvrir()) {
       return flux == null
           ? null

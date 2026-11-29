@@ -7,6 +7,7 @@ package fr.strapontin.miseajour;
 import fr.strapontin.exploitation.Version;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 
@@ -32,6 +33,7 @@ public final class VersionInstallee {
    * @throws InstallationException si le JAR est absent, illisible ou sans version
    */
   public static Version lire(final Path jar) {
+    Objects.requireNonNull(jar, "jar");
     try (JarFile archive = new JarFile(jar.toFile())) {
       final Manifest manifeste = archive.getManifest();
       final String valeur =

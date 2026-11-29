@@ -84,6 +84,8 @@ public class WorkerRevocationService {
    * @param usernames identifiants (colonne {@code username} ) des comptes
    *     venant d'être rétrogradés
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void revoquerSessions(final List<String> usernames) {
     if (usernames.isEmpty()) {
       return;

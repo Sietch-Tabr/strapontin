@@ -38,6 +38,8 @@ public final class ConfigChiffree {
    * @param cle clé de configuration
    * @return la valeur en clair, vide si la clé est absente ou illisible
    */
+  // Frontière : l'erreur est rapportée à l'appelant sous une forme propre.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Optional<String> lire(final String cle) {
     final Optional<String> chiffree = acces.lire(cle);
     if (chiffree.isEmpty()) {

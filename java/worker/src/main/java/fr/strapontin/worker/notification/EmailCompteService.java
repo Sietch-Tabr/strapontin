@@ -126,6 +126,8 @@ public class EmailCompteService {
         baseUrl -> EmailCompteTemplate.nouvelleVersion(version, baseUrl));
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private boolean envoyer(
       final String email,
       final String sujet,

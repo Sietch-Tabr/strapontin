@@ -82,6 +82,7 @@ public final class ConfigCipher {
    * @return valeur chiffrée encodée en base64
    */
   public String chiffrer(final String valeur) {
+    Objects.requireNonNull(valeur, "valeur");
     try {
       final byte[] iv = new byte[12];
       RNG.nextBytes(iv);

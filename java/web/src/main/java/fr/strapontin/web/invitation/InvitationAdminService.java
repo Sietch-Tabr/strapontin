@@ -8,6 +8,7 @@ import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -70,6 +71,7 @@ public class InvitationAdminService {
    * @throws ErreurMetier valeur hors bornes
    */
   public void definirPlafondDefaut(final int valeur, final String adminId) {
+    Objects.requireNonNull(adminId, "adminId");
     verifierBornes(valeur);
     final int ancien = reglagesInvitations.plafondDefaut();
     reglagesInvitations.definirPlafondDefaut(valeur);

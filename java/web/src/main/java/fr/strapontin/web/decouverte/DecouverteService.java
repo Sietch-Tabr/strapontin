@@ -60,6 +60,7 @@ public class DecouverteService {
    * @param filtre critères ; {@code depts} null = ceux de l'utilisateur
    * @return réponse paginée avec filtres disponibles
    */
+  @SuppressWarnings("PMD.ParametreObjetSansRequireNonNull")
   public ReponseDecouverte decouvrir(final String userId, final FiltreConcerts filtre) {
     final LocalDate aujourd8 = LocalDate.now();
     final int pageNum = Math.max(0, filtre.page());
@@ -176,6 +177,8 @@ public class DecouverteService {
    *
    * @return 200 si déclenché, 503 si le worker est inaccessible
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ResponseEntity<Map<String, Object>> fetcher() {
     try {
       restClient.post().uri("http://localhost:8081/trigger/tout").retrieve().toBodilessEntity();
@@ -296,6 +299,8 @@ public class DecouverteService {
     return where;
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private List<String> lireDeptsUtilisateur(final String userId) {
     final List<String[]> lignes =
         jdbc.query(

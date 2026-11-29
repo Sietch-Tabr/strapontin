@@ -73,7 +73,7 @@ jobs:
           restore-keys: maven-${{ github.job }}-
       - run: >-
           bash scripts/mvn-avec-reprise.sh -f java/pom.xml -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am
-          compile checkstyle:check pmd:check pmd:cpd-check spotless:check -DskipTests
+          compile checkstyle:check pmd:check pmd:cpd-check spotless:check spotbugs:check -DskipTests
       # Scripts d'exploitation déployés en production : leurs tests tournent avant tout déploiement.
       - run: bash scripts/tester-mvn-avec-reprise.sh
       - run: bash scripts/tester-update.sh

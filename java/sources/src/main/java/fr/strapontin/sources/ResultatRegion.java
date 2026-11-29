@@ -14,4 +14,10 @@ import java.util.List;
  * @since 3.0.1
  * @author Kwaite
  */
-public record ResultatRegion(List<ConcertBrut> concerts, LocalDate horizon) {}
+public record ResultatRegion(List<ConcertBrut> concerts, LocalDate horizon) {
+
+  /** Copie la liste de concerts : l'appelant garde la sienne. */
+  public ResultatRegion {
+    concerts = concerts == null ? List.of() : List.copyOf(concerts);
+  }
+}

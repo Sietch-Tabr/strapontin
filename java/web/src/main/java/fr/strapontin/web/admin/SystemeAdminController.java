@@ -116,6 +116,8 @@ public class SystemeAdminController {
    * @return 200 avec la clé publique générée, le nombre d'abonnements push
    *     invalidés et les comptes prévenus ou non
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @PostMapping("/vapid/generer")
   public ResponseEntity<Map<String, Object>> genererVapid(
       @Valid @RequestBody final RequeteVapid requete) {

@@ -13,6 +13,7 @@ import fr.strapontin.web.config.ConfigService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -65,6 +66,8 @@ public class NotificationPushService {
     return configService.lireConfig("VAPID_PUBLIC_KEY");
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ResultatEnvoiPush envoyerAUnAbonnement(
       final Map<String, Object> ab,
       final ClientWebPush pushService,
@@ -141,7 +144,10 @@ public class NotificationPushService {
    * @param endpoint l'endpoint de l'appareil demandeur, ou {@code null}
    * @return issue de l'envoi, avec la raison d'un échec
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ResultatEnvoiPush envoyerNotificationTest(final String userId, final String endpoint) {
+    Objects.requireNonNull(userId, "userId");
     final Optional<String> clePublique = configService.lireConfig("VAPID_PUBLIC_KEY");
     final Optional<String> clePrivee = configService.lireConfig("VAPID_PRIVATE_KEY");
     if (clePublique.isEmpty() || clePrivee.isEmpty()) {
@@ -200,7 +206,11 @@ public class NotificationPushService {
    * @param message corps de la notification
    * @return nombre d'abonnements effectivement notifiés
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public int envoyerATous(final String titre, final String message) {
+    Objects.requireNonNull(message, "message");
+    Objects.requireNonNull(titre, "titre");
     final Optional<String> clePublique = configService.lireConfig("VAPID_PUBLIC_KEY");
     final Optional<String> clePrivee = configService.lireConfig("VAPID_PRIVATE_KEY");
     if (clePublique.isEmpty() || clePrivee.isEmpty()) {

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web;
 
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.springframework.web.client.RestClient;
 
@@ -27,12 +28,16 @@ public final class WorkerTriggerUtils {
    * @param messageEchec message de log en cas d'échec
    * @param variables valeurs du gabarit, encodées une seule fois
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public static void declencherWorkerAsync(
       final RestClient restClient,
       final Logger log,
       final String gabaritUrl,
       final String messageEchec,
       final Object... variables) {
+    Objects.requireNonNull(restClient, "restClient");
+    Objects.requireNonNull(log, "log");
     Thread.startVirtualThread(
         () -> {
           try {

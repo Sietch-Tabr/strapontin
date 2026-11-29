@@ -4,6 +4,7 @@
  */
 package fr.strapontin.sources.ticketmaster;
 
+import fr.strapontin.core.JsonExterne;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -54,9 +55,9 @@ final class ExtracteurVenteTM {
     final Map<String, String> statusMap = (Map<String, String>) dates.get("status");
     String statut = statusMap != null ? statusMap.get("code") : null;
 
-    final Map<String, Object> sales = (Map<String, Object>) evt.get("sales");
+    final Map<String, Object> sales = JsonExterne.tableOuNull(evt.get("sales"));
     final List<Map<String, Object>> presales =
-        sales != null ? (List<Map<String, Object>>) sales.get("presales") : null;
+        sales != null ? JsonExterne.listeOuNull(sales.get("presales")) : null;
     final Map<String, Object> presale =
         presales != null && !presales.isEmpty() ? presales.get(0) : null;
     String presaleDebut = presale != null ? (String) presale.get("startDateTime") : null;
@@ -86,7 +87,7 @@ final class ExtracteurVenteTM {
       return presaleDebut;
     }
     final Map<String, Object> ventePublique =
-        sales != null ? (Map<String, Object>) sales.get("public") : null;
+        sales != null ? JsonExterne.tableOuNull(sales.get("public")) : null;
     final String ouverturePublique =
         ventePublique != null ? (String) ventePublique.get("startDateTime") : null;
     return ouverturePublique != null && estDansLeFutur(ouverturePublique)
@@ -102,6 +103,8 @@ final class ExtracteurVenteTM {
    * @return {@code true} si postérieur à maintenant, {@code false} si passé ou
    *     illisible
    */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private static boolean estDansLeFutur(final String iso) {
     try {
       return OffsetDateTime.parse(iso).toInstant().isAfter(Instant.now());

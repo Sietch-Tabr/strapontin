@@ -76,6 +76,8 @@ public class RecalculerMatchesService {
    * @param userIds IDs à recalculer, ou {@code null} pour tous
    * @return nombre d'utilisateurs traités
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public int recalculerMatches(final List<String> userIds) {
     relierArtistesDesPlateaux();
     final Set<String> usersAvecArtistes =
@@ -173,6 +175,8 @@ public class RecalculerMatchesService {
     LOG.info("matches recalculés userId={} matches={}", userId, concertIds.size());
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private List<String> obtenirDepartementsUser(final String userId) {
     try {
       final String[] depts =

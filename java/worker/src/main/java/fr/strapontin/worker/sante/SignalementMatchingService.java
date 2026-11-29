@@ -4,10 +4,12 @@
  */
 package fr.strapontin.worker.sante;
 
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.worker.LogsAdminWorker;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -16,7 +18,6 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -70,12 +71,15 @@ public class SignalementMatchingService {
    * @param confiance niveau de confiance (ex. {@code "haute"}, {@code "basse"})
    * @param details métadonnées structurées, peut être {@code null}
    */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void signaler(
       final String type,
       final String entiteType,
       final UUID entiteId,
       final String confiance,
       final Map<String, Object> details) {
+    Objects.requireNonNull(entiteId, "entiteId");
     if (decisionDejaPrise(type, entiteId, details)) {
       return;
     }
@@ -147,7 +151,7 @@ public class SignalementMatchingService {
 
   private Map<String, Object> lireDetails(final String json) {
     try {
-      return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+      return objectMapper.readValue(json, TypesJson.TABLE_JACKSON);
     } catch (JacksonException e) {
       LOG.warn("Détails de signalement illisibles : {}", e.getMessage());
       return Map.of();
@@ -173,6 +177,7 @@ public class SignalementMatchingService {
    * @return nombre de signalements clos
    */
   public int cloreEntite(final String type, final UUID entiteId) {
+    Objects.requireNonNull(entiteId, "entiteId");
     return jdbc.update(
         """
         UPDATE signalements_matching SET resolu_le = now()
@@ -190,6 +195,8 @@ public class SignalementMatchingService {
    * @return nombre de signalements clos
    */
   public int clore(final String type, final Collection<UUID> entitesEncoreEnAnomalie) {
+    Objects.requireNonNull(entitesEncoreEnAnomalie, "entitesEncoreEnAnomalie");
+    Objects.requireNonNull(type, "type");
     if (entitesEncoreEnAnomalie.size() > SEUIL_VOLUME_ANORMAL) {
       logsAdminWorker.inserer(
           "warn",

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.securite;
 
+import fr.strapontin.core.EmpreinteJournal;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,7 +61,9 @@ public class UtilisateurDetailsService implements UserDetailsService {
         Map.of("identifiant", identifiant),
         rs -> {
           if (!rs.next()) {
-            LOG.debug("Identifiant non trouvé : identifiantHash={}", identifiant.hashCode());
+            LOG.debug(
+                "Identifiant non trouvé : identifiantHash={}",
+                EmpreinteJournal.empreinteDe(identifiant));
             throw new UsernameNotFoundException("Identifiant ou mot de passe incorrect");
           }
           return new UtilisateurDetails(

@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -94,6 +95,7 @@ public class SalleService {
    * @param terme terme de recherche (optionnel, min 2 caractères)
    * @return la liste des salles et les suggestions
    */
+  @SuppressWarnings("PMD.ParametreObjetSansRequireNonNull")
   public ReponseSalles lister(final String userId, final String terme) {
     final String recherche = terme.strip().substring(0, Math.min(terme.strip().length(), 100));
 
@@ -193,6 +195,7 @@ public class SalleService {
    */
   @Transactional
   public void ajouter(final DonneesAjoutSalle donnees) {
+    Objects.requireNonNull(donnees, "donnees");
     final String salleCle = normaliserSalleCle(donnees.nom());
     if (salleCle.isEmpty()) {
       throw new ErreurMetier("Nom de salle invalide.");
@@ -293,6 +296,7 @@ public class SalleService {
    * @return UUID de la salle existante ou nouvellement créée
    */
   public UUID resoudreSalleId(final String nom, final String salleCle) {
+    Objects.requireNonNull(nom, "nom");
     final Set<String> tokens =
         Arrays.stream(nom.split("\\s+"))
             .map(SalleService::normaliserSalleCle)
@@ -335,6 +339,8 @@ public class SalleService {
    * @param salleId UUID stable de la salle
    */
   public void supprimer(final String userId, final UUID salleId) {
+    Objects.requireNonNull(salleId, "salleId");
+    Objects.requireNonNull(userId, "userId");
     if (salleRepository.supprimerPourUtilisateur(userId, salleId) == 0) {
       return;
     }
@@ -362,6 +368,7 @@ public class SalleService {
    * @return identifiant normalisé (ex. {@code "olympia"} )
    */
   public static String normaliserSalleCle(final String nom) {
+    Objects.requireNonNull(nom, "nom");
     final String nfd = Normalizer.normalize(nom.toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
     return nfd.replaceAll("\\p{InCombiningDiacriticalMarks}", "").replaceAll("[^a-z0-9]", "");
   }

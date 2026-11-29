@@ -4,7 +4,9 @@
  */
 package fr.strapontin.web.artiste;
 
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.sources.http.TypesJson;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -41,14 +43,15 @@ final class ArtisteServiceParsing {
 
   private ArtisteServiceParsing() {}
 
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par ArtisteService (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
   static List<SuggestionArtiste> parseWikidataResultats(
       final ObjectMapper objectMapper, final String json) {
     final List<SuggestionArtiste> resultats = new ArrayList<>();
     try {
-      final Map<String, Object> root = objectMapper.readValue(json, Map.class);
-      final List<Map<String, Object>> search = (List<Map<String, Object>>) root.get("search");
+      final Map<String, Object> root = objectMapper.readValue(json, TypesJson.TABLE_JACKSON);
+      final List<Map<String, Object>> search = JsonExterne.listeOuNull(root.get("search"));
       if (search == null) {
         return resultats;
       }
@@ -75,13 +78,14 @@ final class ArtisteServiceParsing {
     return resultats;
   }
 
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par ArtisteService (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
   static List<SuggestionArtiste> parseDeezerResultats(
       final ObjectMapper objectMapper, final String json) {
     try {
-      final Map<String, Object> root = objectMapper.readValue(json, Map.class);
-      final List<Map<String, Object>> data = (List<Map<String, Object>>) root.get("data");
+      final Map<String, Object> root = objectMapper.readValue(json, TypesJson.TABLE_JACKSON);
+      final List<Map<String, Object>> data = JsonExterne.listeOuNull(root.get("data"));
       if (data == null) {
         return new ArrayList<>();
       }

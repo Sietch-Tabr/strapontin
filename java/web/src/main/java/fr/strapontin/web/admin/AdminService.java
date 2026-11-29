@@ -15,6 +15,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -98,6 +99,8 @@ public class AdminService {
   @Transactional
   public Optional<ResultatCreation> creerUtilisateur(
       final String email, final String adminId, final String baseUrl) {
+    Objects.requireNonNull(adminId);
+    Objects.requireNonNull(email, "email");
     final boolean emailExistant =
         !jdbc.queryForList(
                 "SELECT 1 FROM users WHERE email = :email", Map.of(CLE_EMAIL, email), Integer.class)
@@ -173,6 +176,8 @@ public class AdminService {
    */
   @Transactional
   public void supprimerUtilisateur(final String userId, final String adminId) {
+    Objects.requireNonNull(adminId);
+    Objects.requireNonNull(userId);
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
             "SELECT email FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
@@ -198,6 +203,8 @@ public class AdminService {
   @Transactional
   public Optional<ResultatReset> reinitialiserMdp(
       final String userId, final String adminId, final String baseUrl) {
+    Objects.requireNonNull(adminId);
+    Objects.requireNonNull(userId);
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
             "SELECT id, email FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
@@ -234,6 +241,8 @@ public class AdminService {
    * @return {@code true} si l'utilisateur existait, {@code false} sinon
    */
   public boolean reinitialiserTotp(final String userId, final String adminId) {
+    Objects.requireNonNull(adminId);
+    Objects.requireNonNull(userId);
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
             "SELECT email FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
@@ -263,6 +272,8 @@ public class AdminService {
    * @return {@code true} si l'utilisateur existait, {@code false} sinon
    */
   public boolean revoquerToutesSessions(final String userId, final String adminId) {
+    Objects.requireNonNull(adminId);
+    Objects.requireNonNull(userId);
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
             "SELECT username FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
@@ -297,6 +308,8 @@ public class AdminService {
    * @return {@code true} si l'utilisateur existait, {@code false} sinon
    */
   public boolean verrouillerCompte(final String userId, final String adminId) {
+    Objects.requireNonNull(adminId);
+    Objects.requireNonNull(userId);
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
             "SELECT username, email FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
@@ -322,6 +335,8 @@ public class AdminService {
    * @return {@code true} si l'utilisateur existait, {@code false} sinon
    */
   public boolean deverrouillerCompte(final String userId, final String adminId) {
+    Objects.requireNonNull(adminId);
+    Objects.requireNonNull(userId);
     final List<Map<String, Object>> cible =
         jdbc.queryForList("SELECT id FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
     if (cible.isEmpty()) {

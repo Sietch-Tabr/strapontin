@@ -17,6 +17,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -110,10 +111,12 @@ public class AdminRevocationService {
     }
 
     final int nbAdmins =
-        jdbc.queryForObject(
-            "SELECT COUNT(*) FROM users WHERE role = 'admin' AND revocation_admin_le IS NULL",
-            Map.of(),
-            Integer.class);
+        Objects.requireNonNullElse(
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE role = 'admin' AND revocation_admin_le IS NULL",
+                Map.of(),
+                Integer.class),
+            0);
     if (nbAdmins <= NB_MIN_ADMINS_APRES_REVOCATION) {
       throw new ErreurMetier("Impossible de révoquer le seul administrateur restant.", 409);
     }
@@ -146,6 +149,8 @@ public class AdminRevocationService {
    *     en cours
    */
   public void annulerRevocationAdmin(final String userId, final String adminId) {
+    Objects.requireNonNull(adminId, "adminId");
+    Objects.requireNonNull(userId, "userId");
     final int miseAJour =
         jdbc.update(
             "UPDATE users SET revocation_admin_le = NULL WHERE id = :id"

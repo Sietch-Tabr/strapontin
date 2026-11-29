@@ -6,6 +6,7 @@ package fr.strapontin.web.securite;
 
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
+import java.util.Objects;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -58,6 +59,7 @@ public class SecurityConfiguration {
    * @param environment profils actifs : les routes du dev exigent {@code dev}
    */
   public SecurityConfiguration(final ConfigService configService, final Environment environment) {
+    Objects.requireNonNull(environment, "environment");
     this.configService = configService;
     this.profilDev = environment.acceptsProfiles(Profiles.of("dev"));
   }

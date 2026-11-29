@@ -8,6 +8,7 @@ import fr.strapontin.core.ConcertBrut;
 import java.io.Serial;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Récupération interrompue par une page en échec (quota refusé, erreur HTTP) :
@@ -31,6 +32,7 @@ public class ReponseIncompleteException extends RuntimeException {
   public ReponseIncompleteException(
       final String message, final List<ConcertBrut> concertsRecus, final LocalDate couvertJusquau) {
     super(message);
+    Objects.requireNonNull(concertsRecus, "concertsRecus");
     this.recus = List.copyOf(concertsRecus);
     this.couverture = couvertJusquau;
   }

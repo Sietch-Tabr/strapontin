@@ -9,6 +9,7 @@ import com.resend.core.exception.ResendException;
 import com.resend.services.emails.model.CreateEmailOptions;
 import com.resend.services.usage.model.UsageEmails;
 import fr.strapontin.core.CompteurEnvoisResend;
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.config.ConfigService;
 import java.util.List;
 import java.util.Optional;
@@ -96,7 +97,9 @@ class EmailSender {
       final String corps,
       final String texte) {
     if (!gestionQuotaResend.reserverEnvoi()) {
-      LOG.warn("quota Resend atteint — envoi ignoré destinataireHash={}", destinataire.hashCode());
+      LOG.warn(
+          "quota Resend atteint — envoi ignoré destinataireHash={}",
+          EmpreinteJournal.empreinteDe(destinataire));
       return false;
     }
     try {
@@ -122,6 +125,8 @@ class EmailSender {
    * ne répond pas (le compteur local reste alors la seule référence).
    */
   /* package-private : appelé par AlerteQuotaResendService (même package). */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   void recalerQuotaSurUsageReel() {
     final Optional<ContexteEmail> ctx = obtenirContexte();
     if (ctx.isEmpty()) {

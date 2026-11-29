@@ -5,7 +5,9 @@
 package fr.strapontin.sources.enrichissement;
 
 import fr.strapontin.core.CompteurBilanFetch;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.sources.http.IdentiteHttp;
+import fr.strapontin.sources.http.TypesJson;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -46,8 +48,9 @@ final class RechercheEntitesWikidata {
    * @param limite nombre maximal de candidats
    * @return identifiants Q des candidats, vide en cas de panne ou sans résultat
    */
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par ClientSparqlWikidata (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   List<String> rechercher(final String nom, final int limite) {
     try {
       final Map<String, Object> reponse =
@@ -67,10 +70,10 @@ final class RechercheEntitesWikidata {
                       .toUri())
               .header("User-Agent", identite.userAgent())
               .retrieve()
-              .body(Map.class);
+              .body(TypesJson.TABLE);
       final List<Map<String, Object>> trouves =
           reponse != null && reponse.get("search") instanceof List<?> liste
-              ? (List<Map<String, Object>>) liste
+              ? JsonExterne.listeOuNull(liste)
               : List.of();
       final List<String> qIds =
           trouves.stream()

@@ -7,6 +7,7 @@ package fr.strapontin.core;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
@@ -33,6 +34,7 @@ public final class FusionSallesSql {
    */
   public static List<String> reporterAbonnementsEtLieux(
       final NamedParameterJdbcTemplate jdbc, final Map<String, Object> ids) {
+    Objects.requireNonNull(jdbc, "jdbc");
     jdbc.update(
         """
         DELETE FROM user_salles
@@ -70,6 +72,7 @@ public final class FusionSallesSql {
    */
   public static void reporterMetadonnees(
       final NamedParameterJdbcTemplate jdbc, final Map<String, Object> ids) {
+    Objects.requireNonNull(jdbc, "jdbc");
     jdbc.update(
         """
         UPDATE salles SET
@@ -95,6 +98,9 @@ public final class FusionSallesSql {
    */
   public static List<UUID> reassignerSousSallesSansCycle(
       final NamedParameterJdbcTemplate jdbc, final UUID cibleId, final UUID sourceId) {
+    Objects.requireNonNull(cibleId, "cibleId");
+    Objects.requireNonNull(jdbc, "jdbc");
+    Objects.requireNonNull(sourceId, "sourceId");
     final List<UUID> enfants =
         jdbc.query(
             "SELECT id FROM salles WHERE salle_parent_id = CAST(:source AS uuid) AND id !="

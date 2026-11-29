@@ -26,7 +26,9 @@ public record CriteresListeSalles(
 
   /** Applique les défauts des paramètres absents. */
   public CriteresListeSalles {
-    page = page == null ? 0 : page;
+    if (page == null) {
+      page = 0;
+    }
     wikidataManquant = Boolean.TRUE.equals(wikidataManquant);
     sansSource = Boolean.TRUE.equals(sansSource);
     ids = ids == null ? List.of() : ids;

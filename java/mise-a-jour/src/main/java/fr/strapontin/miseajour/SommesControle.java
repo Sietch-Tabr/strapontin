@@ -4,8 +4,10 @@
  */
 package fr.strapontin.miseajour;
 
+import fr.strapontin.exploitation.NomsDeChemin;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -35,6 +37,7 @@ public final class SommesControle {
    * @throws IntegriteException si une ligne est mal formée ou répétée
    */
   public static SommesControle analyser(final String contenu) {
+    Objects.requireNonNull(contenu, "contenu");
     final Map<String, String> sommes = new HashMap<>();
     for (final String ligne : contenu.split("\n")) {
       if (ligne.isBlank()) {
@@ -59,7 +62,8 @@ public final class SommesControle {
    * @throws IntegriteException si le fichier est absent de la liste ou diffère
    */
   public void verifier(final Telechargement telechargement) {
-    final String nom = telechargement.fichier().getFileName().toString();
+    Objects.requireNonNull(telechargement, "telechargement");
+    final String nom = NomsDeChemin.nomDeFichier(telechargement.fichier());
     final String attendue = sommes.get(nom);
     if (attendue == null) {
       throw new IntegriteException("Fichier absent de SHA256SUMS : " + nom);

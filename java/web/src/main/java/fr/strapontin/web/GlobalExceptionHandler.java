@@ -8,6 +8,7 @@ import fr.strapontin.web.admin.LogAdminService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import org.apache.catalina.connector.ClientAbortException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,6 +59,7 @@ public class GlobalExceptionHandler {
    */
   @ExceptionHandler(ErreurMetier.class)
   public ResponseEntity<Map<String, Object>> gererErreurMetier(final ErreurMetier ex) {
+    Objects.requireNonNull(ex, "ex");
     return ResponseEntity.status(ex.getStatus()).body(Map.of(CLE_ERREUR, ex.getMessage()));
   }
 
@@ -70,6 +72,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(RessourceDejaExistante.class)
   @ResponseStatus(HttpStatus.CONFLICT)
   public Map<String, Object> gererRessourceDejaExistante(final RessourceDejaExistante ex) {
+    Objects.requireNonNull(ex, "ex");
     return Map.of(CLE_ERREUR, ex.getMessage());
   }
 
@@ -82,6 +85,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(MethodArgumentNotValidException.class)
   @ResponseStatus(HttpStatus.BAD_REQUEST)
   public Map<String, Object> gererValidation(final MethodArgumentNotValidException ex) {
+    Objects.requireNonNull(ex, "ex");
     final String message =
         ex.getBindingResult().getFieldErrors().stream()
             .map(FieldError::getDefaultMessage)
@@ -100,6 +104,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(HttpMessageNotReadableException.class)
   @ResponseStatus(HttpStatus.BAD_REQUEST)
   public Map<String, Object> gererCorpsIllisible(final HttpMessageNotReadableException ex) {
+    Objects.requireNonNull(ex, "ex");
     LOG.debug("Corps de requête illisible : {}", ex.getMessage());
     return Map.of(CLE_ERREUR, "Requête invalide.");
   }
@@ -113,6 +118,7 @@ public class GlobalExceptionHandler {
    */
   @ExceptionHandler({ClientAbortException.class, AsyncRequestNotUsableException.class})
   public void gererClientDeconnecte(final Exception ex) {
+    Objects.requireNonNull(ex, "ex");
     LOG.debug("Connexion interrompue par le client : {}", ex.getMessage());
   }
 
@@ -125,6 +131,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(DuplicateKeyException.class)
   @ResponseStatus(HttpStatus.CONFLICT)
   public Map<String, Object> gererDoublon(final DuplicateKeyException ex) {
+    Objects.requireNonNull(ex, "ex");
     LOG.debug("Contrainte d'unicité violée : {}", ex.getMessage());
     return Map.of(CLE_ERREUR, "Cette ressource existe déjà.");
   }
@@ -215,6 +222,8 @@ public class GlobalExceptionHandler {
     return Map.of(CLE_ERREUR, "Une erreur inattendue s'est produite.");
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void logErreurServeur(final HttpServletRequest request, final Exception ex) {
     try {
       final Map<String, Object> meta = new HashMap<>();

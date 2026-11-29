@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -120,6 +121,7 @@ public class ConcertsAdminService {
    * @return {@code true} si un concert flagué correspondant a été supprimé
    */
   public boolean confirmerSuppression(final UUID id) {
+    Objects.requireNonNull(id, "id");
     final int lignes =
         jdbc.update(
             "DELETE FROM evenements WHERE id = CAST(:id AS uuid) AND suppression_suggeree_le IS NOT"
@@ -143,6 +145,7 @@ public class ConcertsAdminService {
    * @return {@code true} si un concert flagué correspondant a été restauré
    */
   public boolean annulerSuppression(final UUID id) {
+    Objects.requireNonNull(id, "id");
     final int lignes =
         jdbc.update(
             """

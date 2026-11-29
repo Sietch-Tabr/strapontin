@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Dédoublonne des concerts issus de plusieurs sources (TM, Eventim)
@@ -58,6 +59,7 @@ public final class Dedoublonner {
    * @return les concerts dédoublonnés, doublons fusionnés
    */
   public static List<ConcertBrut> dedoublonner(final List<ConcertBrut> concerts) {
+    Objects.requireNonNull(concerts, "concerts");
     if (concerts.isEmpty()) {
       return List.of();
     }

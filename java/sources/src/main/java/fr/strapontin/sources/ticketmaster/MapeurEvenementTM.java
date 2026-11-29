@@ -6,6 +6,7 @@ package fr.strapontin.sources.ticketmaster;
 
 import fr.strapontin.core.AccesSansSpectacle;
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.PlateauSoiree;
 import java.util.ArrayList;
@@ -76,6 +77,8 @@ final class MapeurEvenementTM {
    * @return concert extrait, ou null si l'événement est invalide ou hors périmètre
    */
   /* package-private : appelé par TicketmasterSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   static ConcertBrut mapper(final Map<String, Object> evt, final String artisteFallback) {
     if (AccesSansSpectacle.estAccesSansSpectacle(
         (String) evt.get(CLE_NAME), (String) evt.get("url"))) {
@@ -92,7 +95,7 @@ final class MapeurEvenementTM {
   @SuppressWarnings(UNCHECKED)
   private static List<Map<String, Object>> attractions(final Map<String, Object> embedded) {
     final List<Map<String, Object>> attractions =
-        embedded != null ? (List<Map<String, Object>>) embedded.get("attractions") : null;
+        embedded != null ? JsonExterne.listeOuNull(embedded.get("attractions")) : null;
     return attractions != null ? attractions : List.of();
   }
 
@@ -146,7 +149,7 @@ final class MapeurEvenementTM {
   @SuppressWarnings(UNCHECKED)
   private static ExtracteurVenueTM.InfosVenueTM infosVenue(final Map<String, Object> embedded) {
     final List<Map<String, Object>> venues =
-        embedded != null ? (List<Map<String, Object>>) embedded.get("venues") : null;
+        embedded != null ? JsonExterne.listeOuNull(embedded.get("venues")) : null;
     final Map<String, Object> venue = venues != null && !venues.isEmpty() ? venues.get(0) : null;
     return ExtracteurVenueTM.extraireInfosVenueTM(venue);
   }
@@ -192,9 +195,9 @@ final class MapeurEvenementTM {
   @SuppressWarnings(UNCHECKED)
   private static ConcertBrut parseEvenementTM(
       final Map<String, Object> evt, final String artisteFallback) {
-    final Map<String, Object> dates = (Map<String, Object>) evt.get("dates");
+    final Map<String, Object> dates = JsonExterne.tableOuNull(evt.get("dates"));
     final Map<String, Object> start =
-        dates != null ? (Map<String, Object>) dates.get("start") : null;
+        dates != null ? JsonExterne.tableOuNull(dates.get("start")) : null;
     final String dateStr = start != null ? (String) start.get("localDate") : null;
     if (dateStr == null) {
       return null;
@@ -202,7 +205,7 @@ final class MapeurEvenementTM {
 
     final String[] datHeure = parseDateTM(dateStr, (String) start.get("localTime"));
 
-    final Map<String, Object> embedded = (Map<String, Object>) evt.get(CLE_EMBEDDED);
+    final Map<String, Object> embedded = JsonExterne.tableOuNull(evt.get(CLE_EMBEDDED));
     final List<Map<String, Object>> attractions = attractions(embedded);
     final Map<String, Object> principale =
         attractionPrincipale(attractions, artisteFallback).orElse(null);
@@ -221,7 +224,7 @@ final class MapeurEvenementTM {
             : ExtracteurVenteTM.extraireInfosVenteTM(dates, evt);
 
     final List<Map<String, Object>> classificationsData =
-        (List<Map<String, Object>>) evt.get("classifications");
+        JsonExterne.listeOuNull(evt.get("classifications"));
     final String[] segmentGenre = extraireClassificationTM(classificationsData);
 
     return ConcertBrut.nouveau()

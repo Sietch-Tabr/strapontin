@@ -10,6 +10,7 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -79,6 +80,7 @@ public class DeriveVolumeFetchService {
    * @param avant horodatage du cycle courant (exclu de la moyenne)
    */
   public void verifier(final String typeJob, final int volumeCourant, final Instant avant) {
+    Objects.requireNonNull(typeJob, "typeJob");
     final List<Integer> historique = lireVolumesRecents(typeJob, avant);
     if (historique.size() < NB_EXECUTIONS_MOYENNE) {
       return;
@@ -127,9 +129,11 @@ public class DeriveVolumeFetchService {
   private static double calculerMediane(final List<Integer> volumes) {
     final List<Integer> tries = volumes.stream().sorted().toList();
     final int milieu = tries.size() / 2;
-    return tries.size() % 2 == 1
-        ? tries.get(milieu)
-        : (tries.get(milieu - 1) + tries.get(milieu)) / 2.0;
+    final boolean effectifImpair = tries.size() % 2 != 0;
+    if (effectifImpair) {
+      return tries.get(milieu);
+    }
+    return (tries.get(milieu - 1) + tries.get(milieu)) / 2.0;
   }
 
   private List<Integer> lireVolumesRecents(final String typeJob, final Instant avant) {

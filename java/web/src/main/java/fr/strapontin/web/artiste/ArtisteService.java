@@ -7,9 +7,11 @@ package fr.strapontin.web.artiste;
 import fr.strapontin.core.CorrespondanceArtiste;
 import fr.strapontin.core.CorrespondanceSalle;
 import fr.strapontin.core.FiltreArtiste;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.http.ConstantesSources;
 import fr.strapontin.sources.http.IdentiteHttp;
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.web.BudgetRecherchesExternes;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.RessourceDejaExistante;
@@ -19,6 +21,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -41,6 +44,8 @@ import tools.jackson.databind.ObjectMapper;
  * @since 2.1.0
  * @author Kwaite
  */
+// Service d'orchestration (base, Wikidata, Deezer, worker) : couplage assumé.
+@SuppressWarnings("PMD.ExcessiveImports")
 @Service
 public class ArtisteService {
 
@@ -89,6 +94,7 @@ public class ArtisteService {
    * @param terme terme de recherche (optionnel, min 2 caractères)
    * @return la liste des artistes et les suggestions
    */
+  @SuppressWarnings("PMD.ParametreObjetSansRequireNonNull")
   public ReponseArtistes lister(final String userId, final String terme) {
     final String recherche = terme.strip().substring(0, Math.min(terme.strip().length(), 100));
 
@@ -246,6 +252,7 @@ public class ArtisteService {
    * @return UUID de l'artiste existant ou nouvellement créé
    */
   public UUID resoudreArtisteId(final String nom, final String normalise) {
+    Objects.requireNonNull(normalise, "normalise");
     final Set<String> tokens = CorrespondanceSalle.tokensSignificatifs(normalise);
     for (final Map<String, Object> candidat :
         artisteRepository.chercherCandidatsParTokens(tokens, normalise.replace(" ", ""))) {
@@ -282,6 +289,8 @@ public class ArtisteService {
    * @param artisteId UUID stable de l'artiste
    */
   public void supprimer(final String userId, final UUID artisteId) {
+    Objects.requireNonNull(artisteId, "artisteId");
+    Objects.requireNonNull(userId, "userId");
     if (artisteRepository.supprimer(userId, artisteId) == 0) {
       return;
     }
@@ -301,6 +310,8 @@ public class ArtisteService {
    * @return suggestions Wikidata, vide si aucune ou en cas d'échec réseau
    */
   /* package-private : substituable par mock partiel en test (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   List<SuggestionArtiste> rechercherWikidata(final String terme) {
     if (!budgetRecherches.consommer(BudgetRecherchesExternes.Service.WIKIDATA)) {
       return List.of();
@@ -339,8 +350,9 @@ public class ArtisteService {
    * @param wikidataId Q-ID Wikidata
    * @return identifiant Deezer, ou {@code null} si absent ou échec réseau
    */
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : substituable par mock partiel en test (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
   String resoudreDeezerId(final String wikidataId) {
     try {
       final String gabarit =
@@ -358,25 +370,26 @@ public class ArtisteService {
         return null;
       }
 
-      final Map<String, Object> root = objectMapper.readValue(reponse.corps(), Map.class);
-      final Map<String, Object> entities = (Map<String, Object>) root.get("entities");
+      final Map<String, Object> root =
+          objectMapper.readValue(reponse.corps(), TypesJson.TABLE_JACKSON);
+      final Map<String, Object> entities = JsonExterne.tableOuNull(root.get("entities"));
       if (entities == null) {
         return null;
       }
-      final Map<String, Object> entite = (Map<String, Object>) entities.get(wikidataId);
+      final Map<String, Object> entite = JsonExterne.tableOuNull(entities.get(wikidataId));
       if (entite == null) {
         return null;
       }
-      final Map<String, Object> claims = (Map<String, Object>) entite.get("claims");
+      final Map<String, Object> claims = JsonExterne.tableOuNull(entite.get("claims"));
       if (claims == null) {
         return null;
       }
-      final List<Map<String, Object>> p2722 = (List<Map<String, Object>>) claims.get("P2722");
+      final List<Map<String, Object>> p2722 = JsonExterne.listeOuNull(claims.get("P2722"));
       if (p2722 == null || p2722.isEmpty()) {
         return null;
       }
-      final Map<String, Object> mainsnak = (Map<String, Object>) p2722.get(0).get("mainsnak");
-      final Map<String, Object> datavalue = (Map<String, Object>) mainsnak.get("datavalue");
+      final Map<String, Object> mainsnak = JsonExterne.tableOuNull(p2722.get(0).get("mainsnak"));
+      final Map<String, Object> datavalue = JsonExterne.tableOuNull(mainsnak.get("datavalue"));
       return (String) datavalue.get("value");
     } catch (Exception e) {
       LOG.warn("Wikidata wbgetentities échoué pour '{}'", wikidataId, e);
@@ -391,6 +404,8 @@ public class ArtisteService {
    *     Mockito.spy}), même motif que {@link #rechercherWikidata} .
    */
   /* package-private : substituable par mock partiel en test (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   List<SuggestionArtiste> rechercherDeezer(final String terme) {
     if (!budgetRecherches.consommer(BudgetRecherchesExternes.Service.DEEZER)) {
       return List.of();

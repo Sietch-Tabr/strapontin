@@ -167,6 +167,8 @@ class UtilisateurRepository {
    */
   /* package-private : accès SQL réservé à ParametresService/UserController
    * (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   String lireSecretTotp(final String userId) {
     final List<String> lignes =
         jdbc.queryForList(

@@ -6,8 +6,10 @@ package fr.strapontin.sources.ticketmaster;
 
 import fr.strapontin.core.CadenceurAppels;
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.QuotaTM;
 import fr.strapontin.sources.http.ConstantesSources;
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.sources.http.UriSources;
 import java.net.URI;
 import java.time.Duration;
@@ -93,6 +95,8 @@ final class TicketmasterPageFetcher {
   record ResultatMultiPage(List<ConcertBrut> concerts, boolean succes) {}
 
   /* package-private : appelé par TicketmasterSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   ResultatPage fetchPage(
       final UriComponentsBuilder uriBase, final int numPage, final String artisteFallback) {
     // Quota du jour épuisé : rien n'est demandé jusqu'à la date de nouvel essai.
@@ -105,7 +109,8 @@ final class TicketmasterPageFetcher {
     etatFetch.enregistrerAppel();
     final Instant avantAppelHttp = Instant.now();
     try {
-      final ResponseEntity<Map> response = restClient.get().uri(uri).retrieve().toEntity(Map.class);
+      final ResponseEntity<Map<String, Object>> response =
+          restClient.get().uri(uri).retrieve().toEntity(TypesJson.TABLE);
       final QuotaTM quota = extraireQuotaTm(response.getHeaders());
       return construireResultatPage(response.getBody(), quota, artisteFallback);
     } catch (HttpClientErrorException httpEx) {
@@ -175,20 +180,19 @@ final class TicketmasterPageFetcher {
         Instant.now().toString());
   }
 
-  @SuppressWarnings("unchecked")
   private ResultatPage construireResultatPage(
       final Map data, final QuotaTM quota, final String artisteFallback) {
     if (data == null) {
       return new ResultatPage(List.of(), 0, 0, NB_PAGES_MAX, quota, true);
     }
 
-    final Map<String, Object> page = (Map<String, Object>) data.get("page");
+    final Map<String, Object> page = JsonExterne.tableOuNull(data.get("page"));
     final int total = ChampsTM.entier(page, "totalElements", 0);
     final int totalPages = ChampsTM.entier(page, "totalPages", NB_PAGES_MAX);
 
-    final Map<String, Object> embedded = (Map<String, Object>) data.get(CLE_EMBEDDED);
+    final Map<String, Object> embedded = JsonExterne.tableOuNull(data.get(CLE_EMBEDDED));
     final List<Map<String, Object>> evts =
-        embedded != null ? (List<Map<String, Object>>) embedded.get("events") : null;
+        embedded != null ? JsonExterne.listeOuNull(embedded.get("events")) : null;
     if (evts == null) {
       return new ResultatPage(List.of(), 0, total, totalPages, quota, true);
     }

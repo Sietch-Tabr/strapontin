@@ -9,6 +9,7 @@ import fr.strapontin.exploitation.EcritureAtomique;
 import fr.strapontin.exploitation.Etape;
 import fr.strapontin.exploitation.ExecuteurCommande;
 import fr.strapontin.exploitation.FichierRelease;
+import fr.strapontin.exploitation.NomsDeChemin;
 import fr.strapontin.exploitation.SortieCommande;
 import fr.strapontin.exploitation.Version;
 import java.io.IOException;
@@ -19,6 +20,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -72,6 +74,7 @@ public final class Installateur {
    *     l'étape et le motif, et les services restent sur la version installée
    */
   public void installer(final Version cible) {
+    Objects.requireNonNull(cible, "cible");
     etat.demarrer(cible);
     final Version installee =
         VersionInstallee.lire(chemins.appJars().resolve(FichierRelease.WEB.nom()));
@@ -217,7 +220,7 @@ public final class Installateur {
   private static Path preparer(final Path dossier) {
     try {
       nettoyer(dossier);
-      Files.createDirectories(dossier.getParent());
+      Files.createDirectories(NomsDeChemin.dossierParent(dossier));
       return EcritureAtomique.creerDossierPrive(dossier);
     } catch (final IOException e) {
       throw new InstallationException("Dossier de téléchargement impossible", e);

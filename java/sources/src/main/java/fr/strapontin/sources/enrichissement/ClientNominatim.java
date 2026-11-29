@@ -7,11 +7,13 @@ package fr.strapontin.sources.enrichissement;
 import fr.strapontin.core.CadenceurAppels;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.IdentiteHttp;
+import fr.strapontin.sources.http.TypesJson;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -98,6 +100,8 @@ public final class ClientNominatim {
    * @param nom texte à géocoder (ex. nom de salle brut, approximatif)
    * @return coordonnées du meilleur résultat, vide si aucun/erreur (log)
    */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public Optional<Coordonnees> geocoder(final String nom) {
     cadenceur.attendre();
     try {
@@ -109,7 +113,7 @@ public final class ClientNominatim {
               .uri(gabarit, nom)
               .header("User-Agent", identite.userAgent())
               .retrieve()
-              .body(List.class);
+              .body(TypesJson.LISTE);
       return extraireCoordonnees(resultats);
     } catch (Exception e) {
       LOG.warn("Nominatim géocodage échoué nom={} : {}", nom, e.getMessage());
@@ -124,7 +128,12 @@ public final class ClientNominatim {
    * @param position position de l'objet
    * @param etiquettes étiquettes OSM complémentaires, jamais null
    */
-  public record LieuOsm(String nom, Coordonnees position, Map<String, String> etiquettes) {}
+  public record LieuOsm(String nom, Coordonnees position, Map<String, String> etiquettes) {
+    /** Copie la table d'étiquettes : l'appelant garde la sienne. */
+    public LieuOsm {
+      etiquettes = etiquettes == null ? Map.of() : Map.copyOf(etiquettes);
+    }
+  }
 
   /**
    * Résultat d'une recherche : lieux trouvés, et succès de l'appel (un échec
@@ -132,7 +141,12 @@ public final class ClientNominatim {
    * @param lieux lieux trouvés, du plus pertinent au moins pertinent
    * @param succes {@code false} si l'appel a échoué
    */
-  public record ResultatRecherche(List<LieuOsm> lieux, boolean succes) {}
+  public record ResultatRecherche(List<LieuOsm> lieux, boolean succes) {
+    /** Copie la liste de lieux : l'appelant garde la sienne. */
+    public ResultatRecherche {
+      lieux = lieux == null ? List.of() : List.copyOf(lieux);
+    }
+  }
 
   /**
    * Recherche des lieux par nom, avec leurs étiquettes OSM, dans un carré
@@ -141,7 +155,7 @@ public final class ClientNominatim {
    * @param centre position autour de laquelle chercher, ou null
    * @return lieux trouvés et succès de l'appel
    */
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings({"unchecked", "PMD.AvoidCatchingGenericException"})
   public ResultatRecherche rechercherLieux(final String requete, final Coordonnees centre) {
     cadenceur.attendre();
     try {
@@ -166,7 +180,7 @@ public final class ClientNominatim {
               .uri(url.toString(), requete)
               .header("User-Agent", identite.userAgent())
               .retrieve()
-              .body(List.class);
+              .body(TypesJson.LISTE);
       final List<LieuOsm> lieux = new ArrayList<>();
       for (final Map<String, Object> r :
           resultats != null ? resultats : List.<Map<String, Object>>of()) {
@@ -218,7 +232,10 @@ public final class ClientNominatim {
    * @param position coordonnées de la salle
    * @return commune et code postal trouvés, et succès de l'appel
    */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ResultatCommune communeDe(final Coordonnees position) {
+    Objects.requireNonNull(position, "position");
     cadenceur.attendre();
     try {
       @SuppressWarnings("unchecked")
@@ -231,7 +248,7 @@ public final class ClientNominatim {
                   String.format(Locale.ROOT, "%.6f", position.longitude()))
               .header("User-Agent", identite.userAgent())
               .retrieve()
-              .body(Map.class);
+              .body(TypesJson.TABLE);
       if (reponse == null || !(reponse.get("address") instanceof Map<?, ?> adresse)) {
         return new ResultatCommune(Optional.empty(), Optional.empty(), true);
       }

@@ -71,6 +71,7 @@
         <pmdCore.version>7.30.0</pmdCore.version>
         <jacoco.version>0.8.16</jacoco.version>
         <spotless.version>3.12.0</spotless.version>
+        <spotbugs.version>4.10.5.0</spotbugs.version>
     </properties>
 
     <build>
@@ -109,6 +110,19 @@
                             </goals>
                         </execution>
                     </executions>
+                </plugin>
+                <plugin>
+                    <groupId>com.github.spotbugs</groupId>
+                    <artifactId>spotbugs-maven-plugin</artifactId>
+                    <version>${spotbugs.version}</version>
+                    <!-- Lancé explicitement (spotbugs:check), comme Checkstyle et PMD, sur le bytecode
+                         compilé. Les familles écartées, et pourquoi, sont dans spotbugs-exclusions.xml. -->
+                    <configuration>
+                        <effort>Max</effort>
+                        <threshold>Medium</threshold>
+                        <failOnError>true</failOnError>
+                        <excludeFilterFile>${maven.multiModuleProjectDirectory}/spotbugs-exclusions.xml</excludeFilterFile>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

@@ -133,6 +133,8 @@ class FetchArtistesBatchExecutor {
             Collections.singletonMap("ids", artisteIdsCibles));
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private ResultatPersistance traiterLots(
       final List<Map<String, Object>> rows,
       final List<SourceConcerts> sourcesSimples,
@@ -235,6 +237,8 @@ class FetchArtistesBatchExecutor {
   }
 
   // Sources interrogées artiste par artiste (Eventim).
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private List<ConcertBrut> fetchAutresSources(
       final List<Map<String, Object>> lot,
       final List<SourceConcerts> sourcesSimples,
@@ -333,6 +337,8 @@ class FetchArtistesBatchExecutor {
     return true;
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String rechercherEtEnregistrerAttractionId(final String nom, final String artisteIdStr) {
     String attractionId = null;
     try {
@@ -355,6 +361,8 @@ class FetchArtistesBatchExecutor {
     return attractionId;
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private List<ConcertBrut> fetchParLotsAttractionIds(
       final List<String> attractionIds, final EchecsLot echecs) {
     final List<ConcertBrut> resultats = new ArrayList<>();
@@ -377,6 +385,8 @@ class FetchArtistesBatchExecutor {
     return resultats;
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private List<ConcertBrut> fetchParNomsSansAttractionId(
       final List<String> nomsSansTmId, final EchecsLot echecs) {
     final List<ConcertBrut> resultats = new ArrayList<>();

@@ -5,9 +5,11 @@
 package fr.strapontin.sources.enrichissement;
 
 import fr.strapontin.core.CadenceurAppels;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.sources.http.CadenceurAppelsMemoire;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.IdentiteHttp;
+import fr.strapontin.sources.http.TypesJson;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -139,7 +141,6 @@ final class ClientSparqlWikidata {
         .build();
   }
 
-  @SuppressWarnings("unchecked")
   private Map<String, Object> effectuerRequete(final String sparql) {
     return restClient
         .post()
@@ -149,7 +150,7 @@ final class ClientSparqlWikidata {
         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
         .body("query=" + URLEncoder.encode(sparql, StandardCharsets.UTF_8))
         .retrieve()
-        .body(Map.class);
+        .body(TypesJson.TABLE);
   }
 
   // Type de l'exception d'origine : le message d'une requête annulée au
@@ -171,6 +172,8 @@ final class ClientSparqlWikidata {
    */
   /* package-private : appelé par WikidataSalleSource/WikidataArtisteSource
    * (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   Map<String, Object> executer(final String sparql) {
     // un appel logique = un executer, quel que soit le nombre de retries
     // internes — seul un échec définitif (retries épuisés) compte comme erreur
@@ -327,11 +330,10 @@ final class ClientSparqlWikidata {
    * @param cle nom de la variable SPARQL
    * @return valeur textuelle, ou null si absente
    */
-  @SuppressWarnings("unchecked")
   /* package-private : appelé par WikidataSalleSource/WikidataArtisteSource
    * (même package). */
   static String valeurBinding(final Map<String, Object> binding, final String cle) {
-    final Map<String, Object> valeur = (Map<String, Object>) binding.get(cle);
+    final Map<String, Object> valeur = JsonExterne.tableOuNull(binding.get(cle));
     return valeur != null ? (String) valeur.get("value") : null;
   }
 
@@ -343,15 +345,14 @@ final class ClientSparqlWikidata {
    * @param data réponse JSON désérialisée d'une requête SPARQL
    * @return la liste des bindings, vide si absente
    */
-  @SuppressWarnings("unchecked")
   /* package-private : appelé par WikidataSalleSource/WikidataArtisteSource
    * (même package). */
   static List<Map<String, Object>> extraireBindings(final Map<String, Object> data) {
-    final Map<String, Object> results = (Map<String, Object>) data.get("results");
+    final Map<String, Object> results = JsonExterne.tableOuNull(data.get("results"));
     if (results == null) {
       return List.of();
     }
-    final List<Map<String, Object>> bindings = (List<Map<String, Object>>) results.get("bindings");
+    final List<Map<String, Object>> bindings = JsonExterne.listeOuNull(results.get("bindings"));
     return bindings != null ? bindings : List.of();
   }
 

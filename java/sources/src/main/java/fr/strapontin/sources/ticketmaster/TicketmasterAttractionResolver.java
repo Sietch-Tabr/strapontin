@@ -5,7 +5,9 @@
 package fr.strapontin.sources.ticketmaster;
 
 import fr.strapontin.core.CadenceurAppels;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.sources.http.UriSources;
 import java.net.URI;
 import java.util.List;
@@ -58,8 +60,9 @@ final class TicketmasterAttractionResolver {
    * @param nom nom de l'artiste
    * @return attractionId TM, ou null si aucun résultat exact des 10 premiers
    */
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par TicketmasterSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   String rechercherAttractionId(final String nom) {
     final URI uri =
         UriSources.encoder(
@@ -71,13 +74,13 @@ final class TicketmasterAttractionResolver {
 
     cadenceur.attendre();
     try {
-      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(Map.class);
+      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(TypesJson.TABLE);
       if (data == null) {
         return null;
       }
-      final Map<String, Object> embedded = (Map<String, Object>) data.get(CLE_EMBEDDED);
+      final Map<String, Object> embedded = JsonExterne.tableOuNull(data.get(CLE_EMBEDDED));
       final List<Map<String, Object>> attractions =
-          embedded != null ? (List<Map<String, Object>>) embedded.get("attractions") : null;
+          embedded != null ? JsonExterne.listeOuNull(embedded.get("attractions")) : null;
       if (attractions == null || attractions.isEmpty()) {
         return null;
       }

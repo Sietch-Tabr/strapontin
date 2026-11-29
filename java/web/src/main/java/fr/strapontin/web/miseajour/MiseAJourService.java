@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,6 +59,8 @@ public class MiseAJourService {
         Path.of(dossierDemandes),
         Path.of(dossierEtat),
         Clock.systemUTC());
+    Objects.requireNonNull(dossierDemandes, "dossierDemandes");
+    Objects.requireNonNull(dossierEtat, "dossierEtat");
   }
 
   /* package-private : emplacements et horloge injectés par les tests. */

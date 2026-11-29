@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Envoi d'une notification Web Push ({@code aes128gcm}, VAPID) par le client
@@ -49,6 +50,8 @@ public final class ClientWebPush {
    * @param transport envoi HTTP de la requête chiffrée
    * @throws IllegalArgumentException si les clés ou le sujet sont invalides
    */
+  // Frontière : l'erreur est rapportée à l'appelant sous une forme propre.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ClientWebPush(
       final String clePublique,
       final String clePrivee,
@@ -77,6 +80,7 @@ public final class ClientWebPush {
   public Reponse envoyer(
       final String endpoint, final String p256dh, final String auth, final String charge)
       throws IOException, InterruptedException {
+    Objects.requireNonNull(charge, "charge");
     final byte[] corps =
         webPush.getBody(charge.getBytes(StandardCharsets.UTF_8), decoder(p256dh), decoder(auth));
     return transport.poster(endpoint, webPush.getHeaders(endpoint, null, null, null), corps);

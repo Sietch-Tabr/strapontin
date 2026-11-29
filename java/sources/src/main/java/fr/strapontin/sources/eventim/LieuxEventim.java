@@ -123,6 +123,8 @@ final class LieuxEventim {
   }
 
   /* package-private : appelé par EventimSource ; -1 si vide ou injoignable. */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   int compterConcerts(final String libelle) {
     if (libelle == null || libelle.isBlank()) {
       return -1;

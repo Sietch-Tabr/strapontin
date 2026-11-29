@@ -103,6 +103,8 @@ public final class JournalAdmin {
     jdbc.update(INSERTION, parametres(niveau, source, message, meta));
   }
 
+  // Frontière : l'erreur est rapportée à l'appelant sous une forme propre.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void ecrireSansEchouer(
       final String requete,
       final String niveau,

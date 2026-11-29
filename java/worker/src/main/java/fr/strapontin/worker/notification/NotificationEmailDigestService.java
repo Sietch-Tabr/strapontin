@@ -47,6 +47,8 @@ class NotificationEmailDigestService {
   }
 
   /* package-private : appelé par NotificationDigestService (même package). */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   boolean envoyerEmail(
       final String userId,
       final String email,

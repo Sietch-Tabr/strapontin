@@ -5,9 +5,11 @@
 package fr.strapontin.sources.eventim;
 
 import fr.strapontin.core.CompteurBilanFetch;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.UtilitairesChaine;
 import fr.strapontin.sources.http.CauseEchecHttp;
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.sources.http.UriSources;
 import java.net.URI;
 import java.util.ArrayList;
@@ -104,20 +106,21 @@ final class EventimAttractionResolver {
    *     dont le reste est un autre nom connu (libellé, alias Wikidata)
    * @return attractionId trouvé, ou null si aucune correspondance
    */
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par EventimSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   String rechercherAttractionId(
       final String terme, final boolean identiteConfirmee, final List<String> autresNomsConnus) {
     final URI uri = construireUriRechercheAttractions(terme);
 
     compteurBilan.enregistrerAppel();
     try {
-      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(Map.class);
+      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(TypesJson.TABLE);
       if (data == null) {
         return null;
       }
       final List<Map<String, Object>> attractions =
-          (List<Map<String, Object>>) data.get("attractions");
+          JsonExterne.listeOuNull(data.get("attractions"));
       if (attractions == null || attractions.isEmpty()) {
         return null;
       }
@@ -146,8 +149,9 @@ final class EventimAttractionResolver {
    * @param autresNomsConnus libellé et alias connus de l'artiste
    * @return {@code true} si l'identifiant est prouvé être celui d'un autre
    */
-  @SuppressWarnings("unchecked")
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par EventimSource (même package). */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   boolean attractionDUnAutreArtiste(
       final String terme,
       final String attractionId,
@@ -156,9 +160,9 @@ final class EventimAttractionResolver {
     final URI uri = construireUriRechercheAttractions(terme);
     compteurBilan.enregistrerAppel();
     try {
-      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(Map.class);
+      final Map<String, Object> data = restClient.get().uri(uri).retrieve().body(TypesJson.TABLE);
       final List<Map<String, Object>> attractions =
-          data == null ? null : (List<Map<String, Object>>) data.get("attractions");
+          data == null ? null : JsonExterne.listeOuNull(data.get("attractions"));
       if (attractions == null) {
         return false;
       }

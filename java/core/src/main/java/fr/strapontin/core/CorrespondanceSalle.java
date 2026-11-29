@@ -6,6 +6,7 @@ package fr.strapontin.core;
 
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -120,6 +121,7 @@ public final class CorrespondanceSalle {
    * @return ensemble des tokens significatifs
    */
   public static Set<String> tokensSignificatifs(final String nomNorm) {
+    Objects.requireNonNull(nomNorm, "nomNorm");
     final Set<String> tokens = new HashSet<>(Arrays.asList(nomNorm.split("\\s+")));
     tokens.removeIf(t -> t.length() < LONGUEUR_MIN_TOKEN_JACCARD);
     return tokens;

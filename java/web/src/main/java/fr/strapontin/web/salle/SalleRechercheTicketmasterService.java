@@ -5,8 +5,10 @@
 package fr.strapontin.web.salle;
 
 import fr.strapontin.core.CadenceurAppels;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.http.ConstantesSources;
+import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.web.WorkerTriggerUtils;
 import fr.strapontin.web.config.ConfigService;
 import java.util.List;
@@ -65,6 +67,8 @@ class SalleRechercheTicketmasterService {
    *     cas d'échec réseau
    */
   /* package-private : appelé par SalleService (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   List<ResultatSalle> rechercher(final String terme) {
     final Optional<String> tmKey = configService.lireConfig("TICKETMASTER_API_KEY");
     if (tmKey.isEmpty()) {
@@ -107,16 +111,14 @@ class SalleRechercheTicketmasterService {
                     resp.getStatusCode().value(), resp.bodyTo(String.class)));
   }
 
-  @SuppressWarnings("unchecked")
   private List<Map<String, Object>> extraireVenuesTM(final String corps) {
-    final Map<String, Object> root = objectMapper.readValue(corps, Map.class);
-    final Map<String, Object> embedded = (Map<String, Object>) root.get("_embedded");
+    final Map<String, Object> root = objectMapper.readValue(corps, TypesJson.TABLE_JACKSON);
+    final Map<String, Object> embedded = JsonExterne.tableOuNull(root.get("_embedded"));
     final List<Map<String, Object>> venues =
-        embedded != null ? (List<Map<String, Object>>) embedded.get("venues") : null;
+        embedded != null ? JsonExterne.listeOuNull(embedded.get("venues")) : null;
     return venues != null ? venues : List.of();
   }
 
-  @SuppressWarnings("unchecked")
   private ResultatSalle mapperVenueTM(final Map<String, Object> venue) {
     final String nomBrut = (String) venue.get("name");
     if (nomBrut == null) {
@@ -127,7 +129,7 @@ class SalleRechercheTicketmasterService {
       LOG.warn("TM salle nom corrompu id={} nom='{}'", venue.get("id"), nomBrut);
     }
     final String id = (String) venue.get("id");
-    final Map<String, Object> city = (Map<String, Object>) venue.get("city");
+    final Map<String, Object> city = JsonExterne.tableOuNull(venue.get("city"));
     final String ville = city != null ? (String) city.get("name") : null;
     return new ResultatSalle(nom, ville, id, "ticketmaster");
   }

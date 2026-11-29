@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -78,6 +79,7 @@ public class UserConfigService {
    *     parvenir depuis le retrait automatique de son dernier appareil push
    */
   public boolean canalNotificationPerdu(final String userId) {
+    Objects.requireNonNull(userId);
     return !jdbc.queryForList(
             "SELECT 1 FROM user_config uc WHERE uc.user_id = :userId AND "
                 + CanalNotificationPerdu.CONDITION_SQL,
@@ -92,6 +94,7 @@ public class UserConfigService {
    *     venir, triés
    */
   public List<String> departementsSansConcert(final String userId) {
+    Objects.requireNonNull(userId);
     return jdbc.queryForList(
         """
         SELECT d FROM user_config uc, unnest(uc.departements) d
@@ -110,6 +113,7 @@ public class UserConfigService {
    *     jamais été abonné : ses notifications n'ont jamais pris effet
    */
   public boolean pushJamaisActive(final String userId) {
+    Objects.requireNonNull(userId);
     return !jdbc.queryForList(
             "SELECT 1 FROM user_config uc WHERE uc.user_id = :userId AND "
                 + CanalNotificationPerdu.CONDITION_JAMAIS_ABONNE_SQL,
@@ -126,6 +130,7 @@ public class UserConfigService {
    *     affichés (défaut)
    */
   public boolean lireFiltreDisponibles(final String userId) {
+    Objects.requireNonNull(userId);
     final List<Boolean> lignes =
         jdbc.queryForList(
             "SELECT filtre_disponibles FROM user_config WHERE user_id = :userId",
@@ -141,6 +146,7 @@ public class UserConfigService {
    * @return la configuration, ou les valeurs par défaut si absente
    */
   public ConfigUtilisateur lireConfig(final String userId) {
+    Objects.requireNonNull(userId);
     final List<ConfigUtilisateur> lignes =
         jdbc.query(
             """
@@ -193,6 +199,7 @@ public class UserConfigService {
    * @return résultat avec la liste des codes ignorés
    */
   public ResultatMajDepartements majDepartements(final String userId, final List<String> bruts) {
+    Objects.requireNonNull(bruts, "bruts");
     final List<String> depts =
         bruts.stream()
             .filter(s -> normaliserDept(s) != null)
@@ -214,6 +221,7 @@ public class UserConfigService {
    *     effet (« Jamais » avec un contenu, canal sans appareil ni envoi possible)
    */
   public void majNotifications(final String userId, final RequeteNotifications requete) {
+    Objects.requireNonNull(requete, "requete");
     if (!FREQUENCES_VALIDES.contains(requete.frequenceNotifications())) {
       throw new ErreurMetier("Valeur invalide.");
     }
@@ -287,6 +295,7 @@ public class UserConfigService {
    *     jamais vue)
    */
   public boolean onboardingNonVu(final String userId) {
+    Objects.requireNonNull(userId);
     final List<Boolean> lignes =
         jdbc.queryForList(
             "SELECT onboarding_vu FROM user_config WHERE user_id = :userId",
@@ -323,6 +332,8 @@ public class UserConfigService {
    * @throws ErreurMetier si la valeur du thème est invalide
    */
   public void majTheme(final String userId, final String valeur) {
+    Objects.requireNonNull(userId);
+    Objects.requireNonNull(valeur, "valeur");
     if (!THEMES_VALIDES.contains(valeur)) {
       throw new ErreurMetier("Valeur de thème invalide.");
     }

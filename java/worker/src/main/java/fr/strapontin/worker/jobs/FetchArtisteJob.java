@@ -38,6 +38,8 @@ public class FetchArtisteJob extends QuartzJobBean {
     this.workerFetchService = workerFetchService;
   }
 
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   @Override
   protected void executeInternal(final JobExecutionContext context) {
     final String artisteId = context.getMergedJobDataMap().getString(CLE_ARTISTE_ID);

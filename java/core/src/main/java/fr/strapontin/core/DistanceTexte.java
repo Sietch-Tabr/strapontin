@@ -4,6 +4,8 @@
  */
 package fr.strapontin.core;
 
+import java.util.Objects;
+
 /**
  * Distances de similarité textuelle (Levenshtein, Jaro)
  * utilisées par le dédoublonnage flou — extrait de {@link
@@ -24,6 +26,8 @@ public final class DistanceTexte {
    * @return score entre 0.0 (aucune ressemblance) et 1.0 (identique)
    */
   public static double jaro(final String chaineA, final String chaineB) {
+    Objects.requireNonNull(chaineA, "chaineA");
+    Objects.requireNonNull(chaineB, "chaineB");
     if (chaineA.equals(chaineB)) {
       return 1.0;
     }
@@ -105,6 +109,8 @@ public final class DistanceTexte {
    * @return score entre 0.0 (aucune ressemblance) et 1.0 (identique)
    */
   public static double similarite(final String chaineA, final String chaineB) {
+    Objects.requireNonNull(chaineA, "chaineA");
+    Objects.requireNonNull(chaineB, "chaineB");
     if (chaineA.equals(chaineB)) {
       return 1.0;
     }

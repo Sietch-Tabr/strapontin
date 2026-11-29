@@ -5,11 +5,13 @@
 package fr.strapontin.web.email;
 
 import fr.strapontin.core.CompteurEnvoisResend;
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -77,6 +79,8 @@ public class EmailAlerteService {
    * Resend).
    * @param emailBouncee l'adresse email qui a produit le bounce
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerNotificationBounce(final String emailBouncee) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -108,7 +112,8 @@ public class EmailAlerteService {
               + ctx.get().baseUrl()
               + CHEMIN_ADMIN);
       configService.sauvegarderConfig(CLE_DERNIERE_ALERTE_BOUNCE, Instant.now().toString());
-      LOG.info("Notification bounce envoyée : emailHash={}", emailBouncee.hashCode());
+      LOG.info(
+          "Notification bounce envoyée : emailHash={}", EmpreinteJournal.empreinteDe(emailBouncee));
     } catch (Exception e) {
       LOG.error("Échec envoi notification bounce", e);
     }
@@ -119,6 +124,8 @@ public class EmailAlerteService {
    * le bounce (détail : CLAUDE.md, section Resend).
    * @param emailPlaignant l'adresse email à l'origine de la plainte
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerNotificationPlainteSpam(final String emailPlaignant) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -152,7 +159,9 @@ public class EmailAlerteService {
               + ctx.get().baseUrl()
               + CHEMIN_ADMIN);
       configService.sauvegarderConfig(CLE_DERNIERE_ALERTE_SPAM, Instant.now().toString());
-      LOG.info("Notification plainte spam envoyée : emailHash={}", emailPlaignant.hashCode());
+      LOG.info(
+          "Notification plainte spam envoyée : emailHash={}",
+          EmpreinteJournal.empreinteDe(emailPlaignant));
     } catch (Exception e) {
       LOG.error("Échec envoi notification plainte spam", e);
     }
@@ -166,7 +175,11 @@ public class EmailAlerteService {
    * @param horodatage l'horodatage du backup (YYYYMMDD_HHMMSS), ou chaîne vide
    * @param raison la commande bash ayant déclenché l'échec, ou chaîne vide
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerAlerteBackup(final String horodatage, final String raison) {
+    Objects.requireNonNull(horodatage, "horodatage");
+    Objects.requireNonNull(raison, "raison");
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — alerte backup non envoyée");
@@ -205,6 +218,8 @@ public class EmailAlerteService {
    *
    * @param detail sortie résumée d'{@code aide --check}
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerAlerteIntegrite(final String detail) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -244,6 +259,8 @@ public class EmailAlerteService {
    * @param email l'adresse email de l'administrateur
    * @param derniereActiviteIso la date ISO du dernier job complété, ou null
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerAlerteWorkerInactif(final String email, final String derniereActiviteIso) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -268,7 +285,7 @@ public class EmailAlerteService {
           corps,
           "Worker inactif — %s Consultez l'administration : %s/admin"
               .formatted(detail, ctx.get().baseUrl()));
-      LOG.info("Alerte worker envoyée : emailHash={}", email.hashCode());
+      LOG.info("Alerte worker envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
       LOG.error("Échec envoi alerte worker", e);
     }
@@ -281,7 +298,10 @@ public class EmailAlerteService {
    * @param compteur le compteur courant ayant déclenché le seuil
    * @return {@code true} si effectivement envoyé
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean envoyerAlerteQuotaResend(final String email, final CompteurEnvoisResend compteur) {
+    Objects.requireNonNull(compteur, "compteur");
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — alerte quota Resend non envoyée");
@@ -310,7 +330,7 @@ public class EmailAlerteService {
                   compteur.envoyesMois(),
                   GestionQuotaResend.LIMITE_MOIS,
                   ctx.get().baseUrl()));
-      LOG.info("Alerte quota Resend envoyée : emailHash={}", email.hashCode());
+      LOG.info("Alerte quota Resend envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
       return true;
     } catch (Exception e) {
       LOG.error("Échec envoi alerte quota Resend", e);
@@ -333,8 +353,11 @@ public class EmailAlerteService {
    * @return {@code true} si effectivement envoyé (sinon curseur
    *     non avancé côté appelant)
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public boolean envoyerAlerteLogsAdmin(
       final String email, final List<LogAdminService.EntreeLogAdmin> erreurs) {
+    Objects.requireNonNull(erreurs, "erreurs");
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — alerte logs admin non envoyée");
@@ -354,7 +377,10 @@ public class EmailAlerteService {
               + " nouvelle(s) erreur(s) dans logs_admin. Consultez l'administration : "
               + ctx.get().baseUrl()
               + CHEMIN_ADMIN);
-      LOG.info("Alerte logs admin envoyée : emailHash={} nb={}", email.hashCode(), erreurs.size());
+      LOG.info(
+          "Alerte logs admin envoyée : emailHash={} nb={}",
+          EmpreinteJournal.empreinteDe(email),
+          erreurs.size());
       return true;
     } catch (Exception e) {
       LOG.error("Échec envoi alerte logs admin", e);

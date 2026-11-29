@@ -6,6 +6,7 @@ package fr.strapontin.sources.enrichissement;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import fr.strapontin.core.JsonExterne;
 import fr.strapontin.sources.SourceAvecBilanFetch;
 import fr.strapontin.sources.http.IdentiteHttp;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -156,15 +158,14 @@ public class WikidataSalleSource
         .formatted(values, ClientSparqlWikidata.MOTIF_COMMUNE, ClientSparqlWikidata.LIBELLE_FR_EN);
   }
 
-  @SuppressWarnings("unchecked")
   private Map<UUID, EnrichissementSalle> mapperReponse(
       final Map<String, Object> data, final Map<String, UUID> qidVersUuid) {
     final Map<UUID, EnrichissementSalle> resultats = new HashMap<>();
-    final Map<String, Object> results = (Map<String, Object>) data.get("results");
+    final Map<String, Object> results = JsonExterne.tableOuNull(data.get("results"));
     if (results == null) {
       return resultats;
     }
-    final List<Map<String, Object>> bindings = (List<Map<String, Object>>) results.get("bindings");
+    final List<Map<String, Object>> bindings = JsonExterne.listeOuNull(results.get("bindings"));
     if (bindings == null) {
       return resultats;
     }
@@ -207,6 +208,7 @@ public class WikidataSalleSource
    * @return le sous-ensemble dont le type Wikidata est désormais exclu
    */
   public Set<String> typesInvalides(final List<String> wikidataIds) {
+    Objects.requireNonNull(wikidataIds, "wikidataIds");
     final Set<String> invalides = new HashSet<>();
     for (int i = 0; i < wikidataIds.size(); i += TAILLE_LOT_MAX) {
       final List<String> lot =
@@ -216,7 +218,6 @@ public class WikidataSalleSource
     return invalides;
   }
 
-  @SuppressWarnings("unchecked")
   private Set<String> interrogerTypesInvalides(final List<String> qIds) {
     final String sparql = construireRequeteTypesInvalides(qIds);
     final Map<String, Object> data = client.executer(sparql);
@@ -225,9 +226,9 @@ public class WikidataSalleSource
     }
 
     final Set<String> invalides = new HashSet<>();
-    final Map<String, Object> results = (Map<String, Object>) data.get("results");
+    final Map<String, Object> results = JsonExterne.tableOuNull(data.get("results"));
     final List<Map<String, Object>> bindings =
-        results == null ? null : (List<Map<String, Object>>) results.get("bindings");
+        results == null ? null : JsonExterne.listeOuNull(results.get("bindings"));
     if (bindings == null) {
       return invalides;
     }

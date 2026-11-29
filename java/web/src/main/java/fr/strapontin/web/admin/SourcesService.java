@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -99,6 +100,7 @@ public class SourcesService {
    * @throws ErreurMetier 409 si le lieu est déjà rattaché à une autre salle
    */
   public void mettreAJourLieuEventim(final UUID salleId, final String libelle) {
+    Objects.requireNonNull(salleId, "salleId");
     final String libelleStrip = libelle == null ? "" : libelle.strip();
     if (libelleStrip.isEmpty()) {
       jdbc.update(
@@ -197,6 +199,8 @@ public class SourcesService {
             null));
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private QuotaTM lireQuotaTMDepuisBase() {
     final Optional<String> quotaJson = new AccesAppConfig(jdbc).lire("TM_QUOTA_JSON");
     if (quotaJson.isEmpty()) {
@@ -220,6 +224,8 @@ public class SourcesService {
 
   // Dernière observation mise à jour par la source, propre à chacune (le dernier
   // job réussi est commun à toutes les sources de concerts).
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private Instant lireDernierPassage(final String source) {
     try {
       return jdbc.queryForObject(
@@ -288,6 +294,8 @@ public class SourcesService {
     return jobEnErreur || silencieux ? "erreur" : "ok";
   }
 
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private boolean dernierJobSitesEnErreur() {
     try {
       final List<String> erreurs =
@@ -368,6 +376,8 @@ public class SourcesService {
    * @param descriptionEchec description de ce qui est compté (log si échec)
    * @return le compte, ou 0 en cas d'échec
    */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private Integer compterAvecFallback(
       final String sql, final Map<String, Object> params, final String descriptionEchec) {
     try {

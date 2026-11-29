@@ -6,6 +6,7 @@ package fr.strapontin.core;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -40,6 +41,7 @@ public final class RegleQuotaResend {
    * @return le mois de ce jour, au format {@code AAAA-MM}
    */
   public static String moisCourant(final String jour) {
+    Objects.requireNonNull(jour, "jour");
     return jour.substring(0, 7);
   }
 
@@ -51,6 +53,7 @@ public final class RegleQuotaResend {
    * @return le compteur à jour
    */
   public static CompteurEnvoisResend courant(final Optional<CompteurEnvoisResend> brut) {
+    Objects.requireNonNull(brut, "brut");
     final String jour = jourCourant();
     final String mois = moisCourant(jour);
     return brut.map(c -> appliquerBascule(c, jour, mois))
@@ -78,6 +81,7 @@ public final class RegleQuotaResend {
    * @return {@code true} si une limite de jour ou de mois est atteinte
    */
   public static boolean estAtteint(final CompteurEnvoisResend compteur) {
+    Objects.requireNonNull(compteur, "compteur");
     return compteur.envoyesJour() >= LIMITE_JOUR || compteur.envoyesMois() >= LIMITE_MOIS;
   }
 
@@ -86,6 +90,7 @@ public final class RegleQuotaResend {
    * @return le même compteur après un envoi réservé
    */
   public static CompteurEnvoisResend apresEnvoi(final CompteurEnvoisResend compteur) {
+    Objects.requireNonNull(compteur, "compteur");
     return new CompteurEnvoisResend(
         compteur.jour(),
         compteur.envoyesJour() + 1,

@@ -53,6 +53,8 @@ final class EnvoiPushAbonnement {
    * @return {@code true} si le message est parti
    */
   /* package-private : appelé par les services d'envoi push du worker. */
+  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   boolean envoyer(
       final ClientWebPush pushService,
       final Map<String, Object> abonnement,

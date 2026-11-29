@@ -113,6 +113,7 @@ public record NomAppareil(String navigateur, String systeme, Mode mode) {
    * @return vrai si même navigateur, même système et mode compatible
    */
   public boolean memeAppareil(final NomAppareil autre) {
+    Objects.requireNonNull(autre, "autre");
     final boolean modeCompatible =
         mode == Mode.INCONNU || autre.mode == Mode.INCONNU || mode == autre.mode;
     return modeCompatible

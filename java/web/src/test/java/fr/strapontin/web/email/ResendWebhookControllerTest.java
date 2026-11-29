@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
 import java.util.Map;
@@ -95,7 +96,8 @@ class ResendWebhookControllerTest {
 
     final ArgumentCaptor<Map<String, Object>> details = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), details.capture());
-    assertEquals(String.valueOf("victime@exemple.fr".hashCode()), details.getValue().get("email"));
+    assertEquals(
+        EmpreinteJournal.empreinteDe("victime@exemple.fr"), details.getValue().get("email"));
     assertEquals("svix-id-bounce-1", details.getValue().get("svixId"));
     verify(emailAlerteService).envoyerNotificationBounce("victime@exemple.fr");
   }
@@ -115,7 +117,7 @@ class ResendWebhookControllerTest {
     final ArgumentCaptor<Map<String, Object>> details = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), details.capture());
     assertEquals(
-        String.valueOf("plaignant@exemple.fr".hashCode()), details.getValue().get("email"));
+        EmpreinteJournal.empreinteDe("plaignant@exemple.fr"), details.getValue().get("email"));
     assertEquals("svix-id-complained-1", details.getValue().get("svixId"));
     verify(emailAlerteService).envoyerNotificationPlainteSpam("plaignant@exemple.fr");
     verify(emailAlerteService, never()).envoyerNotificationBounce(anyString());
@@ -135,7 +137,8 @@ class ResendWebhookControllerTest {
     verify(logAdminService)
         .logAdmin(
             org.mockito.ArgumentMatchers.eq("info"), anyString(), anyString(), details.capture());
-    assertEquals(String.valueOf("bloque@exemple.fr".hashCode()), details.getValue().get("email"));
+    assertEquals(
+        EmpreinteJournal.empreinteDe("bloque@exemple.fr"), details.getValue().get("email"));
     verify(emailAlerteService, never()).envoyerNotificationBounce(anyString());
     verify(emailAlerteService, never()).envoyerNotificationPlainteSpam(anyString());
   }

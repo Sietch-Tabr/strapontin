@@ -4,8 +4,10 @@
  */
 package fr.strapontin.web.email;
 
+import fr.strapontin.core.EmpreinteJournal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,8 @@ public class EmailServiceSecurite {
    *
    * @param email l'adresse de l'utilisateur concerné
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerCompteVerrouille(final String email) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -60,9 +64,11 @@ public class EmailServiceSecurite {
           "Votre compte Strapontin a été verrouillé",
           corps,
           texte);
-      LOG.info("Email verrouillage compte envoyé : emailHash={}", email.hashCode());
+      LOG.info(
+          "Email verrouillage compte envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi verrouillage compte : emailHash={}", email.hashCode(), e);
+      LOG.error(
+          "Échec envoi verrouillage compte : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
     }
   }
 
@@ -74,6 +80,8 @@ public class EmailServiceSecurite {
    * @param userAgent l'en-tête {@code User-Agent} brut du nouvel appareil
    * @param nomAppareil nom lisible de l'appareil (« PWA sur iPhone »)
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerAlerteNouvelAppareil(
       final String email, final String userAgent, final String nomAppareil) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
@@ -107,9 +115,13 @@ public class EmailServiceSecurite {
           "Nouvelle connexion sur votre compte Strapontin",
           corps,
           texte);
-      LOG.info("Alerte nouvel appareil envoyée : emailHash={}", email.hashCode());
+      LOG.info(
+          "Alerte nouvel appareil envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi alerte nouvel appareil : emailHash={}", email.hashCode(), e);
+      LOG.error(
+          "Échec envoi alerte nouvel appareil : emailHash={}",
+          EmpreinteJournal.empreinteDe(email),
+          e);
     }
   }
 
@@ -119,6 +131,8 @@ public class EmailServiceSecurite {
    *
    * @param email l'adresse de l'utilisateur concerné
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public void envoyerAlerteEchecsConnexion(final String email) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
@@ -145,9 +159,13 @@ public class EmailServiceSecurite {
           "Échecs de connexion répétés sur votre compte Strapontin",
           corps,
           texte);
-      LOG.info("Alerte échecs de connexion envoyée : emailHash={}", email.hashCode());
+      LOG.info(
+          "Alerte échecs de connexion envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      LOG.error("Échec envoi alerte échecs de connexion : emailHash={}", email.hashCode(), e);
+      LOG.error(
+          "Échec envoi alerte échecs de connexion : emailHash={}",
+          EmpreinteJournal.empreinteDe(email),
+          e);
     }
   }
 
@@ -167,11 +185,14 @@ public class EmailServiceSecurite {
    * @param changementMdpForce {@code true} si un nouveau mot de passe est exigé
    * @return nombre d'emails effectivement envoyés
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public int envoyerCommunicationIncident(
       final List<String> destinataires,
       final String titre,
       final String message,
       final boolean changementMdpForce) {
+    Objects.requireNonNull(destinataires, "destinataires");
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — communication d'incident non envoyée par email");
@@ -189,7 +210,9 @@ public class EmailServiceSecurite {
         }
       } catch (Exception e) {
         LOG.error(
-            "Échec envoi communication d'incident : emailHash={}", destinataire.hashCode(), e);
+            "Échec envoi communication d'incident : emailHash={}",
+            EmpreinteJournal.empreinteDe(destinataire),
+            e);
       }
     }
     LOG.info("communication d'incident envoyée par email : {}/{}", envoyes, destinataires.size());
@@ -204,8 +227,11 @@ public class EmailServiceSecurite {
    * @return adresses auxquelles l'email est effectivement parti (les autres :
    *     quota atteint, envoi en échec ou service d'emails non configuré)
    */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public List<String> envoyerPushReinitialise(
       final List<String> destinataires, final String motif) {
+    Objects.requireNonNull(destinataires, "destinataires");
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — avertissement de renouvellement des clés VAPID non envoyé");
@@ -221,7 +247,10 @@ public class EmailServiceSecurite {
           prevenus.add(destinataire);
         }
       } catch (Exception e) {
-        LOG.error("Échec envoi renouvellement VAPID : emailHash={}", destinataire.hashCode(), e);
+        LOG.error(
+            "Échec envoi renouvellement VAPID : emailHash={}",
+            EmpreinteJournal.empreinteDe(destinataire),
+            e);
       }
     }
     LOG.info(

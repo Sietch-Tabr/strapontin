@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -85,6 +86,8 @@ public class ParametresService {
    * @return {@code true} si l'email est déjà pris
    */
   public boolean emailDejaUtilise(final String email, final String userId) {
+    Objects.requireNonNull(email);
+    Objects.requireNonNull(userId, "userId");
     return !jdbc.queryForList(
             "SELECT 1 FROM users WHERE email = :email AND id != :id",
             Map.of("email", email, "id", userId),
@@ -111,6 +114,8 @@ public class ParametresService {
   @Transactional
   public void demanderChangementEmail(
       final UtilisateurDetails details, final String emailNorm, final String baseUrl) {
+    Objects.requireNonNull(details, "details");
+    Objects.requireNonNull(emailNorm, "emailNorm");
     final String token = GenerateurSecrets.genererHex(32);
     final String prefixe = "email-change:" + details.id();
     jdbc.update("DELETE FROM verifications WHERE identifier = :p", Map.of("p", prefixe));

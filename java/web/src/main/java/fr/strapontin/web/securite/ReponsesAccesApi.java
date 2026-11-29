@@ -28,6 +28,8 @@ final class ReponsesAccesApi {
   private ReponsesAccesApi() {}
 
   /* package-private : point d'entrée d'authentification de SecurityConfiguration. */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   static void echecAuthentification(
       final HttpServletRequest request,
       final HttpServletResponse response,
@@ -54,6 +56,8 @@ final class ReponsesAccesApi {
   }
 
   /* package-private : gestionnaire de refus d'accès de SecurityConfiguration. */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   static void accesRefuse(
       final HttpServletRequest request,
       final HttpServletResponse response,

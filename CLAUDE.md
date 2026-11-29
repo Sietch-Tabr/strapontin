@@ -30,7 +30,7 @@ Historique jalon par jalon : [wiki Roadmap](https://github.com/Sietch-Tabr/strap
 - **Resend** — notifications email (tier gratuit 3 000/mois) ; gabarits HTML via `EmailTemplates.java` (text blocks Java). Garde-fous de quota/anti-boucle : [`web/CLAUDE.md`](java/web/src/main/java/fr/strapontin/web/CLAUDE.md).
 - **Web Push (VAPID)** — notifications push PWA, `com.interaso:webpush` (crypto du JDK, seule dépendance `kotlin-stdlib`) derrière `core.ClientWebPush` ; ni `web-push`, ni `httpclient` 4, ni `jose4j`
 - **Maven** — build (`mvn -f java/pom.xml -pl web,worker,mise-a-jour,exploitation-controle -am package`). Version CI-friendly (#764) : `<revision>` dans `java/pom.xml` (parent), `${revision}` dans les 7 pom.xml enfants — un seul bump met à jour tout le monorepo.
-- **Checkstyle/PMD** (Java) + **ESLint/stylelint** (front) — analyse statique bloquante (`failOnViolation=true`, CI et local identiques), sans baseline de dette. SpotBugs non activé (mis de côté au spike Java 25 initial, hors périmètre du mode bloquant).
+- **Checkstyle/PMD/SpotBugs** (Java) + **ESLint/stylelint** (front) — analyse statique bloquante (`failOnViolation=true`, CI et local identiques), sans baseline de dette. SpotBugs 4.10.5.0 (3.2.2) lance `spotbugs:check` après Checkstyle et PMD ; `java/spotbugs-exclusions.xml` porte les décisions de départ, chaque famille écartée avec son motif (injection de dépendances, gabarits d'e-mail, DTO de réponse web, contrôleurs authentifiés). Règle PMD `ParametreObjetSansRequireNonNull` et règle `AvoidCatchingGenericException` : voir `.claude/rules/backend-java.md`.
 
 ## Workflow de développement
 
@@ -119,7 +119,7 @@ Ordre de traitement, garde-fous et incidents : [`worker…/persister/CLAUDE.md`]
 
 UI/Vue, schéma SQL, style Java, tests E2E — scopées par type de fichier, chargées automatiquement en travaillant dessus plutôt que dupliquées ici : [`.claude/rules/frontend-vue.md`](.claude/rules/frontend-vue.md), [`.claude/rules/sql-migrations.md`](.claude/rules/sql-migrations.md), [`.claude/rules/backend-java.md`](.claude/rules/backend-java.md), [`.claude/rules/e2e-testing.md`](.claude/rules/e2e-testing.md).
 
-Commandes de test (à connaître même hors édition d'un fichier) : `mvn -f java/pom.xml clean test -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am` (Docker requis, Testcontainers) ; `cd front && npm run test:unit` (Vitest, fonctions pures) ; `cd e2e && npx playwright test` (jamais `--project`, 5 navigateurs). Analyse statique (bloquante en CI) : `PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true mvn -f java/pom.xml -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am compile checkstyle:check pmd:check pmd:cpd-check spotless:check -DskipTests` ; `cd front && npm run lint && npm run lint:css`.
+Commandes de test (à connaître même hors édition d'un fichier) : `mvn -f java/pom.xml clean test -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am` (Docker requis, Testcontainers) ; `cd front && npm run test:unit` (Vitest, fonctions pures) ; `cd e2e && npx playwright test` (jamais `--project`, 5 navigateurs). Analyse statique (bloquante en CI) : `PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS=true mvn -f java/pom.xml -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am compile checkstyle:check pmd:check pmd:cpd-check spotless:check spotbugs:check -DskipTests` ; `cd front && npm run lint && npm run lint:css`.
 
 ## Skills projet (`.claude/commands/`, `.claude/skills/`)
 

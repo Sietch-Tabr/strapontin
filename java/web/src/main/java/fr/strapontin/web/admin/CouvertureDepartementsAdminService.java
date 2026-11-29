@@ -7,6 +7,7 @@ package fr.strapontin.web.admin;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,6 +77,7 @@ public class CouvertureDepartementsAdminService {
    */
   @Transactional
   public boolean reconnaitre(final String dept) {
+    Objects.requireNonNull(dept, "dept");
     final int lignes =
         jdbc.update(
             "UPDATE couverture_departements SET couverture_connue_le = now()"
@@ -101,6 +103,7 @@ public class CouvertureDepartementsAdminService {
    * @return {@code true} si une reconnaissance a été levée
    */
   public boolean rouvrir(final String dept) {
+    Objects.requireNonNull(dept, "dept");
     final int lignes =
         jdbc.update(
             "UPDATE couverture_departements SET couverture_connue_le = NULL"
