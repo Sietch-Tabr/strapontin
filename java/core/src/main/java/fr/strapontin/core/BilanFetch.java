@@ -4,6 +4,7 @@
  */
 package fr.strapontin.core;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -77,11 +78,23 @@ public record BilanFetch(
    * @param meta métadonnées structurées
    */
   public record EntreeLog(String niveau, String message, Map<String, Object> meta) {
+    // Une métadonnée sans valeur est ignorée : Map.copyOf refuse les valeurs nulles.
+    private static Map<String, Object> sansValeurNulle(final Map<String, Object> meta) {
+      final Map<String, Object> retenues = new LinkedHashMap<>();
+      meta.forEach(
+          (cle, valeur) -> {
+            if (valeur != null) {
+              retenues.put(cle, valeur);
+            }
+          });
+      return retenues;
+    }
+
     /**
-     * Copie la table de métadonnées, valeurs nulles admises.
+     * Copie la table de métadonnées, sans les valeurs nulles.
      */
     public EntreeLog {
-      meta = meta == null ? Map.of() : Map.copyOf(meta);
+      meta = meta == null ? Map.of() : Map.copyOf(sansValeurNulle(meta));
     }
   }
 

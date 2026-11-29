@@ -8,10 +8,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Lecture typée d'une réponse JSON d'API externe désérialisée en {@code Map} et
- * {@code List} : le type est vérifié avant d'être restitué, et une valeur absente
- * ou d'un autre type est traitée comme absente ({@code null}) au lieu de lever une
- * {@code ClassCastException}. Seul point du code qui accepte ce cast non vérifié.
+ * Lecture typée d'une réponse JSON d'API externe (Map et List) : le conteneur
+ * est vérifié avant d'être restitué, une valeur absente ou d'un autre type
+ * vaut {@code null}. Seul point qui accepte ce cast non vérifié.
  * @since 3.2.2
  * @author Kwaite
  */

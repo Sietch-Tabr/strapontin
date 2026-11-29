@@ -72,6 +72,9 @@
         <jacoco.version>0.8.16</jacoco.version>
         <spotless.version>3.12.0</spotless.version>
         <spotbugs.version>4.10.5.0</spotbugs.version>
+        <!-- Le parent (packaging pom) n'a aucune classe : le profil sources-java réactive SpotBugs
+             dans les modules qui ont un dossier src. -->
+        <spotbugs.skip>true</spotbugs.skip>
     </properties>
 
     <build>
@@ -315,4 +318,17 @@
 
         </dependencies>
     </dependencyManagement>
+    <profiles>
+        <profile>
+            <id>sources-java</id>
+            <activation>
+                <file>
+                    <exists>${basedir}/src</exists>
+                </file>
+            </activation>
+            <properties>
+                <spotbugs.skip>false</spotbugs.skip>
+            </properties>
+        </profile>
+    </profiles>
 </project>

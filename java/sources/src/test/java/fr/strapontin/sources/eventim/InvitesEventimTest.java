@@ -55,6 +55,15 @@ class InvitesEventimTest {
     assertEquals(List.of("Slimane"), InvitesEventim.depuis(titre, attractions, "Vitaa"));
   }
 
+  // L'ordre des attractions de l'API ne décide pas : le premier nom du titre est le principal.
+  @Test
+  void principalDuPlateau_apiDansUnAutreOrdreQueLeTitre_suitLOrdreDuTitre() {
+    assertEquals(
+        "Vitaa",
+        InvitesEventim.principalDuPlateau(
+            "Vitaa & Slimane - Versus Tour II", attractions("Slimane", "Vitaa"), "Slimane"));
+  }
+
   @Test
   void principalDuPlateau_artisteRechercheAbsentDuTitre_resteLArtisteRecherche() {
     assertEquals(

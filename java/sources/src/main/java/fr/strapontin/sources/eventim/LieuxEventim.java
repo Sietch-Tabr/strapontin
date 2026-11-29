@@ -93,8 +93,8 @@ final class LieuxEventim {
     return concerts.isEmpty() ? repliParCodePostal(identifiant, libelle) : concerts;
   }
 
-  // Le filtre venue_names est exact : un lieu renommé ne renvoie plus rien
-  // sous l'ancien libellé, ses produits restant publiés sous le nouveau.
+  // Le filtre venue_names est exact : un libellé écrit autrement ne renvoie
+  // plus rien, ses produits restant publiés sous le nouveau (même lieu).
   private List<ConcertBrut> repliParCodePostal(final String identifiant, final String libelle) {
     final String codePostal = codePostalDe(identifiant);
     if (codePostal == null) {

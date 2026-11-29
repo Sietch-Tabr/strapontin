@@ -9,6 +9,8 @@ import fr.strapontin.sources.PlateauSoiree;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 /**
  * Autres artistes d'une soirée Eventim. Eventim attache les têtes d'affiche
@@ -25,7 +27,7 @@ final class InvitesEventim {
   private InvitesEventim() {}
 
   /**
-   * Noms des attractions que le titre annonce, dans l'ordre de l'API.
+   * Noms des attractions que le titre annonce, dans l'ordre du titre.
    * @param titre titre du produit
    * @param attractions attractions du produit (liste de tables), ou null
    * @return noms annoncés par le titre, vide si aucun
@@ -37,16 +39,17 @@ final class InvitesEventim {
     }
     final String partie =
         " " + Normalisation.normaliserTexte(MapeurProduitEventim.extraireNomArtiste(titre)) + " ";
-    final List<String> noms = new ArrayList<>();
+    final SortedMap<Integer, String> trouves = new TreeMap<>();
     for (final Object attraction : liste) {
       if (attraction instanceof Map<?, ?> donnees && donnees.get(CLE_NOM) instanceof String nom) {
         final String norm = Normalisation.normaliserTexte(nom);
-        if (!norm.isEmpty() && partie.contains(" " + norm + " ")) {
-          noms.add(nom.strip());
+        final int rang = partie.indexOf(" " + norm + " ");
+        if (!norm.isEmpty() && rang >= 0) {
+          trouves.put(rang, nom.strip());
         }
       }
     }
-    return noms;
+    return new ArrayList<>(trouves.values());
   }
 
   /**

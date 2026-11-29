@@ -97,7 +97,7 @@ final class EventimLieuxFetcher {
 
   /**
    * Concerts d'un lieu retrouvés par son code postal : repli d'un libellé
-   * stocké que l'API ne reconnaît plus (lieu renommé).
+   * stocké que l'API ne reconnaît plus (accents ou casse écrits autrement).
    * @param codePostal code postal du lieu
    * @param identifiantSalle identifiant préfixé du lieu
    * @return concerts du code postal rattachés à ce lieu

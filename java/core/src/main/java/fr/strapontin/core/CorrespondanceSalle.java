@@ -210,8 +210,8 @@ public final class CorrespondanceSalle {
   /**
    * Variante désactivant pivot et containment de caractères (les deux plus
    * faibles des cinq, cf. CLAUDE.md) — réservé sans signal de localisation.
-   * @param nomA premier nom normalisé
-   * @param nomB deuxième nom normalisé
+   * @param nomBrutA premier nom normalisé, commune éventuellement accolée
+   * @param nomBrutB deuxième nom normalisé, commune éventuellement accolée
    * @param pivotAutorise {@code false} pour exclure pivot et containment
    * @return {@code true} si les salles sont considérées identiques
    */

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.securite;
 
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import jakarta.servlet.http.Cookie;
@@ -118,7 +119,9 @@ public class AuthController {
           .session()
           .setAttribute(TotpSuccessHandler.SESSION_TOTP_EN_ATTENTE, Boolean.TRUE);
     }
-    LOG.debug("Connexion réussie : {}", details.identifiant());
+    LOG.debug(
+        "Connexion réussie : identifiantHash={}",
+        EmpreinteJournal.empreinteDe(details.identifiant()));
     return ResponseEntity.ok(
         new UtilisateurDto(
             details.id(),
@@ -205,18 +208,24 @@ public class AuthController {
     return switch (resultat.statut()) {
       case DEJA_VERROUILLE -> {
         session.invalidate();
-        LOG.debug("Compte TOTP verrouillé, session invalidée : {}", principal.identifiant());
+        LOG.debug(
+            "Compte TOTP verrouillé, session invalidée : identifiantHash={}",
+            EmpreinteJournal.empreinteDe(principal.identifiant()));
         yield ResponseEntity.status(HttpStatus.UNAUTHORIZED)
             .body(Map.of(CLE_ERREUR, "Compte verrouillé. Contactez un administrateur."));
       }
       case SUCCES -> {
         session.removeAttribute(TotpSuccessHandler.SESSION_TOTP_EN_ATTENTE);
-        LOG.debug("Challenge TOTP validé : {}", principal.identifiant());
+        LOG.debug(
+            "Challenge TOTP validé : identifiantHash={}",
+            EmpreinteJournal.empreinteDe(principal.identifiant()));
         yield ResponseEntity.ok(Map.of("succes", true));
       }
       case VERROUILLE_MAINTENANT -> {
         session.invalidate();
-        LOG.debug("Trop de tentatives TOTP, session invalidée : {}", principal.identifiant());
+        LOG.debug(
+            "Trop de tentatives TOTP, session invalidée : identifiantHash={}",
+            EmpreinteJournal.empreinteDe(principal.identifiant()));
         yield ResponseEntity.status(HttpStatus.UNAUTHORIZED)
             .body(Map.of(CLE_ERREUR, "Trop de tentatives. Compte verrouillé."));
       }

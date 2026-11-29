@@ -10,7 +10,7 @@ export const versionsChangelog = [
         categorie: "Concerts et salles",
         items: [
           "Les spectacles d'un théâtre dont la première page de résultats Ticketmaster ne contient aucun concert (Essaïon, La flûte enchantée) sont lus jusqu'au bout.",
-          "Un lieu renommé par Eventim (Théâtre Jacques Prévert) est retrouvé par son code postal : ses spectacles ne disparaissent plus.",
+          "Un lieu dont Eventim écrit autrement le nom (accents, majuscules : Théâtre Jacques Prévert) est retrouvé par son code postal : ses spectacles ne disparaissent plus.",
           "Deux lieux distincts d'une commune à nom composé (Le Potomak et Le Safran, à Brie-Comte-Robert) ne sont plus confondus, et une salle renommée (L'Échappée, ex-Théâtre de Châtillon) n'existe plus en double quand une même séance les relie.",
           "Un concert annoncé sous un titre à deux artistes (Vitaa & Slimane) est une seule fiche, que l'on suive l'un ou l'autre ; les soirées à deux plateaux du Triton sont lues.",
           "Une salle dont la position est périmée après un déménagement (Le K, à Reims) est signalée aux administrateurs : le changelog ne prétend plus qu'elle est à Tinqueux.",

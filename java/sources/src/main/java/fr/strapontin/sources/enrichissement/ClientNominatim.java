@@ -10,6 +10,7 @@ import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.sources.http.TypesJson;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -129,9 +130,21 @@ public final class ClientNominatim {
    * @param etiquettes étiquettes OSM complémentaires, jamais null
    */
   public record LieuOsm(String nom, Coordonnees position, Map<String, String> etiquettes) {
+    // Étiquette sans valeur ignorée : Map.copyOf refuse les valeurs nulles.
+    private static Map<String, String> sansValeurNulle(final Map<String, String> etiquettes) {
+      final Map<String, String> retenues = new LinkedHashMap<>();
+      etiquettes.forEach(
+          (cle, valeur) -> {
+            if (valeur != null) {
+              retenues.put(cle, valeur);
+            }
+          });
+      return retenues;
+    }
+
     /** Copie la table d'étiquettes : l'appelant garde la sienne. */
     public LieuOsm {
-      etiquettes = etiquettes == null ? Map.of() : Map.copyOf(etiquettes);
+      etiquettes = etiquettes == null ? Map.of() : Map.copyOf(sansValeurNulle(etiquettes));
     }
   }
 
