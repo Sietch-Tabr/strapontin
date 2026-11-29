@@ -49,7 +49,7 @@ jobs:
           key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-${{ github.job }}-
       # Testcontainers utilise le Docker préinstallé du runner.
-      - run: mvn -f java/pom.xml -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am test
+      - run: bash scripts/mvn-avec-reprise.sh -f java/pom.xml -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am test
 
   analyse-statique:
     name: analyse-statique
@@ -72,9 +72,10 @@ jobs:
           key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-${{ github.job }}-
       - run: >-
-          mvn -f java/pom.xml -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am
+          bash scripts/mvn-avec-reprise.sh -f java/pom.xml -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am
           compile checkstyle:check pmd:check pmd:cpd-check spotless:check -DskipTests
       # Scripts d'exploitation déployés en production : leurs tests tournent avant tout déploiement.
+      - run: bash scripts/tester-mvn-avec-reprise.sh
       - run: bash scripts/tester-update.sh
       - run: bash scripts/tester-exploitation.sh
       - run: bash scripts/tester-verrou.sh
@@ -165,7 +166,7 @@ jobs:
         with:
           name: front
           path: java/web/src/main/resources/static
-      - run: mvn -f java/pom.xml -pl web,worker,mise-a-jour,exploitation-controle -am package -DskipTests
+      - run: bash scripts/mvn-avec-reprise.sh -f java/pom.xml -pl web,worker,mise-a-jour,exploitation-controle -am package -DskipTests
       - name: Rassembler les JARs
         run: |
           mkdir dist
