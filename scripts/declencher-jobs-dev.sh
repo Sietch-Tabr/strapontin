@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # declencher-jobs-dev.sh — déclenche des jobs Quartz sur le LXC dev, un par un (jamais en parallèle :

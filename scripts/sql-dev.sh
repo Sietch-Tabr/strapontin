@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # sql-dev.sh — exécute du SQL sur la base du LXC dev (jamais la prod), depuis le poste.

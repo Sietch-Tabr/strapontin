@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # declencher-job.sh — appel de l'API interne du worker (127.0.0.1, port PORT_WORKER), authentifiée par un

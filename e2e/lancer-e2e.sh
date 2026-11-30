@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -uo pipefail
 
 # lancer-e2e.sh — lance la suite E2E complète (5 navigateurs, jamais --project) contre le LXC dev,

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # dev.sh — cycle de vie du LXC dev (VMID 114), depuis le poste, via Proxmox.

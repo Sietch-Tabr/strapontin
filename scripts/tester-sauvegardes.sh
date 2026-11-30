@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # tester-sauvegardes.sh — contrôle, sans PostgreSQL ni systemd, que restore.sh restaure une sauvegarde
 # comme attendu en lançant le VRAI JAR exploitation-controle (JAR_CONTROLE) : sauvegarde .sql.gz comme
 # ancienne archive .tar.gz (vrai tar), refus d'un dump corrompu avant tout arrêt des services, première
