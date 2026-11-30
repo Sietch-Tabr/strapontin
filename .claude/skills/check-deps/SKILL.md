@@ -2,7 +2,7 @@
 name: Vérification dépendances
 description: >
   Vérifie les mises à jour disponibles pour les dépendances Maven (java/pom.xml,
-  4 modules), npm (front/package.json) et la stack infra (PostgreSQL, Java/Temurin,
+  7 modules), npm (front/package.json) et la stack infra (PostgreSQL, Java/Temurin,
   Node, template LXC dans provision.sh et .github/workflows), analyse les changelogs pour
   repérer breaking changes et nouveautés exploitables.
 when_to_use: >
@@ -88,8 +88,7 @@ L'étape 5 n'analyse que le _delta_ entre la version épinglée et la dernière 
 - Bumper les propriétés/versions concernées. **Ne jamais toucher `<revision>`** (version applicative du pom parent) — décision utilisateur explicite requise, cf. mémoire `feedback_dependances_versions_changelogs`.
 - Recompiler/tester avant de considérer la mise à jour intégrée :
   ```bash
-  mvn -pl core,sources,web test
-  mvn -pl worker test -am
+  mvn -f java/pom.xml clean test -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am
   cd front && npm run test:unit
   ```
   Une mise à jour de `e2e/` (Playwright) commence par `cd e2e && npx playwright install chromium firefox webkit` : chaque version embarque ses propres navigateurs, et leur absence se présente comme un run entier en échec (`browserType.launch: Executable doesn't exist`, 1 281 échecs constatés pour la 1.65.0). Elle se valide ensuite par la suite E2E complète, 5 navigateurs, un run unique à zéro échec et zéro instable.

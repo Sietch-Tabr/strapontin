@@ -12,8 +12,8 @@ paths:
 
 ## Tests
 
-- `mvn -pl core,sources,web test` (unitaires — nécessite Docker, `AdminServiceIntegrationTest`/`SalleRepositoryIntegrationTest` montent un vrai PostgreSQL via Testcontainers).
-- `mvn -pl worker test -am` (requiert Docker, Testcontainers — exécute aussi ses propres migrations Flyway pour de vrai en test, contrairement à la prod).
+- `mvn -f java/pom.xml clean test -pl core,sources,web -am` (unitaires — nécessite Docker, `AdminServiceIntegrationTest`/`SalleRepositoryIntegrationTest` montent un vrai PostgreSQL via Testcontainers).
+- `mvn -f java/pom.xml clean test -pl worker -am` (requiert Docker, Testcontainers — exécute aussi ses propres migrations Flyway pour de vrai en test, contrairement à la prod).
 - Toujours `mvn -f java/pom.xml clean test -pl <modules> -am` — `mvn test` sans `clean` peut masquer une vraie erreur de compilation cross-module via le cache incrémental. `java/core` doit être `mvn install`é localement avant des tests ciblés sur `sources`/`worker`/`web` en isolation.
 - Jamais `-DskipTests`.
 

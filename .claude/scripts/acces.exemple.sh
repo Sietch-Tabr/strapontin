@@ -10,12 +10,12 @@
 #   acces.local.sh <cible> copier <fichier> <cible-dest> <fichier-dest>
 #                                                copie un fichier d'un conteneur à un autre
 #
-# Cibles : prod, dev, ci (et hote pour l'hôte lui-même).
+# Cibles : prod, dev (et hote pour l'hôte lui-même).
 
 set -euo pipefail
 
-cible="${1:?cible manquante (prod, dev, ci, hote)}"
-operation="${2:?opération manquante (exec, psql)}"
+cible="${1:?cible manquante (prod, dev, hote)}"
+operation="${2:?opération manquante (exec, psql, copier)}"
 shift 2
 
 case "$operation" in

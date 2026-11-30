@@ -36,9 +36,13 @@ except Exception:
     print(json.dumps({"erreur": sortie[:120]})); sys.exit(0)
 produits = []
 for x in r.get("products", []):
-    lieux = [v.get("name") for v in x.get("venues", []) if v.get("name")]
+    # L'API range désormais date et lieu sous typeAttributes.liveEntertainment (constaté le 30/11/2026).
+    spectacle = (x.get("typeAttributes") or {}).get("liveEntertainment") or {}
+    nom_lieu = (spectacle.get("location") or {}).get("name")
+    lieux = [nom_lieu] if nom_lieu else [v.get("name") for v in x.get("venues", []) if v.get("name")]
     produits.append({"id": str(x.get("productId")), "nom": x.get("name"), "statut": x.get("status"),
-                     "debut": x.get("startDate"), "lieux": lieux, "lien": str(x.get("link"))})
+                     "debut": spectacle.get("startDate") or x.get("startDate"), "lieux": lieux,
+                     "lien": str(x.get("link"))})
 print(json.dumps({"total": r.get("totalResults"), "produits": produits}))
 """
 
@@ -46,7 +50,9 @@ print(json.dumps({"total": r.get("totalResults"), "produits": produits}))
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("terme", help="terme de recherche (artiste ou spectacle)")
-    parser.add_argument("--ids", nargs="*", default=[], help="identifiants de produits à retrouver")
+    parser.add_argument(
+        "--ids", nargs="*", default=[], help="identifiants de produits à retrouver"
+    )
     parser.add_argument("--du", default="2026-01-01", help="date_from (AAAA-MM-JJ)")
     parser.add_argument("--au", default="2028-12-31", help="date_to (AAAA-MM-JJ)")
     args = parser.parse_args()
@@ -59,7 +65,7 @@ def main() -> int:
     parametres_b64 = base64.b64encode(parametres.encode()).decode()
     commande = (
         f"echo {code} | base64 -d > /tmp/eventim_produits.py && "
-        f"python3 /tmp/eventim_produits.py \"$(echo {parametres_b64} | base64 -d)\"; "
+        f'python3 /tmp/eventim_produits.py "$(echo {parametres_b64} | base64 -d)"; '
         "rm -f /tmp/eventim_produits.py"
     )
     resultat = subprocess.run(
@@ -79,14 +85,22 @@ def main() -> int:
         return 1
     print(f"{donnees['total']} résultat(s) pour « {args.terme} »")
     for p in donnees["produits"]:
-        print(f"{p['id']} | {p['nom']} | {p['statut']} | {p['debut']} | {', '.join(p['lieux'])} | ...{p['lien'][-70:]}")
+        print(
+            f"{p['id']} | {p['nom']} | {p['statut']} | {p['debut']} | {', '.join(p['lieux'])} | ...{p['lien'][-70:]}"
+        )
     renvoyes = {p["id"] for p in donnees["produits"]}
     for identifiant in args.ids:
-        print(f"produit {identifiant} : {'TROUVE' if identifiant in renvoyes else 'absent'}")
-    tronque = donnees["total"] is not None and donnees["total"] > len(donnees["produits"])
+        print(
+            f"produit {identifiant} : {'TROUVE' if identifiant in renvoyes else 'absent'}"
+        )
+    tronque = donnees["total"] is not None and donnees["total"] > len(
+        donnees["produits"]
+    )
     if tronque and any(i not in renvoyes for i in args.ids):
-        print(f"Attention : {len(donnees['produits'])} produits renvoyés sur {donnees['total']}, triés par date. "
-              "Un « absent » ne prouve rien tant que --du/--au ne sont pas resserrés sur la date du concert.")
+        print(
+            f"Attention : {len(donnees['produits'])} produits renvoyés sur {donnees['total']}, triés par date. "
+            "Un « absent » ne prouve rien tant que --du/--au ne sont pas resserrés sur la date du concert."
+        )
     return 0
 
 

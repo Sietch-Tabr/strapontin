@@ -3,7 +3,7 @@ name: Jalon
 description: >
   Implémente un jalon de bout en bout : vérification des tickets, mises à jour de dépendances,
   analyse validée par l'utilisateur, code par groupes commités, tests complets, déploiement dev,
-  déclenchement des 12 jobs Quartz, console navigateur, revue, documentation et PR.
+  déclenchement des 13 jobs Quartz, console navigateur, revue, documentation et PR.
 when_to_use: >
   Invoquer dès qu'un message commence par "Tickets du jalon X.Y.Z à implémenter" ou par
   "/jalon X.Y.Z". La version du jalon est celle indiquée dans ce message.
@@ -11,7 +11,7 @@ when_to_use: >
 
 Jalon à implémenter : la version donnée dans le message qui t'invoque.
 
-Terminé = run final de tests à zéro échec (chiffre exact), 12 jobs sur 12 sans erreur, console navigateur propre (session utilisateur et admin), PR créée.
+Terminé = run final de tests à zéro échec (chiffre exact), 13 jobs sur 13 sans erreur, console navigateur propre (session utilisateur et admin), PR créée.
 
 1. Invoque le skill check-deps (mode jalon).
 2. Vérifie en ligne les tickets du jalon (`gh issue view N --comments`) : titre, corps ET commentaires. Si un ticket décrit une anomalie de données en prod à corriger, recherche systématiquement s'il existe aussi un moyen de la corriger par le code (cause racine), même si le ticket ne le demande pas, et remonte ce point dans l'analyse de l'étape 5.
@@ -29,7 +29,7 @@ Terminé = run final de tests à zéro échec (chiffre exact), 12 jobs sur 12 sa
 11. Docker Desktop (Mac) n'est ouvert qu'au besoin : le démarrer (`open -a Docker`) et attendre `docker info` avant le premier usage (build Maven avec tests, suite de tests, `analyse-dependances.sh`, E2E si concerné), puis le quitter (`osascript -e 'quit app "Docker"'`) dès qu'aucune étape ne le requiert plus, comme le LXC dev. Ne pas le laisser ouvert entre deux phases sans usage prévu.
 12. Lance la suite complète avec le skill `/test` (Java, Vitest, E2E) en appliquant l'étape 10, jusqu'à un run unique de bout en bout à zéro échec. Le run final doit suivre le dernier changement de code ou de configuration : toute correction invalide les runs précédents. Rapporte le chiffre exact (passed/failed/skipped) de ce run final.
 13. Déploie sur le LXC dev avec `/deploy-dev`. Avant, démarre le LXC dev (VMID 114) s'il est arrêté (`pct start 114`, via `.claude/scripts/acces.local.sh`).
-14. Après déploiement, déclenche tous les jobs Quartz planifiés, y compris les nocturnes, avec `declencher-jobs-dev.sh` (ne pas réécrire la boucle), pour détecter une erreur SQL ou applicative qui ne se manifeste qu'à l'exécution réelle. Un par un, jamais en parallèle (Ticketmaster limite à 2 jobs simultanés avant 429), pour chacun des 12 types : fetch:artistes:batch, fetch:region, fetch:salles:all, purger:concerts, purger:salles, purger:artistes, purger:logs-admin, revoquer:admins, recalculer:matches, notifier:digest, reconciliation:nocturne, suivi:cycles-jobs. Vérifie `logs_admin`, `fetch_jobs` et `journalctl` après chaque job et rapporte « N examinés sur 12 ».
+14. Après déploiement, déclenche tous les jobs Quartz planifiés, y compris les nocturnes, avec `declencher-jobs-dev.sh` (ne pas réécrire la boucle), pour détecter une erreur SQL ou applicative qui ne se manifeste qu'à l'exécution réelle. Un par un, jamais en parallèle (Ticketmaster limite à 2 jobs simultanés avant 429), pour chacun des 13 types : fetch:artistes:batch, fetch:region, fetch:salles:all, fetch:sites-salles, purger:concerts, purger:salles, purger:artistes, purger:logs-admin, revoquer:admins, recalculer:matches, notifier:digest, reconciliation:nocturne, suivi:cycles-jobs. Vérifie `logs_admin`, `fetch_jobs` et `journalctl` après chaque job et rapporte « N examinés sur 13 ». Restent exclus du dev, car ils envoient des e-mails ou des push : notifier:version, gerer:comptes-inactifs, gerer:invites-expires.
 15. Vérifie toutes les erreurs et warnings de la console navigateur (Playwright MCP ou Safari MCP) sur les pages impactées par le jalon, en session utilisateur (`e2euser`) ET en session admin (`e2eadmin`), pas seulement via les tests automatisés.
 16. Si une anomalie apparaît aux étapes 12, 14 ou 15 : applique l'étape 10, corrige, redéploie (étape 13), puis recommence les étapes 12 à 15 jusqu'à un passage propre. Si la même anomalie résiste après 5 cycles diagnostic-correction, ou si la correction suppose un choix qui me revient, arrête-toi et expose le diagnostic.
 17. Une fois les vérifications terminées, arrête le LXC dev (`pct stop 114`, via `.claude/scripts/acces.local.sh`) et quitte Docker Desktop si aucune autre session de travail n'est prévue dans l'immédiat.

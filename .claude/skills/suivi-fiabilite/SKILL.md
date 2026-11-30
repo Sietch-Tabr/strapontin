@@ -8,9 +8,9 @@ Audit continu démarré le 2026-07-06 : chaque exécution compare l'état actuel
 
 **Prérequis locaux, non versionnés** (le skill ne fonctionne pas sans eux) :
 
-- `.claude/scripts/acces.local.sh` : accès aux conteneurs prod/dev/CI et à leur hôte, à créer depuis `.claude/scripts/acces.exemple.sh`.
+- `.claude/scripts/acces.local.sh` : accès aux conteneurs prod/dev et à leur hôte, à créer depuis `.claude/scripts/acces.exemple.sh`.
 - `~/.claude/projects/<projet>/memory/project_suivi_fiabilite_prod.md` : état du suivi (historique des checks, bugs en cours), dans la mémoire personnelle Claude Code du projet (`<projet>` = chemin absolu du dépôt, `/` remplacés par `-`). Créé au premier check s'il n'existe pas.
-- Scripts versionnés du dossier `scripts/` : `run_check.py` (sections 5/7), `run_rotation.py` (section 9), `verifier_rotation.py` (vérification Wikidata/Deezer des lots), `comparer_tm_lot.py` (volet TM de la section 8), `lot_rotation.py` (module partagé).
+- Scripts versionnés du dossier `scripts/` : `run_check.py` (sections 5/7), `run_rotation.py` (section 9), `verifier_rotation.py` (vérification Wikidata/Deezer des lots), `comparer_tm_lot.py` (volet TM de la section 8), `eventim_produits.py` (existence d'un produit Eventim, section 5), `lot_rotation.py` (module partagé).
 - `scripts/decrypt_config.py` : déchiffrement ponctuel d'une clé `app_config`, fichier local.
 - `snapshots/` et `scripts/curseurs_rotation.json` : résultats et état d'exécution des checks, propres à chaque poste (données de prod, jamais versionnées).
 
@@ -76,7 +76,7 @@ Distinct de la section 2 (logs applicatifs `strapontin-web`/`strapontin-worker` 
   ```
   .claude/scripts/acces.local.sh hote exec "uptime; free -h"
   ```
-  Comparer la charge à la fourchette habituelle (~0.2-0.5 documentée dans l'historique). Un écart identifié se creuse jusqu'au process en cause (`ps aux --sort=-%cpu | head`) avant de conclure quoi que ce soit — jamais deviner une cause par corrélation (cf. précédent du 14/07 : pic de charge causé par des process `ollama`, découvert par inspection directe, pas par supposition). Un reboot de l'hôte se corrèle avec les logs des conteneurs (patch noyau de maintenance = bénin, cf. 19/07 ; coupure imprévue = à investiguer).
+  Comparer la charge à la fourchette habituelle (~0.2-0.5 documentée dans l'historique). Un écart identifié se creuse jusqu'au process en cause (`ps aux --sort=-%cpu | head`) avant de conclure quoi que ce soit — jamais deviner une cause par corrélation (cf. précédent du 14/07 : pic de charge causé par des process `ollama`, découvert par inspection directe, pas par supposition). Un reboot de l'hôte se corrèle avec les logs des conteneurs (patch noyau de maintenance = bénin, cf. 19/07 ; coupure imprévue = à investiguer). Périmètre (30/11/2026) : relever les warnings de l'hôte et passer, sans enquêter sur sa configuration (postfix, notifications Proxmox), hors du périmètre de ce suivi.
 
 ## 4. Cadence des jobs Quartz
 

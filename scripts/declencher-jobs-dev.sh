@@ -9,7 +9,7 @@ set -euo pipefail
 # veille ou perd la connexion. Le poste ne fait que suivre le journal ; il peut se rattacher.
 #
 # Usage :
-#   bash scripts/declencher-jobs-dev.sh                       les 12 types de jobs, dans l'ordre
+#   bash scripts/declencher-jobs-dev.sh                       les 13 types de jobs, dans l'ordre
 #   bash scripts/declencher-jobs-dev.sh purger:concerts suivi:cycles-jobs     ceux indiqués
 #   bash scripts/declencher-jobs-dev.sh --suivre              se rattacher à un run en cours ou
 #                                                             relire le dernier
@@ -24,7 +24,7 @@ set -euo pipefail
 
 HOTE="${HOTE_DEV:-root@192.168.20.78}"
 ATTENTE_MAX="${ATTENTE_MAX_S:-900}"
-JOBS_PAR_DEFAUT="fetch:artistes:batch fetch:region fetch:salles:all purger:concerts purger:salles \
+JOBS_PAR_DEFAUT="fetch:artistes:batch fetch:region fetch:salles:all fetch:sites-salles purger:concerts purger:salles \
 purger:artistes purger:logs-admin revoquer:admins recalculer:matches notifier:digest \
 reconciliation:nocturne suivi:cycles-jobs"
 

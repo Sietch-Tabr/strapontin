@@ -67,7 +67,7 @@ Le fichier contient `Closes #N` (mot-clé répété devant chaque ticket : `Clos
 - Toujours inclure `Closes #N` dans le corps (pas seulement le titre) ; le mot-clé n'agit que sur une PR qui vise la branche par défaut.
 - Base : ne pas spécifier `--base` (branche par défaut du dépôt).
 - Étiquettes : `bug` ou `enhancement`.
-- La CI ne tourne que sur `main` : rejouer ici les commandes des jobs `tests-java`, `analyse-statique`, `front` et `dependances` avant la PR.
+- La CI ne tourne que sur `main` : rejouer ici les commandes des jobs `tests-java`, `analyse-statique`, `front`, `dependances` et `secrets` (le `docker run` gitleaks de `.github/workflows/ci.yml`, qui bloque `construction`) avant la PR.
 
 ## 10. Suite
 

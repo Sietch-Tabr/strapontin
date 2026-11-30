@@ -36,7 +36,7 @@ gh pr merge <n> --merge --match-head-commit <headRefOid lu à l'étape 1>
 
 ## 3. CI
 
-Lancer `/check-pipeline` sur le commit de fusion et attendre son statut final. Un `success` ne suffit pas : scanner le journal complet de chaque job (avertissements et erreurs hors fixtures de test, résumé Maven de chaque module, aucun test ignoré inattendu, `secrets` et `workflows` sans remarque).
+Lancer `/check-pipeline` sur le commit de fusion et attendre son statut final. Un `success` ne suffit pas : scanner le journal complet de chaque job (avertissements et erreurs hors fixtures de test, résumé Maven de chaque module, aucun test ignoré inattendu, `secrets` sans remarque).
 
 CI en échec ou anomalie dans le journal : **s'arrêter**. Ni déploiement, ni tag, ni release, ni suite.
 
