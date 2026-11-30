@@ -117,7 +117,7 @@ Puis toutes les autres branches déjà mergées, même créées par une autre se
 
 ## 8. Wiki et mémoire
 
-- Wiki, page Roadmap : marquer le jalon livré et dire ce qu'il apporte, en langage clair pour un utilisateur ou un admin. Pas de numéros de PR, de run ni de détail d'incident.
+- Wiki, page Roadmap : retirer le jalon livré et lister les tickets du jalon suivant. L'historique reste dans `changelogVersions.js` et les releases.
 - Wiki, toutes les autres pages : relire chaque page listée à l'étape 2 de `/pre-pr` contre le code réel (en-têtes de sécurité, tableau des jobs de la CI, journal et alertes de l'administration, limites, ADR pour un choix d'outil ou d'architecture) et corriger ce que le jalon a rendu faux ou incomplet. Chaque fait ajouté est relu dans le code avant d'être écrit, puis `scripts/verifier-doc.sh` doit passer sans `[ERREUR]`. Ne pas attendre un rappel : la Roadmap seule ne vaut pas mise à jour du wiki.
 - Commit et push dans le dépôt du wiki (`git push github main:master` depuis le clone local), puis contrôle : `git ls-remote github refs/heads/master` doit donner le même hash que `git rev-parse HEAD`. Sinon, le signaler à l'utilisateur sans conclure la clôture.
 - Mémoire, dans le même geste que le wiki : merge, numéro et conclusion du run de CI, incidents éventuels et suite donnée, retours de l'utilisateur de la session en feedback. Un incident de déploiement donne lieu à un ticket (`/ticket`).

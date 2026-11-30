@@ -16,7 +16,7 @@ Pattern 3-couches : `XxxController` (HTTP) → `XxxService` (`@Transactional`) �
 
 **okhttp/Resend (KMP), Jackson 3 uniquement** : pièges de dépendances dans [`sources…/sources/CLAUDE.md`](java/sources/src/main/java/fr/strapontin/sources/CLAUDE.md) (revérifier `dependency:tree` à chaque montée de Resend).
 
-Historique jalon par jalon : [wiki Roadmap](https://github.com/Sietch-Tabr/strapontin/wiki/Roadmap). Détails par domaine : [wiki Architecture](https://github.com/Sietch-Tabr/strapontin/wiki/Architecture), [wiki Sources-de-données](https://github.com/Sietch-Tabr/strapontin/wiki/Sources-de-données), [wiki Sécurité](https://github.com/Sietch-Tabr/strapontin/wiki/Sécurité).
+Workflow de contribution (tickets, branches, CI locale, dépendances, documentation) : [wiki Contribuer](https://github.com/Sietch-Tabr/strapontin/wiki/Contribuer). Historique des versions : page `/changelog` de l'application et releases GitHub ; à venir : [wiki Roadmap](https://github.com/Sietch-Tabr/strapontin/wiki/Roadmap). Détails par domaine : [wiki Architecture](https://github.com/Sietch-Tabr/strapontin/wiki/Architecture), [wiki Sources-de-données](https://github.com/Sietch-Tabr/strapontin/wiki/Sources-de-données), [wiki Sécurité](https://github.com/Sietch-Tabr/strapontin/wiki/Sécurité).
 
 ## Stack technique
 
