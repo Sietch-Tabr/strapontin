@@ -40,7 +40,7 @@ acces dev exec "su postgres -c 'dropdb strapontin && createdb -O strapontin stra
 acces dev exec "su postgres -c 'pg_restore --no-owner --role=strapontin -d strapontin /tmp/strapontin_prod.dump'"
 ```
 
-Erreurs attendues de `pg_restore` : celles liées à l'extension `dblink`, présente en prod et absente du dev. Toute autre erreur arrête la procédure.
+Erreurs attendues de `pg_restore` : celles liées aux extensions `dblink` et `pg_stat_statements`, présentes en prod et absentes du dev (4 erreurs ignorées au total le 30/11/2026). Toute autre erreur arrête la procédure.
 
 Puis, dans une seule transaction, remettre la configuration du dev, retirer ce qui appartient à la prod et **anonymiser les utilisateurs réels** (pas de notification reçue par un vrai utilisateur depuis le dev, conformité RGPD). Cette étape précède le redémarrage de l'étape 4 : web et worker restent arrêtés tant que les adresses réelles existent. Sont conservés tels quels : les administrateurs (`role <> 'user'`, dont `kwaite`) et les comptes E2E (`e2euser`, `tmp_e2einv`). Tables qualifiées `public.` : le fichier issu de `pg_dump` vide le `search_path`.
 
