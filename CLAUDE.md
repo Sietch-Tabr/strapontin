@@ -105,7 +105,7 @@ Invite-only, TOTP 2FA optionnel, Spring Security session-based. Détail complet 
 
 ## Dédoublonnage inter-sources
 
-Deux passes : exacte sur `(artiste_norm, date, ville_norm)`, puis floue. Résolution UUID-first (`salle_sources`/`artiste_sources`) avant toute réconciliation floue ; un seul algorithme flou par entité (`core.CorrespondanceSalle`/`core.CorrespondanceArtiste`), partagé `sources`/`web`/`worker`. Point unique de résolution avant écriture : `PersisteurConcertsDb.resoudreOuCreerEvenement`. La résolution de salle filtre toujours par département ; tout rapprochement par position ne se fie qu'à une position fiable.
+Trois passes (`core.Dedoublonner`) : exacte sur `(artiste_norm, date, heure, ville_norm)`, floue à date et ville identiques, puis repli sur `(date, salle_norm)`. Résolution UUID-first (`salle_sources`/`artiste_sources`) avant toute réconciliation floue ; un seul algorithme flou par entité (`core.CorrespondanceSalle`/`core.CorrespondanceArtiste`), partagé `sources`/`web`/`worker`. Point unique de résolution avant écriture : `PersisteurConcertsDb.resoudreOuCreerEvenement`. La résolution de salle filtre toujours par département ; tout rapprochement par position ne se fie qu'à une position fiable.
 
 Ordre de traitement, garde-fous et incidents : [`worker…/persister/CLAUDE.md`](java/worker/src/main/java/fr/strapontin/worker/persister/CLAUDE.md). Seuils : [`core…/core/CLAUDE.md`](java/core/src/main/java/fr/strapontin/core/CLAUDE.md). Justification des seuils : [wiki Sources-de-données](https://github.com/Sietch-Tabr/strapontin/wiki/Sources-de-donn%C3%A9es).
 

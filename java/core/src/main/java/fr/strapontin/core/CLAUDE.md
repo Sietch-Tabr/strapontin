@@ -30,7 +30,7 @@
 
 ## Chiffrement de `app_config` (`ConfigCipher`)
 
-AES-256-GCM, clé dérivée de `APP_CONFIG_SECRET` via SCrypt, paramètres par défaut Node.js N=16384/r=8/p=1/dkLen=32 (le hachage de mots de passe de l'authentification utilise r=16). Sel SCrypt volontairement fixe et non secret, la clé réelle dérivant du secret. Format de stockage `base64(IV(12) || TAG(16) || données_chiffrées)`, compatible avec les valeurs chiffrées par l'ancien module TypeScript.
+AES-256-GCM, clé dérivée de `APP_CONFIG_SECRET` via SCrypt, paramètres par défaut Node.js N=16384/r=8/p=1/dkLen=32 (les mots de passe des comptes ne passent pas par ce mécanisme : ils sont hachés en bcrypt, `SessionSecurityConfiguration`). Sel SCrypt volontairement fixe et non secret, la clé réelle dérivant du secret. Format de stockage `base64(IV(12) || TAG(16) || données_chiffrées)`, compatible avec les valeurs chiffrées par l'ancien module TypeScript.
 
 ## Mesure et optimisation (3.2.1)
 
