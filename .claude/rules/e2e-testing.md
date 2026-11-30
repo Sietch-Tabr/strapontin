@@ -47,6 +47,8 @@ Toujours écarter ces causes connues avec des preuves avant de conclure à un bu
 - Un run propre est **un run complet unique, à zéro échec**, avec le chiffre exact (réussis, échecs, ignorés). Un fichier relancé seul au vert ou des échecs « expliqués » ne prouvent rien.
 - Un test qui échoue puis passe au retry n'est pas propre : lire le détail complet (pas seulement le code de sortie) et corriger la cause racine, même hors du périmètre du ticket. Pas de « pré-existant » ni de « instabilité sous charge » sans preuve ; le retry reste un dernier recours, signalé, avec un run final à zéro échec net.
 - Une cause d'environnement se prouve par des données système (`pmset -g log`, `ps aux`, journaux du serveur), jamais par une corrélation de dates. Un run anormalement long : lire `test-results/results.json` (durée par test) avant de conclure.
+- Tous les tests passaient avant la session : un flaky, même retenté au vert, est une régression à corriger. Une baseline (version précédente, même suite) se justifie seulement si l'état antérieur est inconnu. Les correctifs E2E ne se commitent qu'avec un run complet certain d'être sans erreur.
+- Un temps par test de 5 à 30 s au lieu de 200 à 600 ms avec des `socket hang up` vient d'un VPN ou d'une machine distante : se prouve par les mesures système.
 - Diagnostic d'un flaky : comparer avec un test voisin qui ne l'est pas ; lire `git log -- <fichier>` (des correctifs opposés successifs signalent une cause déplacée, jamais traitée) ; un flaky « sous charge » ne se valide pas par `--repeat-each` en isolation, mais la répétition en environnement propre peut révéler un vrai bug à fenêtre étroite.
 
 ## Écriture des tests

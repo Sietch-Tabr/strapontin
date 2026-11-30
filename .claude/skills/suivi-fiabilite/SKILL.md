@@ -31,6 +31,11 @@ Audit continu démarré le 2026-07-06 : chaque exécution compare l'état actuel
 - **Complémentaire à la priorité n°1, sur la population générale (pas seulement les anomalies déjà signalées)** : couverture rotative par curseur persisté (section 9) sur les tables entières (salles, artistes, concerts), garantissant 100% de couverture sur un nombre borné de checks, en plus d'un tirage aléatoire indépendant à chaque check — le temps n'est pas une contrainte.
 - **Un résumé `WebFetch` d'une entité Wikidata peut halluciner l'identité d'un Q-ID cité en passant** (Arkéa Arena le 07/08, Summum le 14/08) : toute affirmation « P131 = X (QNNN) » se recroise en interrogeant QNNN lui-même (`Special:EntityData/QNNN.json`).
 
+## Déclenchement et nature de la session
+
+- Chaque `date` (commande seule, sans autre consigne) lance ce skill en entier : borne basse = dernier check, toutes les sections, jamais un contrôle ciblé ni un « point rapide ». Un hook `UserPromptSubmit` (`.claude/hooks/declencher-suivi-fiabilite.sh`) protège `date` tapé en prompt, pas `!date` (bloc `bash-input`, aucun événement de hook) : sur `!date`, lancer le skill sans attendre.
+- Cette session est une analyse : jamais de code, ni exploration ni plan de code. Déroulé par défaut : diagnostic, cause établie, réparabilité confirmée, correction SQL si elle est sûre (jamais une réparation qui masque le symptôme), sinon ticket.
+
 ## 1. Lire l'état avant tout
 
 Lire `~/.claude/projects/<projet>/memory/project_suivi_fiabilite_prod.md` en entier :
