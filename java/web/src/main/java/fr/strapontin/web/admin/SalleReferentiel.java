@@ -28,7 +28,8 @@ public record SalleReferentiel(
     String wikidataId,
     String nomParent,
     List<SuspicionSource> suspicions,
-    String lieuEventim) {
+    String lieuEventim,
+    boolean plusieursScenes) {
 
   /**
    * Source d'une salle qui n'a rien renvoyé lors de plusieurs fetchs consécutifs.

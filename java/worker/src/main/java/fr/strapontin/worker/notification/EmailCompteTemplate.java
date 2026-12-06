@@ -63,6 +63,18 @@ final class EmailCompteTemplate {
   /* package-private : appelé par EmailCompteService (même package). */
   static String avertissementCanalPerdu(final String baseUrl, final String cause) {
     final String sujet = "Vos notifications push Strapontin sont arrêtées";
+    return GABARIT.formatted(
+        sujet,
+        sujet,
+        corpsCanalPerdu(cause),
+        baseUrl + "/parametres#notifications",
+        "Mes notifications",
+        baseUrl);
+  }
+
+  // Texte repris tel quel dans le digest quand le même compte en reçoit un.
+  /* package-private : appelé par le digest (même package). */
+  static String corpsCanalPerdu(final String cause) {
     final String raison =
         cause != null && !cause.isBlank()
             ? "Le dernier appareil sur lequel vous receviez les notifications push a été retiré : "
@@ -70,15 +82,12 @@ final class EmailCompteTemplate {
                 + "."
             : "Le dernier appareil sur lequel vous receviez les notifications push ne les accepte"
                 + " plus.";
-    final String corps =
-        raison
-            + " Vos choix de notification push (artistes, salles) ont été"
-            + " décochés, car ils ne peuvent plus servir sans appareil. Vos notifications par"
-            + " email, si vous les avez activées, ne sont pas concernées. Pour retrouver le push,"
-            + " ouvrez Strapontin sur votre appareil, autorisez les notifications dans le"
-            + " navigateur, puis recochez dans vos paramètres les contenus souhaités.";
-    return GABARIT.formatted(
-        sujet, sujet, corps, baseUrl + "/parametres#notifications", "Mes notifications", baseUrl);
+    return raison
+        + " Vos choix de notification push (artistes, salles) ont été"
+        + " décochés, car ils ne peuvent plus servir sans appareil. Vos notifications par"
+        + " email, si vous les avez activées, ne sont pas concernées. Pour retrouver le push,"
+        + " ouvrez Strapontin sur votre appareil, autorisez les notifications dans le"
+        + " navigateur, puis recochez dans vos paramètres les contenus souhaités.";
   }
 
   /* package-private : appelé par EmailCompteService (même package). */

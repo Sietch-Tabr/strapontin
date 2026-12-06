@@ -126,7 +126,8 @@ class NotificationPushDigestService {
       return false;
     }
 
-    final String payload = construirePayloadPush(concerts, baseUrl);
+    final String payload =
+        construirePayloadPush(CompositionMessage.annulationsDabord(concerts), baseUrl);
     final int nbEnvoyes = envoyerPushAAbonnements(pushService, abonnements, payload, userId);
     if (nbEnvoyes > 0) {
       LOG.info("Push digest envoyé : {} ({} abonnement(s))", userId, nbEnvoyes);
@@ -187,12 +188,15 @@ class NotificationPushDigestService {
         """
         SELECT pd.user_id, pd.source, CAST(c.id AS text) AS concert_id,
                COALESCE(a.nom, c.artiste) AS artiste, CAST(c.date AS text) AS date,
-               c.salle, c.ville, c.url, c.artiste_norm, c.statut
+               c.salle, c.ville, c.url, c.artiste_norm, %s AS statut,
+               c.date_a_confirmer
         FROM push_differes pd
         JOIN concerts c ON c.id = pd.concert_id
+        JOIN evenements ev ON ev.id = c.id
         LEFT JOIN artistes a ON a.id = c.artiste_id
         ORDER BY pd.user_id, c.date
-        """,
+        """
+            .formatted(StatutNotification.SQL_STATUT_ANNONCE),
         Map.of(),
         rs -> {
           parUtilisateur
@@ -207,7 +211,8 @@ class NotificationPushDigestService {
                       rs.getString("concert_id"),
                       rs.getString("artiste_norm"),
                       rs.getString("source"),
-                      rs.getString("statut")));
+                      rs.getString("statut"),
+                      rs.getBoolean("date_a_confirmer")));
         });
     return parUtilisateur;
   }
@@ -271,13 +276,10 @@ class NotificationPushDigestService {
   private static String construirePayloadPush(
       final List<NotificationDigestService.ConcertNotif> concerts, final String baseUrl) {
     final NotificationDigestService.ConcertNotif premier = concerts.get(0);
-    final String titre =
-        concerts.size() == 1
-            ? premier.artiste() + " — " + premier.salle()
-            : concerts.size() + " nouveaux concerts";
+    final String titre = CompositionMessage.titrePush(concerts);
     final String corps =
         concerts.size() == 1
-            ? avecSeparateur(NotificationDigestService.etiquetteStatut(premier.statut()), "", SEP)
+            ? avecSeparateur(CompositionMessage.etiquette(premier), "", SEP)
                 + NotificationDigestService.formaterDate(premier.date())
                 + (premier.ville() != null ? " · " + premier.ville() : "")
             : construireLignesPreventePush(concerts);
@@ -328,7 +330,7 @@ class NotificationPushDigestService {
           .append(c.artiste())
           .append(SEP)
           .append(NotificationDigestService.formaterDate(c.date()))
-          .append(avecSeparateur(NotificationDigestService.etiquetteStatut(c.statut()), SEP, ""));
+          .append(avecSeparateur(CompositionMessage.etiquette(c), SEP, ""));
       artistePrecedent = c.artiste();
     }
     return corps.toString();

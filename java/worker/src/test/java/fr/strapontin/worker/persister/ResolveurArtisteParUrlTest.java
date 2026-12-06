@@ -104,6 +104,44 @@ class ResolveurArtisteParUrlTest {
     assertEquals(artisteIdExistant, resultat.get(0).artisteId());
   }
 
+  // Vitaa et Slimane (Sud de France Arena) : la fiche existante porte Slimane, l'entrant a Vitaa
+  // pour principal et Slimane pour invité ; il garde son identité.
+  @Test
+  void resoudreParUrl_artisteExistantNommeParLePlateau_gardeLArtisteEntrant() {
+    final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
+    final String url = "https://www.eventim.fr/event/vitaa-slimane-22468390/";
+    final Map<String, Object> ligneExistante =
+        Map.of(
+            "artiste_norm",
+            "slimane",
+            "date",
+            Date.valueOf(LocalDate.of(2027, 3, 12)),
+            "heure",
+            Time.valueOf(LocalTime.of(20, 0)),
+            "source",
+            "eventim",
+            "url",
+            url);
+    when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(ligneExistante));
+    final ResolveurArtisteParUrl resolveur = new ResolveurArtisteParUrl(jdbc);
+    final ValeurConcert entrant =
+        FabriqueValeurConcert.nouveau()
+            .artiste("Vitaa")
+            .artisteNorm("vitaa")
+            .date(LocalDate.of(2027, 3, 12))
+            .heure(LocalTime.of(20, 0))
+            .salle("Salle")
+            .salleNorm("salle")
+            .url(url)
+            .source("eventim")
+            .invites(List.of("Slimane"))
+            .construire();
+
+    final List<ValeurConcert> resultat = resolveur.resoudreParUrl(List.of(entrant));
+
+    assertEquals("vitaa", resultat.get(0).artisteNorm());
+  }
+
   @Test
   void resoudreParUrl_urlExistanteMemeArtiste_neChangeRien() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);

@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReferentielSallesController {
 
   private static final String MESSAGE_UUID_INVALIDE = "UUID invalide.";
+  private static final Map<String, Object> REPONSE_SUCCES = Map.of("succes", true);
 
   private final ReferentielSallesService service;
   private final RepartitionSalleService repartitionService;
@@ -143,7 +144,27 @@ public class ReferentielSallesController {
     if (!maj) {
       return erreur(404, "Salle inconnue.");
     }
-    return ResponseEntity.ok(Map.of("succes", true));
+    return ResponseEntity.ok(REPONSE_SUCCES);
+  }
+
+  /**
+   * Déclare qu'une salle regroupe plusieurs scènes.
+   *
+   * @param uuid UUID de la salle
+   * @param corps corps JSON avec {@code plusieursScenes}
+   * @return 200 si mis à jour, 400 si UUID invalide, 404 si salle inconnue
+   */
+  @PatchMapping("/salles/{uuid}/plusieurs-scenes")
+  public ResponseEntity<Map<String, Object>> modifierPlusieursScenes(
+      @PathVariable final String uuid, @Valid @RequestBody final RequetePlusieursScenes corps) {
+    final UUID id = parseUuid(uuid);
+    if (id == null) {
+      return erreur(400, "UUID de salle invalide.");
+    }
+    if (!service.modifierPlusieursScenes(id, corps.plusieursScenes())) {
+      return erreur(404, "Salle inconnue.");
+    }
+    return ResponseEntity.ok(REPONSE_SUCCES);
   }
 
   /**
@@ -164,7 +185,7 @@ public class ReferentielSallesController {
     if (!maj) {
       return erreur(404, "Salle inconnue.");
     }
-    return ResponseEntity.ok(Map.of("succes", true));
+    return ResponseEntity.ok(REPONSE_SUCCES);
   }
 
   /**
@@ -190,6 +211,6 @@ public class ReferentielSallesController {
     if (!fusionnee) {
       return erreur(404, "Salle source ou cible inconnue.");
     }
-    return ResponseEntity.ok(Map.of("succes", true));
+    return ResponseEntity.ok(REPONSE_SUCCES);
   }
 }

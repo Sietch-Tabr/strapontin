@@ -114,15 +114,19 @@ final class EventimLieuxFetcher {
                     .queryParam(PARAM_TOP, TOP),
             fin,
             Set.of());
+    // Les concerts des autres lieux du code postal ne sont jamais rattachés à
+    // celui-ci, même quand la réponse est tronquée.
+    final List<ConcertBrut> duLieu =
+        resultat.concerts().stream()
+            .filter(c -> identifiantSalle.equals(c.salleSourceId()))
+            .toList();
     if (resultat.horizon() == null || resultat.horizon().isBefore(fin.minusDays(1))) {
       throw new ReponseIncompleteException(
           "Eventim code postal=" + codePostal + " : couverture tronquée au " + resultat.horizon(),
-          resultat.concerts(),
+          duLieu,
           resultat.horizon());
     }
-    return resultat.concerts().stream()
-        .filter(c -> identifiantSalle.equals(c.salleSourceId()))
-        .toList();
+    return duLieu;
   }
 
   /**

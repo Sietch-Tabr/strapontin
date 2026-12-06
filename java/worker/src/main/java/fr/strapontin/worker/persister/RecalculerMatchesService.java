@@ -4,6 +4,7 @@
  */
 package fr.strapontin.worker.persister;
 
+import fr.strapontin.worker.notification.RenotificationMatches;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,15 +59,20 @@ public class RecalculerMatchesService {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final TransactionTemplate txParUser;
+  private final RenotificationMatches renotification;
 
   /**
    * @param jdbc accès JDBC
    * @param txManager gestionnaire de transactions (transaction par utilisateur)
+   * @param renotification remise au digest des matches dont le statut a changé
    */
   public RecalculerMatchesService(
-      final NamedParameterJdbcTemplate jdbc, final PlatformTransactionManager txManager) {
+      final NamedParameterJdbcTemplate jdbc,
+      final PlatformTransactionManager txManager,
+      final RenotificationMatches renotification) {
     this.jdbc = jdbc;
     this.txParUser = new TransactionTemplate(txManager);
+    this.renotification = renotification;
   }
 
   /**
@@ -170,7 +176,7 @@ public class RecalculerMatchesService {
     supprimerMatchesPetimes(userId, concertIds);
     insererNouveauxMatches(userId, concertIds);
     marquerIndisponiblesCommeLus(userId, concertIds);
-    reinitialiserNotifPreventesOuvertes(userId);
+    renotification.reinitialiser(userId);
 
     LOG.info("matches recalculés userId={} matches={}", userId, concertIds.size());
   }
@@ -264,6 +270,7 @@ public class RecalculerMatchesService {
         SET notification_envoyee_le = now(), vu_le = now()
         WHERE um.user_id = :userId
           AND um.notification_envoyee_le IS NULL
+          AND NOT um.annonce_envoyee
           AND um.concert_id IN (
             SELECT c.id FROM concerts c
             WHERE c.id IN (:concertIds)
@@ -271,21 +278,6 @@ public class RecalculerMatchesService {
           )
         """,
         Map.of(CLE_USER_ID, userId, "concertIds", concertIds));
-  }
-
-  private void reinitialiserNotifPreventesOuvertes(final String userId) {
-    jdbc.update(
-        """
-        UPDATE user_matches um
-        SET notification_envoyee_le = NULL, statut_notifie = NULL, vu_le = NULL
-        FROM concerts c
-        WHERE c.id = um.concert_id
-          AND um.user_id = :userId
-          AND um.statut_notifie = 'presale'
-          AND um.masque_le IS NULL
-          AND (c.statut IS NULL OR c.statut = 'onsale')
-        """,
-        Map.of(CLE_USER_ID, userId));
   }
 
   private void purgerMatchesOrphelins(final Set<String> usersAvecAbonnements) {

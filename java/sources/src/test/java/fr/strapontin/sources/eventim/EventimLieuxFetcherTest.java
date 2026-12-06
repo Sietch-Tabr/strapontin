@@ -117,6 +117,50 @@ class EventimLieuxFetcherTest {
     assertThat(requetes.getFirst().getQuery()).contains("postal_code=93600");
   }
 
+  // Réponse tronquée : les concerts des voisins du code postal ne sont pas rattachés au lieu.
+  @Test
+  void fetchLieuParCodePostal_couvertureTronquee_neRenvoieQueLesConcertsDuLieu() {
+    final LocalDate demain = LocalDate.now().plusDays(1);
+    final ConcertBrut duLieu =
+        ConcertBrut.nouveau()
+            .artiste("Iramaku")
+            .date(demain.toString())
+            .heure("20:00")
+            .salle("Théâtre Les Etoiles")
+            .dept("75")
+            .url("https://eventim.fr/iramaku")
+            .source("eventim")
+            .salleSourceId("eventim:internal:theatre les etoiles@75010")
+            .construire();
+    final ConcertBrut voisin =
+        ConcertBrut.nouveau()
+            .artiste("Autre")
+            .date(demain.toString())
+            .heure("20:00")
+            .salle("Salle voisine")
+            .dept("75")
+            .url("https://eventim.fr/autre")
+            .source("eventim")
+            .salleSourceId("eventim:internal:salle voisine@75010")
+            .construire();
+    final List<ConcertBrut> premierePage = new ArrayList<>(page(demain, "75"));
+    premierePage.add(duLieu);
+    premierePage.add(voisin);
+    // Un jour de plus de 50 produits : la fenêtre ne progresse plus, la couverture est tronquée.
+    final EventimLieuxFetcher lieux =
+        fetcher(_ -> new PageProduitsEventim(premierePage, 53, 1, 53, true));
+
+    final ReponseIncompleteException incomplete =
+        assertThrows(
+            ReponseIncompleteException.class,
+            () ->
+                lieux.fetchLieuParCodePostal(
+                    "75010", "eventim:internal:theatre les etoiles@75010"));
+
+    // Une fenêtre reprise au dernier jour reçu relit ce jour : les doublons sont écartés en aval.
+    assertThat(incomplete.concertsRecus()).containsOnly(duLieu);
+  }
+
   // Lieu en échec : ses concerts non reçus ne sont pas absents (ancien comportement : couverture
   // complète supposée, une absence par concert du lieu).
   @Test

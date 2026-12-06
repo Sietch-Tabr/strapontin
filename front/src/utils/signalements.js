@@ -13,6 +13,7 @@ const LIBELLES_ENTITE = {
 const TYPES_CONCERT_A_SUPPRIMER = new Set([
   "date_festival_ecartee",
   "concert_double_salles_distinctes",
+  "plateau_identique_jours_voisins",
 ]);
 
 // Signalements de salle qu'une répartition des concerts par libellé source peut corriger.

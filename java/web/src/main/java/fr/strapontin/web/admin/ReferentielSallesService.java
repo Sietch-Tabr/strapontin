@@ -29,12 +29,15 @@ public class ReferentielSallesService {
 
   private static final int TAILLE_PAGE_DEFAUT = 50;
   private static final String CLE_CIBLE = "cible";
+  private static final String CLE_SALLE_ID = "salleId";
+  private static final String NIVEAU_INFO = "info";
   private static final String CLE_SOURCE = "source";
 
   private static final String CTE_SALLES_AGREGEES =
       """
       WITH salles_agr AS (
         SELECT s.id, s.nom, s.nom_affiche, s.ville, s.dept, s.wikidata_id, p.nom AS nom_parent,
+               s.plusieurs_scenes,
                COUNT(DISTINCT c.id) FILTER (WHERE c.date >= CURRENT_DATE) AS nb_concerts,
                COALESCE(string_agg(DISTINCT ss.source, ','), '') AS sources,
                string_agg(DISTINCT ss.libelle_source, ' | ')
@@ -49,7 +52,7 @@ public class ReferentielSallesService {
         LEFT JOIN salles p ON p.id = s.salle_parent_id
         LEFT JOIN concerts c ON c.salle_id = s.id
         LEFT JOIN salle_sources ss ON ss.salle_id = s.id
-        GROUP BY s.id, s.nom, s.nom_affiche, s.ville, s.dept, s.wikidata_id, p.nom
+        GROUP BY s.id, s.nom, s.nom_affiche, s.ville, s.dept, s.wikidata_id, p.nom, s.plusieurs_scenes
       )
       """;
 
@@ -191,7 +194,7 @@ public class ReferentielSallesService {
         jdbc.query(
             CTE_SALLES_AGREGEES
                 + "SELECT id, nom, nom_affiche, ville, dept, wikidata_id, nb_concerts, sources,"
-                + " statut, nom_parent, lieu_eventim, COUNT(*) OVER() AS total_filtre"
+                + " statut, nom_parent, lieu_eventim, plusieurs_scenes, COUNT(*) OVER() AS total_filtre"
                 + " FROM salles_agr"
                 + where
                 + " ORDER BY nb_concerts DESC, nom ASC LIMIT :taille OFFSET :offset",
@@ -210,7 +213,8 @@ public class ReferentielSallesService {
                   rs.getString("wikidata_id"),
                   rs.getString("nom_parent"),
                   List.of(),
-                  rs.getString("lieu_eventim"));
+                  rs.getString("lieu_eventim"),
+                  rs.getBoolean("plusieurs_scenes"));
             });
     return new PageSalles(SuspicionsSalles.ajouter(jdbc, salles), total[0]);
   }
@@ -237,7 +241,7 @@ public class ReferentielSallesService {
    * @return {@code true} si la salle existe et a été réinitialisée
    */
   public boolean reinitialiserEnrichissement(final UUID salleId) {
-    Objects.requireNonNull(salleId, "salleId");
+    Objects.requireNonNull(salleId, CLE_SALLE_ID);
     final int nb =
         jdbc.update(
             """
@@ -251,10 +255,10 @@ public class ReferentielSallesService {
             Map.of("id", salleId.toString()));
     if (nb > 0) {
       logAdminService.logAdmin(
-          "info",
+          NIVEAU_INFO,
           SOURCE_ADMIN,
           "enrichissement salle réinitialisé",
-          Map.of("salleId", salleId.toString()));
+          Map.of(CLE_SALLE_ID, salleId.toString()));
     }
     return nb > 0;
   }
@@ -268,7 +272,7 @@ public class ReferentielSallesService {
    * @return {@code true} si la salle existe et a été mise à jour
    */
   public boolean modifierNomAffiche(final UUID salleId, final String nomAffiche) {
-    Objects.requireNonNull(salleId, "salleId");
+    Objects.requireNonNull(salleId, CLE_SALLE_ID);
     final String valeur = nomAffiche == null || nomAffiche.isBlank() ? null : nomAffiche.strip();
     final Map<String, Object> params = new HashMap<>();
     params.put("nomAffiche", valeur);
@@ -276,6 +280,29 @@ public class ReferentielSallesService {
     final int nb =
         jdbc.update(
             "UPDATE salles SET nom_affiche = :nomAffiche WHERE id = CAST(:id AS uuid)", params);
+    return nb > 0;
+  }
+
+  /**
+   * Déclare qu'une salle regroupe plusieurs scènes : ses créneaux doubles ne
+   * sont plus signalés ni fusionnés sur le seul créneau.
+   * @param salleId UUID de la salle
+   * @param plusieursScenes {@code true} si la salle a plusieurs scènes
+   * @return {@code true} si la salle existe et a été mise à jour
+   */
+  public boolean modifierPlusieursScenes(final UUID salleId, final boolean plusieursScenes) {
+    Objects.requireNonNull(salleId, CLE_SALLE_ID);
+    final int nb =
+        jdbc.update(
+            "UPDATE salles SET plusieurs_scenes = :valeur WHERE id = CAST(:id AS uuid)",
+            Map.of("valeur", plusieursScenes, "id", salleId.toString()));
+    if (nb > 0) {
+      logAdminService.logAdmin(
+          NIVEAU_INFO,
+          SOURCE_ADMIN,
+          "salle à plusieurs scènes : " + (plusieursScenes ? "oui" : "non"),
+          Map.of(CLE_SALLE_ID, salleId.toString()));
+    }
     return nb > 0;
   }
 
@@ -315,7 +342,7 @@ public class ReferentielSallesService {
     jdbc.update("DELETE FROM salles WHERE id = CAST(:source AS uuid)", ids);
 
     logAdminService.logAdmin(
-        "info", SOURCE_ADMIN, "fusion salle cible=" + cibleId + " source=" + sourceId);
+        NIVEAU_INFO, SOURCE_ADMIN, "fusion salle cible=" + cibleId + " source=" + sourceId);
     return true;
   }
 
@@ -323,7 +350,7 @@ public class ReferentielSallesService {
     final List<String> lieuxReportes = FusionSallesSql.reporterAbonnementsEtLieux(jdbc, ids);
     if (!lieuxReportes.isEmpty()) {
       logAdminService.logAdmin(
-          "info",
+          NIVEAU_INFO,
           SOURCE_ADMIN,
           "lieux reportés sur la salle conservée après fusion",
           Map.of("salleCible", cibleId.toString(), "lieux", lieuxReportes));

@@ -8,10 +8,9 @@ import fr.strapontin.web.utils.Dates;
 import java.time.Instant;
 
 /**
- * Concert dans la vue spectacles d'un utilisateur — {@code
- * informationNonConfirmee} signale une absence détectée sur plusieurs
- * cycles de fetch ({@code WorkerFetchService.mettreAJourAbsences}), jamais
- * utilisé pour masquer le concert (affichage seul).
+ * Concert de la vue spectacles d'un utilisateur, pour affichage seul :
+ * {@code informationNonConfirmee} signale des absences répétées, {@code
+ * dateAConfirmer} la date du premier jour d'un pass.
  * @since 2.1.0
  * @author Kwaite
  */
@@ -29,7 +28,8 @@ public record SpectacleDto(
     boolean estNew,
     Instant presaleDebut,
     String presaleNom,
-    boolean informationNonConfirmee) {
+    boolean informationNonConfirmee,
+    boolean dateAConfirmer) {
 
   /**
    * @return date formatée (ex. "sam. 12 avr.")

@@ -75,7 +75,10 @@ public class SignalementsAdminService {
   private static final String SOURCE_ADMIN = "admin";
   // Signalements dont l'action attendue est la suppression du concert désigné.
   private static final List<String> TYPES_CONCERT_A_SUPPRIMER =
-      List.of("date_festival_ecartee", "concert_double_salles_distinctes");
+      List.of(
+          "date_festival_ecartee",
+          "concert_double_salles_distinctes",
+          "plateau_identique_jours_voisins");
 
   private final NamedParameterJdbcTemplate jdbc;
   private final LogAdminService logAdminService;

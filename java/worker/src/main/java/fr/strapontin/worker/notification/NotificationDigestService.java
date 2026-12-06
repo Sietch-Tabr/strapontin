@@ -104,7 +104,7 @@ public class NotificationDigestService {
             configService, jdbc, logsAdminWorker, fabriques.push(), fabriques.horloge());
     this.emailDigestService =
         new NotificationEmailDigestService(
-            configService, gestionQuotaResendWorker, fabriques.resend());
+            configService, gestionQuotaResendWorker, fabriques.resend(), jdbc);
     this.matchesLoader = new MatchesNonNotifiesLoader(jdbc);
     this.stats = new NotificationDigestStats(jdbc, jackson);
   }
@@ -119,7 +119,8 @@ public class NotificationDigestService {
       String concertId,
       String artisteNorm,
       String source,
-      String statut) {}
+      String statut,
+      boolean dateAConfirmer) {}
 
   /* package-private : type de retour interne, utilisé par
    * NotificationPushDigestService (même package). */
@@ -128,7 +129,9 @@ public class NotificationDigestService {
       boolean notifSalles,
       boolean notifArtistesPush,
       boolean notifSallesPush,
-      String frequenceNotifications) {}
+      String frequenceNotifications,
+      boolean canalPerdu,
+      String causeCanalPerdu) {}
 
   /**
    * Parcourt les matches non notifiés pour une fréquence donnée, envoie le
@@ -151,12 +154,6 @@ public class NotificationDigestService {
 
     try {
       final MatchesNonNotifiesLoader.MatchesGroupes groupes = matchesLoader.charger(frequence);
-
-      if (groupes.parUtilisateur().isEmpty()) {
-        LOG.info("notifier:digest — aucun match non notifié");
-        return;
-      }
-
       for (final Map.Entry<String, List<ConcertNotif>> entree :
           groupes.parUtilisateur().entrySet()) {
         final BilanDigestUtilisateur bilan =
@@ -255,30 +252,25 @@ public class NotificationDigestService {
     final boolean notificationsActives = !"jamais".equals(config.frequenceNotifications());
     final List<ConcertNotif> concertsEmail =
         notificationsActives
-            ? concerts.stream()
-                .filter(
-                    c ->
-                        ("ARTISTE".equals(c.source()) && config.notifArtistes())
-                            || ("SALLE".equals(c.source()) && config.notifSalles()))
-                .toList()
+            ? concertsDuCanal(concerts, config.notifArtistes(), config.notifSalles())
             : List.of();
     final List<ConcertNotif> concertsPush =
         notificationsActives
-            ? concerts.stream()
-                .filter(
-                    c ->
-                        ("ARTISTE".equals(c.source()) && config.notifArtistesPush())
-                            || ("SALLE".equals(c.source()) && config.notifSallesPush()))
-                .toList()
+            ? concertsDuCanal(concerts, config.notifArtistesPush(), config.notifSallesPush())
             : List.of();
-    final boolean emailOk = envoyerEmail(userId, email, concertsEmail);
+    final boolean emailOk = emailDigestService.envoyerEmail(userId, email, concertsEmail, config);
     final boolean pushOk = pushDigestService.envoyerPush(userId, concertsPush);
     return new ResultatDigest(emailOk, pushOk, concertsEmail, concertsPush);
   }
 
-  private boolean envoyerEmail(
-      final String userId, final String email, final List<ConcertNotif> concerts) {
-    return emailDigestService.envoyerEmail(userId, email, concerts);
+  private static List<ConcertNotif> concertsDuCanal(
+      final List<ConcertNotif> concerts, final boolean artistes, final boolean salles) {
+    return concerts.stream()
+        .filter(
+            c ->
+                ("ARTISTE".equals(c.source()) && artistes)
+                    || ("SALLE".equals(c.source()) && salles))
+        .toList();
   }
 
   private void logAdminDigest(final int nbEmails, final int nbPush, final int nbErreurs) {
@@ -293,20 +285,5 @@ public class NotificationDigestService {
    * NotificationPushDigestService/EmailDigestTemplate (même package). */
   static String formaterDate(final String dateIso) {
     return NotificationDigestStats.formaterDate(dateIso);
-  }
-
-  /**
-   * Libellé court d'un statut à signaler dans un digest, ou une chaîne vide
-   * quand le statut n'a rien de notable.
-   * @param statut statut de vente du concert, peut être {@code null}
-   * @return le libellé, ou une chaîne vide
-   */
-  /* package-private : appelé par NotificationPushDigestService (même package). */
-  static String etiquetteStatut(final String statut) {
-    return switch (statut == null ? "" : statut) {
-      case "presale" -> "Prévente";
-      case "rescheduled" -> "Date reportée";
-      default -> "";
-    };
   }
 }

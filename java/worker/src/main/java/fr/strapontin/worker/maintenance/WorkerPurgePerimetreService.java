@@ -48,7 +48,8 @@ public class WorkerPurgePerimetreService {
 
   /**
    * Supprime les fiches à venir hors du périmètre de tout utilisateur et sans
-   * observation revue depuis {@value #SEUIL_JOURS_SANS_OBSERVATION} jours.
+   * observation revue depuis {@value #SEUIL_JOURS_SANS_OBSERVATION} jours. Une
+   * fiche sans département (lieu étranger) est hors périmètre comme une autre.
    */
   public void executerPurgerConcertsHorsPerimetre() {
     LOG.info("purger:concerts-hors-perimetre démarré");
@@ -60,7 +61,7 @@ public class WorkerPurgePerimetreService {
               jdbc.update(
                   """
                   DELETE FROM evenements e
-                  WHERE e.date >= CURRENT_DATE AND e.dept IS NOT NULL
+                  WHERE e.date >= CURRENT_DATE
                     AND NOT EXISTS (SELECT 1 FROM user_config uc WHERE e.dept = ANY(uc.departements))
                     AND NOT EXISTS (SELECT 1 FROM user_artistes ua WHERE ua.artiste_id = e.artiste_id)
                     AND NOT EXISTS (SELECT 1 FROM user_salles us WHERE us.salle_id = e.salle_id)

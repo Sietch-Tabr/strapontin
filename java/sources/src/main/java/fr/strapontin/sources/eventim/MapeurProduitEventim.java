@@ -157,12 +157,21 @@ final class MapeurProduitEventim {
           artisteFallback != null
               ? InvitesEventim.principalDuPlateau(
                   titre, produit.get("attractions"), artisteFallback)
-              : TitreDuLieu.artisteHorsNomDuLieu(extraireNomArtiste(titre), location, produit);
+              : InvitesEventim.principalDuTitre(
+                  titre,
+                  produit.get("attractions"),
+                  TitreDuLieu.artisteHorsNomDuLieu(extraireNomArtiste(titre), location, produit));
       // L'identifiant source est celui de l'artiste recherché : il ne suit
       // pas un autre principal.
       final String sourceId = Objects.equals(artiste, artisteFallback) ? artisteSourceId : null;
       return construireConcertEventim(
-          produit, location, artiste, datHeure[0], datHeure[1], sourceId);
+          produit,
+          location,
+          artiste,
+          datHeure[0],
+          datHeure[1],
+          sourceId,
+          PassEventim.finDePass(liveEnt, datHeure[0], datHeure[1]));
     } catch (Exception e) {
       LOG.warn("erreur parsing produit Eventim", e);
       return null;
@@ -232,7 +241,8 @@ final class MapeurProduitEventim {
       final String artiste,
       final String date,
       final String heure,
-      final String artisteSourceId) {
+      final String artisteSourceId,
+      final String finDePass) {
     final String salle =
         location != null && location.get(CLE_NOM) != null
             ? Normalisation.normaliserCasse((String) location.get(CLE_NOM))
@@ -268,6 +278,7 @@ final class MapeurProduitEventim {
         .url(url)
         .source("eventim")
         .statut(statut)
+        .finDePass(finDePass)
         .salleSourceId(salleSourceId)
         .artisteSourceId(artisteSourceId)
         .position(position)

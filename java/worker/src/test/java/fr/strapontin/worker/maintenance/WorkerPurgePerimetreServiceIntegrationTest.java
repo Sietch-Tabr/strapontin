@@ -103,6 +103,31 @@ class WorkerPurgePerimetreServiceIntegrationTest extends AbstractWorkerIntegrati
   }
 
   @Test
+  void executerPurgerConcertsHorsPerimetre_ficheSansDepartement_supprime() {
+    utilisateur("u1", "75");
+    fiche(null, null, null, 20);
+
+    service.executerPurgerConcertsHorsPerimetre();
+
+    assertEquals(List.of(), restantes());
+  }
+
+  @Test
+  void executerPurgerConcertsHorsPerimetre_ficheSansDepartementArtisteSuivi_conserve() {
+    utilisateur("u1", "75");
+    final UUID artisteSuivi = artiste();
+    jdbc.update(
+        "INSERT INTO user_artistes (user_id, artiste_id, artiste_affiche)"
+            + " VALUES ('u1', CAST(:id AS uuid), 'a')",
+        Map.of("id", artisteSuivi.toString()));
+    final UUID suivie = fiche(null, null, artisteSuivi, 20);
+
+    service.executerPurgerConcertsHorsPerimetre();
+
+    assertEquals(List.of(suivie), restantes());
+  }
+
+  @Test
   void executerPurgerConcertsHorsPerimetre_departementSuivi_conserve() {
     utilisateur("u1", "75");
     final UUID suivie = fiche("75", null, null, 40);

@@ -31,7 +31,12 @@ final class ControleInvariantsComplementaires {
   private static final String CLE_HEURE = "heure";
   private static final String JUMEAU = "jumeau";
   private static final String SALLE = "salle";
+  private static final String CLE_ARTISTE_NORM = "artisteNorm";
   private static final int MIN_FICHES_EN_ABSENCE = 3;
+  // Cinq artistes communs sur deux jours voisins : une distribution de
+  // festival, pas deux soirées d'un spectacle.
+  private static final int ARTISTES_COMMUNS_MIN = 5;
+  private static final int JOURS_MAX_ENTRE_SOIREES = 3;
   // Environ deux jours de cycles sans que la source renvoie la fiche suivie.
   private static final int SEUIL_FICHE_SUIVIE_EN_ABSENCE = 20;
   // Au-delà : théâtre à plusieurs salles internes, créneaux doubles légitimes.
@@ -105,7 +110,74 @@ final class ControleInvariantsComplementaires {
         + publication.publier("seance_dans_deux_salles", EVENEMENT, seancesDansDeuxSalles())
         + publication.publier("creneau_double_meme_source", EVENEMENT, creneauxDoublesMemeSource())
         + publication.publier("salle_fiches_en_absence", SALLE, sallesAvecFichesEnAbsence())
-        + publication.publier("fiche_suivie_en_absence", EVENEMENT, fichesSuiviesEnAbsence());
+        + publication.publier("fiche_suivie_en_absence", EVENEMENT, fichesSuiviesEnAbsence())
+        + publication.publier("plateau_identique_jours_voisins", EVENEMENT, plateauxIdentiques())
+        + publication.publier("salle_sans_position", SALLE, sallesSansPosition());
+  }
+
+  // Salle à concerts à venir que le géocodage n'a pas située : aucun
+  // rapprochement ni contrôle géographique ne l'atteint.
+  private Map<UUID, Map<String, Object>> sallesSansPosition() {
+    final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
+    jdbc.query(
+        """
+        SELECT s.id, s.nom, s.ville, s.dept, count(*) AS nb
+        FROM salles s JOIN evenements e ON e.salle_id = s.id AND e.date >= CURRENT_DATE
+        WHERE (s.latitude IS NULL OR s.longitude IS NULL) AND s.position_cherchee_le IS NOT NULL
+        GROUP BY s.id, s.nom, s.ville, s.dept
+        """,
+        Map.of(),
+        rs -> {
+          final Map<String, Object> details = new LinkedHashMap<>();
+          details.put(SALLE, rs.getString("nom"));
+          details.put("ville", rs.getString("ville"));
+          details.put("departement", rs.getString("dept"));
+          details.put("concerts", rs.getLong("nb"));
+          anomalies.put(rs.getObject("id", UUID.class), details);
+        });
+    return anomalies;
+  }
+
+  // Un billet « un jour » qui porte la distribution complète d'un festival donne
+  // une fiche à chaque jour : une seule date est réelle, aucune source ne dit
+  // laquelle. Le plus récent des deux est signalé.
+  private Map<UUID, Map<String, Object>> plateauxIdentiques() {
+    final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
+    jdbc.query(
+        """
+        SELECT CASE WHEN e1.first_seen >= e2.first_seen THEN e1.id ELSE e2.id END AS recent,
+               CASE WHEN e1.first_seen >= e2.first_seen THEN e2.id ELSE e1.id END AS jumeau,
+               e1.artiste_norm, e1.date::text AS date_a, e2.date::text AS date_b,
+               coalesce(s.nom, '?') AS salle,
+               (SELECT count(*) FROM evenement_artistes a1
+                 JOIN evenement_artistes a2 ON a2.artiste_norm = a1.artiste_norm
+                WHERE a1.evenement_id = e1.id AND a2.evenement_id = e2.id) AS communs
+        FROM evenements e1
+        JOIN evenements e2 ON e2.id > e1.id AND e2.salle_id = e1.salle_id
+         AND e2.artiste_norm = e1.artiste_norm AND e2.date <> e1.date
+         AND abs(e2.date - e1.date) <= :joursMax
+        LEFT JOIN salles s ON s.id = e1.salle_id
+        WHERE e1.date >= CURRENT_DATE AND NOT e1.date_a_confirmer AND NOT e2.date_a_confirmer
+          AND EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = e1.id
+                        AND o.source = 'eventim')
+          AND EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = e2.id
+                        AND o.source = 'eventim')
+          AND (SELECT count(*) FROM evenement_artistes a1
+                JOIN evenement_artistes a2 ON a2.artiste_norm = a1.artiste_norm
+               WHERE a1.evenement_id = e1.id AND a2.evenement_id = e2.id) >= :plateauMin
+        """,
+        Map.of("joursMax", JOURS_MAX_ENTRE_SOIREES, "plateauMin", ARTISTES_COMMUNS_MIN),
+        rs -> {
+          final Map<String, Object> details = new LinkedHashMap<>();
+          details.put(CLE_ARTISTE_NORM, rs.getString(COLONNE_ARTISTE_NORM));
+          details.put(SALLE, rs.getString(SALLE));
+          details.put("dateA", rs.getString("date_a"));
+          details.put("dateB", rs.getString("date_b"));
+          details.put("artistesCommuns", rs.getLong("communs"));
+          details.put(JUMEAU, rs.getObject(JUMEAU, UUID.class).toString());
+          anomalies.put(rs.getObject("recent", UUID.class), details);
+        });
+    return anomalies;
   }
 
   // Fiche à venir suivie que ses sources ne renvoient plus depuis environ
@@ -128,7 +200,7 @@ final class ControleInvariantsComplementaires {
         Map.of("seuil", SEUIL_FICHE_SUIVIE_EN_ABSENCE),
         rs -> {
           final Map<String, Object> details = new LinkedHashMap<>();
-          details.put("artisteNorm", rs.getString(COLONNE_ARTISTE_NORM));
+          details.put(CLE_ARTISTE_NORM, rs.getString(COLONNE_ARTISTE_NORM));
           details.put(DATE, rs.getString(DATE));
           details.put(CLE_HEURE, rs.getString(CLE_HEURE));
           details.put(SALLE, rs.getString(SALLE));
@@ -332,7 +404,8 @@ final class ControleInvariantsComplementaires {
                    CASE WHEN e1.first_seen >= e2.first_seen THEN e2.id ELSE e1.id END AS jumeau,
                    e1.salle_id AS salle_id, e1.artiste_norm AS titre_a,
                    e2.artiste_norm AS titre_b, s.nom AS salle,
-                   e1.date::text AS date, e1.heure::text AS heure
+                   e1.date::text AS date, e1.heure::text AS heure,
+                   s.plusieurs_scenes AS plusieurs_scenes
             FROM ev e1
             JOIN ev e2 ON e2.salle_id = e1.salle_id AND e2.date = e1.date AND e2.heure = e1.heure
                       AND e1.id < e2.id
@@ -350,7 +423,8 @@ final class ControleInvariantsComplementaires {
     for (final Map<String, Object> paire : paires) {
       // Un théâtre à plusieurs salles joue des spectacles différents au même
       // créneau ; deux variantes d'un même programme dans une église, non.
-      if (parSalle.get(paire.get("salle_id")) >= SEUIL_CRENEAUX_SALLE_MULTIPLE
+      if ((parSalle.get(paire.get("salle_id")) >= SEUIL_CRENEAUX_SALLE_MULTIPLE
+              || Boolean.TRUE.equals(paire.get("plusieurs_scenes")))
           && !TitresDeSpectacle.sontVariantes(
               (String) paire.get("titre_a"), (String) paire.get("titre_b"))) {
         continue;

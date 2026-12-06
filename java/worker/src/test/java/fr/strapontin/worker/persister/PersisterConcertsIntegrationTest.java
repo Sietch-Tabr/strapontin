@@ -4,12 +4,15 @@
  */
 package fr.strapontin.worker.persister;
 
+import static fr.strapontin.worker.ConcertsFusionnes.seuls;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.core.IdentifiantLieuEventim;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.core.ObservationFusionnee;
 import fr.strapontin.core.PositionLieu;
 import fr.strapontin.sources.enrichissement.ClientNominatim;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
@@ -213,7 +216,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     final PersistanceIncompleteException exception =
         assertThrows(
             PersistanceIncompleteException.class,
-            () -> persisterConcerts.persisterConcerts(List.of(fautive, valide)));
+            () -> persisterConcerts.persisterConcerts(seuls(List.of(fautive, valide))));
 
     assertEquals(1, exception.nombreFichesEnEchec());
     assertEquals(1, exception.resultatPartiel().nbInseres());
@@ -226,11 +229,141 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     final List<ConcertBrut> liste =
         List.of(concert("Julien Clerc", "2098-09-15", "Accor Arena", "ticketmaster"));
 
-    final PersisterConcerts.ResultatPersistance res = persisterConcerts.persisterConcerts(liste);
+    final PersisterConcerts.ResultatPersistance res =
+        persisterConcerts.persisterConcerts(seuls(liste));
 
     assertEquals(1, res.nbInseres());
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(1L, count);
+  }
+
+  @Test
+  void persisterConcerts_observationAbsorbeeParLeDedoublonnage_rafraichitSaFiche() {
+    final ConcertBrut eventim =
+        ConcertBrut.nouveau()
+            .artiste("Slimane")
+            .date("2098-05-11")
+            .heure("20:00")
+            .salle("Le Dôme")
+            .ville("Marseille")
+            .dept("13")
+            .url("https://eventim.example/22393615")
+            .source("eventim")
+            .construire();
+    persisterConcerts.persisterConcerts(seuls(List.of(eventim)));
+    jdbc.update(
+        "UPDATE observations SET updated_at = now() - interval '10 days'"
+            + " WHERE source = 'eventim'",
+        Map.of());
+    jdbc.update(
+        "UPDATE evenements SET absences_consecutives = 7, updated_at = now() - interval '10 days'",
+        Map.of());
+    final ConcertBrut ticketmaster =
+        ConcertBrut.nouveau()
+            .artiste("Vitaa")
+            .date("2098-05-11")
+            .heure("20:00")
+            .salle("Le Dôme")
+            .ville("Marseille")
+            .dept("13")
+            .url("https://tm.example/vitaa")
+            .source("ticketmaster")
+            .construire();
+    final ConcertFusionne fusionne =
+        new ConcertFusionne(
+            ticketmaster,
+            List.of(new ObservationFusionnee("eventim", "https://eventim.example/22393615", null)));
+
+    persisterConcerts.persisterConcerts(List.of(fusionne));
+
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+            "SELECT absences_consecutives FROM evenements WHERE artiste_norm = 'slimane'",
+            Map.of(),
+            Integer.class));
+    assertEquals(
+        1L,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM observations WHERE source = 'eventim'"
+                + " AND updated_at > now() - interval '1 hour'",
+            Map.of(),
+            Long.class));
+  }
+
+  private static ConcertBrut seanceDuo(
+      final String artiste, final String source, final String url) {
+    return ConcertBrut.nouveau()
+        .artiste(artiste)
+        .date("2098-06-30")
+        .heure("20:00")
+        .salle("Sud de France Arena")
+        .ville("Montpellier")
+        .dept("34")
+        .url(url)
+        .source(source)
+        .construire();
+  }
+
+  // La séance publiée par Eventim sous le second artiste du duo, avant que le principal soit
+  // retenu, coexiste avec la fiche Ticketmaster du principal : l'URL corrigée fusionne les deux.
+  @Test
+  void
+      persisterConcerts_urlEventimSousLeSecondArtisteDejaPresenteSousLePrincipal_fusionneLesFiches() {
+    final String url = "https://eventim.example/vitaa-slimane-22468";
+    persisterConcerts.persisterConcerts(
+        seuls(List.of(seanceDuo("Vitaa", "ticketmaster", "https://tm.example/vitaa-1"))));
+    persisterConcerts.persisterConcerts(seuls(List.of(seanceDuo("Slimane", "eventim", url))));
+    assertEquals(2L, jdbc.queryForObject("SELECT count(*) FROM evenements", Map.of(), Long.class));
+
+    final ConcertBrut principal =
+        seanceDuo("Vitaa", "eventim", url)
+            .copier()
+            .artistesInvites(List.of("Slimane"))
+            .construire();
+    persisterConcerts.persisterConcerts(seuls(List.of(principal)));
+
+    assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM evenements", Map.of(), Long.class));
+    assertEquals(
+        "vitaa",
+        jdbc.queryForObject("SELECT artiste_norm FROM evenements", Map.of(), String.class));
+    assertEquals(
+        2L, jdbc.queryForObject("SELECT count(*) FROM observations", Map.of(), Long.class));
+  }
+
+  private static ConcertBrut passEventim(final String finDePass) {
+    return ConcertBrut.nouveau()
+        .artiste("Kyo")
+        .date("2098-05-15")
+        .salle("Parc de la Villette")
+        .ville("Paris")
+        .dept("75")
+        .url("https://eventim.example/pass-22417874")
+        .source("eventim")
+        .finDePass(finDePass)
+        .construire();
+  }
+
+  private boolean dateAConfirmer() {
+    return Boolean.TRUE.equals(
+        jdbc.queryForObject("SELECT date_a_confirmer FROM concerts", Map.of(), Boolean.class));
+  }
+
+  @Test
+  void persisterConcerts_passDePlusieursJours_fichePortantDateAConfirmer() {
+    persisterConcerts.persisterConcerts(seuls(List.of(passEventim("2098-05-16"))));
+
+    assertTrue(dateAConfirmer());
+  }
+
+  // Une date précisée par un billet d'un jour ne redevient jamais « à confirmer » au passage d'un
+  // pass.
+  @Test
+  void persisterConcerts_billetPrecisPuisPass_gardeLaDateConfirmee() {
+    persisterConcerts.persisterConcerts(seuls(List.of(passEventim(null))));
+    persisterConcerts.persisterConcerts(seuls(List.of(passEventim("2098-05-16"))));
+
+    assertFalse(dateAConfirmer());
   }
 
   @Test
@@ -248,7 +381,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .statut("cancelled")
             .construire();
 
-    persisterConcerts.persisterConcerts(List.of(annule));
+    persisterConcerts.persisterConcerts(seuls(List.of(annule)));
 
     assertEquals(
         "cancelled", jdbc.queryForObject("SELECT statut FROM evenements", Map.of(), String.class));
@@ -268,13 +401,13 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             "Théâtre Quintaou",
             "eventim",
             "https://www.eventim.fr/event/dedienne-21898719/");
-    persisterConcerts.persisterConcerts(List.of(vu));
+    persisterConcerts.persisterConcerts(seuls(List.of(vu)));
     jdbc.update(
         "UPDATE evenements SET absences_consecutives = 18, absence_detectee_le = now(),"
             + " suppression_suggeree_le = now()",
         Map.of());
 
-    persisterConcerts.persisterConcerts(List.of(vu));
+    persisterConcerts.persisterConcerts(seuls(List.of(vu)));
 
     final Map<String, Object> fiche =
         jdbc.queryForMap(
@@ -307,7 +440,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .url("https://www.eventim.fr/event/niska-stade-de-france-1/")
             .construire();
 
-    persisterConcerts.persisterConcerts(List.of(sansVille));
+    persisterConcerts.persisterConcerts(seuls(List.of(sansVille)));
 
     assertEquals(
         "Saint-Denis",
@@ -330,8 +463,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .artistesInvites(List.of("Bertrand Belin", "Alain Chamfort", "Charlie Winston"))
             .construire();
 
-    persisterConcerts.persisterConcerts(List.of(soiree));
-    persisterConcerts.persisterConcerts(List.of(soiree));
+    persisterConcerts.persisterConcerts(seuls(List.of(soiree)));
+    persisterConcerts.persisterConcerts(seuls(List.of(soiree)));
 
     assertEquals(
         List.of("alain chamfort", "bertrand belin"),
@@ -366,13 +499,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         .thenReturn(Optional.of(new ClientNominatim.Coordonnees(48.8567, 2.3523)));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Artiste GPS",
-                "2098-09-20",
-                "Zenith Historique Inconnu",
-                "ticketmaster:venue-gps-1",
-                null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Artiste GPS",
+                    "2098-09-20",
+                    "Zenith Historique Inconnu",
+                    "ticketmaster:venue-gps-1",
+                    null))));
 
     final Long nbSalles = jdbc.queryForObject("SELECT COUNT(*) FROM salles", Map.of(), Long.class);
     assertEquals(1L, nbSalles, "aucune nouvelle salle ne doit être créée");
@@ -389,13 +523,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_lieuTicketmaster_enregistreSonNomPublie() {
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Artiste Libelle",
-                "2098-09-22",
-                "Elysee Montmartre",
-                "ticketmaster:venue-lib-1",
-                null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Artiste Libelle",
+                    "2098-09-22",
+                    "Elysee Montmartre",
+                    "ticketmaster:venue-lib-1",
+                    null))));
 
     assertEquals(
         "Elysee Montmartre",
@@ -412,13 +547,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         .thenReturn(Optional.of(new ClientNominatim.Coordonnees(48.8566, 2.3522)));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Artiste GPS 2",
-                "2098-09-21",
-                "Zenith Nouveau Lieu",
-                "ticketmaster:venue-gps-2",
-                null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Artiste GPS 2",
+                    "2098-09-21",
+                    "Zenith Nouveau Lieu",
+                    "ticketmaster:venue-gps-2",
+                    null))));
 
     final Map<String, Object> salleCreee =
         jdbc.queryForMap(
@@ -432,13 +568,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     when(clientNominatim.geocoder("Zenith Sans Geocodage, Paris")).thenReturn(Optional.empty());
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Artiste GPS 3",
-                "2098-09-22",
-                "Zenith Sans Geocodage",
-                "ticketmaster:venue-gps-3",
-                null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Artiste GPS 3",
+                    "2098-09-22",
+                    "Zenith Sans Geocodage",
+                    "ticketmaster:venue-gps-3",
+                    null))));
 
     final Map<String, Object> salleCreee =
         jdbc.queryForMap(
@@ -452,9 +589,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     when(clientNominatim.geocoder("Zenith Avec Ville, Paris")).thenReturn(Optional.empty());
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Artiste Ville", "2098-09-23", "Zenith Avec Ville", "ticketmaster:venue-v", null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Artiste Ville",
+                    "2098-09-23",
+                    "Zenith Avec Ville",
+                    "ticketmaster:venue-v",
+                    null))));
 
     assertEquals(
         "Paris",
@@ -509,11 +651,11 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     creerSalleTm("Alhambra", "alhambra", "venueAlh");
     creerSalleTm("La Maroquinerie", "la maroquinerie", "venueMaro");
     persisterConcerts.persisterConcerts(
-        List.of(concertTmDeSalle("Alhambra", "venueAlh", "https://tm/2")));
+        seuls(List.of(concertTmDeSalle("Alhambra", "venueAlh", "https://tm/2"))));
     rattacherObservation("https://tm/1", "La Maroquinerie");
 
     persisterConcerts.persisterConcerts(
-        List.of(concertTmDeSalle("La Maroquinerie", "venueMaro", "https://tm/1")));
+        seuls(List.of(concertTmDeSalle("La Maroquinerie", "venueMaro", "https://tm/1"))));
 
     assertEquals(1, nombreEvenements());
   }
@@ -525,11 +667,11 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     creerSalleTm("Alhambra", "alhambra", "venueAlh");
     creerSalleTm("La Maroquinerie", "la maroquinerie", "venueMaro");
     persisterConcerts.persisterConcerts(
-        List.of(concertTmDeSalle("Alhambra", "venueAlh", "https://tm/2")));
+        seuls(List.of(concertTmDeSalle("Alhambra", "venueAlh", "https://tm/2"))));
     rattacherObservation("https://tm/1", "Alhambra");
 
     persisterConcerts.persisterConcerts(
-        List.of(concertTmDeSalle("La Maroquinerie", "venueMaro", "https://tm/1")));
+        seuls(List.of(concertTmDeSalle("La Maroquinerie", "venueMaro", "https://tm/1"))));
 
     assertEquals(2, nombreEvenements());
   }
@@ -541,13 +683,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         .thenReturn(Optional.of(new ClientNominatim.Coordonnees(45.1388794, -0.155064)));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Artiste GPS 4",
-                "2098-09-23",
-                "Zenith Homonyme Lointain",
-                "ticketmaster:venue-gps-4",
-                null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Artiste GPS 4",
+                    "2098-09-23",
+                    "Zenith Homonyme Lointain",
+                    "ticketmaster:venue-gps-4",
+                    null))));
 
     final Map<String, Object> salleCreee =
         jdbc.queryForMap(
@@ -575,8 +718,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .genre("Pop")
             .construire();
 
-    persisterConcerts.persisterConcerts(List.of(v1));
-    persisterConcerts.persisterConcerts(List.of(v2));
+    persisterConcerts.persisterConcerts(seuls(List.of(v1)));
+    persisterConcerts.persisterConcerts(seuls(List.of(v2)));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(1L, count);
@@ -601,10 +744,12 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_produitEventimTitreEtHeureModifies_garde_uneSeuleFiche() {
     persisterConcerts.persisterConcerts(
-        List.of(
-            produitEventim("Bejart Ballet Lausanne", "20:30", "2098-03-05", "bejart-22173044")));
+        seuls(
+            List.of(
+                produitEventim(
+                    "Bejart Ballet Lausanne", "20:30", "2098-03-05", "bejart-22173044"))));
     persisterConcerts.persisterConcerts(
-        List.of(produitEventim("Bolero", "20:00", "2098-03-05", "bolero-22173044")));
+        seuls(List.of(produitEventim("Bolero", "20:00", "2098-03-05", "bolero-22173044"))));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
     final Map<String, Object> fiche =
@@ -630,12 +775,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .classification("music")
             .genre("Danse")
             .construire();
-    persisterConcerts.persisterConcerts(List.of(ticketmaster));
+    persisterConcerts.persisterConcerts(seuls(List.of(ticketmaster)));
     persisterConcerts.persisterConcerts(
-        List.of(
-            produitEventim("Bejart Ballet Lausanne", "20:30", "2098-03-05", "bejart-22173044")));
+        seuls(
+            List.of(
+                produitEventim(
+                    "Bejart Ballet Lausanne", "20:30", "2098-03-05", "bejart-22173044"))));
     persisterConcerts.persisterConcerts(
-        List.of(produitEventim("Bolero", "20:00", "2098-03-05", "bolero-22173044")));
+        seuls(List.of(produitEventim("Bolero", "20:00", "2098-03-05", "bolero-22173044"))));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
     final Map<String, Object> fiche =
@@ -664,9 +811,9 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   void persisterConcerts_pageDeSalleAuTitreModifie_garde_uneSeuleFiche() {
     final String url = "https://usineachapeaux.fr/agenda/concert-1";
     persisterConcerts.persisterConcerts(
-        List.of(pageSiteSalle("Blue Katrice x Chandail Chandail x Mona Guba", url)));
+        seuls(List.of(pageSiteSalle("Blue Katrice x Chandail Chandail x Mona Guba", url))));
     persisterConcerts.persisterConcerts(
-        List.of(pageSiteSalle("Mona Guba x Blue Katrice x Chandail Chandail", url)));
+        seuls(List.of(pageSiteSalle("Mona Guba x Blue Katrice x Chandail Chandail", url))));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
     assertEquals(
@@ -717,7 +864,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .source("eventim")
             .classification("music")
             .construire();
-    persisterConcerts.persisterConcerts(List.of(hommage));
+    persisterConcerts.persisterConcerts(seuls(List.of(hommage)));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
     final Map<String, Object> fiche =
@@ -746,7 +893,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .classification("music")
             .statut("onsale")
             .construire();
-    persisterConcerts.persisterConcerts(List.of(premier));
+    persisterConcerts.persisterConcerts(seuls(List.of(premier)));
 
     final ConcertBrut heureDifferente =
         ConcertBrut.nouveau()
@@ -761,7 +908,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .classification("music")
             .statut("onsale")
             .construire();
-    persisterConcerts.persisterConcerts(List.of(heureDifferente));
+    persisterConcerts.persisterConcerts(seuls(List.of(heureDifferente)));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
   }
@@ -795,18 +942,19 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         Map.of("id", evenementId.toString()));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("AC/DC - Live Tribute - By Smack")
-                .date("2098-11-04")
-                .heure("20:00")
-                .salle("Le Balajo")
-                .ville("Paris")
-                .dept("75")
-                .url("https://www.eventim.fr/event/ac-dc-tribute-22026718")
-                .source("eventim")
-                .classification("music")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("AC/DC - Live Tribute - By Smack")
+                    .date("2098-11-04")
+                    .heure("20:00")
+                    .salle("Le Balajo")
+                    .ville("Paris")
+                    .dept("75")
+                    .url("https://www.eventim.fr/event/ac-dc-tribute-22026718")
+                    .source("eventim")
+                    .classification("music")
+                    .construire())));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
     assertEquals(
@@ -818,9 +966,9 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_memeProduitEventimAUneAutreDate_creeUneAutreFiche() {
     persisterConcerts.persisterConcerts(
-        List.of(produitEventim("Bolero", "20:30", "2098-03-05", "bolero-22173044")));
+        seuls(List.of(produitEventim("Bolero", "20:30", "2098-03-05", "bolero-22173044"))));
     persisterConcerts.persisterConcerts(
-        List.of(produitEventim("Bolero", "20:30", "2098-03-06", "bolero-22173044")));
+        seuls(List.of(produitEventim("Bolero", "20:30", "2098-03-06", "bolero-22173044"))));
 
     assertEquals(2L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
   }
@@ -833,10 +981,10 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_produitEventimDontLaDateChange_suitSaFiche() {
     persisterConcerts.persisterConcerts(
-        List.of(produitEventim("Keren Ann", "20:30", "2098-12-11", "keren-ann-21934489")));
+        seuls(List.of(produitEventim("Keren Ann", "20:30", "2098-12-11", "keren-ann-21934489"))));
     vieillirObservations();
     persisterConcerts.persisterConcerts(
-        List.of(produitEventim("Keren Ann", "20:30", "2098-12-12", "keren-ann-21934489")));
+        seuls(List.of(produitEventim("Keren Ann", "20:30", "2098-12-12", "keren-ann-21934489"))));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
     assertEquals(
@@ -860,12 +1008,12 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .classification("music")
             .genre("Rap")
             .construire();
-    persisterConcerts.persisterConcerts(List.of(ticketmaster));
+    persisterConcerts.persisterConcerts(seuls(List.of(ticketmaster)));
     persisterConcerts.persisterConcerts(
-        List.of(produitEventim("Zimmer90", "20:00", "2098-11-17", "zimmer90-21305058")));
+        seuls(List.of(produitEventim("Zimmer90", "20:00", "2098-11-17", "zimmer90-21305058"))));
     vieillirObservations();
     persisterConcerts.persisterConcerts(
-        List.of(produitEventim("Zimmer90", "18:30", "2098-11-17", "zimmer90-21305058")));
+        seuls(List.of(produitEventim("Zimmer90", "18:30", "2098-11-17", "zimmer90-21305058"))));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
     assertEquals(
@@ -877,12 +1025,13 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_produitEventimDeDeuxSeancesDansLeLot_garde_deuxFiches() {
     persisterConcerts.persisterConcerts(
-        List.of(produitEventim("Flashdance", "13:30", "2098-05-02", "flashdance-21040341")));
+        seuls(List.of(produitEventim("Flashdance", "13:30", "2098-05-02", "flashdance-21040341"))));
     vieillirObservations();
     persisterConcerts.persisterConcerts(
-        List.of(
-            produitEventim("Flashdance", "13:30", "2098-05-02", "flashdance-21040341"),
-            produitEventim("Flashdance", "21:00", "2098-05-02", "flashdance-21040341")));
+        seuls(
+            List.of(
+                produitEventim("Flashdance", "13:30", "2098-05-02", "flashdance-21040341"),
+                produitEventim("Flashdance", "21:00", "2098-05-02", "flashdance-21040341"))));
 
     assertEquals(2L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
   }
@@ -918,9 +1067,9 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .genre("Pop")
             .construire();
 
-    persisterConcerts.persisterConcerts(List.of(viaTm));
-    persisterConcerts.persisterConcerts(List.of(viaEventim));
-    persisterConcerts.persisterConcerts(List.of(viaEventim));
+    persisterConcerts.persisterConcerts(seuls(List.of(viaTm)));
+    persisterConcerts.persisterConcerts(seuls(List.of(viaEventim)));
+    persisterConcerts.persisterConcerts(seuls(List.of(viaEventim)));
 
     final String statut =
         jdbc.queryForObject(
@@ -949,8 +1098,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .genre("Pop")
             .construire();
 
-    persisterConcerts.persisterConcerts(List.of(v1));
-    persisterConcerts.persisterConcerts(List.of(v2));
+    persisterConcerts.persisterConcerts(seuls(List.of(v1)));
+    persisterConcerts.persisterConcerts(seuls(List.of(v2)));
 
     final Map<String, Object> row =
         jdbc.queryForMap("SELECT salle, salle_norm FROM concerts", Map.of());
@@ -985,7 +1134,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
                 .genre("Pop")
                 .construire());
 
-    persisterConcerts.persisterConcerts(liste);
+    persisterConcerts.persisterConcerts(seuls(liste));
 
     final String artiste =
         jdbc.queryForObject(
@@ -998,7 +1147,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_listeVide_retourneIdsVides() {
     final PersisterConcerts.ResultatPersistance res =
-        persisterConcerts.persisterConcerts(List.of());
+        persisterConcerts.persisterConcerts(seuls(List.of()));
     assertEquals(0, res.nbInseres() + res.nbMisAJour());
   }
 
@@ -1006,9 +1155,9 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   void persisterConcerts_artisteRenommeAvecSuffixeNumerique_metsAJourPasInsertion() {
     // ticket — "Star Academy" -> "Star Academy 1" entre deux fetches TM, même salle/date
     persisterConcerts.persisterConcerts(
-        List.of(concert("Star Academy", DATE_RECENTE, "Accor Arena", "ticketmaster")));
+        seuls(List.of(concert("Star Academy", DATE_RECENTE, "Accor Arena", "ticketmaster"))));
     persisterConcerts.persisterConcerts(
-        List.of(concert("Star Academy 1", DATE_RECENTE, "Accor Arena", "ticketmaster")));
+        seuls(List.of(concert("Star Academy 1", DATE_RECENTE, "Accor Arena", "ticketmaster"))));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(1L, count);
@@ -1018,16 +1167,21 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   void persisterConcerts_artisteRenommeAvecArticleAjoute_metsAJourPasInsertion() {
     // ticket — "Comédies Musicales" -> "Les Comédies Musicales" entre deux fetches TM
     persisterConcerts.persisterConcerts(
-        List.of(
-            concert(
-                "Comédies Musicales", "2098-11-19", "Cirque D'Hiver Bouglione", "ticketmaster")));
+        seuls(
+            List.of(
+                concert(
+                    "Comédies Musicales",
+                    "2098-11-19",
+                    "Cirque D'Hiver Bouglione",
+                    "ticketmaster"))));
     persisterConcerts.persisterConcerts(
-        List.of(
-            concert(
-                "Les Comédies Musicales",
-                "2098-11-19",
-                "Cirque D'Hiver Bouglione",
-                "ticketmaster")));
+        seuls(
+            List.of(
+                concert(
+                    "Les Comédies Musicales",
+                    "2098-11-19",
+                    "Cirque D'Hiver Bouglione",
+                    "ticketmaster"))));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(1L, count);
@@ -1036,9 +1190,9 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_artistesDistinctsMemeSalleEtDate_conserveLesDeuxConcerts() {
     persisterConcerts.persisterConcerts(
-        List.of(concert("Pink", DATE_RECENTE, "Accor Arena", "ticketmaster")));
+        seuls(List.of(concert("Pink", DATE_RECENTE, "Accor Arena", "ticketmaster"))));
     persisterConcerts.persisterConcerts(
-        List.of(concert("Pink Floyd", DATE_RECENTE, "Accor Arena", "ticketmaster")));
+        seuls(List.of(concert("Pink Floyd", DATE_RECENTE, "Accor Arena", "ticketmaster"))));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(2L, count);
@@ -1062,9 +1216,10 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         Map.of("uuid", salleId.toString()));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Stromae", "2098-10-01", "Accor Arena", "ticketmaster:KovZpaZGFe", null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Stromae", "2098-10-01", "Accor Arena", "ticketmaster:KovZpaZGFe", null))));
 
     final UUID uuidEnBase =
         jdbc.queryForObject(
@@ -1095,21 +1250,22 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         Map.of("uuid", salleQuimperId.toString()));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Chimène Badi")
-                .date("2099-12-18")
-                .heure("20:30")
-                .salle("Parc Des Expositions Brezillet")
-                .ville("Saint-Brieuc")
-                .dept("22")
-                .url("https://www.ticketmaster.fr/chimene-badi")
-                .source("ticketmaster")
-                .classification("music")
-                .genre("Pop")
-                .statut("onsale")
-                .salleSourceId("ticketmaster:rZFSnyZAv1F")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Chimène Badi")
+                    .date("2099-12-18")
+                    .heure("20:30")
+                    .salle("Parc Des Expositions Brezillet")
+                    .ville("Saint-Brieuc")
+                    .dept("22")
+                    .url("https://www.ticketmaster.fr/chimene-badi")
+                    .source("ticketmaster")
+                    .classification("music")
+                    .genre("Pop")
+                    .statut("onsale")
+                    .salleSourceId("ticketmaster:rZFSnyZAv1F")
+                    .construire())));
 
     final UUID salleEnBase =
         jdbc.queryForObject(
@@ -1169,21 +1325,22 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             (rs, _) -> rs.getObject("id", UUID.class));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Jerome Commandeur")
-                .date("2099-03-03")
-                .heure("20:30")
-                .salle("Parc Des Expositions Brezillet")
-                .ville("Saint-Brieuc")
-                .dept("22")
-                .url("https://www.ticketmaster.fr/jerome-commandeur")
-                .source("ticketmaster")
-                .classification("music")
-                .genre("Pop")
-                .statut("onsale")
-                .salleSourceId("ticketmaster:rZFSnyZAv1F")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Jerome Commandeur")
+                    .date("2099-03-03")
+                    .heure("20:30")
+                    .salle("Parc Des Expositions Brezillet")
+                    .ville("Saint-Brieuc")
+                    .dept("22")
+                    .url("https://www.ticketmaster.fr/jerome-commandeur")
+                    .source("ticketmaster")
+                    .classification("music")
+                    .genre("Pop")
+                    .statut("onsale")
+                    .salleSourceId("ticketmaster:rZFSnyZAv1F")
+                    .construire())));
 
     final UUID salleEnBase =
         jdbc.queryForObject(
@@ -1216,9 +1373,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
     // Fetch avec le nouveau nom
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Dua Lipa", "2098-11-15", "Plenitude Arena", "ticketmaster:KovZpbFGFe", null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Dua Lipa",
+                    "2098-11-15",
+                    "Plenitude Arena",
+                    "ticketmaster:KovZpbFGFe",
+                    null))));
 
     final UUID uuidEnBase =
         jdbc.queryForObject(
@@ -1254,15 +1416,17 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
     // Premier fetch — UUID résolu via salle_sources
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Mika", "2098-10-10", "Zénith Paris", "ticketmaster:KovZpZenith", null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Mika", "2098-10-10", "Zénith Paris", "ticketmaster:KovZpZenith", null))));
 
     // Deuxième fetch — variante mineure de nom → réconciliation salle déclenchée
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Mika", "2098-10-10", "Zenith de Paris", "ticketmaster:KovZpZenith", null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Mika", "2098-10-10", "Zenith de Paris", "ticketmaster:KovZpZenith", null))));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(1L, count, "la réconciliation ne doit pas créer un doublon");
@@ -1280,9 +1444,10 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   void persisterConcerts_salleSourceIdInconnuDeSalleSources_upsertEtAttribueUuid() {
     // ticket — une salle absente de salle_sources doit être upsertée automatiquement
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Stromae", "2098-11-20", "L'Empreinte", "ticketmaster:KovZpEmpreinte", null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Stromae", "2098-11-20", "L'Empreinte", "ticketmaster:KovZpEmpreinte", null))));
 
     final Long nbSalles =
         jdbc.queryForObject(
@@ -1321,13 +1486,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             (rs, _) -> rs.getObject("id", UUID.class));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Billie Eilish",
-                "2098-11-01",
-                "LA SEINE MUSICALE",
-                "ticketmaster:rZ7SnyZaA4L",
-                null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Billie Eilish",
+                    "2098-11-01",
+                    "LA SEINE MUSICALE",
+                    "ticketmaster:rZ7SnyZaA4L",
+                    null))));
 
     final Long nbSalles =
         jdbc.queryForObject(
@@ -1361,21 +1527,22 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     // CorrespondanceSalle + le préfiltre élargi de chercherSalleParTokens, upsertSalleSource
     // créerait une deuxième salle distincte au lieu de rattacher au salle_id existant.
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Stromae")
-                .date(DATE_RECENTE)
-                .heure("20:30")
-                .salle("L'Olympia")
-                .ville("Paris")
-                .dept("75")
-                .url("https://example.com/stromae-tm")
-                .source("ticketmaster")
-                .classification("music")
-                .genre("Pop")
-                .statut("onsale")
-                .salleSourceId("ticketmaster:KovZOlympia")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Stromae")
+                    .date(DATE_RECENTE)
+                    .heure("20:30")
+                    .salle("L'Olympia")
+                    .ville("Paris")
+                    .dept("75")
+                    .url("https://example.com/stromae-tm")
+                    .source("ticketmaster")
+                    .classification("music")
+                    .genre("Pop")
+                    .statut("onsale")
+                    .salleSourceId("ticketmaster:KovZOlympia")
+                    .construire())));
 
     final UUID uuidOriginal =
         jdbc.queryForObject(
@@ -1385,21 +1552,22 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     assertNotNull(uuidOriginal, "la salle TM doit être créée avec la salle_cle normalisée");
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Stromae")
-                .date("2098-11-21")
-                .heure("20:30")
-                .salle("LOlympia")
-                .ville("Paris")
-                .dept("75")
-                .url("https://example.com/stromae-eventim")
-                .source("eventim")
-                .classification("music")
-                .genre("Pop")
-                .statut("onsale")
-                .salleSourceId("eventim:internal:lolympia")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Stromae")
+                    .date("2098-11-21")
+                    .heure("20:30")
+                    .salle("LOlympia")
+                    .ville("Paris")
+                    .dept("75")
+                    .url("https://example.com/stromae-eventim")
+                    .source("eventim")
+                    .classification("music")
+                    .genre("Pop")
+                    .statut("onsale")
+                    .salleSourceId("eventim:internal:lolympia")
+                    .construire())));
 
     final Long nbSalles = jdbc.queryForObject("SELECT COUNT(*) FROM salles", Map.of(), Long.class);
     assertEquals(
@@ -1434,7 +1602,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             (rs, _) -> rs.getObject("id", UUID.class));
 
     persisterConcerts.persisterConcerts(
-        List.of(concertAvecSourceId("AC/DC", "2098-11-25", "LOlympia", null, null)));
+        seuls(List.of(concertAvecSourceId("AC/DC", "2098-11-25", "LOlympia", null, null))));
 
     final Long nbSalles = jdbc.queryForObject("SELECT COUNT(*) FROM salles", Map.of(), Long.class);
     assertEquals(1L, nbSalles, "aucune salle dupliquée ne doit être créée sans identifiant source");
@@ -1455,13 +1623,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     // ("Theatre le Forum Frejus" / "Le Forum - Salle Gounod") — aucun critère textuel ne peut les
     // rapprocher. artiste_norm+date+heure+dept identiques suffit à lui seul.
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Vincent Dedienne",
-                "2099-05-23",
-                "Le Forum - Salle Gounod",
-                "ticketmaster:leforum",
-                null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Vincent Dedienne",
+                    "2099-05-23",
+                    "Le Forum - Salle Gounod",
+                    "ticketmaster:leforum",
+                    null))));
 
     final UUID salleTM =
         jdbc.queryForObject(
@@ -1470,21 +1639,22 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             (rs, _) -> rs.getObject("salle_id", UUID.class));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Vincent Dedienne")
-                .date("2099-05-23")
-                .heure("20:30")
-                .salle("Theatre le Forum Frejus")
-                .ville("Paris")
-                .dept("75")
-                .url("https://example.com/dedienne-eventim")
-                .source("eventim")
-                .classification("music")
-                .genre("Pop")
-                .statut("onsale")
-                .salleSourceId("eventim:leforumfrejus")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Vincent Dedienne")
+                    .date("2099-05-23")
+                    .heure("20:30")
+                    .salle("Theatre le Forum Frejus")
+                    .ville("Paris")
+                    .dept("75")
+                    .url("https://example.com/dedienne-eventim")
+                    .source("eventim")
+                    .classification("music")
+                    .genre("Pop")
+                    .statut("onsale")
+                    .salleSourceId("eventim:leforumfrejus")
+                    .construire())));
 
     final Long nbSalles = jdbc.queryForObject("SELECT COUNT(*) FROM salles", Map.of(), Long.class);
     assertEquals(
@@ -1515,30 +1685,32 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     // Même artiste/date/heure mais département différent : la clé forte ne doit pas fusionner —
     // aucune preuve indépendante que c'est le même évènement réel.
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Vincent Dedienne",
-                "2099-05-23",
-                "Le Forum - Salle Gounod",
-                "ticketmaster:leforum2",
-                null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Vincent Dedienne",
+                    "2099-05-23",
+                    "Le Forum - Salle Gounod",
+                    "ticketmaster:leforum2",
+                    null))));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Vincent Dedienne")
-                .date("2099-05-23")
-                .heure("20:30")
-                .salle("Theatre le Forum Frejus")
-                .ville("Lyon")
-                .dept("69")
-                .url("https://example.com/dedienne-eventim-lyon")
-                .source("eventim")
-                .classification("music")
-                .genre("Pop")
-                .statut("onsale")
-                .salleSourceId("eventim:leforumfrejus2")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Vincent Dedienne")
+                    .date("2099-05-23")
+                    .heure("20:30")
+                    .salle("Theatre le Forum Frejus")
+                    .ville("Lyon")
+                    .dept("69")
+                    .url("https://example.com/dedienne-eventim-lyon")
+                    .source("eventim")
+                    .classification("music")
+                    .genre("Pop")
+                    .statut("onsale")
+                    .salleSourceId("eventim:leforumfrejus2")
+                    .construire())));
 
     final Long nbSalles = jdbc.queryForObject("SELECT COUNT(*) FROM salles", Map.of(), Long.class);
     assertEquals(2L, nbSalles, "deux salles distinctes doivent être créées, dept différent");
@@ -1575,20 +1747,21 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     // Nouveau concert homonyme, sans salleSourceId (déclenche chercherSalleParTokens), dept
     // Toulouse (31) — doit être rejeté par le filtre plutôt que fusionné à tort avec Lille.
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Artiste Toulouse")
-                .date("2098-11-28")
-                .heure("20:30")
-                .salle("Casino - Barriere")
-                .ville("Toulouse")
-                .dept("31")
-                .url("https://example.com/artiste-toulouse")
-                .source("ticketmaster")
-                .classification("music")
-                .genre("Pop")
-                .statut("onsale")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Artiste Toulouse")
+                    .date("2098-11-28")
+                    .heure("20:30")
+                    .salle("Casino - Barriere")
+                    .ville("Toulouse")
+                    .dept("31")
+                    .url("https://example.com/artiste-toulouse")
+                    .source("ticketmaster")
+                    .classification("music")
+                    .genre("Pop")
+                    .statut("onsale")
+                    .construire())));
 
     final UUID salleIdConcertToulouse =
         jdbc.queryForObject(
@@ -1614,9 +1787,10 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         Map.of());
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId(
-                "Julien Clerc", "2098-12-01", "Accor Arena", "ticketmaster:venue-aa", null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Julien Clerc", "2098-12-01", "Accor Arena", "ticketmaster:venue-aa", null))));
 
     final String dept =
         jdbc.queryForObject(
@@ -1634,21 +1808,22 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         Map.of());
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Julien Clerc")
-                .date("2098-12-01")
-                .heure("20:30")
-                .salle("Accor Arena")
-                .ville("Lyon")
-                .dept("69")
-                .url("https://example.com/julien-clerc")
-                .source("ticketmaster")
-                .classification("music")
-                .genre("Pop")
-                .statut("onsale")
-                .salleSourceId("ticketmaster:venue-aa")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Julien Clerc")
+                    .date("2098-12-01")
+                    .heure("20:30")
+                    .salle("Accor Arena")
+                    .ville("Lyon")
+                    .dept("69")
+                    .url("https://example.com/julien-clerc")
+                    .source("ticketmaster")
+                    .classification("music")
+                    .genre("Pop")
+                    .statut("onsale")
+                    .salleSourceId("ticketmaster:venue-aa")
+                    .construire())));
 
     final String dept =
         jdbc.queryForObject(
@@ -1662,8 +1837,10 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     // être créée — salle_id reste null (contrairement à upsertSalleSource, qui crée la salle
     // quand un identifiant source fiable est disponible).
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecSourceId("Angele", "2098-11-26", "Salle Totalement Inconnue", null, null)));
+        seuls(
+            List.of(
+                concertAvecSourceId(
+                    "Angele", "2098-11-26", "Salle Totalement Inconnue", null, null))));
 
     final Long nbSalles = jdbc.queryForObject("SELECT COUNT(*) FROM salles", Map.of(), Long.class);
     assertEquals(0L, nbSalles, "aucune salle ne doit être créée sans identifiant source fiable");
@@ -1688,7 +1865,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             concertSansUrl("Mika", "2098-10-01", "L'Olympia", "ticketmaster"),
             concertSansUrl("Mika", "2098-10-01", "L'Olympia Paris", "ticketmaster"));
 
-    persisterConcerts.persisterConcerts(liste);
+    persisterConcerts.persisterConcerts(seuls(liste));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(
@@ -1722,7 +1899,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             concertAvecSourceId(
                 "Coldplay", "2098-10-02", "ACCOR ARENA", "ticketmaster:KovZpAccor", null));
 
-    persisterConcerts.persisterConcerts(liste);
+    persisterConcerts.persisterConcerts(seuls(liste));
 
     final String nomEnBase =
         jdbc.queryForObject(
@@ -1743,7 +1920,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .construire();
 
     final PersisterConcerts.ResultatPersistance res =
-        persisterConcerts.persisterConcerts(List.of(concert));
+        persisterConcerts.persisterConcerts(seuls(List.of(concert)));
 
     assertEquals(0, res.nbInseres() + res.nbMisAJour());
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
@@ -1760,7 +1937,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             concertAvecHeure(
                 "Tartuffe", "2098-10-10", "20:00", "Comédie-Française", "ticketmaster"));
 
-    persisterConcerts.persisterConcerts(liste);
+    persisterConcerts.persisterConcerts(seuls(liste));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(2L, count, "matinée et soirée doivent être deux concerts distincts");
@@ -1775,14 +1952,24 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         "https://www.eventim.fr/event/solidays-2026-hippodrome-de-longchamp-21086080/";
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecUrl(
-                "Yael Naim", DATE_RECENTE, "Hippodrome de Longchamp", "eventim", urlFestival)));
+        seuls(
+            List.of(
+                concertAvecUrl(
+                    "Yael Naim",
+                    DATE_RECENTE,
+                    "Hippodrome de Longchamp",
+                    "eventim",
+                    urlFestival))));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertAvecUrl(
-                "Solidays 2026", DATE_RECENTE, "Hippodrome de Longchamp", "eventim", urlFestival)));
+        seuls(
+            List.of(
+                concertAvecUrl(
+                    "Solidays 2026",
+                    DATE_RECENTE,
+                    "Hippodrome de Longchamp",
+                    "eventim",
+                    urlFestival))));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(1L, count, "les deux concerts avec la même URL doivent fusionner en un seul");
@@ -1805,34 +1992,36 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     final String urlEvenement = "https://www.ticketmaster.fr/event/holiday-on-ice-123456";
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Holiday Nice")
-                .date(DATE_RECENTE)
-                .heure("20:30")
-                .salle("Zenith Paris - la Villette")
-                .ville("Paris")
-                .dept("75")
-                .url(urlEvenement)
-                .source("ticketmaster")
-                .classification("divers")
-                .statut("onsale")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Holiday Nice")
+                    .date(DATE_RECENTE)
+                    .heure("20:30")
+                    .salle("Zenith Paris - la Villette")
+                    .ville("Paris")
+                    .dept("75")
+                    .url(urlEvenement)
+                    .source("ticketmaster")
+                    .classification("divers")
+                    .statut("onsale")
+                    .construire())));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Holiday On Ice")
-                .date(DATE_RECENTE)
-                .heure("20:30")
-                .salle("Zenith Paris - la Villette")
-                .ville("Paris")
-                .dept("75")
-                .url(urlEvenement)
-                .source("ticketmaster")
-                .classification("divers")
-                .statut("onsale")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Holiday On Ice")
+                    .date(DATE_RECENTE)
+                    .heure("20:30")
+                    .salle("Zenith Paris - la Villette")
+                    .ville("Paris")
+                    .dept("75")
+                    .url(urlEvenement)
+                    .source("ticketmaster")
+                    .classification("divers")
+                    .statut("onsale")
+                    .construire())));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(1L, count, "l'ancienne ligne corrompue doit être absorbée, pas dupliquée");
@@ -1852,34 +2041,36 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     final String urlEvenement = "https://www.ticketmaster.fr/event/pussycat-dolls-653083";
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("The Pussycat Dolls")
-                .date(DATE_RECENTE)
-                .heure("20:00")
-                .salle("Accor Arena")
-                .ville("Paris")
-                .dept("75")
-                .url(urlEvenement)
-                .source("ticketmaster")
-                .classification("music")
-                .statut("onsale")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("The Pussycat Dolls")
+                    .date(DATE_RECENTE)
+                    .heure("20:00")
+                    .salle("Accor Arena")
+                    .ville("Paris")
+                    .dept("75")
+                    .url(urlEvenement)
+                    .source("ticketmaster")
+                    .classification("music")
+                    .statut("onsale")
+                    .construire())));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("The Pussycat Dolls")
-                .date(DATE_RECENTE)
-                .heure("19:00")
-                .salle("Accor Arena")
-                .ville("Paris")
-                .dept("75")
-                .url(urlEvenement)
-                .source("ticketmaster")
-                .classification("music")
-                .statut("rescheduled")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("The Pussycat Dolls")
+                    .date(DATE_RECENTE)
+                    .heure("19:00")
+                    .salle("Accor Arena")
+                    .ville("Paris")
+                    .dept("75")
+                    .url(urlEvenement)
+                    .source("ticketmaster")
+                    .classification("music")
+                    .statut("rescheduled")
+                    .construire())));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(1L, count, "l'ancienne ligne (20h, en vente) doit être absorbée, pas dupliquée");
@@ -1905,7 +2096,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .source("ticketmaster")
             .classification("music");
     persisterConcerts.persisterConcerts(
-        List.of(base.date("2098-11-18").statut("onsale").construire()));
+        seuls(List.of(base.date("2098-11-18").statut("onsale").construire())));
     final UUID evenementId = jdbc.queryForObject("SELECT id FROM evenements", Map.of(), UUID.class);
     jdbc.update(
         "INSERT INTO users (id, username, email, must_change_credentials)"
@@ -1917,7 +2108,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         Map.of("id", evenementId.toString()));
 
     persisterConcerts.persisterConcerts(
-        List.of(base.date("2099-11-18").statut("rescheduled").construire()));
+        seuls(List.of(base.date("2099-11-18").statut("rescheduled").construire())));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
     assertEquals(
@@ -1937,47 +2128,49 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     final String urlProduction = "https://www.ticketmaster.fr/event/les-miserables-642735";
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Les Misérables")
-                .date(DATE_RECENTE)
-                .heure("15:00")
-                .salle("Zenith Paris")
-                .ville("Paris")
-                .dept("75")
-                .url(urlProduction)
-                .source("ticketmaster")
-                .classification("theatre")
-                .statut("onsale")
-                .construire(),
-            ConcertBrut.nouveau()
-                .artiste("Les Misérables")
-                .date(DATE_RECENTE)
-                .heure("20:00")
-                .salle("Zenith Paris")
-                .ville("Paris")
-                .dept("75")
-                .url(urlProduction)
-                .source("ticketmaster")
-                .classification("theatre")
-                .statut("onsale")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Les Misérables")
+                    .date(DATE_RECENTE)
+                    .heure("15:00")
+                    .salle("Zenith Paris")
+                    .ville("Paris")
+                    .dept("75")
+                    .url(urlProduction)
+                    .source("ticketmaster")
+                    .classification("theatre")
+                    .statut("onsale")
+                    .construire(),
+                ConcertBrut.nouveau()
+                    .artiste("Les Misérables")
+                    .date(DATE_RECENTE)
+                    .heure("20:00")
+                    .salle("Zenith Paris")
+                    .ville("Paris")
+                    .dept("75")
+                    .url(urlProduction)
+                    .source("ticketmaster")
+                    .classification("theatre")
+                    .statut("onsale")
+                    .construire())));
 
     // Annulation de la seule séance du soir, même URL/date, heure différente des deux existantes.
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Les Misérables")
-                .date(DATE_RECENTE)
-                .heure("20:00")
-                .salle("Zenith Paris")
-                .ville("Paris")
-                .dept("75")
-                .url(urlProduction)
-                .source("ticketmaster")
-                .classification("theatre")
-                .statut("cancelled")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Les Misérables")
+                    .date(DATE_RECENTE)
+                    .heure("20:00")
+                    .salle("Zenith Paris")
+                    .ville("Paris")
+                    .dept("75")
+                    .url(urlProduction)
+                    .source("ticketmaster")
+                    .classification("theatre")
+                    .statut("cancelled")
+                    .construire())));
 
     final List<String> heures =
         jdbc.queryForList(
@@ -2016,7 +2209,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .salleSourceId("eventim:internal:le zenith paris")
             .construire();
 
-    persisterConcerts.persisterConcerts(List.of(concertSansIdArtiste));
+    persisterConcerts.persisterConcerts(seuls(List.of(concertSansIdArtiste)));
 
     final UUID artisteIdEnBase =
         jdbc.queryForObject(
@@ -2037,7 +2230,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             concertAvecHeure("Muse", "2098-11-15", null, "Accor Arena", "ticketmaster"),
             concertAvecHeure("Muse", "2098-11-15", null, "Accor Arena", "eventim"));
 
-    persisterConcerts.persisterConcerts(liste);
+    persisterConcerts.persisterConcerts(seuls(liste));
 
     final Long count = jdbc.queryForObject("SELECT COUNT(*) FROM concerts", Map.of(), Long.class);
     assertEquals(
@@ -2095,7 +2288,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
                 .construire());
 
     assertDoesNotThrow(
-        () -> persisterConcerts.persisterConcerts(liste),
+        () -> persisterConcerts.persisterConcerts(seuls(liste)),
         "persisterConcerts ne doit pas lever BadSqlGrammarException quand deux concerts ont"
             + " le même salle_id mais des salle_norm différents");
 
@@ -2222,7 +2415,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
                 .salleSourceId("ticketmaster:venue-stade-de-france")
                 .construire());
 
-    persisterConcerts.persisterConcerts(liste);
+    persisterConcerts.persisterConcerts(seuls(liste));
 
     final List<Map<String, Object>> lignes =
         jdbc.queryForList("SELECT url FROM concerts WHERE artiste_norm = 'jay z'", Map.of());
@@ -2277,7 +2470,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
                 .salleSourceId("ticketmaster:venue-elysee-montmartre")
                 .construire());
 
-    persisterConcerts.persisterConcerts(liste);
+    persisterConcerts.persisterConcerts(seuls(liste));
 
     final List<Map<String, Object>> lignes =
         jdbc.queryForList(
@@ -2295,37 +2488,39 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_artisteNonSuiviDeuxCyclesDeFetchDistincts_fusionneSansArtisteId() {
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Earl Sweatshirt")
-                .date(DATE_RECENTE)
-                .heure("20:00")
-                .salle("Elysee Montmartre")
-                .ville("Paris")
-                .dept("75")
-                .url("https://tm.example/earl-sweatshirt-billet")
-                .source("ticketmaster")
-                .classification("music")
-                .genre("Rap")
-                .statut("onsale")
-                .salleSourceId("ticketmaster:venue-elysee-montmartre-2")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Earl Sweatshirt")
+                    .date(DATE_RECENTE)
+                    .heure("20:00")
+                    .salle("Elysee Montmartre")
+                    .ville("Paris")
+                    .dept("75")
+                    .url("https://tm.example/earl-sweatshirt-billet")
+                    .source("ticketmaster")
+                    .classification("music")
+                    .genre("Rap")
+                    .statut("onsale")
+                    .salleSourceId("ticketmaster:venue-elysee-montmartre-2")
+                    .construire())));
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Earl Sweatshirt & Mike")
-                .date(DATE_RECENTE)
-                .heure("20:00")
-                .salle("Elysee Montmartre")
-                .ville("Paris")
-                .dept("75")
-                .url("https://www.eventim.fr/earl-sweatshirt-mike-billet-2")
-                .source("eventim")
-                .classification("music")
-                .genre("Rap")
-                .salleSourceId("ticketmaster:venue-elysee-montmartre-2")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Earl Sweatshirt & Mike")
+                    .date(DATE_RECENTE)
+                    .heure("20:00")
+                    .salle("Elysee Montmartre")
+                    .ville("Paris")
+                    .dept("75")
+                    .url("https://www.eventim.fr/earl-sweatshirt-mike-billet-2")
+                    .source("eventim")
+                    .classification("music")
+                    .genre("Rap")
+                    .salleSourceId("ticketmaster:venue-elysee-montmartre-2")
+                    .construire())));
 
     final List<Map<String, Object>> lignes =
         jdbc.queryForList(
@@ -2346,18 +2541,19 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             Map.of(),
             UUID.class);
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Artiste Tardieu")
-                .date(DATE_RECENTE)
-                .heure("19:00")
-                .salle("Th du Rond Point -Salle Jean Tardieu")
-                .ville("Paris")
-                .dept("75")
-                .url("https://eventim.example/tardieu")
-                .source("eventim")
-                .salleSourceId("eventim:internal:th du rond point salle jean tardieu")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Artiste Tardieu")
+                    .date(DATE_RECENTE)
+                    .heure("19:00")
+                    .salle("Th du Rond Point -Salle Jean Tardieu")
+                    .ville("Paris")
+                    .dept("75")
+                    .url("https://eventim.example/tardieu")
+                    .source("eventim")
+                    .salleSourceId("eventim:internal:th du rond point salle jean tardieu")
+                    .construire())));
 
     assertEquals(
         rondPoint,
@@ -2378,18 +2574,19 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             Map.of(),
             UUID.class);
     persisterConcerts.persisterConcerts(
-        List.of(
-            ConcertBrut.nouveau()
-                .artiste("Artiste Merise")
-                .date(DATE_RECENTE)
-                .heure("20:00")
-                .salle("La Merise - Trappes")
-                .ville("Trappes")
-                .dept("78")
-                .url("https://eventim.example/merise")
-                .source("eventim")
-                .salleSourceId("eventim:internal:la merise trappes@78190")
-                .construire()));
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("Artiste Merise")
+                    .date(DATE_RECENTE)
+                    .heure("20:00")
+                    .salle("La Merise - Trappes")
+                    .ville("Trappes")
+                    .dept("78")
+                    .url("https://eventim.example/merise")
+                    .source("eventim")
+                    .salleSourceId("eventim:internal:la merise trappes@78190")
+                    .construire())));
 
     assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM salles", Map.of(), Long.class));
     assertEquals(
@@ -2420,7 +2617,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .statut("onsale")
             .salleSourceId("ticketmaster:venue-grande-seine")
             .construire();
-    persisterConcerts.persisterConcerts(List.of(grandeSeine));
+    persisterConcerts.persisterConcerts(seuls(List.of(grandeSeine)));
 
     final ConcertBrut auditorium =
         ConcertBrut.nouveau()
@@ -2437,7 +2634,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .statut("onsale")
             .salleSourceId("ticketmaster:venue-auditorium")
             .construire();
-    persisterConcerts.persisterConcerts(List.of(auditorium));
+    persisterConcerts.persisterConcerts(seuls(List.of(auditorium)));
 
     final List<Map<String, Object>> salles =
         jdbc.queryForList(
@@ -2513,9 +2710,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     when(clientNominatim.geocoder("Palais des Congres, Perpignan")).thenReturn(Optional.empty());
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertDansDept(
-                "Tina Arena", "Palais des Congres", "Perpignan", "66", "ticketmaster:venue-66")));
+        seuls(
+            List.of(
+                concertDansDept(
+                    "Tina Arena",
+                    "Palais des Congres",
+                    "Perpignan",
+                    "66",
+                    "ticketmaster:venue-66"))));
 
     final Map<String, Object> salle =
         jdbc.queryForMap(
@@ -2538,13 +2740,14 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     when(clientNominatim.geocoder("Palais des Congres, Perpignan")).thenReturn(Optional.empty());
 
     persisterConcerts.persisterConcerts(
-        List.of(
-            concertDansDept(
-                "Tina Arena",
-                "Palais des Congres",
-                "Perpignan",
-                "66",
-                "ticketmaster:venue-perpignan")));
+        seuls(
+            List.of(
+                concertDansDept(
+                    "Tina Arena",
+                    "Palais des Congres",
+                    "Perpignan",
+                    "66",
+                    "ticketmaster:venue-perpignan"))));
 
     final UUID salleMapping =
         jdbc.queryForObject(
@@ -2564,7 +2767,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_dateDejaPassee_nEstPasIngere() {
     persisterConcerts.persisterConcerts(
-        List.of(concert("Rex Studios", "2024-01-01", "Le Grand Rex", "eventim")));
+        seuls(List.of(concert("Rex Studios", "2024-01-01", "Le Grand Rex", "eventim"))));
 
     assertEquals(0L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
   }
@@ -2590,7 +2793,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void persisterConcerts_lieuPositionne_enregistreLaPositionSurLeMappingEtLaSalle() {
     persisterConcerts.persisterConcerts(
-        List.of(concertEventimPositionne("Palais des Congres", "66000", "66")));
+        seuls(List.of(concertEventimPositionne("Palais des Congres", "66000", "66"))));
 
     assertEquals(
         "66000",
@@ -2614,7 +2817,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     final UUID salle = creerSalleAvecMappingEventim("Palais des Congres", "66");
 
     persisterConcerts.persisterConcerts(
-        List.of(concertEventimPositionne("Palais des Congres", "66000", "66")));
+        seuls(List.of(concertEventimPositionne("Palais des Congres", "66000", "66"))));
 
     assertEquals(
         salle,
@@ -2631,7 +2834,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     final UUID salleVittel = creerSalleAvecMappingEventim("Palais des Congres", "88");
 
     persisterConcerts.persisterConcerts(
-        List.of(concertEventimPositionne("Palais des Congres", "66000", "66")));
+        seuls(List.of(concertEventimPositionne("Palais des Congres", "66000", "66"))));
 
     final UUID salleConcert =
         jdbc.queryForObject(

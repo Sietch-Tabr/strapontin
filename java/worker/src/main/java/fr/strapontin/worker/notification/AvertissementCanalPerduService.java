@@ -34,6 +34,7 @@ public class AvertissementCanalPerduService {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final EmailCompteService emailCompteService;
+  private final SignalementCanalPerdu signalement;
 
   /**
    * @param jdbc accès JDBC
@@ -43,6 +44,7 @@ public class AvertissementCanalPerduService {
       final NamedParameterJdbcTemplate jdbc, final EmailCompteService emailCompteService) {
     this.jdbc = jdbc;
     this.emailCompteService = emailCompteService;
+    this.signalement = new SignalementCanalPerdu(jdbc);
   }
 
   /**
@@ -84,9 +86,7 @@ public class AvertissementCanalPerduService {
                   email, (String) compte.get("cause"));
       // Non marqué en cas d'échec : nouvelle tentative au cycle suivant.
       if (envoye) {
-        jdbc.update(
-            "UPDATE user_config SET avertissement_canal_perdu_le = now() WHERE user_id = :userId",
-            Map.of("userId", compte.get("user_id")));
+        signalement.marquerSignale((String) compte.get("user_id"));
         envoyes++;
       }
     }

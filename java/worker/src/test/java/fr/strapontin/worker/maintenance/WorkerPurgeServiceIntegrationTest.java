@@ -138,6 +138,37 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
             String.class));
   }
 
+  @Test
+  void executerPurgerSalles_parenteOrphelineAvecSousSalle_laGardeEtPurgeLesAutres() {
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm) VALUES ('parente', 'Parente', 'parente')",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm, salle_parent_id)"
+            + " SELECT 'sous-salle', 'Sous-salle', 'sous salle', id FROM salles"
+            + " WHERE salle_cle = 'parente'",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO users (id, username, email, must_change_credentials)"
+            + " VALUES ('utilisateur-test', 'utilisateur-test', 'utilisateur-test@test.fr', false)",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO user_salles (user_id, salle_id) SELECT 'utilisateur-test', id FROM salles"
+            + " WHERE salle_cle = 'sous-salle'",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm) VALUES ('orpheline', 'Orpheline',"
+            + " 'orpheline')",
+        Map.of());
+
+    service.executerPurgerSalles();
+
+    assertEquals(
+        List.of("parente", "sous-salle"),
+        jdbc.queryForList(
+            "SELECT salle_cle FROM salles ORDER BY salle_cle", Map.of(), String.class));
+  }
+
   private static Timestamp ilYA(final int jours) {
     return Timestamp.from(Instant.now().minus(Duration.ofDays(jours)));
   }

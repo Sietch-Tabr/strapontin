@@ -149,6 +149,7 @@
   <DialogueEditionReferentiel
     :ref="(el) => (r.dialogEditionRef = el)"
     v-model:nom-affiche="r.edition.nomAffiche"
+    v-model:plusieurs-scenes="r.edition.plusieursScenes"
     id-champ="edit-nom-affiche"
     :nom-original="r.edition.nomOriginal"
     :en-cours="r.enCoursEdition"

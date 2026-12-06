@@ -40,7 +40,14 @@ export function useReferentielAdmin({
     ouvrir: ouvrirDialogEdition,
     fermer: fermerEdition,
   } = useDialog();
-  const edition = reactive({ id: null, nomAffiche: "", nomOriginal: "" });
+  // plusieursScenes : null pour un artiste (sans objet), booléen pour une salle.
+  const edition = reactive({
+    id: null,
+    nomAffiche: "",
+    nomOriginal: "",
+    plusieursScenes: null,
+    plusieursScenesInitial: null,
+  });
   const enCoursEdition = ref(false);
 
   const {
@@ -140,6 +147,9 @@ export function useReferentielAdmin({
     edition.id = item.id;
     edition.nomAffiche = item.nomAffiche ?? "";
     edition.nomOriginal = item.nom;
+    edition.plusieursScenesInitial =
+      endpoint === "salles" ? Boolean(item.plusieursScenes) : null;
+    edition.plusieursScenes = edition.plusieursScenesInitial;
     ouvrirDialogEdition();
   }
 
@@ -153,9 +163,9 @@ export function useReferentielAdmin({
         body: JSON.stringify({ nomAffiche: edition.nomAffiche || null }),
         signal: controleur.signal,
       });
-      if (rep.ok) {
+      if (rep.ok && (await sauvegarderPlusieursScenes())) {
         fermerEdition();
-        afficherToast("Nom affiché mis à jour.", "succes");
+        afficherToast("Modifications enregistrées.", "succes");
         await charger();
       } else {
         afficherToast("Erreur lors de la mise à jour.", "erreur");
@@ -165,6 +175,21 @@ export function useReferentielAdmin({
     } finally {
       enCoursEdition.value = false;
     }
+  }
+
+  // Salles seulement : l'indicateur n'est envoyé que s'il a changé.
+  async function sauvegarderPlusieursScenes() {
+    if (edition.plusieursScenes === edition.plusieursScenesInitial) return true;
+    const rep = await appelApi(
+      `/api/admin/${endpoint}/${edition.id}/plusieurs-scenes`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plusieursScenes: edition.plusieursScenes }),
+        signal: controleur.signal,
+      },
+    );
+    return rep.ok;
   }
 
   async function reinitialiserEnrichissement(item) {

@@ -46,17 +46,92 @@ class DedoublonnerTest {
         .construire();
   }
 
+  @Test
+  void dedoublonner_deuxBilletteriesMemeSeance_gardeLObservationDeLAutre() {
+    final var tm =
+        ConcertBrut.nouveau()
+            .artiste("Radiohead")
+            .date("2027-06-15")
+            .salle("Zénith Paris")
+            .ville("Paris")
+            .url("https://tm/1")
+            .source("ticketmaster")
+            .statut("onsale")
+            .construire();
+    final var eventim =
+        ConcertBrut.nouveau()
+            .artiste("Radiohead")
+            .date("2027-06-15")
+            .salle("Zénith Paris")
+            .ville("Paris")
+            .url("https://eventim/22")
+            .source("eventim")
+            .construire();
+
+    final var resultat = Dedoublonner.dedoublonner(List.of(tm, eventim));
+
+    assertEquals(1, resultat.size());
+    assertEquals("ticketmaster", resultat.get(0).concert().source());
+    assertEquals(
+        List.of(new ObservationFusionnee("eventim", "https://eventim/22", null)),
+        resultat.get(0).observationsAbsorbees());
+  }
+
+  @Test
+  void dedoublonner_deuxBilletteriesPlateauxDifferents_reunitLesInvites() {
+    final var tm =
+        ConcertBrut.nouveau()
+            .artiste("Vitaa")
+            .date("2027-06-15")
+            .salle("Le Dôme")
+            .ville("Marseille")
+            .url("https://tm/1")
+            .source("ticketmaster")
+            .construire();
+    final var eventim =
+        ConcertBrut.nouveau()
+            .artiste("Vitaa")
+            .date("2027-06-15")
+            .salle("Le Dôme")
+            .ville("Marseille")
+            .url("https://eventim/22")
+            .source("eventim")
+            .artistesInvites(List.of("Slimane", "Vitaa"))
+            .construire();
+
+    final var resultat = concertsGardes(List.of(tm, eventim));
+
+    assertEquals(List.of("Slimane"), resultat.get(0).artistesInvites());
+  }
+
+  @Test
+  void dedoublonner_memeObservation_neLaRetientPasCommeAbsorbee() {
+    final var premier =
+        ConcertBrut.nouveau()
+            .artiste("Radiohead")
+            .date("2027-06-15")
+            .salle("Zénith Paris")
+            .ville("Paris")
+            .url("https://tm/1")
+            .source("ticketmaster")
+            .construire();
+
+    final var resultat = Dedoublonner.dedoublonner(List.of(premier, premier));
+
+    assertEquals(List.of(), resultat.get(0).observationsAbsorbees());
+  }
+
   // --- Cas limites ---
 
   @Test
   void dedoublonner_listeVide_retourneListeVide() {
-    assertEquals(List.of(), Dedoublonner.dedoublonner(List.of()));
+    assertEquals(List.of(), concertsGardes(List.of()));
   }
 
   @Test
   void dedoublonner_concertUnique_retourneUnElement() {
     final var concerts = List.of(concert("Radiohead", "2025-06-15", "Zénith Paris"));
-    assertEquals(1, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(1, concertsGardes(concerts).size());
   }
 
   @Test
@@ -74,7 +149,7 @@ class DedoublonnerTest {
             .classification("music")
             .genre("Rock")
             .construire();
-    final var resultat = Dedoublonner.dedoublonner(List.of(c));
+    final var resultat = concertsGardes(List.of(c));
     assertEquals(1, resultat.size());
     final var r = resultat.get(0);
     assertEquals("Radiohead", r.artiste());
@@ -90,7 +165,7 @@ class DedoublonnerTest {
         List.of(
             concert("Beyoncé", "2025-07-10", "Stade de France", "Paris", "ticketmaster"),
             concert("Beyoncé", "2025-07-10", "Stade de France", "Paris", "eventim"));
-    assertEquals(1, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(1, concertsGardes(concerts).size());
   }
 
   @Test
@@ -99,7 +174,7 @@ class DedoublonnerTest {
         List.of(
             concert("Radiohead", "2025-06-15", "Zénith Paris", "Paris"),
             concert("Coldplay", "2025-06-15", "Accor Arena", "Paris"));
-    assertEquals(2, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(2, concertsGardes(concerts).size());
   }
 
   @Test
@@ -116,7 +191,7 @@ class DedoublonnerTest {
             .construire();
     final var incomplet =
         concert("Daft Punk", "2025-08-20", "Zénith Paris", "Paris", "ticketmaster");
-    final var resultat = Dedoublonner.dedoublonner(List.of(incomplet, complet));
+    final var resultat = concertsGardes(List.of(incomplet, complet));
     assertEquals(1, resultat.size());
     assertEquals("https://example.com", resultat.get(0).url());
   }
@@ -125,7 +200,7 @@ class DedoublonnerTest {
   void dedoublonner_passeExacte_prefereDiacritiquesACompleteEgale() {
     final var avecAccent = concert("Julien Doré", "2025-09-01", "Olympia", "Paris", "eventim");
     final var sansAccent = concert("Julien Dore", "2025-09-01", "Olympia", "Paris", "ticketmaster");
-    final var resultat = Dedoublonner.dedoublonner(List.of(sansAccent, avecAccent));
+    final var resultat = concertsGardes(List.of(sansAccent, avecAccent));
     assertEquals(1, resultat.size());
     assertEquals("Julien Doré", resultat.get(0).artiste());
   }
@@ -164,7 +239,7 @@ class DedoublonnerTest {
             .statut("presale")
             .construire();
 
-    final var resultat = Dedoublonner.dedoublonner(List.of(sansStatut, avecStatut));
+    final var resultat = concertsGardes(List.of(sansStatut, avecStatut));
 
     assertEquals(1, resultat.size());
     assertEquals("presale", resultat.get(0).statut());
@@ -179,7 +254,7 @@ class DedoublonnerTest {
         List.of(
             concert("Julien Clerc", "2025-10-05", "Casino de Paris", "Paris", "ticketmaster"),
             concert("Julien Clere", "2025-10-05", "Casino de Paris", "Paris", "bandsintown"));
-    assertEquals(1, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(1, concertsGardes(concerts).size());
   }
 
   @Test
@@ -189,7 +264,7 @@ class DedoublonnerTest {
         List.of(
             concert("The Beatles", "2025-11-01", "Olympia", "Paris", "ticketmaster"),
             concert("Beatles", "2025-11-01", "Olympia", "Paris", "eventim"));
-    assertEquals(2, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(2, concertsGardes(concerts).size());
   }
 
   @Test
@@ -198,7 +273,7 @@ class DedoublonnerTest {
         List.of(
             concert("Radiohead", "2025-11-12", "Accor Arena", "Paris", "ticketmaster"),
             concert("Coldplay", "2025-11-12", "Stade de France", "Paris", "eventim"));
-    assertEquals(2, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(2, concertsGardes(concerts).size());
   }
 
   // --- Fallback salle ---
@@ -210,7 +285,7 @@ class DedoublonnerTest {
         List.of(
             concert("Beyoncé", "2025-06-15", "Stade de France", "Paris", "ticketmaster"),
             concert("Beyoncé", "2025-06-15", "Stade de France", "Saint-Denis", "eventim"));
-    assertEquals(1, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(1, concertsGardes(concerts).size());
   }
 
   @Test
@@ -219,7 +294,7 @@ class DedoublonnerTest {
         List.of(
             concert("Radiohead", "2025-06-15", "Stade de France", "Paris", "ticketmaster"),
             concert("Coldplay", "2025-06-15", "Stade de France", "Saint-Denis", "eventim"));
-    assertEquals(2, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(2, concertsGardes(concerts).size());
   }
 
   // --- Sélection de salle dans fusionner ---
@@ -228,7 +303,7 @@ class DedoublonnerTest {
   void dedoublonner_passeExacte_prefereSalleAvecDiacritiques() {
     final var avecAccent = concert("Mika", "2025-10-01", "Zénith Paris", "Paris", "eventim");
     final var sansAccent = concert("Mika", "2025-10-01", "ZENITH PARIS", "Paris", "ticketmaster");
-    final var resultat = Dedoublonner.dedoublonner(List.of(sansAccent, avecAccent));
+    final var resultat = concertsGardes(List.of(sansAccent, avecAccent));
     assertEquals(1, resultat.size());
     assertEquals("Zénith Paris", resultat.get(0).salle());
   }
@@ -238,7 +313,7 @@ class DedoublonnerTest {
     final var casseMixte = concert("Stromae", "2025-11-05", "Accor Arena", "Paris", "eventim");
     final var toutMajuscules =
         concert("Stromae", "2025-11-05", "ACCOR ARENA", "Paris", "ticketmaster");
-    final var resultat = Dedoublonner.dedoublonner(List.of(toutMajuscules, casseMixte));
+    final var resultat = concertsGardes(List.of(toutMajuscules, casseMixte));
     assertEquals(1, resultat.size());
     assertEquals("Accor Arena", resultat.get(0).salle());
   }
@@ -259,7 +334,7 @@ class DedoublonnerTest {
     final var eventim =
         concert("Mika", "2025-10-01", "Carré des Docks Le Havre", "Le Havre", "eventim");
 
-    final var resultat = Dedoublonner.dedoublonner(List.of(tm, eventim));
+    final var resultat = concertsGardes(List.of(tm, eventim));
 
     assertEquals(1, resultat.size());
     assertEquals("ticketmaster", resultat.get(0).source());
@@ -276,7 +351,7 @@ class DedoublonnerTest {
         List.of(
             concert("Portishead", "2025-05-20", "La Cigale", null, "bandsintown"),
             concert("Portishead", "2025-05-20", "La Cigale", null, "ticketmaster"));
-    assertEquals(1, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(1, concertsGardes(concerts).size());
   }
 
   @Test
@@ -285,7 +360,7 @@ class DedoublonnerTest {
         List.of(
             concert("Portishead", "2025-05-20", "La Cigale", null, "bandsintown"),
             concert("Portishead", "2025-05-21", "Olympia", null, "ticketmaster"));
-    assertEquals(2, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(2, concertsGardes(concerts).size());
   }
 
   // deux concerts du même artiste, même date, même ville, mais aucune ville renseignée
@@ -298,7 +373,7 @@ class DedoublonnerTest {
         List.of(
             concert("Portishead", "2025-05-20", "La Cigale", null, "bandsintown"),
             concert("Portishead", "2025-05-20", "Olympia", null, "ticketmaster"));
-    assertEquals(2, Dedoublonner.dedoublonner(concerts).size());
+    assertEquals(2, concertsGardes(concerts).size());
   }
 
   // --- Heure ---
@@ -323,7 +398,7 @@ class DedoublonnerTest {
             .ville("Paris")
             .source("eventim")
             .construire();
-    assertEquals(2, Dedoublonner.dedoublonner(List.of(matinee, soiree)).size());
+    assertEquals(2, concertsGardes(List.of(matinee, soiree)).size());
   }
 
   // non-régression : deux fiches TM du même évènement réel (types "package"/"prestation")
@@ -348,7 +423,7 @@ class DedoublonnerTest {
             .ville("Paris")
             .source("ticketmaster")
             .construire();
-    assertEquals(1, Dedoublonner.dedoublonner(List.of(prestation, pack)).size());
+    assertEquals(1, concertsGardes(List.of(prestation, pack)).size());
   }
 
   @Test
@@ -371,7 +446,7 @@ class DedoublonnerTest {
             .ville("Paris")
             .source("eventim")
             .construire();
-    assertEquals(2, Dedoublonner.dedoublonner(List.of(vingtHeures, vingtHeuresDix)).size());
+    assertEquals(2, concertsGardes(List.of(vingtHeures, vingtHeuresDix)).size());
   }
 
   @Test
@@ -393,6 +468,10 @@ class DedoublonnerTest {
             .ville("Paris")
             .source("eventim")
             .construire();
-    assertEquals(1, Dedoublonner.dedoublonner(List.of(sansHeure, avecHeure)).size());
+    assertEquals(1, concertsGardes(List.of(sansHeure, avecHeure)).size());
+  }
+
+  private static List<ConcertBrut> concertsGardes(final List<ConcertBrut> concerts) {
+    return Dedoublonner.dedoublonner(concerts).stream().map(ConcertFusionne::concert).toList();
   }
 }

@@ -23,10 +23,11 @@ final class EmailDigestTemplate {
       <body style="font-family:system-ui,sans-serif;background:#f9f9f9;margin:0;padding:32px 16px">
       <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:8px;padding:32px;border:1px solid #e5e5e5">
       <h2 style="font-size:20px;font-weight:600;color:#111;margin:0 0 8px">%s</h2>
-      <p style="color:#555;font-size:14px;margin:0 0 24px">Voici les nouveaux concerts ajoutés :</p>
+      <p style="color:#555;font-size:14px;margin:0 0 24px">%s</p>
       <table style="border-collapse:collapse;width:100%%">
       %s
       </table>
+      %s
       <p style="margin-top:24px">
         <a href="%s/spectacles"
            style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:10px 20px;border-radius:6px;font-size:14px;font-weight:500">
@@ -48,14 +49,65 @@ final class EmailDigestTemplate {
   static String construireCorpsEmail(
       final String sujet,
       final List<NotificationDigestService.ConcertNotif> concerts,
-      final String baseUrl) {
+      final String baseUrl,
+      final String signalement) {
+    final List<NotificationDigestService.ConcertNotif> annulations =
+        concerts.stream().filter(CompositionMessage::estAnnulation).toList();
+    final List<NotificationDigestService.ConcertNotif> annonces =
+        concerts.stream().filter(c -> !CompositionMessage.estAnnulation(c)).toList();
+    final boolean avecSections = !annulations.isEmpty() && !annonces.isEmpty();
     final StringBuilder lignes = new StringBuilder();
-    String artistePrecedent = null;
-    for (final NotificationDigestService.ConcertNotif c : concerts) {
-      lignes.append(construireLigneConcertEmail(c, artistePrecedent));
-      artistePrecedent = c.artiste();
+    ajouterGroupe(lignes, annulations, avecSections ? "Annulations" : null);
+    ajouterGroupe(lignes, annonces, avecSections ? "Nouveaux concerts" : null);
+    return GABARIT_CORPS_EMAIL.formatted(
+        sujet,
+        sujet,
+        CompositionMessage.introductionEmail(concerts),
+        lignes,
+        construireSectionCompte(signalement, baseUrl),
+        baseUrl,
+        baseUrl);
+  }
+
+  // Section « Votre compte » : un signalement qui aurait sinon fait un second
+  // message dans le même cycle.
+  private static String construireSectionCompte(final String signalement, final String baseUrl) {
+    if (signalement == null) {
+      return "";
     }
-    return GABARIT_CORPS_EMAIL.formatted(sujet, sujet, lignes, baseUrl, baseUrl);
+    return """
+    <h3 style="font-size:14px;font-weight:700;color:#111;text-transform:uppercase;margin:24px 0 6px">Votre compte</h3>
+    <p style="color:#555;font-size:14px;margin:0 0 8px">%s</p>
+    <p style="margin:0"><a href="%s/parametres#notifications" style="color:#111;font-size:13px">Mes notifications →</a></p>
+    """
+        .formatted(signalement, baseUrl);
+  }
+
+  // Titre de section seulement quand le message mêle annulations et annonces.
+  private static void ajouterGroupe(
+      final StringBuilder lignes,
+      final List<NotificationDigestService.ConcertNotif> groupe,
+      final String titre) {
+    if (groupe.isEmpty()) {
+      return;
+    }
+    if (titre != null) {
+      lignes.append(construireTitreSection(titre));
+    }
+    String artistePrecedent = null;
+    for (final NotificationDigestService.ConcertNotif concert : groupe) {
+      lignes.append(construireLigneConcertEmail(concert, artistePrecedent));
+      artistePrecedent = concert.artiste();
+    }
+  }
+
+  private static String construireTitreSection(final String titre) {
+    return """
+    <tr>
+      <td style="padding:16px 0 6px;font-size:13px;font-weight:700;color:#111;text-transform:uppercase">%s</td>
+    </tr>
+    """
+        .formatted(titre);
   }
 
   // Rupture visuelle plus marquée qu'entre deux concerts d'un même artiste —
@@ -80,6 +132,13 @@ final class EmailDigestTemplate {
         "rescheduled".equals(concert.statut())
             ? " · <span style=\"color:#b45309;font-weight:600\">Date reportée</span>"
             : "";
+    final String dateAConfirmer =
+        concert.dateAConfirmer()
+            ? " · <span style=\"color:#b45309;font-weight:600\">"
+                + CompositionMessage.ETIQUETTE_DATE_A_CONFIRMER
+                + "</span>"
+            : "";
+    final String annulation = etiquetteAnnulation(concert.statut()) + dateAConfirmer;
     final String stylecel =
         artistePrecedent != null && !artistePrecedent.equals(concert.artiste())
             ? "padding:16px 0 10px;border-top:2px solid #ddd;vertical-align:top"
@@ -98,9 +157,22 @@ final class EmailDigestTemplate {
             e(concert.artiste()),
             NotificationDigestService.formaterDate(concert.date()),
             prevente,
-            report,
+            report + annulation,
             lien,
             lieu);
+  }
+
+  // Une annulation non confirmée le dit : la séance a disparu des billetteries
+  // sans qu'aucune ne l'annonce annulée.
+  private static String etiquetteAnnulation(final String statut) {
+    if (StatutNotification.ANNULE.equals(statut)) {
+      return " · <span style=\"color:#b91c1c;font-weight:600\">Annulé</span>";
+    }
+    if (StatutNotification.ANNULE_INCERTAIN.equals(statut)) {
+      return " · <span style=\"color:#b91c1c;font-weight:600\">Annulation probable, à confirmer"
+          + " auprès de la billetterie</span>";
+    }
+    return "";
   }
 
   // Nom volontairement court : appelé à de nombreuses reprises dans des lignes

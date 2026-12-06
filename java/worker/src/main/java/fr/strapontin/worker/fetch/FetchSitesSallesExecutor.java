@@ -5,6 +5,7 @@
 package fr.strapontin.worker.fetch;
 
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.sources.sites.SourceSiteSalle;
 import fr.strapontin.worker.maintenance.WorkerStatsService;
 import fr.strapontin.worker.persister.PersisterConcerts;
@@ -93,7 +94,7 @@ class FetchSitesSallesExecutor {
       throw new IllegalStateException(
           "aucun concert lu alors que la base en connaît à venir : mise en page modifiée ?");
     }
-    final List<ConcertBrut> dedoublonnes = commun.resoudreEtDeduplicer(lus, LOG);
+    final List<ConcertFusionne> dedoublonnes = commun.resoudreEtDeduplicer(lus, LOG);
     LOG.info(
         "{} {} bruts={} dédoublonnés={}", TYPE_JOB, site.nom(), lus.size(), dedoublonnes.size());
     final String debut = horlogeDeLaBase();

@@ -183,13 +183,13 @@ public class PersisteurConcertsDb {
         """
         INSERT INTO evenements
             (artiste_norm, date, heure, salle_id, salle_norm, ville, dept, classification,
-             genre, sous_genre, statut, presale_debut, presale_nom, artiste_id)
+             genre, sous_genre, statut, presale_debut, presale_nom, artiste_id, date_a_confirmer)
         VALUES (:artisteNorm, :date, :heure, CAST(:salleId AS uuid), :salleNorm,
                 COALESCE(NULLIF(:ville, ''), (SELECT s.ville FROM salles s
                                                WHERE s.id = CAST(:salleId AS uuid))),
                 COALESCE(:dept, (SELECT s.dept FROM salles s WHERE s.id = CAST(:salleId AS uuid))),
                 :classification, :genre, :sousGenre, :statut, CAST(:presaleDebut AS timestamptz),
-                :presaleNom, CAST(:artisteId AS uuid))
+                :presaleNom, CAST(:artisteId AS uuid), :dateAConfirmer)
         RETURNING id
         """,
         paramsCreation(concert),
@@ -212,7 +212,8 @@ public class PersisteurConcertsDb {
         .addValue("statut", concert.statut())
         .addValue("presaleDebut", concert.presaleDebut())
         .addValue("presaleNom", concert.presaleNom())
-        .addValue("artisteId", concert.artisteId() != null ? concert.artisteId().toString() : null);
+        .addValue("artisteId", concert.artisteId() != null ? concert.artisteId().toString() : null)
+        .addValue("dateAConfirmer", concert.dateAConfirmer());
   }
 
   /**
@@ -244,6 +245,7 @@ public class PersisteurConcertsDb {
             presale_nom    = COALESCE(:presaleNom, presale_nom),
             salle_id       = COALESCE(CAST(:salleId AS uuid), salle_id),
             artiste_id     = COALESCE(CAST(:artisteId AS uuid), artiste_id),
+            date_a_confirmer = date_a_confirmer AND :dateAConfirmer,
             absences_consecutives = 0,
             absence_detectee_le   = NULL,
             suppression_suggeree_le = NULL,

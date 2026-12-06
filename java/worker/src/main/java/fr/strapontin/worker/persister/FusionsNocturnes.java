@@ -50,6 +50,7 @@ public class FusionsNocturnes {
         + parProduit.fusionner()
         + parProduit.fusionnerProduitsRepublies()
         + parProduit.fusionnerProduitsRepubliesAilleurs()
+        + parProduit.fusionnerRepublicationsAutreIdentifiant()
         + parArtiste.fusionnerFichesPerimees()
         + parArtiste.fusionnerSeancesHeureChangee()
         + parArtiste.fusionnerMemeSeanceDeuxSourcesHeuresProches()
@@ -69,6 +70,7 @@ public class FusionsNocturnes {
    */
   public int fusionnerMemeCreneauDeuxSources() {
     return parSeance.fusionnerMemeCreneauDeuxSources()
-        + parSeance.fusionnerVariantesDeTitreEventim();
+        + parSeance.fusionnerVariantesDeTitreEventim()
+        + parSeance.fusionnerCoTetesDAffiche();
   }
 }

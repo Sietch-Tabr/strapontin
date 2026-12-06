@@ -224,6 +224,25 @@ class EventimSourceTest {
     assertEquals(List.of(autreSoiree), ecartes);
   }
 
+  // Les Voix de Carmen : le titre du spectacle est aussi celui d'un produit « Artiste - Titre » de
+  // l'artiste seul ; ses séances ne sont pas celles d'un festival.
+  @Test
+  void retenir_spectacleDontUnProduitEstTitreArtisteSeul_gardeSesSeances() {
+    final List<Map<String, Object>> attractions =
+        List.of(Map.of("name", "Les Voix de Carmen"), Map.of("name", "Camelia Jordana"));
+    final Map<String, Object> produitNomme =
+        Map.of("name", "Camélia Jordana - Les Voix de Carmen", "attractions", attractions);
+    final Map<String, Object> seance =
+        Map.of("name", "Les Voix de Carmen", "attractions", attractions);
+    final List<Map<String, Object>> ecartes = new ArrayList<>();
+
+    final List<Map<String, Object>> retenus =
+        ProduitsDeLArtiste.retenir(List.of(produitNomme, seance), "Camélia Jordana", ecartes::add);
+
+    assertEquals(List.of(produitNomme, seance), retenus);
+    assertEquals(List.of(), ecartes);
+  }
+
   // Une date réelle peut n'être titrée que du festival (Nancy Jazz Pulsations) : sans autre
   // produit nommant l'artiste, elle est gardée.
   @Test

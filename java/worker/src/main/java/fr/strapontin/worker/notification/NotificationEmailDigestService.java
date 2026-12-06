@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
  * Envoi email (Resend) du digest de notification, pour un utilisateur
@@ -26,16 +27,19 @@ class NotificationEmailDigestService {
   private final ConfigServiceWorker configService;
   private final GestionQuotaResendWorker gestionQuotaResendWorker;
   private final FabriqueResend fabriqueResend;
+  private final SignalementCanalPerdu signalementCanalPerdu;
 
   /* package-private : instancié uniquement par NotificationDigestService (même
    * package). */
   NotificationEmailDigestService(
       final ConfigServiceWorker configService,
       final GestionQuotaResendWorker gestionQuotaResendWorker,
-      final FabriqueResend fabriqueResend) {
+      final FabriqueResend fabriqueResend,
+      final NamedParameterJdbcTemplate jdbc) {
     this.configService = configService;
     this.gestionQuotaResendWorker = gestionQuotaResendWorker;
     this.fabriqueResend = fabriqueResend;
+    this.signalementCanalPerdu = new SignalementCanalPerdu(jdbc);
   }
 
   /**
@@ -52,7 +56,8 @@ class NotificationEmailDigestService {
   boolean envoyerEmail(
       final String userId,
       final String email,
-      final List<NotificationDigestService.ConcertNotif> concerts) {
+      final List<NotificationDigestService.ConcertNotif> concerts,
+      final NotificationDigestService.ConfigNotifUser config) {
     if (concerts.isEmpty()) {
       return false;
     }
@@ -70,11 +75,13 @@ class NotificationEmailDigestService {
     final String expediteur = configService.lireConfig("CONTACT_EMAIL").orElse("");
     final String baseUrl = configService.lireConfig("PUBLIC_BASE_URL").orElse("");
 
+    // Le signalement du dernier appareil retiré rejoint le digest du même cycle.
+    final String signalement =
+        config.canalPerdu() ? EmailCompteTemplate.corpsCanalPerdu(config.causeCanalPerdu()) : null;
     final int nb = concerts.size();
-    final String sujet =
-        nb == 1
-            ? "1 nouveau concert correspond à vos préférences"
-            : "%d nouveaux concerts correspondent à vos préférences".formatted(nb);
+    final List<NotificationDigestService.ConcertNotif> ordonnes =
+        CompositionMessage.annulationsDabord(concerts);
+    final String sujet = CompositionMessage.sujetEmail(ordonnes);
     try {
       final Resend resend = fabriqueResend.creer(cle.get());
       final CreateEmailOptions options =
@@ -83,11 +90,14 @@ class NotificationEmailDigestService {
               .replyTo(expediteur)
               .to(List.of(email))
               .subject(sujet)
-              .html(EmailDigestTemplate.construireCorpsEmail(sujet, concerts, baseUrl))
+              .html(EmailDigestTemplate.construireCorpsEmail(sujet, ordonnes, baseUrl, signalement))
               .text(sujet)
               .build();
       resend.emails().send(options);
       LOG.info("Digest email envoyé : userId={} ({} concert(s))", userId, nb);
+      if (signalement != null) {
+        signalementCanalPerdu.marquerSignale(userId);
+      }
       return true;
     } catch (Exception e) {
       LOG.error("Échec envoi digest email : userId={}", userId, e);

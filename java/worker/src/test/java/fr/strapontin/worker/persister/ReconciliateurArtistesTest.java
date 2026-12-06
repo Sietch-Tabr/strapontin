@@ -49,7 +49,8 @@ class ReconciliateurArtistesTest {
   @Test
   void reconcilierArtistes_candidatFlouAvantCandidatExact_prioriseLexact() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    final ReconciliateurArtistes reconciliateur = new ReconciliateurArtistes(jdbc);
+    final ReconciliateurArtistes reconciliateur =
+        new ReconciliateurArtistes(jdbc, mock(FusionEvenementsArtisteService.class));
 
     final LocalDate date = LocalDate.of(2025, 6, 15);
     final UUID idFlou = UUID.randomUUID();
@@ -95,7 +96,8 @@ class ReconciliateurArtistesTest {
   @Test
   void corrigerParUrl_entrantIneligibleUrlExistanteNomDifferent_corrigeLaLigneExistante() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    final ReconciliateurArtistes reconciliateur = new ReconciliateurArtistes(jdbc);
+    final ReconciliateurArtistes reconciliateur =
+        new ReconciliateurArtistes(jdbc, mock(FusionEvenementsArtisteService.class));
 
     final Map<String, Object> ligneExistante = new HashMap<>();
     ligneExistante.put("url", "https://tm.example/nino-arial-billet");
@@ -129,7 +131,8 @@ class ReconciliateurArtistesTest {
   @Test
   void corrigerParUrl_entrantEligibleDeezer_neCorrigePas() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    final ReconciliateurArtistes reconciliateur = new ReconciliateurArtistes(jdbc);
+    final ReconciliateurArtistes reconciliateur =
+        new ReconciliateurArtistes(jdbc, mock(FusionEvenementsArtisteService.class));
 
     final ValeurConcert entrant =
         concertAvecUrlEtClassification(
@@ -143,7 +146,8 @@ class ReconciliateurArtistesTest {
   @Test
   void corrigerParUrl_aucuneLigneExistantePourCetteUrl_neCorrigePas() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    final ReconciliateurArtistes reconciliateur = new ReconciliateurArtistes(jdbc);
+    final ReconciliateurArtistes reconciliateur =
+        new ReconciliateurArtistes(jdbc, mock(FusionEvenementsArtisteService.class));
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
 
     final ValeurConcert entrant =
@@ -170,7 +174,8 @@ class ReconciliateurArtistesTest {
   @Test
   void corrigerParUrl_nomExistantVarianteDuNomEntrant_neCorrigePas() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    final ReconciliateurArtistes reconciliateur = new ReconciliateurArtistes(jdbc);
+    final ReconciliateurArtistes reconciliateur =
+        new ReconciliateurArtistes(jdbc, mock(FusionEvenementsArtisteService.class));
     when(jdbc.queryForList(anyString(), anyMap()))
         .thenReturn(List.of(existant("damien gillard rude")));
 
@@ -189,7 +194,8 @@ class ReconciliateurArtistesTest {
   @Test
   void reconcilierArtistes_entrantIneligibleDebutDuNomExistant_adopteLeNomExistant() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    final ReconciliateurArtistes reconciliateur = new ReconciliateurArtistes(jdbc);
+    final ReconciliateurArtistes reconciliateur =
+        new ReconciliateurArtistes(jdbc, mock(FusionEvenementsArtisteService.class));
     when(jdbc.queryForList(anyString(), anyMap()))
         .thenReturn(List.of(existant("damien gillard rude")));
 
@@ -209,7 +215,8 @@ class ReconciliateurArtistesTest {
   @Test
   void reconcilierArtistes_entrantIneligibleIntituleComplet_corrigeLaLigneExistante() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    final ReconciliateurArtistes reconciliateur = new ReconciliateurArtistes(jdbc);
+    final ReconciliateurArtistes reconciliateur =
+        new ReconciliateurArtistes(jdbc, mock(FusionEvenementsArtisteService.class));
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(existant("damien gillard")));
 
     reconciliateur.reconcilierArtistes(
@@ -252,7 +259,8 @@ class ReconciliateurArtistesTest {
   @Test
   void reconcilierArtistes_titreNomPlusSalleIneligibleDeezer_garderLeNomCourt() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    final ReconciliateurArtistes reconciliateur = new ReconciliateurArtistes(jdbc);
+    final ReconciliateurArtistes reconciliateur =
+        new ReconciliateurArtistes(jdbc, mock(FusionEvenementsArtisteService.class));
     when(jdbc.queryForList(anyString(), anyMap()))
         .thenReturn(List.of(existantAccorArena("sidiki diabate")));
 
@@ -268,7 +276,8 @@ class ReconciliateurArtistesTest {
   @Test
   void reconcilierArtistes_nomExistantNomPlusSalle_estRamenePourLeNomCourt() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
-    final ReconciliateurArtistes reconciliateur = new ReconciliateurArtistes(jdbc);
+    final ReconciliateurArtistes reconciliateur =
+        new ReconciliateurArtistes(jdbc, mock(FusionEvenementsArtisteService.class));
     when(jdbc.queryForList(anyString(), anyMap()))
         .thenReturn(List.of(existantAccorArena("sidiki diabate a l accor arena")));
 

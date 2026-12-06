@@ -70,7 +70,8 @@ final class SuspicionsSalles {
                     s.wikidataId(),
                     s.nomParent(),
                     parSalle.getOrDefault(s.id(), List.of()),
-                    s.lieuEventim()))
+                    s.lieuEventim(),
+                    s.plusieursScenes()))
         .toList();
   }
 }
