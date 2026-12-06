@@ -5,6 +5,7 @@
 package fr.strapontin.web.securite;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 /**
  * Corps de la requête de vérification du challenge TOTP.
@@ -13,4 +14,6 @@ import jakarta.validation.constraints.NotBlank;
  * @since 2.2.0
  * @author Kwaite
  */
-public record TotpChallengeRequest(@NotBlank(message = "Le code TOTP est requis.") String code) {}
+public record TotpChallengeRequest(
+    @NotBlank(message = "Le code TOTP est requis.") @Size(max = 20, message = "Code invalide.")
+        String code) {}

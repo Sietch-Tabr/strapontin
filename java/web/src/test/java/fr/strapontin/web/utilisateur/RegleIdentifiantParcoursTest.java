@@ -19,6 +19,7 @@ import fr.strapontin.web.securite.AuthService;
 import fr.strapontin.web.securite.PasswordResetController;
 import fr.strapontin.web.securite.RegleIdentifiant;
 import fr.strapontin.web.securite.ResetPasswordRequest;
+import fr.strapontin.web.securite.SessionsCompte;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import fr.strapontin.web.setup.RequeteSetup;
 import fr.strapontin.web.setup.SetupService;
@@ -55,7 +56,8 @@ class RegleIdentifiantParcoursTest {
             mock(AuthenticationManager.class),
             mock(AuthService.class),
             mock(ConfigService.class),
-            mock(LogAdminService.class));
+            mock(LogAdminService.class),
+            mock(SessionsCompte.class));
 
     @SuppressWarnings("unchecked")
     final FindByIndexNameSessionRepository<Session> sessions =
@@ -65,7 +67,9 @@ class RegleIdentifiantParcoursTest {
             mock(UtilisateurRepository.class),
             mock(PasswordEncoder.class),
             sessions,
-            mock(LogAdminService.class));
+            mock(LogAdminService.class),
+            mock(SessionsCompte.class),
+            mock(ReauthentificationCompte.class));
     final Authentication auth = mock(Authentication.class);
     when(auth.getPrincipal())
         .thenReturn(
@@ -79,7 +83,8 @@ class RegleIdentifiantParcoursTest {
             invitation.reinitialiserMotDePasse(
                 new ResetPasswordRequest("token", "motdepasse12345", identifiant),
                 mock(HttpServletRequest.class)),
-        identifiant -> changement.majIdentifiant(new RequeteIdentifiant(identifiant), auth));
+        identifiant ->
+            changement.majIdentifiant(new RequeteIdentifiant(identifiant, "mdp", null), auth));
   }
 
   @ParameterizedTest

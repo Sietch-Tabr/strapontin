@@ -18,17 +18,16 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.config.annotation.web.configurers.ExceptionHandlingConfigurer;
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
+import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
 import org.springframework.security.config.annotation.web.configurers.SessionManagementConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
-import org.springframework.session.FindByIndexNameSessionRepository;
-import org.springframework.session.Session;
-import org.springframework.session.security.SpringSessionBackedSessionRegistry;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 
 /**
  * Configuration Spring Security 7 pour le mode SPA Vue 3
@@ -65,20 +64,6 @@ public class SecurityConfiguration {
   }
 
   /**
-   * Registre de sessions persisté en JDBC — survit aux redémarrages.
-   *
-   * @param sessionRepository le dépôt de sessions Spring Session JDBC
-   * @return le registre de sessions
-   */
-  /* package-private : Bean Spring, jamais appelé directement hors du
-   * conteneur. */
-  @Bean
-  SpringSessionBackedSessionRegistry<? extends Session> sessionRegistry(
-      final FindByIndexNameSessionRepository<? extends Session> sessionRepository) {
-    return new SpringSessionBackedSessionRegistry<>(sessionRepository);
-  }
-
-  /**
    * Chaîne de filtres de sécurité principale (paramètres
    * auto-descriptifs, injectés par Spring).
    * @return la SecurityFilterChain configurée
@@ -96,10 +81,11 @@ public class SecurityConfiguration {
       final RateLimitingLoginFilter rateLimitingFilter,
       final BloquerAccesDirectIpFilter bloquerIpFilter,
       final TotpGuardFilter totpGuardFilter,
-      final SessionRegistry sessionRegistry,
       final LogAdminService logAdminService)
       throws Exception {
     http.headers(this::configurerHeaders)
+        .addFilterBefore(new DureeSessionAbsolueFilter(), SecurityContextHolderFilter.class)
+        .addFilterBefore(new LimiteTailleCorpsFilter(), DureeSessionAbsolueFilter.class)
         .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
         .addFilterBefore(bloquerIpFilter, UsernamePasswordAuthenticationFilter.class)
         .addFilterBefore(rateLimitingFilter, UsernamePasswordAuthenticationFilter.class)
@@ -110,7 +96,8 @@ public class SecurityConfiguration {
         // Jeton CSRF de Spring désactivé : protection assurée par ProtectionCsrfFilter
         // (Fetch Metadata, Origin, en-tête applicatif), sans état côté serveur.
         .csrf(AbstractHttpConfigurer::disable)
-        .sessionManagement(session -> configurerSessions(session, sessionRegistry))
+        .sessionManagement(this::configurerSessions)
+        .requestCache(SecurityConfiguration::configurerCacheRequetes)
         .exceptionHandling(ex -> configurerExceptions(ex, logAdminService));
 
     return http.build();
@@ -219,13 +206,15 @@ public class SecurityConfiguration {
         .authenticated();
   }
 
-  private void configurerSessions(
-      final SessionManagementConfigurer<HttpSecurity> session,
-      final SessionRegistry sessionRegistry) {
-    session
-        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-        .maximumSessions(10)
-        .sessionRegistry(sessionRegistry);
+  // Aucune requête mémorisée pour la rejouer après connexion : un accès
+  // refusé ne crée pas de session persistée.
+  /* package-private : contrôlé par les tests (même package). */
+  static void configurerCacheRequetes(final RequestCacheConfigurer<HttpSecurity> cache) {
+    cache.requestCache(new NullRequestCache());
+  }
+
+  private void configurerSessions(final SessionManagementConfigurer<HttpSecurity> session) {
+    session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED);
   }
 
   private void configurerExceptions(

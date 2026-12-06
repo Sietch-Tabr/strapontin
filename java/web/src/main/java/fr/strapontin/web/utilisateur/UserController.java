@@ -10,6 +10,7 @@ import fr.strapontin.core.ReglesCommunes;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.securite.LimiteurDebit;
 import fr.strapontin.web.securite.RegleIdentifiant;
+import fr.strapontin.web.securite.SessionsCompte;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -49,6 +50,8 @@ public class UserController {
   private final PasswordEncoder passwordEncoder;
   private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
   private final LogAdminService logAdminService;
+  private final SessionsCompte sessionsCompte;
+  private final ReauthentificationCompte reauthentification;
   // Une session déjà ouverte (volée, par exemple) ne doit pas pouvoir deviner le
   // mot de passe actuel.
   private final LimiteurDebit echecsMotDePasseActuel =
@@ -61,15 +64,20 @@ public class UserController {
   /**
    * @param utilisateurRepository accès aux données utilisateur
    * @param passwordEncoder encodeur bcrypt
-   * @param sessionRepository dépôt de sessions JDBC (révocation
-   *     multi-appareils)
+   * @param sessionRepository sessions JDBC (révocation multi-appareils)
    * @param logAdminService journalisation du blocage après échecs répétés
+   * @param sessionsCompte sessions du compte (renommage, suppression)
+   * @param reauthentification mot de passe et code avant une action sensible
    */
   public UserController(
       final UtilisateurRepository utilisateurRepository,
       final PasswordEncoder passwordEncoder,
       final FindByIndexNameSessionRepository<? extends Session> sessionRepository,
-      final LogAdminService logAdminService) {
+      final LogAdminService logAdminService,
+      final SessionsCompte sessionsCompte,
+      final ReauthentificationCompte reauthentification) {
+    this.reauthentification = reauthentification;
+    this.sessionsCompte = sessionsCompte;
     this.utilisateurRepository = utilisateurRepository;
     this.passwordEncoder = passwordEncoder;
     this.sessionRepository = sessionRepository;
@@ -112,22 +120,25 @@ public class UserController {
 
   /**
    * Met à jour l'identifiant (username) de l'utilisateur courant.
-   *
-   * @param requete corps JSON avec {@code identifiant}
+   * @param requete identifiant, mot de passe actuel, code 2FA éventuel
    * @param auth contexte d'authentification
-   * @return 200 si mis à jour, 400 si invalide ou déjà utilisé
+   * @return 200 si mis à jour, 400 si invalide ou déjà utilisé, 422 ou
+   *     429 si la ré-authentification est refusée
    */
   @PatchMapping("/identifiant")
   public ResponseEntity<Map<String, Object>> majIdentifiant(
       @Valid @RequestBody final RequeteIdentifiant requete, final Authentication auth) {
-    final String userId = utilisateur(auth).id();
+    final UtilisateurDetails details = utilisateur(auth);
+    final String userId = details.id();
     final String identifiant = RegleIdentifiant.valider(requete.identifiant());
+    reauthentification.exiger(details, requete.motDePasse(), requete.codeTotp());
 
     if (utilisateurRepository.identifiantDejaUtilise(identifiant, userId)) {
       return erreur(400, "Cet identifiant est déjà utilisé.");
     }
 
     utilisateurRepository.majIdentifiant(userId, identifiant);
+    sessionsCompte.renommer(details.identifiant(), identifiant);
     return ResponseEntity.ok(Map.of("succes", "identifiant"));
   }
 
@@ -211,30 +222,25 @@ public class UserController {
   }
 
   /**
-   * Retourne le nombre d'échecs TOTP consécutifs de l'utilisateur.
-   *
-   * @param userId identifiant de l'utilisateur
-   * @return nombre d'échecs
-   */
-  public int lireEchecsTotp(final String userId) {
-    return utilisateurRepository.lireEchecsTotp(userId);
-  }
-
-  /**
    * Supprime le compte courant (cascade), interdit si seul
    * admin de l'instance (409).
+   * @param requete mot de passe actuel, code 2FA éventuel
    * @param auth contexte d'authentification
    * @param httpRequest pour invalider la session
-   * @return 204 si supprimé, 409 si dernier admin
+   * @return 204 si supprimé, 409 si dernier admin, 422 ou 429 si refusé
    */
   @DeleteMapping
   public ResponseEntity<?> supprimerCompte(
-      final Authentication auth, final HttpServletRequest httpRequest) {
+      @Valid @RequestBody final RequeteSuppressionCompte requete,
+      final Authentication auth,
+      final HttpServletRequest httpRequest) {
     final UtilisateurDetails details = utilisateur(auth);
+    reauthentification.exiger(details, requete.motDePasse(), requete.codeTotp());
     if ("admin".equals(details.role()) && utilisateurRepository.compterAdmins() == 1) {
       return erreur(409, "Impossible de supprimer le seul compte administrateur de l'instance.");
     }
     utilisateurRepository.supprimer(details.id());
+    sessionsCompte.supprimerToutes(details.identifiant());
     final HttpSession session = httpRequest.getSession(false);
     if (session != null) {
       session.invalidate();

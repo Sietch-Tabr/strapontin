@@ -112,6 +112,9 @@ public class PreferencesService {
       final boolean ecraser,
       final boolean importerConfig) {
     Objects.requireNonNull(export, "export");
+    if (export.config() != null) {
+      UserConfigService.verifierConfigImportee(export.config());
+    }
     final SuppressionEcraser suppression = supprimerExistantSiEcraser(userId, ecraser);
 
     int[] artistes = {0, 0};

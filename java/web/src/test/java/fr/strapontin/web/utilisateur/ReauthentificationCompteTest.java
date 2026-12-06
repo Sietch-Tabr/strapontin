@@ -1,0 +1,94 @@
+/*
+ * Strapontin — concert finder
+ * Copyright (C) 2025-2026 Kwaite
+ */
+package fr.strapontin.web.utilisateur;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import fr.strapontin.web.ErreurMetier;
+import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.securite.TotpService;
+import fr.strapontin.web.securite.UtilisateurDetails;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+class ReauthentificationCompteTest {
+
+  private final PasswordEncoder encodeur = mock(PasswordEncoder.class);
+  private final TotpService totp = mock(TotpService.class);
+  private final UtilisateurRepository depot = mock(UtilisateurRepository.class);
+  private final LogAdminService journal = mock(LogAdminService.class);
+  private final UtilisateurDetails utilisateur =
+      new UtilisateurDetails("u1", "login", "u1@test.fr", "hash", "user", false, false, false);
+  private ReauthentificationCompte reauthentification;
+
+  @BeforeEach
+  void preparer() {
+    reauthentification = new ReauthentificationCompte(encodeur, totp, depot, journal);
+    when(encodeur.matches("bon", "hash")).thenReturn(true);
+  }
+
+  @Test
+  void exiger_sansDoubleAuthentificationEtBonMotDePasse_accepte() {
+    reauthentification.exiger(utilisateur, "bon", null);
+  }
+
+  @Test
+  void exiger_mauvaisMotDePasse_leve422EtJournalise() {
+    final ErreurMetier erreur =
+        assertThrows(
+            ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
+
+    assertEquals(422, erreur.getStatus());
+    verify(journal).logAdmin(any(), any(), any(), any());
+  }
+
+  @Test
+  void exiger_doubleAuthentificationSansCode_leve422SansVerifierLeMotDePasse() {
+    when(depot.deuxFacteursActif("u1")).thenReturn(true);
+
+    final ErreurMetier erreur =
+        assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "bon", " "));
+
+    assertEquals(422, erreur.getStatus());
+    verify(encodeur, never()).matches(any(), any());
+  }
+
+  @Test
+  void exiger_doubleAuthentificationCodeFaux_leve422() {
+    when(depot.deuxFacteursActif("u1")).thenReturn(true);
+    when(depot.lireSecretTotp("u1")).thenReturn("SECRET");
+    when(totp.verifierCode("SECRET", "000000")).thenReturn(false);
+
+    assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "bon", "000000"));
+  }
+
+  @Test
+  void exiger_doubleAuthentificationBonsSecrets_accepte() {
+    when(depot.deuxFacteursActif("u1")).thenReturn(true);
+    when(depot.lireSecretTotp("u1")).thenReturn("SECRET");
+    when(totp.verifierCode("SECRET", "123456")).thenReturn(true);
+
+    reauthentification.exiger(utilisateur, "bon", "123456");
+  }
+
+  @Test
+  void exiger_cinqEchecs_bloqueMemeAvecLeBonMotDePasse() {
+    for (int i = 0; i < 5; i++) {
+      assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
+    }
+
+    final ErreurMetier erreur =
+        assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "bon", null));
+
+    assertEquals(429, erreur.getStatus());
+  }
+}

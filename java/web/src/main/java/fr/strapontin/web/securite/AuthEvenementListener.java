@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.securite;
 
+import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.admin.LogAdminService;
 import java.time.Duration;
 import java.time.Instant;
@@ -11,6 +12,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.authentication.event.AbstractAuthenticationFailureEvent;
@@ -27,6 +29,14 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class AuthEvenementListener {
+
+  private static final Pattern FORME_IDENTIFIANT =
+      Pattern.compile(
+          "[A-Za-z0-9._-]{"
+              + RegleIdentifiant.LONGUEUR_MIN
+              + ","
+              + RegleIdentifiant.LONGUEUR_MAX
+              + "}");
 
   // même seuil que le verrouillage TOTP (TotpChallengeService, 5 échecs).
   private static final int SEUIL_ECHECS_ALERTE = 5;
@@ -81,7 +91,7 @@ public class AuthEvenementListener {
   @EventListener
   public void surEchecAuthentification(final AbstractAuthenticationFailureEvent event) {
     Objects.requireNonNull(event, "event");
-    final String identifiant = event.getAuthentication().getName();
+    final String identifiant = identifiantJournal(event.getAuthentication().getName());
     final String ip = obtenirIp(event.getAuthentication());
     final String raison =
         event
@@ -102,6 +112,15 @@ public class AuthEvenementListener {
       alerteActiviteUtilisateurService.notifierEchecsConnexionRepetes(
           identifiant, SEUIL_ECHECS_ALERTE, (int) FENETRE_ECHECS_ALERTE.toMinutes());
     }
+  }
+
+  // Un identifiant mal formé est souvent un mot de passe saisi par erreur :
+  // seule son empreinte est consignée.
+  /* package-private : appelé par les tests (même package). */
+  static String identifiantJournal(final String saisi) {
+    return saisi != null && FORME_IDENTIFIANT.matcher(saisi).matches()
+        ? saisi
+        : "saisie invalide " + EmpreinteJournal.empreinteDe(saisi);
   }
 
   private String obtenirIp(final Authentication auth) {

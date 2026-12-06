@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 public class UserConfigService {
 
   private static final Logger LOG = LoggerFactory.getLogger(UserConfigService.class);
+  private static final int MAX_DEPARTEMENTS_IMPORT = 110;
   private static final Pattern FORMAT_DEPT = Pattern.compile("^\\d{2,3}$");
   private static final Set<String> FREQUENCES_VALIDES =
       Set.of("jamais", "temps_reel", "quotidien", "hebdomadaire");
@@ -241,6 +242,33 @@ public class UserConfigService {
     upsertConfig(userId, champs);
 
     journaliserMajNotifications(userId, requete);
+  }
+
+  /**
+   * Vérifie la configuration d'un fichier d'import avant toute écriture : une
+   * valeur inconnue serait sinon refusée par la base, en erreur serveur.
+   * @param config configuration lue dans le fichier
+   * @throws ErreurMetier si la fréquence, le thème ou un département est invalide
+   */
+  /* package-private : appelé par PreferencesService (même package). */
+  static void verifierConfigImportee(final ConfigExport config) {
+    if (config.frequenceNotifications() != null
+        && !FREQUENCES_VALIDES.contains(config.frequenceNotifications())) {
+      throw new ErreurMetier("Le fichier contient une fréquence de notification inconnue.");
+    }
+    if (config.theme() != null && !THEMES_VALIDES.contains(config.theme())) {
+      throw new ErreurMetier("Le fichier contient un thème inconnu.");
+    }
+    verifierDepartementsImportes(config.departements());
+  }
+
+  private static void verifierDepartementsImportes(final List<String> departements) {
+    if (departements != null
+        && (departements.size() > MAX_DEPARTEMENTS_IMPORT
+            || departements.stream()
+                .anyMatch(d -> d == null || !FORMAT_DEPT.matcher(d).matches()))) {
+      throw new ErreurMetier("Le fichier contient un département invalide.");
+    }
   }
 
   /**

@@ -39,7 +39,9 @@ class ParametresRestControllerTest {
   void setUp() {
     parametresService = mock(ParametresService.class);
     configService = mock(ConfigService.class);
-    controller = new ParametresRestController(parametresService, configService);
+    controller =
+        new ParametresRestController(
+            parametresService, configService, mock(ReauthentificationCompte.class));
 
     final UtilisateurDetails details =
         new UtilisateurDetails("u1", "alice", "alice@test.fr", "hash", "user", false, false, false);
@@ -49,7 +51,8 @@ class ParametresRestControllerTest {
 
   @Test
   void emailChange_adresseIdentiqueALActuelle_retourne400() {
-    final var reponse = controller.emailChange(new RequeteEmailChange("alice@test.fr"), auth);
+    final var reponse =
+        controller.emailChange(new RequeteEmailChange("alice@test.fr", "mdp", null), auth);
 
     assertEquals(400, reponse.getStatusCode().value());
     verify(parametresService, never()).demanderChangementEmail(any(), anyString(), anyString());
@@ -59,7 +62,8 @@ class ParametresRestControllerTest {
   void emailChange_adresseDejaUtilisee_retourne400() {
     when(parametresService.emailDejaUtilise("bob@test.fr", "u1")).thenReturn(true);
 
-    final var reponse = controller.emailChange(new RequeteEmailChange("bob@test.fr"), auth);
+    final var reponse =
+        controller.emailChange(new RequeteEmailChange("bob@test.fr", "mdp", null), auth);
 
     assertEquals(400, reponse.getStatusCode().value());
     verify(parametresService, never()).demanderChangementEmail(any(), anyString(), anyString());
@@ -70,7 +74,8 @@ class ParametresRestControllerTest {
     when(parametresService.emailDejaUtilise("bob@test.fr", "u1")).thenReturn(false);
     when(parametresService.emailDisponible()).thenReturn(false);
 
-    final var reponse = controller.emailChange(new RequeteEmailChange("bob@test.fr"), auth);
+    final var reponse =
+        controller.emailChange(new RequeteEmailChange("bob@test.fr", "mdp", null), auth);
 
     assertEquals(503, reponse.getStatusCode().value());
   }
@@ -81,7 +86,8 @@ class ParametresRestControllerTest {
     when(parametresService.emailDisponible()).thenReturn(true);
     when(configService.lireConfig("PUBLIC_BASE_URL")).thenReturn(Optional.empty());
 
-    final var reponse = controller.emailChange(new RequeteEmailChange("bob@test.fr"), auth);
+    final var reponse =
+        controller.emailChange(new RequeteEmailChange("bob@test.fr", "mdp", null), auth);
 
     assertEquals(503, reponse.getStatusCode().value());
     verify(parametresService, never()).demanderChangementEmail(any(), anyString(), anyString());
@@ -94,7 +100,8 @@ class ParametresRestControllerTest {
     when(configService.lireConfig("PUBLIC_BASE_URL"))
         .thenReturn(Optional.of("https://strapontin.kwaite.fr"));
 
-    final var reponse = controller.emailChange(new RequeteEmailChange(" Bob@Test.fr "), auth);
+    final var reponse =
+        controller.emailChange(new RequeteEmailChange(" Bob@Test.fr ", "mdp", null), auth);
 
     assertEquals(200, reponse.getStatusCode().value());
     assertEquals(Boolean.TRUE, reponse.getBody().get("succes"));
@@ -117,12 +124,13 @@ class ParametresRestControllerTest {
       assertEquals(
           200,
           controller
-              .emailChange(new RequeteEmailChange("dest" + i + "@test.fr"), auth)
+              .emailChange(new RequeteEmailChange("dest" + i + "@test.fr", "mdp", null), auth)
               .getStatusCode()
               .value());
     }
 
-    final var reponse = controller.emailChange(new RequeteEmailChange("dest9@test.fr"), auth);
+    final var reponse =
+        controller.emailChange(new RequeteEmailChange("dest9@test.fr", "mdp", null), auth);
 
     assertEquals(429, reponse.getStatusCode().value());
     verify(parametresService, times(3)).demanderChangementEmail(any(), anyString(), anyString());
@@ -135,10 +143,11 @@ class ParametresRestControllerTest {
         new UtilisateurDetails("u2", "bob", "bob@test.fr", "hash", "user", false, false, false);
     final Authentication authAutre = mock(Authentication.class);
     when(authAutre.getPrincipal()).thenReturn(autre);
-    controller.emailChange(new RequeteEmailChange("tiers@test.fr"), auth);
-    controller.emailChange(new RequeteEmailChange("tiers@test.fr"), authAutre);
+    controller.emailChange(new RequeteEmailChange("tiers@test.fr", "mdp", null), auth);
+    controller.emailChange(new RequeteEmailChange("tiers@test.fr", "mdp", null), authAutre);
 
-    final var reponse = controller.emailChange(new RequeteEmailChange("Tiers@Test.fr"), auth);
+    final var reponse =
+        controller.emailChange(new RequeteEmailChange("Tiers@Test.fr", "mdp", null), auth);
 
     assertEquals(429, reponse.getStatusCode().value());
     verify(parametresService, times(2)).demanderChangementEmail(any(), anyString(), anyString());
@@ -148,10 +157,11 @@ class ParametresRestControllerTest {
   void emailChange_demandeInvalide_neConsommePasLeQuota() {
     preparerEnvoiPossible();
     for (int i = 0; i < 5; i++) {
-      controller.emailChange(new RequeteEmailChange("alice@test.fr"), auth);
+      controller.emailChange(new RequeteEmailChange("alice@test.fr", "mdp", null), auth);
     }
 
-    final var reponse = controller.emailChange(new RequeteEmailChange("bob@test.fr"), auth);
+    final var reponse =
+        controller.emailChange(new RequeteEmailChange("bob@test.fr", "mdp", null), auth);
 
     assertEquals(200, reponse.getStatusCode().value());
   }

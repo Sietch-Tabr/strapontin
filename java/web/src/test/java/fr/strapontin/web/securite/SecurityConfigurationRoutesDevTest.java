@@ -70,6 +70,7 @@ class SecurityConfigurationRoutesDevTest {
     try {
       return http.authorizeHttpRequests(
               auth -> SecurityConfiguration.configurerAutorisations(auth, profilDev))
+          .requestCache(SecurityConfiguration::configurerCacheRequetes)
           .build();
     } catch (final Exception e) {
       throw new IllegalStateException(e);
@@ -153,5 +154,16 @@ class SecurityConfigurationRoutesDevTest {
       assertEquals(404, statut(mvc, get("/actuator/health")));
       contexte.close();
     }
+  }
+
+  @Test
+  void accesNonAuthentifie_neCreeAucuneSession() throws Exception {
+    final MockMvc mvc = mvc(ChaineSansProfilDev.class);
+
+    final var resultat = mvc.perform(get("/api/session")).andReturn();
+
+    assertTrue(resultat.getResponse().getStatus() >= 400);
+    assertEquals(null, resultat.getRequest().getSession(false));
+    assertEquals(null, resultat.getResponse().getHeader("Set-Cookie"));
   }
 }

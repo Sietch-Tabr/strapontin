@@ -4,6 +4,9 @@
  */
 package fr.strapontin.web.securite;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -97,5 +100,21 @@ class AuthEvenementListenerTest {
 
     verify(alerteActiviteUtilisateurService, never())
         .notifierEchecsConnexionRepetes(anyString(), anyInt(), anyInt());
+  }
+
+  @Test
+  void identifiantJournal_formeDIdentifiant_resteLisible() {
+    assertEquals("alice.dupont-2", AuthEvenementListener.identifiantJournal("alice.dupont-2"));
+  }
+
+  @Test
+  void identifiantJournal_motDePasseSaisiParErreur_neSeRetrouvePasEnClair() {
+    final String saisie = "Mon mot de passe secret !\nINFO faux";
+
+    final String journal = AuthEvenementListener.identifiantJournal(saisie);
+
+    assertTrue(journal.startsWith("saisie invalide "));
+    assertFalse(journal.contains("secret"));
+    assertFalse(journal.contains("\n"));
   }
 }

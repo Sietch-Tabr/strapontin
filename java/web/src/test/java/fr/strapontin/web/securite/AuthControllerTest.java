@@ -48,7 +48,11 @@ class AuthControllerTest {
     totpChallengeService = mock(TotpChallengeService.class);
     logAdminService = mock(LogAdminService.class);
     authController =
-        new AuthController(authenticationManager, totpChallengeService, logAdminService);
+        new AuthController(
+            authenticationManager,
+            totpChallengeService,
+            logAdminService,
+            mock(SessionsCompte.class));
   }
 
   // --- verifierTotp ---
@@ -319,7 +323,12 @@ class AuthControllerTest {
   // --- verrouillage par compte ---
 
   private HttpServletRequest requeteLogin() {
+    return requeteLoginDepuis("10.0.0.1");
+  }
+
+  private HttpServletRequest requeteLoginDepuis(final String adresse) {
     final HttpServletRequest httpRequest = mock(HttpServletRequest.class);
+    when(httpRequest.getRemoteAddr()).thenReturn(adresse);
     when(httpRequest.getSession(false)).thenReturn(null);
     when(httpRequest.getSession(true)).thenReturn(mock(HttpSession.class));
     return httpRequest;
@@ -351,6 +360,23 @@ class AuthControllerTest {
     verify(logAdminService, times(1)).logAdmin(eq("warn"), eq("auth"), contains("alice"), anyMap());
     // La tentative verrouillée n'atteint jamais le gestionnaire d'authentification.
     verify(authenticationManager, times(10)).authenticate(any());
+  }
+
+  @Test
+  void login_tiersAyantEpuiseSonAdresse_neBloquePasLeTitulaireDepuisUneAutreAdresse() {
+    echouerDixFois("alice");
+    reset(authenticationManager);
+    final UtilisateurDetails principal =
+        new UtilisateurDetails("u1", "alice", "alice@test.fr", "hash", "user", false, false, false);
+    final Authentication auth = mock(Authentication.class);
+    when(auth.getPrincipal()).thenReturn(principal);
+    when(authenticationManager.authenticate(any())).thenReturn(auth);
+
+    final var reponse =
+        authController.login(
+            new LoginRequest("alice", "motdepasse12345"), requeteLoginDepuis("192.168.1.50"));
+
+    assertEquals(200, reponse.getStatusCode().value());
   }
 
   @Test

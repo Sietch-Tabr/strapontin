@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.*;
 
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.securite.SessionsCompte;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
@@ -42,6 +43,8 @@ class UserControllerTest {
   @Mock private HttpServletRequest httpRequest;
   @Mock private FindByIndexNameSessionRepository<Session> sessionRepository;
   @Mock private LogAdminService logAdminService;
+  @Mock private SessionsCompte sessionsCompte;
+  @Mock private ReauthentificationCompte reauthentification;
 
   private UserController controller;
 
@@ -49,7 +52,12 @@ class UserControllerTest {
   void setUp() {
     controller =
         new UserController(
-            utilisateurRepository, passwordEncoder, sessionRepository, logAdminService);
+            utilisateurRepository,
+            passwordEncoder,
+            sessionRepository,
+            logAdminService,
+            sessionsCompte,
+            reauthentification);
   }
 
   private Authentication authPour(final String userId, final String role) {
@@ -65,7 +73,8 @@ class UserControllerTest {
     when(utilisateurRepository.compterAdmins()).thenReturn(1);
 
     final ResponseEntity<?> rep =
-        controller.supprimerCompte(authPour("admin-1", "admin"), httpRequest);
+        controller.supprimerCompte(
+            new RequeteSuppressionCompte("mdp", null), authPour("admin-1", "admin"), httpRequest);
 
     assertEquals(HttpStatus.CONFLICT, rep.getStatusCode());
     assertNotNull(rep.getBody());
@@ -78,7 +87,8 @@ class UserControllerTest {
     when(utilisateurRepository.compterAdmins()).thenReturn(2);
 
     final ResponseEntity<?> rep =
-        controller.supprimerCompte(authPour("admin-1", "admin"), httpRequest);
+        controller.supprimerCompte(
+            new RequeteSuppressionCompte("mdp", null), authPour("admin-1", "admin"), httpRequest);
 
     assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());
     verify(utilisateurRepository).supprimer("admin-1");
@@ -87,10 +97,12 @@ class UserControllerTest {
   @Test
   void supprimerCompte_utilisateurSimple_retourne204() {
     final ResponseEntity<?> rep =
-        controller.supprimerCompte(authPour("user-1", "user"), httpRequest);
+        controller.supprimerCompte(
+            new RequeteSuppressionCompte("mdp", null), authPour("user-1", "user"), httpRequest);
 
     assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());
     verify(utilisateurRepository).supprimer("user-1");
+    verify(sessionsCompte).supprimerToutes("login");
     verify(utilisateurRepository, never()).compterAdmins();
   }
 
@@ -121,7 +133,7 @@ class UserControllerTest {
   // RequeteIdentifiant.
   @Test
   void majIdentifiant_avecPointEtTiret_neRejettePasEtDelegueAuRepository() {
-    final RequeteIdentifiant requete = new RequeteIdentifiant("jean.dupont-2");
+    final RequeteIdentifiant requete = new RequeteIdentifiant("jean.dupont-2", "mdp", null);
 
     final ResponseEntity<Map<String, Object>> rep =
         controller.majIdentifiant(requete, authPour("user-1", "user"));
@@ -131,11 +143,20 @@ class UserControllerTest {
   }
 
   @Test
+  void majIdentifiant_renommeAussiLesSessionsOuvertes() {
+    controller.majIdentifiant(
+        new RequeteIdentifiant("nouveau", "mdp", null), authPour("user-1", "user"));
+
+    verify(sessionsCompte).renommer("login", "nouveau");
+  }
+
+  @Test
   void majIdentifiant_dejaUtilise_retourne400() {
     when(utilisateurRepository.identifiantDejaUtilise("bob", "user-1")).thenReturn(true);
 
     final ResponseEntity<Map<String, Object>> rep =
-        controller.majIdentifiant(new RequeteIdentifiant("bob"), authPour("user-1", "user"));
+        controller.majIdentifiant(
+            new RequeteIdentifiant("bob", "mdp", null), authPour("user-1", "user"));
 
     assertEquals(HttpStatus.BAD_REQUEST, rep.getStatusCode());
     verify(utilisateurRepository, never()).majIdentifiant(anyString(), anyString());
