@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-entete">
-      <h1>Mes prochains concerts</h1>
+      <h1>Accueil</h1>
     </div>
 
     <EtatChargement v-if="chargement" />

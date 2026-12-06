@@ -207,7 +207,7 @@ async function charger() {
     const rep = await appelApi("/api/parametres/stats");
     if (rep.ok) stats.value = await lireJson(rep);
   } catch (_) {
-    afficherToast("Erreur lors du chargement des statistiques.", "erreur");
+    afficherToast("Impossible de charger les statistiques.", "erreur");
   } finally {
     chargement.value = false;
   }
@@ -249,10 +249,10 @@ async function importerPreferences() {
       fichierEl.value = "";
       nomFichier.value = "Aucun fichier sélectionné";
     } else {
-      afficherToast(corps.erreur || "Erreur lors de l'import.", "erreur");
+      afficherToast(corps.erreur || "Impossible d'importer vos préférences.", "erreur");
     }
   } catch (_) {
-    afficherToast("Erreur réseau lors de l'import.", "erreur");
+    afficherToast("Impossible d'importer vos préférences. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -277,13 +277,13 @@ async function supprimerCompte() {
       fermerDialogSuppression();
       const corps = await lireJson(rep);
       afficherToast(
-        corps.erreur || "Erreur lors de la suppression du compte.",
+        corps.erreur || "Impossible de supprimer votre compte.",
         "erreur",
       );
     }
   } catch (_) {
     fermerDialogSuppression();
-    afficherToast("Erreur réseau lors de la suppression du compte.", "erreur");
+    afficherToast("Impossible de supprimer votre compte. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 

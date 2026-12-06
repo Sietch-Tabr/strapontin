@@ -341,7 +341,7 @@ async function charger() {
     await initialiserPush();
   } catch (e) {
     if (e.name !== "AbortError") {
-      afficherToast("Erreur lors du chargement des notifications.", "erreur");
+      afficherToast("Impossible de charger les notifications.", "erreur");
     }
   } finally {
     chargement.value = false;
@@ -400,10 +400,10 @@ async function sauvegarderNotifications() {
       return true;
     }
     const corps = await lireJson(rep);
-    afficherToast(corps.erreur || "Erreur.", "erreur");
+    afficherToast(corps.erreur || "Impossible d'enregistrer vos notifications.", "erreur");
   } catch (e) {
     if (e.name === "AbortError") return false;
-    afficherToast("Erreur réseau lors de l'enregistrement.", "erreur");
+    afficherToast("Impossible d'enregistrer vos notifications. Vérifiez votre connexion et réessayez.", "erreur");
   }
   return false;
 }
@@ -542,7 +542,7 @@ async function testerPush() {
     await chargerAbonnements();
     await retirerPushSiAucunAppareil();
   } catch (_) {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible d'envoyer la notification de test. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     testEnCours.value = false;
   }
@@ -598,7 +598,7 @@ async function revoquerAppareil(abonnement) {
     await retirerPushSiAucunAppareil();
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur réseau lors de la révocation.", "erreur");
+    afficherToast("Impossible de révoquer l'appareil. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 

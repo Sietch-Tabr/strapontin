@@ -260,7 +260,7 @@ async function chargerCouverture() {
     departements.value = (await lireJson(rep)).departements ?? [];
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur lors du chargement de la couverture.", "erreur");
+    afficherToast("Impossible de charger la couverture.", "erreur");
   }
 }
 
@@ -275,12 +275,12 @@ async function decider(departement, action) {
       await chargerCouverture();
     } else {
       afficherToast(
-        "Erreur lors de l'enregistrement de la décision.",
+        "Impossible d'enregistrer la décision.",
         "erreur",
       );
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+    if (e.name !== "AbortError") afficherToast("Impossible d'enregistrer la décision. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -294,7 +294,7 @@ async function charger() {
     sources.value = d.sources ?? [];
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur lors du chargement des sources.", "erreur");
+    afficherToast("Impossible de charger les sources.", "erreur");
   } finally {
     chargement.value = false;
   }

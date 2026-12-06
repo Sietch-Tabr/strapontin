@@ -317,7 +317,7 @@ async function ajouter(nom, tmVenueId, osmId = null, wikidataId = null) {
     }
     if (!rep.ok) {
       const data = await lireJson(rep);
-      afficherToast(data.erreur || "Erreur lors de l'ajout.", "erreur");
+      afficherToast(data.erreur || "Impossible d'ajouter cette salle.", "erreur");
       return;
     }
     afficherToast(
@@ -391,7 +391,7 @@ async function envoyerSignalement() {
     }
     if (!rep.ok) {
       const data = await lireJson(rep);
-      afficherToast(data.erreur || "Erreur lors du signalement.", "erreur");
+      afficherToast(data.erreur || "Impossible d'envoyer le signalement.", "erreur");
       return;
     }
     dialogSignalementRef.value.close();

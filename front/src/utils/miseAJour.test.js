@@ -86,7 +86,7 @@ describe("motifImpossible", () => {
 
   it("exige le TOTP en premier", () => {
     expect(motifImpossible({ ...possible, totpActif: false })).toMatch(
-      /deux facteurs/,
+      /double authentification/,
     );
   });
 

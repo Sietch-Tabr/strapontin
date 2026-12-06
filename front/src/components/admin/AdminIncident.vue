@@ -157,7 +157,7 @@ async function charger() {
     if (rep.ok) Object.assign(etat, await lireJson(rep));
   } catch (e) {
     if (e.name !== "AbortError")
-      afficherToast("Erreur lors du chargement de l'incident.", "erreur");
+      afficherToast("Impossible de charger l'incident.", "erreur");
   } finally {
     chargement.value = false;
   }
@@ -189,10 +189,10 @@ async function publier() {
       message.value = MODELE_MESSAGE_INCIDENT;
       await charger();
     } else {
-      afficherToast(corps.erreur || "Erreur lors de la publication.", "erreur");
+      afficherToast(corps.erreur || "Impossible de publier l'incident.", "erreur");
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+    if (e.name !== "AbortError") afficherToast("Impossible de publier l'incident. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     enCours.value = false;
   }
@@ -209,10 +209,10 @@ async function terminer() {
       afficherToast("Communication close.", "succes");
       await charger();
     } else {
-      afficherToast("Erreur lors de la clôture.", "erreur");
+      afficherToast("Impossible de clore l'incident.", "erreur");
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+    if (e.name !== "AbortError") afficherToast("Impossible de clore l'incident. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     enCours.value = false;
   }

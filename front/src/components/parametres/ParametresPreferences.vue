@@ -122,7 +122,7 @@ async function charger() {
     }
     theme.value = lireThemeCookie() || "auto";
   } catch (_) {
-    afficherToast("Erreur lors du chargement des préférences.", "erreur");
+    afficherToast("Impossible de charger les préférences.", "erreur");
   } finally {
     chargement.value = false;
   }
@@ -147,10 +147,10 @@ async function sauvegarderDepartements() {
       }
       chargerDepartementsSansConcert();
     } else {
-      afficherToast(corps.erreur || "Erreur.", "erreur");
+      afficherToast(corps.erreur || "Impossible d'enregistrer vos départements.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible d'enregistrer vos départements. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -162,9 +162,9 @@ async function sauvegarderFiltres() {
       body: JSON.stringify({ filtreDisponibles: filtreDisponibles.value }),
     });
     if (!rep.ok)
-      afficherToast("Erreur lors de l'enregistrement du filtre.", "erreur");
+      afficherToast("Impossible d'enregistrer le filtre.", "erreur");
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible d'enregistrer vos filtres. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -178,9 +178,9 @@ async function changerTheme(valeur) {
       body: JSON.stringify({ valeur }),
     });
     if (!rep.ok)
-      afficherToast("Erreur lors de l'enregistrement du thème.", "erreur");
+      afficherToast("Impossible d'enregistrer le thème.", "erreur");
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible d'enregistrer le thème. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 

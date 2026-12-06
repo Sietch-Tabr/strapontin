@@ -52,7 +52,7 @@
         <svg class="icone" aria-hidden="true">
           <use href="/icons/lucide-sprite.svg#icon-shield-check" />
         </svg>
-        Admin
+        Administration
       </a>
       <a
         v-for="item in navFooter"

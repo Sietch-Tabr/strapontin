@@ -75,7 +75,7 @@ const onglets = [
   { ancre: "#preferences", label: "Préférences" },
   { ancre: "#notifications", label: "Notifications" },
   { ancre: "#compte", label: "Compte" },
-  { ancre: "#inviter", label: "Inviter" },
+  { ancre: "#inviter", label: "Invitations" },
   { ancre: "#donnees", label: "Données" },
 ];
 const ongletActif = ref("#preferences");

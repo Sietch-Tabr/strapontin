@@ -288,20 +288,20 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       const codeValide = calculerCode(secret);
       const codeFaux = codeValide === "123456" ? "654321" : "123456";
       await champ.fill(codeFaux);
-      await page.getByRole("button", { name: "Désactiver le TOTP" }).click();
+      await page.getByRole("button", { name: "Désactiver la double authentification" }).click();
       await expect(page.locator(".alerte-erreur").first()).toBeVisible();
       await expect(champ).toBeVisible();
 
       await champ.fill(calculerCode(secret));
-      await page.getByRole("button", { name: "Désactiver le TOTP" }).click();
+      await page.getByRole("button", { name: "Désactiver la double authentification" }).click();
       await expect(
         page
           .locator(".alerte-succes")
-          .filter({ hasText: "Authentification à deux facteurs désactivée" }),
+          .filter({ hasText: "Double authentification désactivée" }),
       ).toBeVisible();
       await expect(champ).toHaveCount(0);
       await expect(
-        page.getByRole("link", { name: "Configurer le TOTP" }),
+        page.getByRole("link", { name: "Configurer la double authentification" }),
       ).toBeVisible();
     } finally {
       await ctx.close();

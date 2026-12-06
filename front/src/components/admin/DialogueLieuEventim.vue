@@ -129,12 +129,12 @@ async function enregistrer() {
     } else {
       const data = await lireJson(rep);
       afficherToast(
-        data.erreur || "Erreur lors de l'enregistrement du lieu.",
+        data.erreur || "Impossible d'enregistrer le lieu.",
         "erreur",
       );
     }
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible d'enregistrer le lieu. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     enCours.value = false;
   }
@@ -177,10 +177,10 @@ async function lancerFetch() {
       afficherToast("Recherche des concerts de la salle lancée.", "succes");
     } else {
       const data = await lireJson(rep);
-      afficherToast(data.erreur || "Erreur lors du déclenchement.", "erreur");
+      afficherToast(data.erreur || "Impossible de lancer la récupération.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de lancer la récupération. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     enCours.value = false;
   }

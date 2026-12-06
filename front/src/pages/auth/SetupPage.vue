@@ -132,7 +132,7 @@ async function soumettre() {
     });
     if (!rep.ok) {
       const data = await lireJson(rep);
-      erreur.value = data.erreur || "Une erreur est survenue.";
+      erreur.value = data.erreur || "Impossible de créer votre compte.";
       return;
     }
     const cible = baseUrl.value

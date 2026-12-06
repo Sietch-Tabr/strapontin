@@ -56,7 +56,7 @@ export function presentationStatut(statut) {
  */
 export function motifImpossible(donnees) {
   if (!donnees.totpActif) {
-    return "Activez d'abord l'authentification à deux facteurs de votre compte : elle est exigée pour installer une mise à jour.";
+    return "Activez d'abord la double authentification de votre compte : elle est exigée pour installer une mise à jour.";
   }
   if (donnees.enCours) return "Une mise à jour est déjà demandée ou en cours.";
   if (!donnees.versionProposee) return "L'application est à jour.";

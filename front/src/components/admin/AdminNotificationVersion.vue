@@ -95,12 +95,12 @@ async function confirmer() {
       );
     } else {
       afficherToast(
-        corps.erreur || "Erreur lors de la notification.",
+        corps.erreur || "Impossible d'envoyer la notification de version.",
         "erreur",
       );
     }
   } catch {
-    afficherToast("Erreur réseau lors de la notification.", "erreur");
+    afficherToast("Impossible d'envoyer la notification de version. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     enCours.value = false;
   }

@@ -213,12 +213,12 @@ async function charger() {
       total.value = data.total ?? 0;
       emit("total", total.value);
     } else {
-      afficherToast("Erreur lors du chargement des anomalies.", "erreur");
+      afficherToast("Impossible de charger les anomalies.", "erreur");
     }
   } catch (e) {
     if (e.name !== "AbortError") {
       afficherToast(
-        "Erreur réseau lors du chargement des anomalies.",
+        "Impossible de charger les anomalies. Vérifiez votre connexion et réessayez.",
         "erreur",
       );
     }
@@ -243,12 +243,12 @@ async function poster(url, messageSucces) {
       await charger();
     } else {
       afficherToast(
-        "Erreur lors de l'enregistrement de la décision.",
+        "Impossible d'enregistrer la décision.",
         "erreur",
       );
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+    if (e.name !== "AbortError") afficherToast("Impossible d'enregistrer la décision. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 

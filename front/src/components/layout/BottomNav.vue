@@ -23,9 +23,7 @@
         <svg v-else class="icone" aria-hidden="true">
           <use :href="'/icons/lucide-sprite.svg#' + item.icone" />
         </svg>
-        <span>{{
-          item.href === "/spectacles" ? "Spectacles" : item.label
-        }}</span>
+        <span>{{ item.label }}</span>
       </a>
       <button
         id="btn-nav-plus"

@@ -572,7 +572,7 @@ async function chargerReglagesInvitations() {
     }
   } catch (_) {
     afficherToast(
-      "Erreur lors du chargement des réglages d'invitation.",
+      "Impossible de charger les réglages d'invitation.",
       "erreur",
     );
   }
@@ -657,7 +657,7 @@ async function charger() {
       utilisateurCourantId.value = profil.id ?? null;
     }
   } catch (_) {
-    afficherToast("Erreur lors du chargement des utilisateurs.", "erreur");
+    afficherToast("Impossible de charger les utilisateurs.", "erreur");
   } finally {
     chargement.value = false;
   }
@@ -707,7 +707,7 @@ async function creerUtilisateur() {
       afficherToast(corps.erreur || "Impossible de créer le compte.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau lors de la création du compte.", "erreur");
+    afficherToast("Impossible de créer le compte. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -776,10 +776,10 @@ async function envoyerPatch(u, d, messageSucces = "Utilisateur modifié.") {
       await rechargerUtilisateurs();
       afficherToast(messageSucces, "succes");
     } else {
-      modifErreurs[u.id] = repCorps.erreur || "Erreur.";
+      modifErreurs[u.id] = repCorps.erreur || "Impossible de modifier le compte.";
     }
   } catch {
-    modifErreurs[u.id] = "Erreur réseau.";
+    modifErreurs[u.id] = "Impossible de modifier le compte. Vérifiez votre connexion et réessayez.";
   }
 }
 
@@ -816,7 +816,7 @@ async function confirmerChangementRole() {
       });
       if (!repNomEmail.ok) {
         const corpsErreur = await lireJson(repNomEmail);
-        modifErreurs[u.id] = corpsErreur.erreur || "Erreur.";
+        modifErreurs[u.id] = corpsErreur.erreur || "Impossible de changer le rôle.";
         return;
       }
     }
@@ -834,10 +834,10 @@ async function confirmerChangementRole() {
         "succes",
       );
     } else {
-      modifErreurs[u.id] = corps.erreur || "Erreur.";
+      modifErreurs[u.id] = corps.erreur || "Impossible de changer le rôle.";
     }
   } catch {
-    modifErreurs[u.id] = "Erreur réseau.";
+    modifErreurs[u.id] = "Impossible de changer le rôle. Vérifiez votre connexion et réessayez.";
   }
 }
 
@@ -852,10 +852,10 @@ async function annulerRevocation(u) {
       await rechargerUtilisateurs();
       afficherToast("Révocation annulée.", "succes");
     } else {
-      afficherToast(corps.erreur || "Erreur.", "erreur");
+      afficherToast(corps.erreur || "Impossible d'annuler la révocation.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible d'annuler la révocation. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -873,7 +873,7 @@ async function rechargerUtilisateurs() {
       initialiserModifData();
     }
   } catch {
-    afficherToast("Erreur réseau lors du rechargement.", "erreur");
+    afficherToast("Impossible de recharger la liste des utilisateurs. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -898,9 +898,9 @@ async function confirmerReinitMdp() {
     );
     const corps = await lireJson(rep);
     if (rep.ok) afficherToast("Email de réinitialisation envoyé.", "succes");
-    else afficherToast(corps.erreur || "Erreur.", "erreur");
+    else afficherToast(corps.erreur || "Impossible de réinitialiser le mot de passe.", "erreur");
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de réinitialiser le mot de passe. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -929,9 +929,9 @@ async function confirmerReinitTotp() {
         "Double authentification réinitialisée : l'utilisateur pourra se reconnecter sans code.",
         "succes",
       );
-    else afficherToast(corps.erreur || "Erreur.", "erreur");
+    else afficherToast(corps.erreur || "Impossible de réinitialiser la double authentification.", "erreur");
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de réinitialiser la double authentification. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -956,9 +956,9 @@ async function confirmerRevoquerSessions() {
     );
     const corps = await lireJson(rep);
     if (rep.ok) afficherToast("Sessions révoquées.", "succes");
-    else afficherToast(corps.erreur || "Erreur.", "erreur");
+    else afficherToast(corps.erreur || "Impossible de révoquer les sessions.", "erreur");
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de révoquer les sessions. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -988,10 +988,10 @@ async function confirmerVerrouillerCompte() {
       await rechargerUtilisateurs();
       afficherToast("Compte verrouillé.", "succes");
     } else {
-      afficherToast(corps.erreur || "Erreur.", "erreur");
+      afficherToast(corps.erreur || "Impossible de verrouiller le compte.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de verrouiller le compte. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -1008,10 +1008,10 @@ async function deverrouillerCompte(u) {
       await rechargerUtilisateurs();
       afficherToast("Compte déverrouillé.", "succes");
     } else {
-      afficherToast(corps.erreur || "Erreur.", "erreur");
+      afficherToast(corps.erreur || "Impossible de déverrouiller le compte.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de déverrouiller le compte. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -1040,10 +1040,10 @@ async function confirmerSuppression() {
       await rechargerUtilisateurs();
       afficherToast("Compte supprimé.", "succes");
     } else {
-      afficherToast(corps.erreur || "Erreur lors de la suppression.", "erreur");
+      afficherToast(corps.erreur || "Impossible de supprimer le compte.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau lors de la suppression.", "erreur");
+    afficherToast("Impossible de supprimer le compte. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 

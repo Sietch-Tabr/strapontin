@@ -4,6 +4,7 @@ import {
   sessionInitialisee,
   sessionErreurReseau,
 } from "../composables/useSession.js";
+import { titreOnglet } from "../utils/titrePage.js";
 import { scrollBehavior } from "../utils/scrollBehavior.js";
 import { redirectionAncreAdmin } from "../utils/ancresAdmin.js";
 import { repliSansDroitAdmin } from "../utils/gardeAdmin.js";
@@ -43,15 +44,43 @@ const routes = [
   },
   { path: "/setup", component: SetupPage, meta: { authPage: true } },
   { path: "/", component: AccueilPage },
-  { path: "/artistes", component: ArtistesPage },
-  { path: "/salles", component: SallesPage },
-  { path: "/spectacles", component: SpectaclesPage },
-  { path: "/decouverte", component: DecouvertePage },
-  { path: "/aide", component: AidePage },
-  { path: "/changelog", component: ChangelogPage },
-  { path: "/parametres", component: ParametresPage },
-  { path: "/parametres/totp", component: ParametresTotpPage },
-  { path: "/admin", component: AdminPage, meta: { admin: true } },
+  {
+    path: "/artistes",
+    component: ArtistesPage,
+    meta: { titre: "Mes artistes" },
+  },
+  { path: "/salles", component: SallesPage, meta: { titre: "Mes salles" } },
+  {
+    path: "/spectacles",
+    component: SpectaclesPage,
+    meta: { titre: "Mes spectacles" },
+  },
+  {
+    path: "/decouverte",
+    component: DecouvertePage,
+    meta: { titre: "Découverte" },
+  },
+  { path: "/aide", component: AidePage, meta: { titre: "Aide" } },
+  {
+    path: "/changelog",
+    component: ChangelogPage,
+    meta: { titre: "Nouveautés" },
+  },
+  {
+    path: "/parametres",
+    component: ParametresPage,
+    meta: { titre: "Paramètres" },
+  },
+  {
+    path: "/parametres/totp",
+    component: ParametresTotpPage,
+    meta: { titre: "Double authentification" },
+  },
+  {
+    path: "/admin",
+    component: AdminPage,
+    meta: { admin: true, titre: "Administration" },
+  },
 ];
 
 const router = createRouter({
@@ -77,6 +106,11 @@ router.beforeEach((to) => {
   // Dans la navigation elle-même, avant le chargement de la page : l'onglet visé est
   // déterminé dès l'arrivée, sans seconde navigation.
   return redirectionAncreAdmin(to) ?? true;
+});
+
+// Le titre de l'onglet suit la page : navigateur, historique et lecteurs d'écran le lisent.
+router.afterEach((to) => {
+  document.title = titreOnglet(to.meta.titre);
 });
 
 export default router;

@@ -96,7 +96,7 @@ export function useReferentielAdmin({
     } catch (e) {
       if (e.name === "AbortError") return;
       afficherToast(
-        `Erreur lors du chargement du référentiel ${libellePluriel}.`,
+        `Impossible de charger le référentiel ${libellePluriel}.`,
         "erreur",
       );
     } finally {
@@ -168,10 +168,10 @@ export function useReferentielAdmin({
         afficherToast("Modifications enregistrées.", "succes");
         await charger();
       } else {
-        afficherToast("Erreur lors de la mise à jour.", "erreur");
+        afficherToast("Impossible de mettre à jour la fiche.", "erreur");
       }
     } catch (e) {
-      if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+      if (e.name !== "AbortError") afficherToast("Impossible d'enregistrer le nom. Vérifiez votre connexion et réessayez.", "erreur");
     } finally {
       enCoursEdition.value = false;
     }
@@ -208,10 +208,10 @@ export function useReferentielAdmin({
         );
         await charger();
       } else {
-        afficherToast("Erreur lors de la réinitialisation.", "erreur");
+        afficherToast("Impossible de réinitialiser l'enrichissement.", "erreur");
       }
     } catch (e) {
-      if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+      if (e.name !== "AbortError") afficherToast("Impossible de réinitialiser l'enrichissement. Vérifiez votre connexion et réessayez.", "erreur");
     }
   }
 
@@ -243,10 +243,10 @@ export function useReferentielAdmin({
         await charger();
       } else {
         const data = await lireJson(rep);
-        afficherToast(data.erreur || "Erreur lors de la fusion.", "erreur");
+        afficherToast(data.erreur || "Impossible de fusionner les fiches.", "erreur");
       }
     } catch (e) {
-      if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+      if (e.name !== "AbortError") afficherToast("Impossible de fusionner les fiches. Vérifiez votre connexion et réessayez.", "erreur");
     } finally {
       enCoursFusion.value = false;
     }

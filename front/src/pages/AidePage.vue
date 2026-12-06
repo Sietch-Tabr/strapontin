@@ -289,7 +289,7 @@
       </div>
 
       <div v-if="succesSignalement" class="alerte alerte-succes" role="alert">
-        Signalement envoyé. Merci !
+        Votre signalement a été transmis.
       </div>
       <div v-if="erreurSignalement" class="alerte alerte-erreur" role="alert">
         {{ erreurSignalement }}
@@ -394,12 +394,12 @@ async function envoyerSignalement() {
     }
     if (!rep.ok) {
       const data = await lireJson(rep);
-      erreurSignalement.value = data.erreur || "Une erreur est survenue.";
+      erreurSignalement.value = data.erreur || "Impossible d'envoyer votre signalement.";
       return;
     }
     succesSignalement.value = true;
     messageSignalement.value = "";
-    afficherToast("Signalement envoyé. Merci !", "succes");
+    afficherToast("Votre signalement a été transmis.", "succes");
     // fermer immédiatement empêchait Vue de jamais peindre l'alerte de succès (v-if
     // succesSignalement) — le dialog disparaissait avant le prochain repaint. Le délai laisse le
     // message visible un instant avant fermeture.

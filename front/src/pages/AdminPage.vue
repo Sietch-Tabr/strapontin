@@ -88,7 +88,7 @@ const onglets = [
   { ancre: "#a-traiter", label: "À traiter" },
   { ancre: "#referentiel", label: "Référentiel" },
   { ancre: "#sources", label: "Sources" },
-  { ancre: "#logs", label: "Logs" },
+  { ancre: "#logs", label: "Journaux" },
   { ancre: "#configuration", label: "Configuration" },
   { ancre: "#communication", label: "Communication" },
   { ancre: "#utilisateurs", label: "Utilisateurs" },

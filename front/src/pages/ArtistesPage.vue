@@ -230,7 +230,7 @@ async function ajouter(nom, wikidataId = null) {
     }
     if (!rep.ok) {
       const data = await lireJson(rep);
-      afficherToast(data.erreur || "Erreur lors de l'ajout.", "erreur");
+      afficherToast(data.erreur || "Impossible d'ajouter cet artiste.", "erreur");
       return;
     }
     afficherToast(

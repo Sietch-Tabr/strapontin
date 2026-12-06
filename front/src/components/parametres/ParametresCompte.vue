@@ -56,9 +56,9 @@
       </div>
 
       <div class="param-bloc">
-        <h3 class="param-libelle">Authentification à deux facteurs (TOTP)</h3>
+        <h3 class="param-libelle">Double authentification</h3>
         <div v-if="deuxFacteursActif">
-          <p class="param-aide">TOTP activé sur votre compte.</p>
+          <p class="param-aide">La double authentification est activée sur votre compte.</p>
           <form
             class="form-vertical form-compact"
             @submit.prevent="desactiverTotp"
@@ -78,12 +78,12 @@
                 required
               />
               <p id="aide-totp-desact" class="form-aide">
-                Pour désactiver le TOTP, saisissez le code à 6 chiffres affiché
+                Pour désactiver la double authentification, saisissez le code à 6 chiffres affiché
                 par votre application d'authentification.
               </p>
             </div>
             <button type="submit" class="bouton bouton-danger bouton-petit">
-              Désactiver le TOTP
+              Désactiver la double authentification
             </button>
           </form>
         </div>
@@ -96,7 +96,7 @@
             to="/parametres/totp"
             class="bouton bouton-secondaire bouton-petit"
           >
-            Configurer le TOTP
+            Configurer la double authentification
           </RouterLink>
         </div>
       </div>
@@ -255,11 +255,11 @@ async function revoquerAppareil(appareilId) {
       );
       afficherToast("Appareil révoqué.", "succes");
     } else {
-      afficherToast("Erreur lors de la révocation.", "erreur");
+      afficherToast("Impossible de révoquer l'appareil.", "erreur");
     }
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur réseau lors de la révocation.", "erreur");
+    afficherToast("Impossible de révoquer l'appareil. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -276,7 +276,7 @@ async function charger() {
     }
   } catch (e) {
     if (e.name !== "AbortError")
-      afficherToast("Erreur lors du chargement du profil.", "erreur");
+      afficherToast("Impossible de charger le profil.", "erreur");
   } finally {
     chargement.value = false;
   }
@@ -304,13 +304,13 @@ async function sauvegarderProfil() {
       if (profil.value) profil.value.pendingEmail = email.value;
     } else {
       afficherToast(
-        corps.erreur || "Erreur lors du changement d'email.",
+        corps.erreur || "Impossible de changer votre adresse email.",
         "erreur",
       );
     }
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur réseau lors du changement d'email.", "erreur");
+    afficherToast("Impossible de changer votre adresse email. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -326,11 +326,11 @@ async function sauvegarderIdentifiant() {
     if (rep.ok) {
       afficherToast("Identifiant modifié.", "succes");
     } else {
-      afficherToast(corps.erreur || "Erreur.", "erreur");
+      afficherToast(corps.erreur || "Impossible de modifier votre identifiant.", "erreur");
     }
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur réseau lors de la modification.", "erreur");
+    afficherToast("Impossible de modifier votre identifiant. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -346,13 +346,13 @@ async function desactiverTotp() {
     if (rep.ok) {
       deuxFacteursActif.value = false;
       totpDesactCode.value = "";
-      afficherToast("Authentification à deux facteurs désactivée.", "succes");
+      afficherToast("Double authentification désactivée.", "succes");
     } else {
-      afficherToast(corps.erreur || "Code TOTP incorrect.", "erreur");
+      afficherToast(corps.erreur || "Code incorrect. Vérifiez le code affiché par votre application.", "erreur");
     }
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur réseau lors de la désactivation.", "erreur");
+    afficherToast("Impossible de désactiver la double authentification. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -376,14 +376,14 @@ async function changerMotDePasse() {
     } else {
       const corps = await lireJson(rep);
       afficherToast(
-        corps.erreur || "Erreur lors du changement de mot de passe.",
+        corps.erreur || "Impossible de changer votre mot de passe.",
         "erreur",
       );
     }
   } catch (e) {
     if (e.name === "AbortError") return;
     afficherToast(
-      "Erreur réseau lors du changement de mot de passe.",
+      "Impossible de changer votre mot de passe. Vérifiez votre connexion et réessayez.",
       "erreur",
     );
   }
