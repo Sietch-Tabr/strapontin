@@ -13,6 +13,7 @@ export const versionsChangelog = [
           "Une annulation probable est annoncée « à confirmer » plutôt que comme certaine, et les annulations passent avant les nouveautés dans vos messages.",
           "Une même séance reprise par plusieurs billetteries ne crée plus qu'une fiche, et un artiste fusionné garde ses fiches vivantes.",
           "Les salles sans position sont placées sur la carte par géocodage, et les salles situées hors de France sont retirées.",
+          "Les règles des sites de salles (pages autorisées, jokers, délai demandé entre deux lectures) sont respectées dans leur totalité.",
         ],
       },
       {
@@ -32,6 +33,10 @@ export const versionsChangelog = [
           "Chaque page a son titre dans l'onglet du navigateur (« Mes spectacles · Strapontin »), et l'accueil, « Mes spectacles », « Invitations » portent le même nom partout.",
           "Une erreur dit toujours ce qui n'a pas pu être fait (« Impossible d'enregistrer vos départements. ») et, si la cause est le réseau, vous demande de vérifier votre connexion et de réessayer.",
           "La double authentification porte un seul nom, sans « TOTP » ni « à deux facteurs », et un signalement se confirme toujours par « Votre signalement a été transmis. ».",
+          "Changer d'identifiant ou d'adresse e-mail, ou supprimer votre compte, demande votre mot de passe, et le code de votre application d'authentification si la double authentification est activée.",
+          "Une session se ferme au plus tard 90 jours après la connexion, un accès sans connexion n'ouvre plus de session, et 10 appareils au plus restent connectés ensemble ; renommer ou supprimer un compte met à jour ses sessions.",
+          "Des essais de connexion ratés depuis une adresse ne bloquent plus le titulaire du compte depuis la sienne, et les corps de requête, les réponses des sites externes et les saisies sont bornés.",
+          "Une page hors limites ou un fichier de préférences invalide reçoit une réponse claire au lieu d'une erreur, et les liens de billetterie ne s'ouvrent qu'en http ou https.",
         ],
       },
       {
@@ -40,6 +45,8 @@ export const versionsChangelog = [
           "L'onglet « Logs » devient « Journaux » et l'entrée de menu « Admin » devient « Administration ».",
           "Les alertes de sauvegarde et de worker inactif donnent des dates lisibles à l'heure de Paris ; celles de quota et de rebond disent quoi faire.",
           "Une case « plusieurs scènes » sur la fiche d'une salle évite de fusionner des concerts simultanés de scènes différentes.",
+          "Les journaux du système sont conservés 90 jours, ceux de connexion de la base sont activés, le journal d'accès porte l'adresse réelle des visiteurs, et un événement Resend rejoué ne déclenche plus une seconde alerte.",
+          "Les outils de test refusent la production, et les journaux n'enregistrent plus ni jeton, ni saisie libre non bornée.",
         ],
       },
     ],
