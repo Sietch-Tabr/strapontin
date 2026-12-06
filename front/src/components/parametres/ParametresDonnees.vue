@@ -109,6 +109,15 @@
     </div>
   </section>
 
+  <DialogueIdentite
+    ref="dialogueIdentiteRef"
+    titre="Confirmer la suppression"
+    explication="Confirmez votre mot de passe pour supprimer définitivement votre compte."
+    libelle-action="Supprimer mon compte"
+    danger
+    :action="confirmerSuppression"
+  />
+
   <dialog
     id="dialog-supprimer-compte"
     ref="dialogSuppressionRef"
@@ -140,7 +149,7 @@
         type="button"
         class="bouton bouton-danger"
         :disabled="confirmationSuppression !== 'supprimer'"
-        @click="supprimerCompte"
+        @click="demanderIdentite"
       >
         Supprimer mon compte
       </button>
@@ -162,6 +171,7 @@ defineOptions({ name: "ParametresDonnees" });
 import { ref, shallowRef, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useDialog } from "../../composables/useDialog.js";
+import DialogueIdentite from "./DialogueIdentite.vue";
 import { useToasts } from "../../composables/useToasts.js";
 
 const router = useRouter();
@@ -265,25 +275,31 @@ function fermerDialogSuppression() {
   fermerDialogSuppressionModal();
 }
 
-async function supprimerCompte() {
+const dialogueIdentiteRef = ref(null);
+
+function demanderIdentite() {
   if (confirmationSuppression.value !== "supprimer") return;
+  fermerDialogSuppression();
+  dialogueIdentiteRef.value?.ouvrir();
+}
+
+// Rend le message d'erreur à afficher dans le dialogue, ou "" si le compte est supprimé.
+async function confirmerSuppression(motDePasse, codeTotp) {
   try {
-    const rep = await appelApi("/api/user", { method: "DELETE" });
+    const rep = await appelApi("/api/user", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ motDePasse, codeTotp: codeTotp || null }),
+    });
     if (rep.ok || rep.status === 204) {
-      fermerDialogSuppression();
       afficherToast("Compte supprimé.", "succes");
       router.push("/login");
-    } else {
-      fermerDialogSuppression();
-      const corps = await lireJson(rep);
-      afficherToast(
-        corps.erreur || "Impossible de supprimer votre compte.",
-        "erreur",
-      );
+      return "";
     }
+    const corps = await lireJson(rep);
+    return corps.erreur || "Impossible de supprimer votre compte.";
   } catch (_) {
-    fermerDialogSuppression();
-    afficherToast("Impossible de supprimer votre compte. Vérifiez votre connexion et réessayez.", "erreur");
+    return "Impossible de supprimer votre compte. Vérifiez votre connexion et réessayez.";
   }
 }
 

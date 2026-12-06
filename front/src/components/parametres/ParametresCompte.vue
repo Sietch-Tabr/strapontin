@@ -8,7 +8,7 @@
         <h3 class="param-libelle">Profil</h3>
         <form
           class="form-vertical form-compact"
-          @submit.prevent="sauvegarderProfil"
+          @submit.prevent="demanderProfil"
         >
           <div class="form-groupe">
             <label for="email">Email</label>
@@ -33,7 +33,7 @@
         <h3 class="param-libelle">Identifiant de connexion</h3>
         <form
           class="form-vertical form-compact"
-          @submit.prevent="sauvegarderIdentifiant"
+          @submit.prevent="demanderIdentifiant"
         >
           <div class="form-groupe">
             <label for="identifiant">Identifiant</label>
@@ -188,7 +188,15 @@
           </li>
         </ul>
       </div>
-    </template>
+    
+  <DialogueIdentite
+    ref="dialogueIdentiteRef"
+    :titre="texteOperation.titre"
+    :explication="texteOperation.explication"
+    :libelle-action="texteOperation.action"
+    :action="confirmerOperation"
+  />
+</template>
   </section>
 </template>
 
@@ -204,11 +212,12 @@ import {
 } from "../../utils/identifiant.js";
 defineOptions({ name: "ParametresCompte" });
 
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useToasts } from "../../composables/useToasts.js";
 import { sessionRef } from "../../composables/useSession.js";
 import EtatChargement from "../EtatChargement.vue";
+import DialogueIdentite from "./DialogueIdentite.vue";
 
 const router = useRouter();
 const { afficherToast } = useToasts();
@@ -282,55 +291,93 @@ async function charger() {
   }
 }
 
-async function sauvegarderProfil() {
+const dialogueIdentiteRef = ref(null);
+const operation = ref("identifiant");
+const TEXTES_OPERATION = {
+  email: {
+    titre: "Confirmer le changement d'adresse",
+    explication:
+      "Confirmez votre mot de passe pour recevoir le lien de confirmation à la nouvelle adresse.",
+    action: "Changer l'adresse",
+  },
+  identifiant: {
+    titre: "Confirmer le changement d'identifiant",
+    explication: "Confirmez votre mot de passe pour changer votre identifiant.",
+    action: "Changer l'identifiant",
+  },
+};
+const texteOperation = computed(() => TEXTES_OPERATION[operation.value]);
+
+function demanderProfil() {
   const emailActuel = profil.value?.email ?? "";
   const emailChange =
     email.value && email.value.toLowerCase() !== emailActuel.toLowerCase();
   if (!emailChange) return;
+  operation.value = "email";
+  dialogueIdentiteRef.value?.ouvrir();
+}
 
+function demanderIdentifiant() {
+  operation.value = "identifiant";
+  dialogueIdentiteRef.value?.ouvrir();
+}
+
+// Rend le message à afficher dans le dialogue, ou "" si l'opération a abouti.
+function confirmerOperation(motDePasse, codeTotp) {
+  return operation.value === "email"
+    ? changerEmail(motDePasse, codeTotp)
+    : changerIdentifiant(motDePasse, codeTotp);
+}
+
+async function changerEmail(motDePasse, codeTotp) {
   try {
     const rep = await appelApi("/api/parametres/email-change", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.value }),
+      body: JSON.stringify({
+        email: email.value,
+        motDePasse,
+        codeTotp: codeTotp || null,
+      }),
       signal: controleur.signal,
     });
     const corps = await lireJson(rep);
-    if (rep.ok) {
-      afficherToast(
-        "Un email de confirmation a été envoyé à " + email.value + ".",
-        "avertissement",
-      );
-      if (profil.value) profil.value.pendingEmail = email.value;
-    } else {
-      afficherToast(
-        corps.erreur || "Impossible de changer votre adresse email.",
-        "erreur",
-      );
+    if (!rep.ok) {
+      return corps.erreur || "Impossible de changer votre adresse email.";
     }
+    afficherToast(
+      "Un email de confirmation a été envoyé à " + email.value + ".",
+      "avertissement",
+    );
+    if (profil.value) profil.value.pendingEmail = email.value;
+    return "";
   } catch (e) {
-    if (e.name === "AbortError") return;
-    afficherToast("Impossible de changer votre adresse email. Vérifiez votre connexion et réessayez.", "erreur");
+    if (e.name === "AbortError") return "";
+    return "Impossible de changer votre adresse email. Vérifiez votre connexion et réessayez.";
   }
 }
 
-async function sauvegarderIdentifiant() {
+async function changerIdentifiant(motDePasse, codeTotp) {
   try {
     const rep = await appelApi("/api/user/identifiant", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifiant: identifiant.value }),
+      body: JSON.stringify({
+        identifiant: identifiant.value,
+        motDePasse,
+        codeTotp: codeTotp || null,
+      }),
       signal: controleur.signal,
     });
     const corps = await lireJson(rep);
-    if (rep.ok) {
-      afficherToast("Identifiant modifié.", "succes");
-    } else {
-      afficherToast(corps.erreur || "Impossible de modifier votre identifiant.", "erreur");
+    if (!rep.ok) {
+      return corps.erreur || "Impossible de modifier votre identifiant.";
     }
+    afficherToast("Identifiant modifié.", "succes");
+    return "";
   } catch (e) {
-    if (e.name === "AbortError") return;
-    afficherToast("Impossible de modifier votre identifiant. Vérifiez votre connexion et réessayez.", "erreur");
+    if (e.name === "AbortError") return "";
+    return "Impossible de modifier votre identifiant. Vérifiez votre connexion et réessayez.";
   }
 }
 

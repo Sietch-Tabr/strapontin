@@ -77,6 +77,7 @@
 
 <script setup>
 import { appelApi, lireJson } from "../../utils/api.js";
+import { urlHttp } from "../../utils/liens.js";
 import {
   AIDE_IDENTIFIANT,
   AIDE_MOT_DE_PASSE,
@@ -135,8 +136,10 @@ async function soumettre() {
       erreur.value = data.erreur || "Impossible de créer votre compte.";
       return;
     }
-    const cible = baseUrl.value
-      ? baseUrl.value.replace(/\/+$/, "") + "/login?configure=true"
+    // Une adresse de base qui n'est pas en http ou https est ignorée : redirection locale.
+    const base = urlHttp(baseUrl.value);
+    const cible = base
+      ? base.replace(/\/+$/, "") + "/login?configure=true"
       : "/login?configure=true";
     window.location.href = cible;
   } catch {

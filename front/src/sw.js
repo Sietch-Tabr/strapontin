@@ -168,7 +168,10 @@ self.addEventListener("notificationclick", (event) => {
               .then(() => client.postMessage({ type: "nav-ancre", url }));
           }
         }
-        if (clients.openWindow) return clients.openWindow(url);
+        // Une adresse d'une autre origine, reçue dans la notification, n'est jamais ouverte.
+        if (clients.openWindow && new URL(url, self.location.origin).origin === self.location.origin) {
+          return clients.openWindow(url);
+        }
       }),
   );
 });

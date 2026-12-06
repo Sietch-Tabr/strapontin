@@ -1,4 +1,5 @@
 import { appelApi, lireJson } from "../utils/api.js";
+import { attributSecure } from "../utils/liens.js";
 
 // Abonnement push de l'appareil courant, partagé par Paramètres et l'onboarding.
 
@@ -67,6 +68,9 @@ export async function abonnerAppareil(cleVapidPublique, signal) {
     return { statut: "erreur", message: corps.erreur };
   }
   document.cookie =
-    "push_opt_in=1; path=/; max-age=" + 365 * 24 * 3600 + "; SameSite=Strict";
+    "push_opt_in=1; path=/; max-age=" +
+    365 * 24 * 3600 +
+    "; SameSite=Strict" +
+    attributSecure();
   return { statut: "ok", endpoint: abonnement.endpoint };
 }

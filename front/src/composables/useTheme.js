@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted } from "vue";
+import { attributSecure } from "../utils/liens.js";
 
 // Valeur littérale imposée par la spec CSS media queries ("light"/"dark" uniquement) — jamais
 // traduisible, contrairement aux classes applicatives. Exportée pour rester vérifiable par un test
@@ -26,7 +27,8 @@ function enregistrerTheme(valeur) {
     valeur +
     "; path=/; max-age=" +
     365 * 24 * 3600 +
-    "; SameSite=Strict";
+    "; SameSite=Strict" +
+    attributSecure();
   try {
     localStorage.setItem("strapontin-theme", valeur);
   } catch (e) {
