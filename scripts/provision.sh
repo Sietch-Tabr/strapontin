@@ -161,9 +161,6 @@ pct exec "$VMID" -- bash -c "
     update-locale LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-8
     ln -sf /usr/share/zoneinfo/Europe/Paris /etc/localtime
     echo 'Europe/Paris' > /etc/timezone
-    mkdir -p /etc/systemd/journald.conf.d
-    printf '[Journal]\nSystemMaxUse=100M\n' > /etc/systemd/journald.conf.d/strapontin.conf
-    systemctl restart systemd-journald
     printf 'LANG=fr_FR.UTF-8\nLC_ALL=fr_FR.UTF-8\n' > /etc/environment
 "
 
@@ -354,6 +351,8 @@ pct exec "$VMID" -- bash "$APP_DIR/exploitation/reglages-postgresql.sh" applique
 # Après la clé SSH : le mot de passe est refusé ensuite, une clé absente fermerait l'accès.
 echo "[8] Accès réseau : sshd, fail2ban, nftables..."
 pct exec "$VMID" -- bash "$APP_DIR/exploitation/durcissement-acces.sh" appliquer
+echo "[8] Rétention des journaux (journald 1 Go, 90 jours)..."
+pct exec "$VMID" -- bash "$APP_DIR/exploitation/retention-journaux.sh" appliquer
 
 # ---------------------------------------------------------------
 # 9. Vérifications finales

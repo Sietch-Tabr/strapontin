@@ -55,6 +55,21 @@ version_lue() {
 }
 verifier version_lue
 
+# --- retention-journaux.sh -----------------------------------------------------------------------
+retention() {
+    JOURNALD_CONF="$TMP/journald.conf" SANS_RECHARGEMENT=1 bash "$RACINE/retention-journaux.sh" "$@"
+}
+refuser retention verifier
+verifier retention appliquer
+verifier retention verifier
+verifier bash -c "grep -q '^MaxRetentionSec=90day' '$TMP/journald.conf'"
+printf '[Journal]\nSystemMaxUse=100M\n' > "$TMP/journald.conf"
+refuser retention verifier
+verifier retention appliquer
+verifier retention verifier
+# Les journaux de connexion de PostgreSQL font partie des réglages posés et contrôlés.
+verifier bash -c "grep -q '^log_disconnections = on' '$RACINE/reglages-postgresql.sh'"
+
 # --- durcissement-acces.sh verifier ------------------------------------------------------------
 cat > "$FAUX/sshd" <<'FAUX_SSHD'
 #!/bin/bash
@@ -89,6 +104,7 @@ mkdir -p "$LIVRAISON"
 cp "$RACINE/chemins.sh" "$RACINE/controle-systeme.sh" "$LIVRAISON/"
 printf '#!/bin/bash\nexit 0\n' > "$LIVRAISON/reglages-postgresql.sh"
 printf '#!/bin/bash\nexit 0\n' > "$LIVRAISON/durcissement-acces.sh"
+printf '#!/bin/bash\nexit 0\n' > "$LIVRAISON/retention-journaux.sh"
 cat > "$FAUX/apt-get" <<'FAUX_APT'
 #!/bin/bash
 i=0
@@ -124,8 +140,18 @@ verifier controle
 verifier grep -q 'statut=ecart_systeme' "$FAUX_APPELS"
 verifier grep -q 'jit' "$FAUX_APPELS"
 
+# --- seed-e2e.sh : la production est refusée avant tout appel distant ------------------------------
+printf '#!/bin/bash\necho "$*" >> "$FAUX_APPELS_SSH"\ncat > /dev/null\nexit 0\n' > "$FAUX/ssh"
+chmod +x "$FAUX/ssh"
+export FAUX_APPELS_SSH="$TMP/appels-ssh.txt"
+: > "$FAUX_APPELS_SSH"
+refuser bash "$RACINE/seed-e2e.sh" root@192.168.20.79
+refuser bash "$RACINE/seed-e2e.sh" root@strapontin.kwaite.fr
+verifier test ! -s "$FAUX_APPELS_SSH"
+verifier bash "$RACINE/seed-e2e.sh" root@192.168.20.78
+
 # --- Syntaxe de tous les scripts livrés --------------------------------------------------------
-for script in reglages-postgresql.sh durcissement-acces.sh controle-systeme.sh migrer-postgresql.sh \
+for script in seed-e2e.sh reglages-postgresql.sh durcissement-acces.sh retention-journaux.sh controle-systeme.sh migrer-postgresql.sh \
     planifier-mise-a-jour-systeme.sh provision.sh update.sh; do
     verifier bash -n "$RACINE/$script"
 done

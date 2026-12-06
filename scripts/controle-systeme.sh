@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # controle-systeme.sh — contrôle quotidien du système du LXC (timer strapontin-controle-systeme) :
-# réglages PostgreSQL, accès réseau (sshd, fail2ban, nftables) et retard des mises à jour du
+# réglages PostgreSQL, accès réseau (sshd, fail2ban, nftables), rétention des journaux et retard des mises à jour du
 # système, de PostgreSQL et de Java. Un écart est signalé à l'application (endpoint interne du
 # contrôle d'intégrité), qui le journalise en erreur et alerte l'administrateur ; sans écart,
 # rien n'est envoyé.
@@ -49,6 +49,7 @@ controler_retard() {
 
 controler "réglages PostgreSQL" bash "$EXPLOITATION/reglages-postgresql.sh" verifier
 controler "accès réseau" bash "$EXPLOITATION/durcissement-acces.sh" verifier
+controler "rétention des journaux" bash "$EXPLOITATION/retention-journaux.sh" verifier
 controler_retard
 
 if [ -z "$detail" ]; then

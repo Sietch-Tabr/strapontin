@@ -40,6 +40,8 @@ log_parameter_max_length = 0
 log_parameter_max_length_on_error = 0
 log_lock_waits = on
 log_temp_files = 4MB
+log_connections = 'authentication,authorization'
+log_disconnections = on
 CONF
 }
 

@@ -4,6 +4,18 @@ import { existsSync, readFileSync } from "fs";
 
 const BASE_URL = process.env["E2E_BASE_URL"] ?? "http://192.168.20.78:8080";
 
+// Les comptes de test ont des mots de passe publics (dépôt) : la suite refuse la production.
+const HOTE_PRODUCTION = /(^|\.)kwaite\.fr$|^192\.168\.20\.79$/i;
+
+function verifierCibleNonProduction(): void {
+  const hote = new URL(BASE_URL).hostname;
+  if (HOTE_PRODUCTION.test(hote)) {
+    throw new Error(
+      `E2E_BASE_URL (${BASE_URL}) désigne la production : la suite E2E est refusée.`,
+    );
+  }
+}
+
 export const FICHIER_AUTH_ADMIN = "tests/e2e/.auth-admin.json";
 export const FICHIER_AUTH_USER = "tests/e2e/.auth-user.json";
 
@@ -137,6 +149,7 @@ async function verifierAucunProcessAutomationParallele(): Promise<void> {
 }
 
 export default async function setup(): Promise<() => Promise<void>> {
+  verifierCibleNonProduction();
   await verifierAucunProcessAutomationParallele();
 
   const adminValide = sessionValide(FICHIER_AUTH_ADMIN);

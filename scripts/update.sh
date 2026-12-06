@@ -161,6 +161,12 @@ if [ "$AIDE_ACTIF" = true ]; then
 fi
 
 aligner_installation
+# Rétention des journaux : un écart est signalé ici, corrigé par « retention-journaux.sh appliquer »
+# (le contrôle nocturne le remonte aussi à l'administrateur).
+if [ -f "$APP_EXPLOITATION/retention-journaux.sh" ] \
+    && ! bash "$APP_EXPLOITATION/retention-journaux.sh" verifier > /dev/null 2>&1; then
+    echo "[update] DÉRIVE : la rétention des journaux n'est pas celle attendue (retention-journaux.sh appliquer)"
+fi
 
 # Dossiers, secret et minuterie de la mise à jour depuis l'administration : convergence à chaque
 # déploiement. Un échec est signalé sans arrêter le déploiement, que cette fonction n'engage pas.
