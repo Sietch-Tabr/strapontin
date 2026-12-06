@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.admin;
 
+import fr.strapontin.web.ErreurMetier;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.HashMap;
@@ -23,6 +24,8 @@ import org.springframework.stereotype.Service;
 class AdminUtilisateursListingService {
 
   private static final int TAILLE_PAGE_UTILISATEURS = 50;
+  // Au-delà, aucune page réelle : le décalage dépasserait un entier.
+  private static final int PAGE_MAX = 100_000;
 
   private final NamedParameterJdbcTemplate jdbc;
 
@@ -43,6 +46,9 @@ class AdminUtilisateursListingService {
    */
   /* package-private : appelé par AdminService (même package). */
   ReponseUtilisateursAdmin lister(final int page) {
+    if (page > PAGE_MAX) {
+      throw new ErreurMetier("Numéro de page invalide.");
+    }
     final int pageNum = Math.max(0, page);
     final List<Map<String, Object>> pageUsers = chargerPageUtilisateurs(pageNum);
 

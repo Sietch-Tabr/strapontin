@@ -4,6 +4,7 @@
  */
 package fr.strapontin.sources.sites;
 
+import fr.strapontin.core.LectureBornee;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.ConstantesSources;
 import java.net.URI;
@@ -14,6 +15,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -41,6 +43,7 @@ public class ClientSiteSalle {
   private final Duration delaiEntreRequetes;
   private final Map<String, RobotsTxt> robotsParHote = new HashMap<>();
   private boolean premiereRequete = true;
+  private Duration delaiActif;
 
   /** Client de production : délai de deux secondes entre deux requêtes. */
   public ClientSiteSalle() {
@@ -62,6 +65,7 @@ public class ClientSiteSalle {
   ClientSiteSalle(final RestClient restClient, final Duration delaiEntreRequetes) {
     this.restClient = Objects.requireNonNull(restClient, "restClient");
     this.delaiEntreRequetes = Objects.requireNonNull(delaiEntreRequetes, "delaiEntreRequetes");
+    this.delaiActif = delaiEntreRequetes;
   }
 
   /**
@@ -72,9 +76,13 @@ public class ClientSiteSalle {
    */
   public String lire(final String adresse) {
     final URI uri = URI.create(adresse);
-    if (!robots(uri).autorise(cheminAvecRequete(uri))) {
+    final RobotsTxt regles = robots(uri);
+    if (!regles.autorise(cheminAvecRequete(uri))) {
       throw new IllegalStateException("robots.txt interdit " + adresse);
     }
+    // Le Crawl-delay du site allonge la pause, jamais ne la raccourcit.
+    delaiActif =
+        regles.delai().filter(d -> d.compareTo(delaiEntreRequetes) > 0).orElse(delaiEntreRequetes);
     return recuperer(uri);
   }
 
@@ -101,9 +109,25 @@ public class ClientSiteSalle {
 
   private String recuperer(final URI uri) {
     attendre();
-    final String corps = restClient.get().uri(uri).retrieve().body(String.class);
+    final String corps =
+        restClient
+            .get()
+            .uri(uri)
+            .exchange(
+                (_, resp) -> {
+                  // Même exceptions que retrieve() : robots.txt absent (404) est un cas attendu.
+                  if (resp.getStatusCode().is4xxClientError()) {
+                    throw HttpClientErrorException.create(
+                        resp.getStatusCode(), resp.getStatusText(), resp.getHeaders(), null, null);
+                  }
+                  if (resp.getStatusCode().isError()) {
+                    throw HttpServerErrorException.create(
+                        resp.getStatusCode(), resp.getStatusText(), resp.getHeaders(), null, null);
+                  }
+                  return LectureBornee.texte(resp.getBody(), LectureBornee.MAX_PAGE);
+                });
     LOG.debug("site de salle lu : {}", uri);
-    return corps == null ? "" : corps;
+    return corps;
   }
 
   private void attendre() {
@@ -112,7 +136,7 @@ public class ClientSiteSalle {
       return;
     }
     try {
-      Thread.sleep(delaiEntreRequetes);
+      Thread.sleep(delaiActif);
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       throw new IllegalStateException("lecture interrompue");

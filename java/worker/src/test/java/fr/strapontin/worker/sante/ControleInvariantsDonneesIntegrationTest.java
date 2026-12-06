@@ -96,6 +96,29 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     assertEquals(List.of("salle_multi_departements", "salle_suivie_contaminee"), actifs());
   }
 
+  private void sessionAnonyme(final int numero) {
+    final String id = String.format("%036d", numero);
+    jdbc.update(
+        "INSERT INTO spring_session (primary_id, session_id, creation_time, last_access_time,"
+            + " max_inactive_interval, expiry_time)"
+            + " VALUES (:id, :id, 1, 1, 2592000, (extract(epoch FROM now()) * 1000) + 100000000)",
+        Map.of("id", id));
+  }
+
+  @Test
+  void verifier_sessionsAnonymesAuDessusDuSeuil_signaleEtRefermeEnDessous() {
+    for (int i = 1; i <= 501; i++) {
+      sessionAnonyme(i);
+    }
+
+    controle.verifier();
+    assertEquals(List.of("sessions_anonymes_nombreuses"), actifs());
+
+    jdbc.update("DELETE FROM spring_session", Map.of());
+    controle.verifier();
+    assertEquals(List.of(), actifs());
+  }
+
   private UUID evenementHeure(final UUID salle, final String artiste, final String heure) {
     return jdbc.queryForObject(
         "INSERT INTO evenements (artiste_norm, date, heure, salle_norm, salle_id, dept)"

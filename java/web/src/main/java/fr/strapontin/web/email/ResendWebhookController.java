@@ -43,18 +43,22 @@ public class ResendWebhookController {
   private final EmailAlerteService emailAlerteService;
   private final ObjectMapper objectMapper;
   private final LogAdminService logAdminService;
+  private final EvenementsWebhookRecus evenementsRecus;
 
   /**
    * @param configService lecture du secret de signature webhook
    * @param emailAlerteService résolution du destinataire d'alerte
    * @param objectMapper désérialisation du payload webhook
    * @param logAdminService journalisation des événements reçus
+   * @param evenementsRecus mémoire des événements déjà traités
    */
   public ResendWebhookController(
       final ConfigService configService,
       final EmailAlerteService emailAlerteService,
       final ObjectMapper objectMapper,
-      final LogAdminService logAdminService) {
+      final LogAdminService logAdminService,
+      final EvenementsWebhookRecus evenementsRecus) {
+    this.evenementsRecus = evenementsRecus;
     this.configService = configService;
     this.emailAlerteService = emailAlerteService;
     this.objectMapper = objectMapper;
@@ -107,7 +111,16 @@ public class ResendWebhookController {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
-    traiterEvenement(corpsRaw, svixId);
+    // Déjà reçu : acquitté sans retraitement ; un échec de traitement oublie
+    // l'événement pour qu'un rejeu soit pris en compte.
+    final boolean dedoublonnable = svixId != null && !svixId.isBlank();
+    if (dedoublonnable && !evenementsRecus.marquerRecu(svixId)) {
+      LOG.info("Webhook Resend déjà traité, ignoré");
+      return ResponseEntity.ok().build();
+    }
+    if (!traiterEvenement(corpsRaw, svixId) && dedoublonnable) {
+      evenementsRecus.oublier(svixId);
+    }
     return ResponseEntity.ok().build();
   }
 
@@ -116,12 +129,13 @@ public class ResendWebhookController {
    * @param corpsRaw corps JSON brut de l'événement
    * @param svixId identifiant de l'événement, mémorisé dans le
    *     meta logs_admin pour permettre un rejeu ciblé
+   * @return vrai si le traitement est allé au bout, faux sur erreur
    */
   /* package-private : visibilité élargie pour ResendWebhookControllerTest (même
    * package). */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  void traiterEvenement(final String corpsRaw, final String svixId) {
+  boolean traiterEvenement(final String corpsRaw, final String svixId) {
     try {
       final JsonNode racine = objectMapper.readTree(corpsRaw);
       final String type = racine.path("type").asString("");
@@ -140,8 +154,10 @@ public class ResendWebhookController {
           || EVENEMENT_SUPPRESSION_RETIREE.equals(type)) {
         traiterEvenementSuppression(type, racine.path("data").path("email").asString("<inconnu>"));
       }
+      return true;
     } catch (Exception e) {
       LOG.error("Erreur lors du traitement du webhook Resend", e);
+      return false;
     }
   }
 

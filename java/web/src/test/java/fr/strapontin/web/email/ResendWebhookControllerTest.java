@@ -43,7 +43,11 @@ class ResendWebhookControllerTest {
     logAdminService = mock(LogAdminService.class);
     controller =
         new ResendWebhookController(
-            configService, emailAlerteService, new ObjectMapper(), logAdminService);
+            configService,
+            emailAlerteService,
+            new ObjectMapper(),
+            logAdminService,
+            mock(EvenementsWebhookRecus.class));
   }
 
   @Test

@@ -6,6 +6,7 @@ package fr.strapontin.web.client;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.securite.AdresseClient;
 import fr.strapontin.web.securite.LimiteurDebit;
@@ -71,7 +72,12 @@ public class ClientController {
     final String message =
         tronquer(String.valueOf(corps.getOrDefault("message", "")), LONGUEUR_MAX_MESSAGE);
     final String type = normaliserType(corps.getOrDefault("type", "js-error"));
-    final String url = tronquer(String.valueOf(corps.getOrDefault("url", "")), LONGUEUR_MAX_URL);
+    // La requête d'une adresse peut porter un jeton à usage unique : elle
+    // n'est jamais conservée.
+    final String url =
+        tronquer(
+            SaisieJournal.sansRequete(String.valueOf(corps.getOrDefault("url", ""))),
+            LONGUEUR_MAX_URL);
     final String userAgent = tronquer(request.getHeader("User-Agent"), LONGUEUR_MAX_URL);
 
     if (message.isBlank()) {

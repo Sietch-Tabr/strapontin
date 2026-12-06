@@ -6,6 +6,7 @@ package fr.strapontin.web.decouverte;
 
 import static fr.strapontin.web.concert.FiltreConcertsBuilder.CONCERTS_PAR_PAGE;
 
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.WorkerProxyService;
 import fr.strapontin.web.concert.FiltreConcerts;
 import fr.strapontin.web.concert.FiltreConcertsBuilder;
@@ -35,6 +36,8 @@ import org.springframework.web.client.RestClientResponseException;
  */
 @Service
 public class DecouverteService {
+  // Au-delà, aucune page réelle : le décalage dépasserait un entier.
+  private static final int PAGE_MAX = 100_000;
 
   private static final Logger LOG = LoggerFactory.getLogger(DecouverteService.class);
   private static final String CLE_DEPTS = "depts";
@@ -63,6 +66,9 @@ public class DecouverteService {
   @SuppressWarnings("PMD.ParametreObjetSansRequireNonNull")
   public ReponseDecouverte decouvrir(final String userId, final FiltreConcerts filtre) {
     final LocalDate aujourd8 = LocalDate.now();
+    if (filtre.page() > PAGE_MAX) {
+      throw new ErreurMetier("Numéro de page invalide.");
+    }
     final int pageNum = Math.max(0, filtre.page());
 
     final List<String> deptsUtilisateur = lireDeptsUtilisateur(userId);

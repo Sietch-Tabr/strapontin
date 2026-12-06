@@ -58,6 +58,20 @@ class ClientControllerTest {
 
   @Test
   @SuppressWarnings("unchecked")
+  void signalerErreur_urlAvecJeton_neConserveQueLeChemin() {
+    final Map<String, Object> corps = new HashMap<>();
+    corps.put("message", "erreur JS");
+    corps.put("url", "https://strapontin.kwaite.fr/reset-password?token=secret123#haut");
+
+    controller.signalerErreur(corps, null, request);
+
+    final ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
+    verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), meta.capture());
+    assertEquals("https://strapontin.kwaite.fr/reset-password", meta.getValue().get("url"));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
   void signalerErreur_erreurMasqueeParLeNavigateur_estJournaliseeEnWarnSansAlerte() {
     final Map<String, Object> corps = new HashMap<>();
     corps.put("message", "Script error.");

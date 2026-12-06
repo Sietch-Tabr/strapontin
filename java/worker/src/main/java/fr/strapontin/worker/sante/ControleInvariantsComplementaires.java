@@ -37,6 +37,8 @@ final class ControleInvariantsComplementaires {
   // festival, pas deux soirées d'un spectacle.
   private static final int ARTISTES_COMMUNS_MIN = 5;
   private static final int JOURS_MAX_ENTRE_SOIREES = 3;
+  // Au-delà, les sessions sans compte ne viennent plus de visites isolées.
+  private static final int SEUIL_SESSIONS_ANONYMES = 500;
   // Environ deux jours de cycles sans que la source renvoie la fiche suivie.
   private static final int SEUIL_FICHE_SUIVIE_EN_ABSENCE = 20;
   // Au-delà : théâtre à plusieurs salles internes, créneaux doubles légitimes.
@@ -112,11 +114,28 @@ final class ControleInvariantsComplementaires {
         + publication.publier("salle_fiches_en_absence", SALLE, sallesAvecFichesEnAbsence())
         + publication.publier("fiche_suivie_en_absence", EVENEMENT, fichesSuiviesEnAbsence())
         + publication.publier("plateau_identique_jours_voisins", EVENEMENT, plateauxIdentiques())
-        + publication.publier("salle_sans_position", SALLE, sallesSansPosition());
+        + publication.publier("salle_sans_position", SALLE, sallesSansPosition())
+        + publication.publier(
+            "sessions_anonymes_nombreuses", TYPE_ENTITE_GLOBAL, sessionsAnonymesNombreuses());
   }
 
   // Salle à concerts à venir que le géocodage n'a pas située : aucun
   // rapprochement ni contrôle géographique ne l'atteint.
+  // Un accès non authentifié ne crée pas de session : leur nombre ne croît que si ce
+  // garde-fou saute.
+  private Map<UUID, Map<String, Object>> sessionsAnonymesNombreuses() {
+    final Integer nombre =
+        jdbc.queryForObject(
+            "SELECT count(*) FROM spring_session WHERE principal_name IS NULL"
+                + " AND expiry_time > (extract(epoch FROM now()) * 1000)",
+            Map.of(),
+            Integer.class);
+    return nombre != null && nombre > SEUIL_SESSIONS_ANONYMES
+        ? PublicationAnomalies.globale(
+            "sessions_anonymes_nombreuses", Map.of("nombre", String.valueOf(nombre)))
+        : Map.of();
+  }
+
   private Map<UUID, Map<String, Object>> sallesSansPosition() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(

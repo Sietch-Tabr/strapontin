@@ -172,6 +172,11 @@ public final class CatalogueSignalements {
         "Des sessions connectées n'ont pas d'appareil enregistré, invisibles dans la gestion des"
             + " appareils.");
     ajouter(
+        "sessions_anonymes_nombreuses",
+        "Sessions anonymes nombreuses",
+        "Des accès non authentifiés laissent des sessions en base : un contrôle de la"
+            + " configuration de sécurité a sauté.");
+    ajouter(
         "comptes_incoherents",
         "Comptes incohérents",
         "Un compte activé n'a pas d'identifiant de connexion unique haché en bcrypt.");

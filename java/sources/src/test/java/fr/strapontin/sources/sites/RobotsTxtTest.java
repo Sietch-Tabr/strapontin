@@ -4,9 +4,12 @@
  */
 package fr.strapontin.sources.sites;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -81,5 +84,62 @@ class RobotsTxtTest {
   @Test
   void libre_nInterditRien() {
     assertTrue(RobotsTxt.LIBRE.autorise("/tout"));
+  }
+
+  @Test
+  void autorise_allowPlusLongQueDisallow_l_emporte() {
+    final RobotsTxt regles =
+        RobotsTxt.analyser("User-agent: *\nDisallow: /agenda\nAllow: /agenda/public\n", AGENT);
+
+    assertFalse(regles.autorise("/agenda/prive"));
+    assertTrue(regles.autorise("/agenda/public/2026"));
+  }
+
+  @Test
+  void autorise_regleEgale_allowEstLaMoinsRestrictive() {
+    final RobotsTxt regles =
+        RobotsTxt.analyser("User-agent: *\nDisallow: /page\nAllow: /page\n", AGENT);
+
+    assertTrue(regles.autorise("/page"));
+  }
+
+  @Test
+  void autorise_jokerEtFinDeChemin_sontAppliques() {
+    final RobotsTxt regles =
+        RobotsTxt.analyser("User-agent: *\nDisallow: /*.pdf$\nDisallow: /fr/*/prive\n", AGENT);
+
+    assertFalse(regles.autorise("/docs/programme.pdf"));
+    assertTrue(regles.autorise("/docs/programme.pdf?v=2"));
+    assertTrue(regles.autorise("/docs/programme.html"));
+    assertFalse(regles.autorise("/fr/paris/prive/x"));
+    assertTrue(regles.autorise("/fr/paris/public"));
+  }
+
+  @Test
+  void autorise_groupeNommantNotreRobotSansRegle_ignoreLeGroupeGenerique() {
+    final RobotsTxt regles =
+        RobotsTxt.analyser(
+            "User-agent: *\nDisallow: /\n\nUser-agent: strapontinbot\nDisallow:\n", AGENT);
+
+    assertTrue(regles.autorise("/agenda"));
+  }
+
+  @Test
+  void delai_crawlDelayDuGroupe_estLuEtPlafonne() {
+    assertEquals(
+        Optional.of(Duration.ofMillis(5500)),
+        RobotsTxt.analyser("User-agent: *\nCrawl-delay: 5.5\n", AGENT).delai());
+    assertEquals(
+        Optional.of(Duration.ofSeconds(30)),
+        RobotsTxt.analyser("User-agent: *\nCrawl-delay: 100000\n", AGENT).delai());
+    assertEquals(
+        Optional.of(Duration.ofSeconds(1)),
+        RobotsTxt.analyser(
+                "User-agent: *\nCrawl-delay: 10\n\nUser-agent: strapontinbot\nCrawl-delay: 1\n",
+                AGENT)
+            .delai());
+    assertEquals(
+        Optional.empty(), RobotsTxt.analyser("User-agent: *\nCrawl-delay: abc\n", AGENT).delai());
+    assertEquals(Optional.empty(), RobotsTxt.LIBRE.delai());
   }
 }
