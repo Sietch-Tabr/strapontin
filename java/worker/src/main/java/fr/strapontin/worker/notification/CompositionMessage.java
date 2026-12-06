@@ -23,6 +23,8 @@ final class CompositionMessage {
   /* package-private : repris par EmailDigestTemplate (même package). */
   static final String ETIQUETTE_DATE_A_CONFIRMER = "Date à confirmer (pass de plusieurs jours)";
   private static final String PARAMETRE_CONCERTS = "concerts";
+  /* package-private : origine « salle suivie » d'un concert (même package). */
+  static final String SOURCE_SALLE = "SALLE";
 
   private CompositionMessage() {}
 
@@ -58,9 +60,7 @@ final class CompositionMessage {
     final int annulations = nombreAnnulations(concerts);
     final int annonces = concerts.size() - annulations;
     if (annulations == 0) {
-      return annonces == UN_SEUL
-          ? "1 nouveau concert correspond à vos préférences"
-          : "%d nouveaux concerts correspondent à vos préférences".formatted(annonces);
+      return annonce(concerts);
     }
     if (annonces > 0) {
       return resume(annulations, annonces);
@@ -81,7 +81,7 @@ final class CompositionMessage {
     Objects.requireNonNull(concerts, PARAMETRE_CONCERTS);
     final int annulations = nombreAnnulations(concerts);
     if (annulations == 0) {
-      return "Voici les nouveaux concerts ajoutés :";
+      return "Voici les nouveaux concerts " + suivis(concerts) + " :";
     }
     return annulations == concerts.size()
         ? "Voici les concerts annulés parmi ceux de vos artistes :"
@@ -100,9 +100,7 @@ final class CompositionMessage {
     final int annonces = concerts.size() - annulations;
     final boolean seul = concerts.size() == UN_SEUL;
     if (annulations == 0) {
-      return seul
-          ? premier.artiste() + " — " + premier.salle()
-          : concerts.size() + " nouveaux concerts";
+      return seul ? premier.artiste() + " — " + premier.salle() : annonce(concerts);
     }
     if (annonces > 0) {
       return resume(annulations, annonces);
@@ -114,6 +112,52 @@ final class CompositionMessage {
         + premier.artiste()
         + " — "
         + premier.salle();
+  }
+
+  // Un concert : où il a lieu ; plusieurs : le premier artiste et le nombre
+  // des autres.
+  private static String annonce(final List<ConcertNotif> concerts) {
+    final ConcertNotif premier = concerts.getFirst();
+    if (concerts.size() == UN_SEUL) {
+      return premier.artiste() + " en concert à " + lieu(premier, ", ");
+    }
+    final int autres = concerts.size() - 1;
+    return autres == UN_SEUL
+        ? premier.artiste() + " et 1 autre concert viennent d'être annoncés"
+        : premier.artiste() + " et " + autres + " autres concerts viennent d'être annoncés";
+  }
+
+  // Ce que les concerts du message ont en commun avec les choix du destinataire.
+  private static String suivis(final List<ConcertNotif> concerts) {
+    final boolean salles = concerts.stream().anyMatch(c -> SOURCE_SALLE.equals(c.source()));
+    final boolean artistes = concerts.stream().anyMatch(c -> !SOURCE_SALLE.equals(c.source()));
+    if (salles && artistes) {
+      return "de vos artistes et de vos salles suivis";
+    }
+    return salles ? "de vos salles suivies" : "de vos artistes suivis";
+  }
+
+  /**
+   * @param concert concert du message
+   * @return pourquoi le destinataire reçoit ce concert
+   */
+  /* package-private : appelé par les gabarits de digest (même package). */
+  static String motif(final ConcertNotif concert) {
+    Objects.requireNonNull(concert, "concert");
+    return SOURCE_SALLE.equals(concert.source()) ? "salle suivie" : "artiste suivi";
+  }
+
+  /**
+   * @param concert concert du message
+   * @param separateur séparateur entre la salle et la ville
+   * @return la salle, suivie de la ville quand elle est connue
+   */
+  /* package-private : appelé par les gabarits de digest (même package). */
+  static String lieu(final ConcertNotif concert, final String separateur) {
+    Objects.requireNonNull(concert, "concert");
+    return concert.ville() == null
+        ? concert.salle()
+        : concert.salle() + separateur + concert.ville();
   }
 
   private static String resume(final int annulations, final int annonces) {

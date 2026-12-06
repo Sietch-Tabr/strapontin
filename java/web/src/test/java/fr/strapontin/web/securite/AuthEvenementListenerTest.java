@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.securite;
 
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -75,7 +76,8 @@ class AuthEvenementListenerTest {
     listener.surEchecAuthentification(evenementEchec("alice"));
 
     verify(logAdminService).logAdmin(eq("warn"), eq("auth"), anyString(), anyMap());
-    verify(alerteActiviteUtilisateurService, never()).notifierEchecsConnexionRepetes(anyString());
+    verify(alerteActiviteUtilisateurService, never())
+        .notifierEchecsConnexionRepetes(anyString(), anyInt(), anyInt());
   }
 
   @Test
@@ -84,7 +86,7 @@ class AuthEvenementListenerTest {
 
     listener.surEchecAuthentification(evenementEchec("alice"));
 
-    verify(alerteActiviteUtilisateurService).notifierEchecsConnexionRepetes("alice");
+    verify(alerteActiviteUtilisateurService).notifierEchecsConnexionRepetes("alice", 5, 15);
   }
 
   @Test
@@ -93,6 +95,7 @@ class AuthEvenementListenerTest {
 
     listener.surEchecAuthentification(evenementEchec("alice"));
 
-    verify(alerteActiviteUtilisateurService, never()).notifierEchecsConnexionRepetes(anyString());
+    verify(alerteActiviteUtilisateurService, never())
+        .notifierEchecsConnexionRepetes(anyString(), anyInt(), anyInt());
   }
 }

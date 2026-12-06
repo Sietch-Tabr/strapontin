@@ -35,7 +35,6 @@ class NotificationPushDigestService {
   private static final String SEP = " · ";
   private static final Logger LOG = LoggerFactory.getLogger(NotificationPushDigestService.class);
   private static final int NB_CONCERTS_SINGULIER = 1;
-  private static final String SOURCE_SALLE = "SALLE";
   private static final String SOURCE_LOGS = "notifier-digest";
 
   private final ConfigServiceWorker configService;
@@ -285,7 +284,7 @@ class NotificationPushDigestService {
             : construireLignesPreventePush(concerts);
     final String url;
     if (concerts.size() == NB_CONCERTS_SINGULIER) {
-      if (SOURCE_SALLE.equals(premier.source())) {
+      if (CompositionMessage.SOURCE_SALLE.equals(premier.source())) {
         url = "/spectacles?source=salles";
       } else {
         url = "/?ancre=artiste-" + URLEncoder.encode(premier.artisteNorm(), StandardCharsets.UTF_8);
@@ -330,6 +329,8 @@ class NotificationPushDigestService {
           .append(c.artiste())
           .append(SEP)
           .append(NotificationDigestService.formaterDate(c.date()))
+          .append(SEP)
+          .append(CompositionMessage.lieu(c, ", "))
           .append(avecSeparateur(CompositionMessage.etiquette(c), SEP, ""));
       artistePrecedent = c.artiste();
     }

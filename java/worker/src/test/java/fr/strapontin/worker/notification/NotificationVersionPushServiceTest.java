@@ -5,6 +5,7 @@
 package fr.strapontin.worker.notification;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -155,5 +156,17 @@ class NotificationVersionPushServiceTest {
         .notifierVersion("3.0.0");
 
     verify(jdbc).update(contains("DELETE FROM push_abonnements"), anyMap());
+  }
+
+  @Test
+  void construirePayload_nommeLaMarqueEtLaVersionEtDitQuoiFaire() {
+    final String payload =
+        NotificationVersionPushService.construirePayload("3.2.3", "https://strapontin.exemple.fr");
+
+    assertTrue(payload.contains("\"title\":\"Strapontin v3.2.3\""), payload);
+    assertTrue(
+        payload.contains(
+            "\"body\":\"Une nouvelle version est disponible. Touchez pour voir ce qui change.\""),
+        payload);
   }
 }

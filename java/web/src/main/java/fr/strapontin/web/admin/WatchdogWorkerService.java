@@ -76,7 +76,7 @@ public class WatchdogWorkerService {
         .obtenirDestinataireAlerte()
         .ifPresentOrElse(
             email -> {
-              emailAlerteService.envoyerAlerteWorkerInactif(email, detailIso);
+              emailAlerteService.envoyerAlerteWorkerInactif(email, detailIso, SEUIL_HEURES);
               derniereAlerte = Instant.now();
             },
             () ->

@@ -6,11 +6,6 @@ package fr.strapontin.web.email;
 
 import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.config.ConfigService;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
-import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -36,13 +31,6 @@ public class EmailService {
     this.configService = configService;
     this.emailSender = emailSender;
   }
-
-  /**
-   * Paramètres d'un concert pour le digest email, champs
-   * auto-descriptifs (nullable : ville, url).
-   */
-  public record ConcertDigest(
-      String artiste, String date, String salle, String ville, String url) {}
 
   /**
    * Envoie un email d'invitation à un nouvel utilisateur.
@@ -75,7 +63,12 @@ public class EmailService {
 
     try {
       emailSender.envoyer(
-          ctx.get(), email, ctx.get().expediteur(), "Votre invitation Strapontin", corps, texte);
+          ctx.get(),
+          email,
+          ctx.get().expediteur(),
+          "Votre invitation à créer un compte",
+          corps,
+          texte);
       LOG.info("Invitation envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
       LOG.error("Échec envoi invitation : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
@@ -116,7 +109,7 @@ public class EmailService {
           ctx.get(),
           email,
           ctx.get().expediteur(),
-          "Réinitialisation de votre mot de passe Strapontin",
+          "Réinitialisation de votre mot de passe",
           corps,
           texte);
       LOG.info("Email reset MDP envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
@@ -145,7 +138,7 @@ public class EmailService {
         """
         Votre double authentification a été réinitialisée
 
-        Un administrateur a réinitialisé la double authentification (2FA) de votre compte.
+        Un administrateur a réinitialisé la double authentification de votre compte.
         Vous pouvez vous reconnecter sans code, puis la reconfigurer depuis vos paramètres :
 
         %s/parametres/totp
@@ -159,7 +152,7 @@ public class EmailService {
           ctx.get(),
           email,
           ctx.get().expediteur(),
-          "Votre double authentification Strapontin a été réinitialisée",
+          "Votre double authentification a été réinitialisée",
           corps,
           texte);
       LOG.info("Email reset 2FA envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
@@ -202,7 +195,7 @@ public class EmailService {
           ctx.get(),
           email,
           ctx.get().expediteur(),
-          "Confirmez votre nouvelle adresse email — Strapontin",
+          "Confirmez votre nouvelle adresse email",
           corps,
           texte);
       LOG.info("Confirmation email envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
@@ -302,7 +295,7 @@ public class EmailService {
           ctx,
           emailUtilisateur,
           ctx.expediteur(),
-          "Votre signalement Strapontin a été transmis",
+          "Votre signalement a été transmis",
           corpsUser,
           texteUser);
       LOG.info(
@@ -359,66 +352,5 @@ public class EmailService {
     } catch (Exception e) {
       LOG.error("Échec envoi signalement", e);
     }
-  }
-
-  /**
-   * Envoie un digest de nouveaux concerts à un utilisateur.
-   *
-   * @param email l'adresse email du destinataire
-   * @param concerts la liste des concerts à notifier (doit être non vide)
-   * @return {@code true} si l'email a été envoyé avec succès
-   */
-  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public boolean envoyerDigestConcerts(final String email, final List<ConcertDigest> concerts) {
-    Objects.requireNonNull(concerts, "concerts");
-    if (concerts.isEmpty()) {
-      return false;
-    }
-
-    final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
-    if (ctx.isEmpty()) {
-      LOG.warn("RESEND_API_KEY absent — digest concerts non envoyé");
-      return false;
-    }
-
-    final int nb = concerts.size();
-    final String sujet =
-        nb == 1
-            ? "1 nouveau concert correspond à vos préférences"
-            : "%d nouveaux concerts correspondent à vos préférences".formatted(nb);
-
-    final List<LigneConcert> lignes =
-        concerts.stream()
-            .map(
-                c ->
-                    new LigneConcert(
-                        c.artiste(),
-                        formaterDate(c.date()),
-                        c.ville() != null ? c.salle() + " · " + c.ville() : c.salle(),
-                        c.url()))
-            .toList();
-    final String corps = EmailTemplates.digestConcerts(sujet, lignes, ctx.get().baseUrl());
-
-    try {
-      emailSender.envoyer(ctx.get(), email, ctx.get().expediteur(), sujet, corps, sujet);
-      LOG.info(
-          "Digest envoyé : emailHash={} ({} concert(s))", EmpreinteJournal.empreinteDe(email), nb);
-      return true;
-    } catch (Exception e) {
-      LOG.error("Échec envoi digest : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
-      return false;
-    }
-  }
-
-  /**
-   * @param dateIso date au format ISO (yyyy-MM-dd)
-   * @return la date en français, format long
-   */
-  private static String formaterDate(final String dateIso) {
-    final LocalDate date = LocalDate.parse(dateIso);
-    return DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
-        .withLocale(Locale.FRANCE)
-        .format(date);
   }
 }

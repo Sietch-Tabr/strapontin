@@ -99,7 +99,8 @@ public class AuthEvenementListener {
     final long depuisMs = Instant.now().minus(FENETRE_ECHECS_ALERTE).toEpochMilli();
     if (logAdminService.compterEchecsConnexionRecents(identifiant, depuisMs)
         == SEUIL_ECHECS_ALERTE) {
-      alerteActiviteUtilisateurService.notifierEchecsConnexionRepetes(identifiant);
+      alerteActiviteUtilisateurService.notifierEchecsConnexionRepetes(
+          identifiant, SEUIL_ECHECS_ALERTE, (int) FENETRE_ECHECS_ALERTE.toMinutes());
     }
   }
 

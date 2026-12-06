@@ -91,7 +91,7 @@ class NotificationEmailDigestService {
               .to(List.of(email))
               .subject(sujet)
               .html(EmailDigestTemplate.construireCorpsEmail(sujet, ordonnes, baseUrl, signalement))
-              .text(sujet)
+              .text(EmailDigestTemplate.construireTexteEmail(sujet, ordonnes, baseUrl, signalement))
               .build();
       resend.emails().send(options);
       LOG.info("Digest email envoyé : userId={} ({} concert(s))", userId, nb);

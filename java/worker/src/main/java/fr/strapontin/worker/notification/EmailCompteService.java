@@ -9,6 +9,7 @@ import com.resend.services.emails.model.CreateEmailOptions;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.quota.GestionQuotaResendWorker;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Service;
 public class EmailCompteService {
 
   private static final Logger LOG = LoggerFactory.getLogger(EmailCompteService.class);
+  private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
 
   private final ConfigServiceWorker configService;
   private final GestionQuotaResendWorker gestionQuotaResendWorker;
@@ -63,10 +65,8 @@ public class EmailCompteService {
    * @return {@code true} si l'email a été envoyé
    */
   public boolean envoyerRelanceInactivite(final String email, final int joursGrace) {
-    return envoyer(
-        email,
-        "Votre compte Strapontin va être supprimé pour inactivité",
-        baseUrl -> EmailCompteTemplate.relanceInactivite(joursGrace, baseUrl));
+    final LocalDate dateLimite = LocalDate.now(PARIS).plusDays(joursGrace);
+    return envoyer(email, baseUrl -> EmailCompteTemplate.relanceInactivite(dateLimite, baseUrl));
   }
 
   /**
@@ -81,7 +81,6 @@ public class EmailCompteService {
       final String email, final String lienActivation, final LocalDate dateLimite) {
     return envoyer(
         email,
-        "Votre invitation Strapontin expire bientôt",
         baseUrl -> EmailCompteTemplate.relanceInvitation(lienActivation, dateLimite, baseUrl));
   }
 
@@ -94,10 +93,7 @@ public class EmailCompteService {
    * @return {@code true} si l'email a été envoyé
    */
   public boolean envoyerAvertissementCanalPerdu(final String email, final String cause) {
-    return envoyer(
-        email,
-        "Vos notifications push Strapontin sont arrêtées",
-        baseUrl -> EmailCompteTemplate.avertissementCanalPerdu(baseUrl, cause));
+    return envoyer(email, baseUrl -> EmailCompteTemplate.avertissementCanalPerdu(baseUrl, cause));
   }
 
   /**
@@ -107,10 +103,7 @@ public class EmailCompteService {
    * @return {@code true} si l'email est parti
    */
   public boolean envoyerAvertissementPushJamaisActive(final String email) {
-    return envoyer(
-        email,
-        "Vos notifications Strapontin ne sont pas activées",
-        EmailCompteTemplate::avertissementPushJamaisActive);
+    return envoyer(email, EmailCompteTemplate::avertissementPushJamaisActive);
   }
 
   /**
@@ -120,18 +113,14 @@ public class EmailCompteService {
    * @return {@code true} si l'email est parti
    */
   public boolean envoyerNouvelleVersion(final String email, final String version) {
-    return envoyer(
-        email,
-        "Strapontin a une nouvelle version",
-        baseUrl -> EmailCompteTemplate.nouvelleVersion(version, baseUrl));
+    return envoyer(email, baseUrl -> EmailCompteTemplate.nouvelleVersion(version, baseUrl));
   }
 
   // Tâche planifiée : l'erreur est journalisée, le cycle continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private boolean envoyer(
       final String email,
-      final String sujet,
-      final java.util.function.Function<String, String> corps) {
+      final java.util.function.Function<String, EmailCompteTemplate.Courrier> courrier) {
     final Optional<String> cle = configService.lireConfig("RESEND_API_KEY");
     if (cle.isEmpty()) {
       LOG.debug("RESEND_API_KEY absent — email de compte ignoré");
@@ -142,6 +131,8 @@ public class EmailCompteService {
     }
     final String expediteur = configService.lireConfig("CONTACT_EMAIL").orElse("");
     final String baseUrl = configService.lireConfig("PUBLIC_BASE_URL").orElse("");
+    final EmailCompteTemplate.Courrier contenu = courrier.apply(baseUrl);
+    final String sujet = contenu.sujet();
     try {
       final Resend resend = fabriqueResend.creer(cle.get());
       final CreateEmailOptions options =
@@ -150,8 +141,8 @@ public class EmailCompteService {
               .replyTo(expediteur)
               .to(List.of(email))
               .subject(sujet)
-              .html(corps.apply(baseUrl))
-              .text(sujet)
+              .html(contenu.html(baseUrl))
+              .text(contenu.texte(baseUrl))
               .build();
       resend.emails().send(options);
       LOG.info("Email de compte envoyé : {}", sujet);

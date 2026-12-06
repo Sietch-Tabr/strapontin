@@ -5,6 +5,7 @@
 package fr.strapontin.worker.notification;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.strapontin.worker.notification.NotificationDigestService.ConcertNotif;
 import java.util.List;
@@ -47,10 +48,91 @@ class CompositionMessageTest {
   }
 
   @Test
-  void sujetEmail_annoncesSeules_donneLeNombre() {
+  void sujetEmail_unConcert_nommeArtisteSalleEtVille() {
     assertEquals(
-        "2 nouveaux concerts correspondent à vos préférences",
+        "A en concert à Accor Arena, Paris",
+        CompositionMessage.sujetEmail(List.of(concert("A", null))));
+  }
+
+  @Test
+  void sujetEmail_unConcertSansVille_nommeArtisteEtSalle() {
+    final ConcertNotif sansVille =
+        new ConcertNotif(
+            "A", "2027-06-01", "Accor Arena", null, null, "id", "norm", "ARTISTE", null, false);
+
+    assertEquals("A en concert à Accor Arena", CompositionMessage.sujetEmail(List.of(sansVille)));
+  }
+
+  @Test
+  void sujetEmail_plusieursConcerts_nommeLePremierArtisteEtLeNombreDesAutres() {
+    assertEquals(
+        "A et 1 autre concert viennent d'être annoncés",
         CompositionMessage.sujetEmail(List.of(concert("A", null), concert("B", null))));
+    assertEquals(
+        "A et 2 autres concerts viennent d'être annoncés",
+        CompositionMessage.sujetEmail(
+            List.of(concert("A", null), concert("B", null), concert("C", null))));
+  }
+
+  @Test
+  void titrePush_plusieursConcerts_suitLaFormuleDuSujet() {
+    assertEquals(
+        "A et 2 autres concerts viennent d'être annoncés",
+        CompositionMessage.titrePush(
+            List.of(concert("A", null), concert("B", null), concert("C", null))));
+  }
+
+  @Test
+  void introductionEmail_annonces_ditPourquoiLeDestinataireLesRecoit() {
+    final ConcertNotif deSalle =
+        new ConcertNotif(
+            "B", "2027-06-01", "Olympia", "Paris", null, "id", "norm", "SALLE", null, false);
+
+    assertEquals(
+        "Voici les nouveaux concerts de vos artistes suivis :",
+        CompositionMessage.introductionEmail(List.of(concert("A", null))));
+    assertEquals(
+        "Voici les nouveaux concerts de vos salles suivies :",
+        CompositionMessage.introductionEmail(List.of(deSalle)));
+    assertEquals(
+        "Voici les nouveaux concerts de vos artistes et de vos salles suivis :",
+        CompositionMessage.introductionEmail(List.of(concert("A", null), deSalle)));
+  }
+
+  @Test
+  void motif_distingueArtisteSuiviEtSalleSuivie() {
+    final ConcertNotif deSalle =
+        new ConcertNotif(
+            "B", "2027-06-01", "Olympia", "Paris", null, "id", "norm", "SALLE", null, false);
+
+    assertEquals("artiste suivi", CompositionMessage.motif(concert("A", null)));
+    assertEquals("salle suivie", CompositionMessage.motif(deSalle));
+  }
+
+  @Test
+  void construireTexteEmail_listeLesConcertsAvecLeurMotifEtLeLien() {
+    final ConcertNotif avecLien =
+        new ConcertNotif(
+            "A",
+            "2027-06-01",
+            "Accor Arena",
+            "Paris",
+            "https://billets.exemple/a",
+            "id",
+            "norm",
+            "ARTISTE",
+            "presale",
+            false);
+
+    final String texte =
+        EmailDigestTemplate.construireTexteEmail(
+            "Sujet", List.of(avecLien), "https://strapontin.exemple.fr", null);
+
+    assertTrue(texte.startsWith("Sujet\n\nVoici les nouveaux concerts de vos artistes suivis :"));
+    assertTrue(texte.contains("A\n  "));
+    assertTrue(texte.contains("Accor Arena · Paris · artiste suivi · Prévente"));
+    assertTrue(texte.contains("Billets : https://billets.exemple/a"));
+    assertTrue(texte.contains("Gérer mes préférences : https://strapontin.exemple.fr/parametres"));
   }
 
   @Test

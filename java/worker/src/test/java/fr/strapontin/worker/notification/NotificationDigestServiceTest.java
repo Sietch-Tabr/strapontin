@@ -175,7 +175,8 @@ class NotificationDigestServiceTest {
     final String payload = invoquerPayloadPush(List.of(c1, c2), "https://strapontin.exemple.fr");
 
     assertTrue(
-        payload.contains("2 nouveaux concerts"), "Le titre doit indiquer le nombre de concerts");
+        payload.contains("Stromae et 1 autre concert viennent d'être annoncés"),
+        "Le titre doit nommer le premier artiste et le nombre des autres concerts");
   }
 
   @Test
@@ -210,10 +211,10 @@ class NotificationDigestServiceTest {
         invoquerPayloadPush(List.of(enPrevente, enVente), "https://strapontin.exemple.fr");
 
     assertTrue(
-        payload.contains("Stromae · mardi 15 septembre 2026 · Prévente"),
+        payload.contains("Stromae · mardi 15 septembre 2026 · Olympia, Paris · Prévente"),
         "La ligne du concert en prévente doit mentionner Prévente");
     assertFalse(
-        payload.contains("Aya Nakamura · jeudi 1 octobre 2026 · Prévente"),
+        payload.contains("Aya Nakamura · jeudi 1 octobre 2026 · Accor Arena, Paris · Prévente"),
         "La ligne du concert déjà en vente ne doit pas mentionner Prévente");
   }
 

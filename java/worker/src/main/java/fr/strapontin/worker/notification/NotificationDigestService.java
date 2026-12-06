@@ -269,7 +269,7 @@ public class NotificationDigestService {
         .filter(
             c ->
                 ("ARTISTE".equals(c.source()) && artistes)
-                    || ("SALLE".equals(c.source()) && salles))
+                    || (CompositionMessage.SOURCE_SALLE.equals(c.source()) && salles))
         .toList();
   }
 

@@ -5,6 +5,7 @@
 package fr.strapontin.web.admin;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -51,7 +52,7 @@ class WatchdogWorkerServiceTest {
 
     service.verifier();
 
-    verify(emailAlerteService).envoyerAlerteWorkerInactif(eq("alerte@exemple.fr"), any());
+    verify(emailAlerteService).envoyerAlerteWorkerInactif(eq("alerte@exemple.fr"), any(), eq(3));
   }
 
   @Test
@@ -61,7 +62,7 @@ class WatchdogWorkerServiceTest {
 
     service.verifier();
 
-    verify(emailAlerteService, never()).envoyerAlerteWorkerInactif(anyString(), any());
+    verify(emailAlerteService, never()).envoyerAlerteWorkerInactif(anyString(), any(), anyInt());
   }
 
   @Test

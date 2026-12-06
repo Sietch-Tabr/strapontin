@@ -104,7 +104,7 @@ public class EmailAlerteService {
           ctx.get(),
           destinataire.get(),
           ctx.get().expediteur(),
-          "Strapontin — bounce email : " + emailBouncee,
+          "Strapontin : bounce email : " + emailBouncee,
           corps,
           "Bounce détecté sur : "
               + emailBouncee
@@ -151,7 +151,7 @@ public class EmailAlerteService {
           ctx.get(),
           destinataire.get(),
           ctx.get().expediteur(),
-          "Strapontin — plainte spam : " + emailPlaignant,
+          "Strapontin : plainte spam : " + emailPlaignant,
           corps,
           "Plainte spam signalée sur : "
               + emailPlaignant
@@ -194,11 +194,11 @@ public class EmailAlerteService {
     final String corps =
         EmailTemplatesAlertes.alerteBackup(horodatage, raison, ctx.get().baseUrl());
 
-    final String sujet = "Strapontin — échec backup nocturne";
+    final String sujet = "Strapontin : échec backup nocturne";
     final String texte =
-        "Échec du backup nocturne. Horodatage : %s.%s Consultez l'administration : %s/admin"
+        "Échec du backup nocturne. Démarré le : %s.%s Consultez l'administration : %s/admin"
             .formatted(
-                horodatage.isBlank() ? "inconnu" : horodatage,
+                DatesAlerte.depuisHorodatageBackup(horodatage),
                 raison.isBlank() ? "" : " Raison : " + raison + ".",
                 ctx.get().baseUrl());
     try {
@@ -233,7 +233,7 @@ public class EmailAlerteService {
     }
 
     final String corps = EmailTemplatesAlertes.alerteIntegrite(detail, ctx.get().baseUrl());
-    final String sujet = "Strapontin — alerte contrôle d'intégrité";
+    final String sujet = "Strapontin : alerte contrôle d'intégrité";
     try {
       emailSender.envoyer(
           ctx.get(),
@@ -253,29 +253,32 @@ public class EmailAlerteService {
   }
 
   /**
-   * Envoie une alerte à l'admin quand le worker est inactif depuis plus de 3
-   * heures.
+   * Envoie une alerte à l'admin quand le worker est inactif au-delà du seuil.
    *
    * @param email l'adresse email de l'administrateur
    * @param derniereActiviteIso la date ISO du dernier job complété, ou null
+   * @param heuresInactivite seuil d'inactivité annoncé dans l'alerte
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerAlerteWorkerInactif(final String email, final String derniereActiviteIso) {
+  public void envoyerAlerteWorkerInactif(
+      final String email, final String derniereActiviteIso, final int heuresInactivite) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — alerte worker non envoyée");
       return;
     }
 
+    final String quand = DatesAlerte.depuisInstantIso(derniereActiviteIso);
     final String detail =
-        derniereActiviteIso != null
-            ? "Dernier job complété : %s.".formatted(derniereActiviteIso)
-            : "Aucun job complété enregistré.";
+        DatesAlerte.INCONNUE.equals(quand)
+            ? "Aucune tâche terminée n'est enregistrée."
+            : "Dernière tâche terminée le %s.".formatted(quand);
 
-    final String corps = EmailTemplatesAlertes.alerteWorker(detail, ctx.get().baseUrl());
+    final String corps =
+        EmailTemplatesAlertes.alerteWorker(detail, heuresInactivite, ctx.get().baseUrl());
 
-    final String sujet = "Strapontin — worker inactif";
+    final String sujet = "Strapontin : worker inactif";
     try {
       emailSender.envoyer(
           ctx.get(),
@@ -283,8 +286,8 @@ public class EmailAlerteService {
           ctx.get().expediteur(),
           sujet,
           corps,
-          "Worker inactif — %s Consultez l'administration : %s/admin"
-              .formatted(detail, ctx.get().baseUrl()));
+          "Worker inactif depuis plus de %d heures. %s Consultez l'administration : %s/admin"
+              .formatted(heuresInactivite, detail, ctx.get().baseUrl()));
       LOG.info("Alerte worker envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
       LOG.error("Échec envoi alerte worker", e);
@@ -315,7 +318,7 @@ public class EmailAlerteService {
             compteur.envoyesMois(),
             GestionQuotaResend.LIMITE_MOIS,
             ctx.get().baseUrl());
-    final String sujet = "Strapontin — quota Resend proche de la limite";
+    final String sujet = "Strapontin : quota Resend proche de la limite";
     try {
       emailSender.envoyer(
           ctx.get(),
@@ -365,7 +368,7 @@ public class EmailAlerteService {
     }
 
     final String corps = EmailTemplatesAlertes.alerteLogsAdmin(erreurs, ctx.get().baseUrl());
-    final String sujet = "Strapontin — " + erreurs.size() + " nouvelle(s) erreur(s) admin";
+    final String sujet = "Strapontin : " + erreurs.size() + " nouvelle(s) erreur(s) admin";
     try {
       emailSender.envoyer(
           ctx.get(),

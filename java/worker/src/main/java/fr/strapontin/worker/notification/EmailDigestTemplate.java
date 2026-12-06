@@ -42,7 +42,28 @@ final class EmailDigestTemplate {
       </html>
       """;
 
+  private static final String SEPARATEUR = " · ";
+
   private EmailDigestTemplate() {}
+
+  // Annulations d'un côté, annonces de l'autre ; des titres de section ne
+  // servent que si le message mêle les deux.
+  private record Repartition(
+      List<NotificationDigestService.ConcertNotif> annulations,
+      List<NotificationDigestService.ConcertNotif> annonces) {
+
+    /* package-private : appelé par les constructions HTML et texte. */
+    static Repartition repartir(final List<NotificationDigestService.ConcertNotif> concerts) {
+      return new Repartition(
+          concerts.stream().filter(CompositionMessage::estAnnulation).toList(),
+          concerts.stream().filter(c -> !CompositionMessage.estAnnulation(c)).toList());
+    }
+
+    /* package-private : appelé par les constructions HTML et texte. */
+    boolean avecSections() {
+      return !annulations.isEmpty() && !annonces.isEmpty();
+    }
+  }
 
   /* package-private : appelé par NotificationEmailDigestService (même
    * package). */
@@ -51,11 +72,10 @@ final class EmailDigestTemplate {
       final List<NotificationDigestService.ConcertNotif> concerts,
       final String baseUrl,
       final String signalement) {
-    final List<NotificationDigestService.ConcertNotif> annulations =
-        concerts.stream().filter(CompositionMessage::estAnnulation).toList();
-    final List<NotificationDigestService.ConcertNotif> annonces =
-        concerts.stream().filter(c -> !CompositionMessage.estAnnulation(c)).toList();
-    final boolean avecSections = !annulations.isEmpty() && !annonces.isEmpty();
+    final Repartition parts = Repartition.repartir(concerts);
+    final List<NotificationDigestService.ConcertNotif> annulations = parts.annulations();
+    final List<NotificationDigestService.ConcertNotif> annonces = parts.annonces();
+    final boolean avecSections = parts.avecSections();
     final StringBuilder lignes = new StringBuilder();
     ajouterGroupe(lignes, annulations, avecSections ? "Annulations" : null);
     ajouterGroupe(lignes, annonces, avecSections ? "Nouveaux concerts" : null);
@@ -69,6 +89,65 @@ final class EmailDigestTemplate {
         baseUrl);
   }
 
+  /* package-private : appelé par NotificationEmailDigestService (même
+   * package). */
+  static String construireTexteEmail(
+      final String sujet,
+      final List<NotificationDigestService.ConcertNotif> concerts,
+      final String baseUrl,
+      final String signalement) {
+    final Repartition parts = Repartition.repartir(concerts);
+    final List<NotificationDigestService.ConcertNotif> annulations = parts.annulations();
+    final List<NotificationDigestService.ConcertNotif> annonces = parts.annonces();
+    final boolean avecSections = parts.avecSections();
+    final StringBuilder texte =
+        new StringBuilder(sujet)
+            .append("\n\n")
+            .append(CompositionMessage.introductionEmail(concerts))
+            .append('\n');
+    ajouterGroupeTexte(texte, annulations, avecSections ? "ANNULATIONS" : null);
+    ajouterGroupeTexte(texte, annonces, avecSections ? "NOUVEAUX CONCERTS" : null);
+    if (signalement != null) {
+      texte.append("\nVOTRE COMPTE\n").append(signalement).append('\n');
+    }
+    return texte
+        .append("\nVoir mes spectacles : ")
+        .append(baseUrl)
+        .append("/spectacles\nGérer mes préférences : ")
+        .append(baseUrl)
+        .append("/parametres\n")
+        .toString();
+  }
+
+  private static void ajouterGroupeTexte(
+      final StringBuilder texte,
+      final List<NotificationDigestService.ConcertNotif> groupe,
+      final String titre) {
+    if (groupe.isEmpty()) {
+      return;
+    }
+    if (titre != null) {
+      texte.append('\n').append(titre).append('\n');
+    }
+    for (final NotificationDigestService.ConcertNotif concert : groupe) {
+      final String etiquette = CompositionMessage.etiquette(concert);
+      texte
+          .append('\n')
+          .append(concert.artiste())
+          .append("\n  ")
+          .append(NotificationDigestService.formaterDate(concert.date()))
+          .append(SEPARATEUR)
+          .append(CompositionMessage.lieu(concert, SEPARATEUR))
+          .append(SEPARATEUR)
+          .append(CompositionMessage.motif(concert))
+          .append(etiquette.isEmpty() ? "" : SEPARATEUR + etiquette)
+          .append('\n');
+      if (concert.url() != null) {
+        texte.append("  Billets : ").append(concert.url()).append('\n');
+      }
+    }
+  }
+
   // Section « Votre compte » : un signalement qui aurait sinon fait un second
   // message dans le même cycle.
   private static String construireSectionCompte(final String signalement, final String baseUrl) {
@@ -78,9 +157,9 @@ final class EmailDigestTemplate {
     return """
     <h3 style="font-size:14px;font-weight:700;color:#111;text-transform:uppercase;margin:24px 0 6px">Votre compte</h3>
     <p style="color:#555;font-size:14px;margin:0 0 8px">%s</p>
-    <p style="margin:0"><a href="%s/parametres#notifications" style="color:#111;font-size:13px">Mes notifications →</a></p>
+    <p style="margin:0"><a href="%s/parametres#notifications" style="color:#111;font-size:13px">Gérer mes notifications →</a></p>
     """
-        .formatted(signalement, baseUrl);
+        .formatted(e(signalement), baseUrl);
   }
 
   // Titre de section seulement quand le message mêle annulations et annonces.
@@ -116,9 +195,9 @@ final class EmailDigestTemplate {
   private static String construireLigneConcertEmail(
       final NotificationDigestService.ConcertNotif concert, final String artistePrecedent) {
     final String lieu =
-        concert.ville() != null
-            ? e(concert.salle()) + " · " + e(concert.ville())
-            : e(concert.salle());
+        e(CompositionMessage.lieu(concert, SEPARATEUR))
+            + SEPARATEUR
+            + CompositionMessage.motif(concert);
     final String lien =
         concert.url() != null
             ? " — <a href=\"%s\" style=\"color:#111;font-size:13px\">Billets →</a>"

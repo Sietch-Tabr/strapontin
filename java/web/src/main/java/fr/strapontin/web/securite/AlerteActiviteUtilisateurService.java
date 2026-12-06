@@ -65,8 +65,11 @@ public class AlerteActiviteUtilisateurService {
    * compte.
    *
    * @param identifiant l'identifiant ciblé par les échecs
+   * @param tentatives nombre d'échecs ayant déclenché l'alerte
+   * @param minutes durée de la fenêtre dans laquelle ils se sont produits
    */
-  public void notifierEchecsConnexionRepetes(final String identifiant) {
+  public void notifierEchecsConnexionRepetes(
+      final String identifiant, final int tentatives, final int minutes) {
     Objects.requireNonNull(identifiant, "identifiant");
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
@@ -76,7 +79,7 @@ public class AlerteActiviteUtilisateurService {
       return;
     }
     final String email = (String) cible.get(0).get("email");
-    emailServiceSecurite.envoyerAlerteEchecsConnexion(email);
+    emailServiceSecurite.envoyerAlerteEchecsConnexion(email, tentatives, minutes);
     LOG.info(
         "Alerte échecs de connexion répétés envoyée : identifiantHash={}",
         EmpreinteJournal.empreinteDe(identifiant));

@@ -140,12 +140,14 @@ public class NotificationVersionPushService {
         Map.of("version", version));
   }
 
-  private static String construirePayload(final String version, final String baseUrl) {
+  /* package-private : contrôlé par les tests (même package). */
+  static String construirePayload(final String version, final String baseUrl) {
     return """
-    {"title":"Nouvelle version disponible","body":"%s","icon":"%s/images/icon-192.png","url":"/changelog"}\
+    {"title":"%s","body":"%s","icon":"%s/images/icon-192.png","url":"/changelog"}\
     """
         .formatted(
-            UtilitairesChaine.echapperJson("v" + version + " — Découvrez les nouveautés."),
+            UtilitairesChaine.echapperJson("Strapontin v" + version),
+            "Une nouvelle version est disponible. Touchez pour voir ce qui change.",
             baseUrl);
   }
 

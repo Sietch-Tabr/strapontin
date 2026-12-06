@@ -56,17 +56,12 @@ public class EmailServiceAdmin {
         Votre compte Strapontin a été supprimé par un administrateur.
         Vos données ont été effacées.
 
-        Si vous pensez qu'il s'agit d'une erreur, contactez l'administrateur.
+        Si vous pensez qu'il s'agit d'une erreur, répondez à cet email.
         """;
 
     try {
       emailSender.envoyer(
-          ctx.get(),
-          email,
-          ctx.get().expediteur(),
-          "Votre compte Strapontin a été supprimé",
-          corps,
-          texte);
+          ctx.get(), email, ctx.get().expediteur(), "Votre compte a été supprimé", corps, texte);
       LOG.info(
           "Email suppression compte envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
@@ -94,7 +89,7 @@ public class EmailServiceAdmin {
           ctx.get(),
           emailAdmin,
           ctx.get().expediteur(),
-          "Strapontin — test de configuration email",
+          "Strapontin : test de configuration de l'email",
           EmailTemplates.emailTest(ctx.get().baseUrl()),
           "Test de configuration email Strapontin. Si vous recevez cet email, la configuration"
               + " Resend est correcte.");
@@ -137,7 +132,7 @@ public class EmailServiceAdmin {
           ctx.get(),
           email,
           ctx.get().expediteur(),
-          "Vous êtes maintenant administrateur Strapontin",
+          "Vous êtes maintenant administrateur",
           corps,
           texte);
       LOG.info("Email promotion admin envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
@@ -169,7 +164,7 @@ public class EmailServiceAdmin {
 
     final String texte =
         """
-        Préavis de révocation admin
+        Votre accès administrateur sera supprimé le %s
 
         Votre accès administrateur Strapontin sera supprimé le %s.
         Si vous pensez qu'il s'agit d'une erreur, contactez un autre administrateur.
@@ -181,7 +176,7 @@ public class EmailServiceAdmin {
           ctx.get(),
           email,
           ctx.get().expediteur(),
-          "Strapontin — préavis de révocation admin",
+          "Votre accès administrateur sera supprimé le " + dateEffective,
           corps,
           texte);
       LOG.info(
