@@ -14,6 +14,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -22,6 +23,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
 
 /**
@@ -486,5 +488,11 @@ class AuthControllerTest {
     final var reponse = authController.moi(auth, httpRequest);
 
     assertFalse(reponse.getBody().totpRequis());
+  }
+
+  // L'ouverture de session écrit dans le contexte du fil : il ne doit pas fuir vers un autre test.
+  @AfterEach
+  void nettoyerContexteDeSecurite() {
+    SecurityContextHolder.clearContext();
   }
 }
