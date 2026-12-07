@@ -99,9 +99,8 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   if (to.meta.authPage && sessionRef.value) return "/";
-  // ne redirige vers /login que sur un 401 confirmé — pas quand la session n'a jamais pu
-  // être vérifiée faute de réseau (redémarrage PWA hors-ligne depuis le cache SW), où le cookie
-  // de session reste potentiellement valide.
+  // /login seulement sur un 401 confirmé : sans réseau la session n'a pas pu être vérifiée
+  // et son cookie reste peut-être valide.
   if (
     !to.meta.authPage &&
     sessionInitialisee.value &&

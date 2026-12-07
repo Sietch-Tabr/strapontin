@@ -58,7 +58,7 @@
       role="status"
     >
       Le filtre « 15 prochains jours » et le filtre par mois sont actifs
-      simultanément — les résultats affichés correspondent à leur intersection.
+      simultanément : les résultats affichés correspondent à leur intersection.
     </div>
 
     <div class="filtres-bascule">
@@ -147,7 +147,7 @@
                 <span
                   v-if="concert.informationNonConfirmee"
                   class="badge badge-a-verifier"
-                  title="Ce concert n'a plus été retrouvé lors des dernières vérifications automatiques — à confirmer avant de se déplacer."
+                  title="Ce concert n'a plus été retrouvé lors des dernières vérifications automatiques : à confirmer avant de se déplacer."
                   >À vérifier</span
                 >
               </td>
