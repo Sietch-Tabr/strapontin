@@ -23,7 +23,7 @@
         <svg v-else class="icone" aria-hidden="true">
           <use :href="'/icons/lucide-sprite.svg#' + item.icone" />
         </svg>
-        <span>{{ item.label }}</span>
+        <span class="nav-bas-libelle">{{ item.label }}</span>
       </a>
       <button
         id="btn-nav-plus"
@@ -44,7 +44,7 @@
             aria-label="Nouveautés non lues"
           ></span>
         </span>
-        <span>Plus</span>
+        <span class="nav-bas-libelle">Plus</span>
       </button>
     </div>
   </nav>
@@ -116,7 +116,8 @@ const estDansDrawer = computed(() =>
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--espace-2);
+  gap: var(--espace-1);
+  min-width: 0;
   font-size: var(--texte-xs);
   color: var(--fg-muted);
   transition: color 0.15s;
@@ -125,6 +126,16 @@ const estDansDrawer = computed(() =>
   cursor: pointer;
   font-family: inherit;
   padding: 0;
+}
+
+/* Deux lignes au plus, serrées : « Mes spectacles » ne doit pas dépasser la barre. */
+.nav-bas-libelle {
+  max-width: 100%;
+  max-height: 2.2em;
+  padding-inline: var(--espace-1);
+  overflow: hidden;
+  line-height: 1.1;
+  text-align: center;
 }
 
 .nav-bas-badge-conteneur {
