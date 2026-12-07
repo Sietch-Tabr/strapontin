@@ -7,6 +7,7 @@ package fr.strapontin.web.securite;
 import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
+import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
@@ -14,6 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -122,6 +124,14 @@ public class PasswordResetController {
     // configurée ou non — évite toute énumération de compte ou fuite de
     // configuration au client.
     return ResponseEntity.ok(Map.of("succes", true));
+  }
+
+  /** Laisse finir les envois en cours à l'arrêt, sans en accepter de nouveaux. */
+  @PreDestroy
+  void arreterEnvoi() {
+    if (envoi instanceof ExecutorService service) {
+      service.shutdown();
+    }
   }
 
   @SuppressWarnings("PMD.AvoidCatchingGenericException")

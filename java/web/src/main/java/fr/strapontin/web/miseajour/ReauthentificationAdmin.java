@@ -87,7 +87,8 @@ public class ReauthentificationAdmin {
     }
     final String secret = userController.lireSecretTotp(admin.id());
     // Les deux contrôles sont toujours faits : la réponse ne dit pas lequel est faux.
-    final boolean motDePasseValide = passwordEncoder.matches(motDePasse, admin.motDePasse());
+    final boolean motDePasseValide =
+        motDePasse != null && passwordEncoder.matches(motDePasse, admin.motDePasse());
     final boolean totpValide = secret != null && totpService.verifierCode(secret, codeTotp);
     if (!motDePasseValide || !totpValide) {
       logAdminService.logAdmin(

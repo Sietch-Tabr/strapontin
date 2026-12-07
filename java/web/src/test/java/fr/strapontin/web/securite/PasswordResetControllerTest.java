@@ -194,6 +194,24 @@ class PasswordResetControllerTest {
   }
 
   @Test
+  void arreterEnvoi_executeurDuControleur_estArrete() {
+    final java.util.concurrent.ExecutorService executeur =
+        java.util.concurrent.Executors.newSingleThreadExecutor();
+    final var controleur =
+        new PasswordResetController(
+            authenticationManager,
+            authService,
+            configService,
+            logAdminService,
+            mock(SessionsCompte.class),
+            executeur);
+
+    controleur.arreterEnvoi();
+
+    assertTrue(executeur.isShutdown());
+  }
+
+  @Test
   void motDePasseOublieEndpoint_envoiEnEchec_neChangeNiLaReponseNiLExecuteur() {
     when(configService.lireConfig("PUBLIC_BASE_URL"))
         .thenReturn(Optional.of("https://strapontin.fr"));
