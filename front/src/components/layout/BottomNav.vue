@@ -14,11 +14,9 @@
           <svg class="icone" aria-hidden="true">
             <use :href="'/icons/lucide-sprite.svg#' + item.icone" />
           </svg>
-          <span
-            v-if="nbNouveau > 0"
-            class="nav-badge"
-            :aria-label="nbNouveau + ' nouveaux concerts'"
-            >{{ nbNouveau > 99 ? "99+" : nbNouveau }}</span
+          <span v-if="nbNouveau > 0" class="nav-badge"
+            ><span aria-hidden="true">{{ nbNouveau > 99 ? "99+" : nbNouveau }}</span
+            ><span class="lecteur-ecran"> {{ nbNouveau }} nouveaux concerts</span></span
           >
         </span>
         <svg v-else class="icone" aria-hidden="true">

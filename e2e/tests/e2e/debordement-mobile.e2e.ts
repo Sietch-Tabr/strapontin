@@ -52,7 +52,9 @@ test.describe("Scénario: aucun débordement horizontal sur mobile", () => {
     for (const element of await page.locator("#nav-bas a > span:last-child").all()) {
       const lignes = await element.evaluate((noeud) => {
         const style = getComputedStyle(noeud);
-        return noeud.getBoundingClientRect().height / parseFloat(style.lineHeight);
+        // « normal » n'est pas un nombre : repli sur 1,2 fois la taille de police.
+        const hauteurLigne = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+        return noeud.getBoundingClientRect().height / hauteurLigne;
       });
       expect(lignes).toBeLessThan(1.5);
     }
