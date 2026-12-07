@@ -85,7 +85,7 @@ public class ResendWebhookController {
     final Optional<String> secret = configService.lireConfig("RESEND_WEBHOOK_SECRET");
     if (secret.isEmpty()) {
       LOG.warn("RESEND_WEBHOOK_SECRET absent — webhook Resend rejeté");
-      return ResponseEntity.badRequest().build();
+      return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
     try {

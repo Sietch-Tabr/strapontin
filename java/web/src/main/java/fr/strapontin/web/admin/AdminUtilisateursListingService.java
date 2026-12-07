@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 class AdminUtilisateursListingService {
 
   private static final int TAILLE_PAGE_UTILISATEURS = 50;
-  // Au-delà, aucune page réelle : le décalage dépasserait un entier.
+  // Borne arbitraire : au-delà, aucune page réelle n'existe.
   private static final int PAGE_MAX = 100_000;
 
   private final NamedParameterJdbcTemplate jdbc;

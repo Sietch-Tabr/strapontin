@@ -28,7 +28,14 @@ public final class SaisieJournal {
       return "";
     }
     final String propre = valeur.replaceAll("[\\p{Cntrl}\\u0085\\u2028\\u2029]", " ");
-    return propre.length() > max ? propre.substring(0, max - SUITE.length()) + SUITE : propre;
+    if (propre.length() <= max) {
+      return propre;
+    }
+    int coupure = Math.max(0, max - SUITE.length());
+    if (coupure > 0 && Character.isHighSurrogate(propre.charAt(coupure - 1))) {
+      coupure--;
+    }
+    return propre.substring(0, coupure) + SUITE;
   }
 
   /**

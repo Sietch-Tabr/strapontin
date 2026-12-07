@@ -45,4 +45,17 @@ class SaisieJournalTest {
     assertEquals("/a", SaisieJournal.sansRequete("/a"));
     assertEquals("", SaisieJournal.sansRequete(null));
   }
+
+  @Test
+  void neutraliser_limiteNulle_neLevePasEtDonneLaSuiteSeule() {
+    assertEquals("…", SaisieJournal.neutraliser("abc", 0));
+    assertEquals("…", SaisieJournal.neutraliser("abc", 1));
+  }
+
+  @Test
+  void neutraliser_coupureAuMilieuDUnEmoji_neLaisseAucunDemiCaractere() {
+    final String resultat = SaisieJournal.neutraliser("a😀😀😀", 3);
+
+    assertFalse(Character.isHighSurrogate(resultat.charAt(resultat.length() - 2)));
+  }
 }

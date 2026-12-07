@@ -6,7 +6,9 @@ package fr.strapontin.web.securite;
 
 import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.email.EmailServiceSecurite;
+import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import org.slf4j.Logger;
@@ -29,6 +31,9 @@ public class AlerteActiviteUtilisateurService {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final EmailServiceSecurite emailServiceSecurite;
+  // Au plus une alerte par compte et par jour : un tiers ne doit pas pouvoir inonder la victime.
+  private final LimiteurDebit limiteurAlertes =
+      new LimiteurDebit(1, Duration.ofHours(24), Duration.ofHours(24), 10_000);
 
   /**
    * @param jdbc accès JDBC
@@ -71,6 +76,9 @@ public class AlerteActiviteUtilisateurService {
   public void notifierEchecsConnexionRepetes(
       final String identifiant, final int tentatives, final int minutes) {
     Objects.requireNonNull(identifiant, "identifiant");
+    if (!limiteurAlertes.autoriser(identifiant.strip().toLowerCase(Locale.ROOT))) {
+      return;
+    }
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
             "SELECT email FROM users WHERE lower(username) = lower(:identifiant)",

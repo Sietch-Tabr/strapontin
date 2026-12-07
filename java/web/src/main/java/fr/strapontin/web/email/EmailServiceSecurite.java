@@ -5,6 +5,7 @@
 package fr.strapontin.web.email;
 
 import fr.strapontin.core.EmpreinteJournal;
+import fr.strapontin.core.SaisieJournal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,8 @@ import org.springframework.stereotype.Service;
 public class EmailServiceSecurite {
 
   private static final Logger LOG = LoggerFactory.getLogger(EmailServiceSecurite.class);
+  // Un User-Agent arbitraire est repris dans un e-mail de sécurité : borné.
+  private static final int LONGUEUR_AGENT_MAX = 200;
 
   private final EmailSender emailSender;
 
@@ -87,9 +90,9 @@ public class EmailServiceSecurite {
     }
 
     final String quand = EmailTemplatesSecurite.quand(Instant.now());
+    final String agent = SaisieJournal.neutraliser(userAgent, LONGUEUR_AGENT_MAX);
     final String corps =
-        EmailTemplatesSecurite.alerteNouvelAppareil(
-            nomAppareil, userAgent, quand, ctx.get().baseUrl());
+        EmailTemplatesSecurite.alerteNouvelAppareil(nomAppareil, agent, quand, ctx.get().baseUrl());
 
     final String texte =
         """
@@ -101,10 +104,7 @@ public class EmailServiceSecurite {
 
         Détail : %s
         """
-            .formatted(
-                nomAppareil,
-                quand,
-                userAgent == null || userAgent.isBlank() ? "User-Agent absent" : userAgent);
+            .formatted(nomAppareil, quand, agent.isBlank() ? "User-Agent absent" : agent);
 
     try {
       emailSender.envoyer(

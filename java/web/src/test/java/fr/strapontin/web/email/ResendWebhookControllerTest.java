@@ -51,13 +51,13 @@ class ResendWebhookControllerTest {
   }
 
   @Test
-  void recevoirEvenement_secretAbsent_retourne400() {
+  void recevoirEvenement_secretAbsent_retourne401() {
     when(configService.lireConfig("RESEND_WEBHOOK_SECRET")).thenReturn(Optional.empty());
 
     final ResponseEntity<Void> reponse =
         controller.recevoirEvenement("id-1", "1700000000", "sig", "{}");
 
-    assertEquals(HttpStatus.BAD_REQUEST, reponse.getStatusCode());
+    assertEquals(HttpStatus.UNAUTHORIZED, reponse.getStatusCode());
   }
 
   // un svix-timestamp non numérique fait lever une NumberFormatException non enveloppée

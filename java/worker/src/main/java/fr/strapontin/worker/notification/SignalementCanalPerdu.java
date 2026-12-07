@@ -36,7 +36,8 @@ final class SignalementCanalPerdu {
   void marquerSignale(final String userId) {
     Objects.requireNonNull(userId, "userId");
     jdbc.update(
-        "UPDATE user_config SET avertissement_canal_perdu_le = now() WHERE user_id = :userId",
+        "UPDATE user_config SET avertissement_canal_perdu_le = now()"
+            + " WHERE user_id = :userId AND avertissement_canal_perdu_le IS NULL",
         new MapSqlParameterSource("userId", userId));
   }
 }
