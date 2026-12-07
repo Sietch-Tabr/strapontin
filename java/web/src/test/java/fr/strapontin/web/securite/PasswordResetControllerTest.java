@@ -97,9 +97,8 @@ class PasswordResetControllerTest {
 
   @Test
   void reinitialiserMotDePasse_identifiantAvecPointEtTiret_passeLaValidationFormat() {
-    // Si le format est valide, activerCompteInvite est appelé (pas un retour 400 format).
-    // On simule un token invalide pour vérifier que la validation format ne bloque pas.
-    // Une exception propre à ce test : un rejet du format lèverait ErreurMetier, pas celle-ci.
+    // Un format valide atteint activerCompteInvite : un rejet du format lèverait
+    // ErreurMetier, pas l'exception propre à ce test.
     doThrow(new IllegalStateException("token simulé invalide"))
         .when(authService)
         .activerCompteInvite(anyString(), anyString(), anyString());

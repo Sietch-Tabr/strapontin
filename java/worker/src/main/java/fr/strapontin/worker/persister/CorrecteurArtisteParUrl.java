@@ -82,19 +82,16 @@ final class CorrecteurArtisteParUrl {
     }
   }
 
-  // Filtre par url plutôt que par (artiste_norm, date, salle_norm) comme
-  // ReconciliateurArtistes.corrigerArtisteExistantEnBase, mais seulement
-  // pour une url qui ne désigne qu'une fiche : un pass en rassemble plusieurs.
+  // Filtre par url, seulement si elle ne désigne qu'une fiche : un pass en rassemble
+  // plusieurs.
   private void corrigerArtisteParUrl(final ValeurConcert concert) {
     final MapSqlParameterSource params =
         new MapSqlParameterSource()
             .addValue("nouvelArtiste", concert.artiste())
             .addValue("nouvelArtisteNorm", concert.artisteNorm())
             .addValue("url", concert.url());
-    // Identité (evenements.artiste_norm) et affichage de l'observation
-    // concernée (observations.artiste_brut) vivent désormais sur deux tables
-    // distinctes (#1192) — les deux doivent être corrigés, la seconde ne
-    // portant que sur l'observation partageant cette url.
+    // L'identité (evenements) et l'affichage (observations.artiste_brut) sont sur deux
+    // tables : les deux sont corrigés, la seconde pour cette url seulement.
     final int nbCorrigees = renommerOuFusionner(params);
     jdbc.update(
         "UPDATE observations SET artiste_brut = :nouvelArtiste, updated_at = now()"
