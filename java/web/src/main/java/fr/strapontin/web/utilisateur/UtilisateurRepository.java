@@ -227,13 +227,10 @@ class UtilisateurRepository {
   }
 
   /**
-   * Supprime un utilisateur (cascade sur toutes ses données), sauf s'il est le
-   * seul administrateur. Les administrateurs sont verrouillés dans la même
-   * instruction : deux suppressions simultanées ne laissent pas l'instance sans
-   * administrateur.
-   *
-   * @param userId identifiant de l'utilisateur à supprimer
-   * @return {@code true} si le compte a été supprimé
+   * Supprime un utilisateur, sauf le seul administrateur (verrouillé dans la même
+   * instruction, donc sûr face à deux suppressions simultanées).
+   * @param userId identifiant de l'utilisateur
+   * @return vrai si le compte a été supprimé
    */
   /* package-private : accès SQL réservé à ParametresService/UserController
    * (même package). */

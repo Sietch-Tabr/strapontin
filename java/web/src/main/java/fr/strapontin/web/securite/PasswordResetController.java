@@ -127,7 +127,9 @@ public class PasswordResetController {
   }
 
   /** Laisse finir les envois en cours à l'arrêt, sans en accepter de nouveaux. */
+  /* package-private : appelé par Spring à l'extinction et par les tests. */
   @PreDestroy
+  @SuppressWarnings("PMD.CloseResource")
   void arreterEnvoi() {
     if (envoi instanceof ExecutorService service) {
       service.shutdown();

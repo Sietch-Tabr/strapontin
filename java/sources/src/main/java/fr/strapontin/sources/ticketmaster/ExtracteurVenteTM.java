@@ -73,7 +73,7 @@ final class ExtracteurVenteTM {
     return new InfosVenteTM(statut, presaleDebut, presaleNom);
   }
 
-  // Une valeur qui n'est pas du texte (réponse inattendue) est ignorée, jamais une exception.
+  // Une valeur qui n'est pas du texte est ignorée, jamais une exception.
   private static String texteOuNull(final Object valeur) {
     return valeur instanceof String texte ? texte : null;
   }

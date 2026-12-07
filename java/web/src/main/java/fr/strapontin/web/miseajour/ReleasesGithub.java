@@ -139,8 +139,8 @@ public class ReleasesGithub {
         | UncheckedIOException
         | JacksonException e) {
       LOG.warn("Releases GitHub illisibles : {}", e.getMessage());
-      // La dernière lecture est gardée pour la durée de validité : tant que GitHub est en
-      // panne, chaque appel ne refait pas une requête (60 par heure sans jeton).
+      // Dernière lecture gardée le temps de validité : pas de requête à chaque appel
+      // pendant la panne (60 par heure sans jeton).
       final List<Version> anciennes = courant == null ? List.of() : courant.versions();
       cache.set(new Cache(horloge.instant(), anciennes));
       return anciennes;

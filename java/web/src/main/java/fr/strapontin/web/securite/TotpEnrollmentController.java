@@ -66,13 +66,10 @@ public class TotpEnrollmentController {
   }
 
   /**
-   * Génère un nouveau secret TOTP, le stocke en session, et retourne le QR code
-   * SVG.
-   *
-   * @param session la session HTTP courante (stocke le secret)
+   * Génère un secret TOTP, le stocke en session et retourne le QR code SVG.
+   * @param session session HTTP courante (stocke le secret)
    * @param auth contexte d'authentification
-   * @return {@code {otpUri, totpSecret, qrCodeSvg}}, ou 409 si la double
-   *     authentification est déjà activée
+   * @return {@code {otpUri, totpSecret, qrCodeSvg}}, 409 si déjà activée
    */
   @GetMapping("/setup")
   public ResponseEntity<Map<String, Object>> setup(
@@ -105,12 +102,10 @@ public class TotpEnrollmentController {
 
   /**
    * Confirme l'enrollment TOTP en vérifiant le premier code saisi.
-   *
    * @param corps corps JSON avec {@code code} (6 chiffres)
-   * @param session la session HTTP courante (lit le secret)
+   * @param session session HTTP courante (lit le secret)
    * @param auth contexte d'authentification
-   * @return 200 {@code {succes: true}}, 400 {@code {erreur: "..."}} ou 409 si la
-   *     double authentification est déjà activée
+   * @return 200, 400 si le code est faux, 409 si déjà activée
    */
   @PostMapping("/confirmer")
   public ResponseEntity<Map<String, Object>> confirmer(
