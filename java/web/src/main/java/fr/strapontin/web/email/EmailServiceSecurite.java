@@ -76,7 +76,7 @@ public class EmailServiceSecurite {
    * été détectée sur son compte.
    *
    * @param email l'adresse de l'utilisateur concerné
-   * @param userAgent l'en-tête {@code User-Agent} brut du nouvel appareil
+   * @param userAgent en-tête {@code User-Agent}, repris neutralisé et tronqué
    * @param nomAppareil nom lisible de l'appareil (« PWA sur iPhone »)
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.

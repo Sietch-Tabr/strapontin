@@ -62,6 +62,7 @@ public class PasswordResetController {
    * @param authService service de réinitialisation de mot de passe
    * @param configService service de configuration pour lire PUBLIC_BASE_URL
    * @param logAdminService audit des tentatives bloquées (URL absente)
+   * @param sessionsCompte plafond de sessions à l'ouverture après activation
    */
   @Autowired
   public PasswordResetController(

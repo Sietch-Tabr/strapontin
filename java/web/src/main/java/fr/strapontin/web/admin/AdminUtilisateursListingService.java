@@ -84,7 +84,7 @@ class AdminUtilisateursListingService {
         GROUP BY u.id, u.email, u.role, u.username, u.display_username,
                  u.must_change_credentials, u.created_at, u.revocation_admin_le, u.verrouille,
                  p.username, u.plafond_invitations
-        ORDER BY u.created_at
+        ORDER BY u.created_at, u.id
         LIMIT :taille OFFSET :offset
         """,
         paramsPage);

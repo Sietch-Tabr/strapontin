@@ -71,6 +71,22 @@ if [ -z "$DEV_SSH_KEY" ]; then
     exit 1
 fi
 
+# La clé est écrite dans une commande exécutée en root dans le LXC : une clé publique ne contient
+# ni apostrophe, ni guillemet, ni caractère d'expansion du shell.
+case "$DEV_SSH_KEY" in
+    ssh-* | ecdsa-* | sk-*) ;;
+    *)
+        echo "ERREUR : ce n'est pas une clé SSH publique" >&2
+        exit 1
+        ;;
+esac
+case "$DEV_SSH_KEY" in
+    *\'* | *\"* | *\`* | *\$* | *\\*)
+        echo "ERREUR : la clé SSH contient un caractère interdit" >&2
+        exit 1
+        ;;
+esac
+
 DB_PASSWORD=$(openssl rand -hex 16)
 
 printf "APP_CONFIG_SECRET (laisser vide pour en générer un nouveau) : "

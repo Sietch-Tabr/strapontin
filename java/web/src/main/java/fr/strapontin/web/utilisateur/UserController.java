@@ -67,7 +67,7 @@ public class UserController {
    * @param passwordEncoder encodeur bcrypt
    * @param sessionRepository sessions JDBC (révocation multi-appareils)
    * @param logAdminService journalisation du blocage après échecs répétés
-   * @param sessionsCompte sessions du compte (renommage, suppression)
+   * @param sessionsCompte sessions du compte (suppression à la fermeture du compte)
    * @param reauthentification mot de passe et code avant une action sensible
    */
   public UserController(

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Gestion des sessions d'un compte, repérées par l'identifiant (nom de
- * principal) : renommage, suppression et plafond de sessions simultanées.
+ * principal) : suppression et plafond de sessions simultanées.
  * @since 3.2.3
  * @author Kwaite
  */

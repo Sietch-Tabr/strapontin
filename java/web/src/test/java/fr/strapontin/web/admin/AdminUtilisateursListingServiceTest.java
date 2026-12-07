@@ -68,6 +68,21 @@ class AdminUtilisateursListingServiceTest {
     assertEquals(0, reponse.page());
   }
 
+  // Des comptes créés à la même date doivent garder un ordre total : sinon une page répète ou
+  // perd un compte à la frontière de la suivante.
+  @Test
+  void lister_pageDeUtilisateurs_departageParIdentifiantLesDatesEgales() {
+    when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
+    final org.mockito.ArgumentCaptor<String> requete =
+        org.mockito.ArgumentCaptor.forClass(String.class);
+
+    service.lister(0);
+
+    org.mockito.Mockito.verify(jdbc, org.mockito.Mockito.atLeastOnce())
+        .queryForList(requete.capture(), anyMap());
+    assertTrue(requete.getAllValues().get(0).contains("ORDER BY u.created_at, u.id"));
+  }
+
   // page au-delà du total (offset trop grand) : aucune ligne ne porte total_filtre, un second
   // aller-retour COUNT reste nécessaire pour ne pas afficher un total à zéro trompeur.
   @Test
