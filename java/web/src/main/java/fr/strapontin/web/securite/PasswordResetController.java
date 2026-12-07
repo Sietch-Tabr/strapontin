@@ -13,8 +13,11 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -44,6 +47,9 @@ public class PasswordResetController {
   private final ConfigService configService;
   private final LogAdminService logAdminService;
   private final SessionsCompte sessionsCompte;
+  // Hors requête : sinon l'envoi rallonge la réponse d'un compte existant
+  // et la durée trahit son existence.
+  private final Executor envoi;
   // Clé = adresse saisie, qu'elle corresponde ou non à un compte : le refus ne
   // révèle rien.
   private final LimiteurDebit demandesParAdresse =
@@ -55,12 +61,31 @@ public class PasswordResetController {
    * @param configService service de configuration pour lire PUBLIC_BASE_URL
    * @param logAdminService audit des tentatives bloquées (URL absente)
    */
+  @Autowired
   public PasswordResetController(
       final AuthenticationManager authenticationManager,
       final AuthService authService,
       final ConfigService configService,
       final LogAdminService logAdminService,
       final SessionsCompte sessionsCompte) {
+    this(
+        authenticationManager,
+        authService,
+        configService,
+        logAdminService,
+        sessionsCompte,
+        Executors.newVirtualThreadPerTaskExecutor());
+  }
+
+  /* package-private : exécuteur injecté par les tests (envoi synchrone). */
+  PasswordResetController(
+      final AuthenticationManager authenticationManager,
+      final AuthService authService,
+      final ConfigService configService,
+      final LogAdminService logAdminService,
+      final SessionsCompte sessionsCompte,
+      final Executor envoi) {
+    this.envoi = envoi;
     this.sessionsCompte = sessionsCompte;
     this.authenticationManager = authenticationManager;
     this.authService = authService;
@@ -84,7 +109,7 @@ public class PasswordResetController {
               baseUrl -> {
                 final String email = req.email().strip().toLowerCase(Locale.ROOT);
                 if (demandesParAdresse.autoriser(email)) {
-                  authService.motDePasseOublie(email, baseUrl);
+                  envoi.execute(() -> envoyerReinitialisation(email, baseUrl));
                 }
               },
               () ->
@@ -97,6 +122,16 @@ public class PasswordResetController {
     // configurée ou non — évite toute énumération de compte ou fuite de
     // configuration au client.
     return ResponseEntity.ok(Map.of("succes", true));
+  }
+
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  private void envoyerReinitialisation(final String email, final String baseUrl) {
+    try {
+      authService.motDePasseOublie(email, baseUrl);
+    } catch (RuntimeException e) {
+      // La réponse est déjà partie : l'échec ne doit ni se perdre ni citer l'adresse.
+      LOG.warn("Envoi de réinitialisation échoué pour {}", EmpreinteJournal.empreinteDe(email), e);
+    }
   }
 
   /**

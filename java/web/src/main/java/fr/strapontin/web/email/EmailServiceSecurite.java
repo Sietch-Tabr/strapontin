@@ -127,19 +127,19 @@ public class EmailServiceSecurite {
   /**
    * Alerte un utilisateur que plusieurs échecs de connexion consécutifs ont
    * été détectés sur son compte.
-   *
-   * @param email l'adresse de l'utilisateur concerné
+   * @param email adresse de l'utilisateur
    * @param tentatives nombre d'échecs ayant déclenché l'alerte
-   * @param minutes durée de la fenêtre dans laquelle ils se sont produits
+   * @param minutes durée de la fenêtre de ces échecs
+   * @return vrai si le message est parti
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerAlerteEchecsConnexion(
+  public boolean envoyerAlerteEchecsConnexion(
       final String email, final int tentatives, final int minutes) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — alerte échecs de connexion non envoyée");
-      return;
+      return false;
     }
 
     final String plage = EmailTemplatesSecurite.plage(Instant.now(), minutes);
@@ -166,11 +166,13 @@ public class EmailServiceSecurite {
           texte);
       LOG.info(
           "Alerte échecs de connexion envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
+      return true;
     } catch (Exception e) {
       LOG.error(
           "Échec envoi alerte échecs de connexion : emailHash={}",
           EmpreinteJournal.empreinteDe(email),
           e);
+      return false;
     }
   }
 

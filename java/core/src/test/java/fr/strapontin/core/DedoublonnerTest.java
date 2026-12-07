@@ -222,7 +222,7 @@ class DedoublonnerTest {
   }
 
   @Test
-  void dedoublonner_passeExacte_nePasseDeuxArtistesDistincts() {
+  void dedoublonner_passeExacte_neFusionnePasDeuxArtistesDistincts() {
     final var concerts =
         List.of(
             concert("Radiohead", "2025-06-15", "Zénith Paris", "Paris"),
@@ -311,7 +311,7 @@ class DedoublonnerTest {
   }
 
   @Test
-  void dedoublonner_passeFuzzy_nePasseBeatlesVsTheBeatles() {
+  void dedoublonner_passeFuzzy_neFusionnePasBeatlesVsTheBeatles() {
     // "beatles" vs "the beatles" — distance 4, sim ≈ 0.636
     final var concerts =
         List.of(
@@ -321,7 +321,7 @@ class DedoublonnerTest {
   }
 
   @Test
-  void dedoublonner_passeFuzzy_nePasseArtistesDistincts() {
+  void dedoublonner_passeFuzzy_neFusionnePasArtistesDistincts() {
     final var concerts =
         List.of(
             concert("Radiohead", "2025-11-12", "Accor Arena", "Paris", "ticketmaster"),
@@ -342,7 +342,7 @@ class DedoublonnerTest {
   }
 
   @Test
-  void dedoublonner_fallbackSalle_nePasseArtistesDistincts() {
+  void dedoublonner_fallbackSalle_neFusionnePasArtistesDistincts() {
     final var concerts =
         List.of(
             concert("Radiohead", "2025-06-15", "Stade de France", "Paris", "ticketmaster"),
@@ -408,7 +408,7 @@ class DedoublonnerTest {
   }
 
   @Test
-  void dedoublonner_villeNull_nePasseSallesDifferentes() {
+  void dedoublonner_villeNull_neFusionnePasSallesDifferentes() {
     final var concerts =
         List.of(
             concert("Portishead", "2025-05-20", "La Cigale", null, "bandsintown"),
@@ -421,7 +421,7 @@ class DedoublonnerTest {
   // la clé de la passe exacte utilisait "" pour toute ville absente, fusionnant à tort deux
   // concerts distincts faute de salle dans la clé.
   @Test
-  void dedoublonner_villeNullMemeDateSallesDifferentes_nePasseFusionner() {
+  void dedoublonner_villeNullMemeDateSallesDifferentes_neFusionnePas() {
     final var concerts =
         List.of(
             concert("Portishead", "2025-05-20", "La Cigale", null, "bandsintown"),
@@ -432,7 +432,7 @@ class DedoublonnerTest {
   // --- Heure ---
 
   @Test
-  void dedoublonner_matineeEtSoiree_nePasseFusionnerHeuresDifferentes() {
+  void dedoublonner_matineeEtSoiree_neFusionnePasHeuresDifferentes() {
     final var matinee =
         ConcertBrut.nouveau()
             .artiste("Comédie Musicale")
@@ -480,7 +480,7 @@ class DedoublonnerTest {
   }
 
   @Test
-  void dedoublonner_heuresEcartAuDelaDeLaTolerance_nePasseFusionner() {
+  void dedoublonner_heuresEcartAuDelaDeLaTolerance_neFusionnePas() {
     final var vingtHeures =
         ConcertBrut.nouveau()
             .artiste("Comédie Musicale")

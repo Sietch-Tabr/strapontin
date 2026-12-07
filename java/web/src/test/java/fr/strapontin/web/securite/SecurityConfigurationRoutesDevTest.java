@@ -5,6 +5,7 @@
 package fr.strapontin.web.securite;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -170,7 +171,7 @@ class SecurityConfigurationRoutesDevTest {
     final var resultat = mvc.perform(get("/api/session")).andReturn();
 
     assertTrue(resultat.getResponse().getStatus() >= 400);
-    assertEquals(null, resultat.getRequest().getSession(false));
-    assertEquals(null, resultat.getResponse().getHeader("Set-Cookie"));
+    assertNull(resultat.getRequest().getSession(false));
+    assertNull(resultat.getResponse().getHeader("Set-Cookie"));
   }
 }

@@ -293,7 +293,7 @@ pct exec "$VMID" -- bash -c "
 "
 
 echo "[7] Fichier d'environnement $ENV_FILE..."
-pct exec "$VMID" -- bash -c "cat > $ENV_FILE << 'ENVFILE'
+pct exec "$VMID" -- bash -c "umask 077; cat > $ENV_FILE << 'ENVFILE'
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/$DB_NAME
 SPRING_DATASOURCE_USERNAME=$APP_USER
 SPRING_DATASOURCE_PASSWORD=$DB_PASSWORD
@@ -385,7 +385,6 @@ echo ""
 echo "================================================================"
 echo "  LXC $VMID ($PROFIL) provisionné avec succès."
 echo ""
-echo "  DB_PASSWORD  : $DB_PASSWORD"
 echo "  environnement : $ENV_FILE (root, 600)"
 echo ""
 echo "  Étapes suivantes :"

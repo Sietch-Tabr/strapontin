@@ -81,7 +81,7 @@ class ClientSiteSalleTest {
   }
 
   @Test
-  void lire_robotsTxtDeLHote_n_estLuQuUneFoisPourPlusieursPages() {
+  void lire_robotsTxtDeLHote_estLuUneSeuleFoisPourPlusieursPages() {
     final ClientSiteSalle client = client();
     serveur
         .expect(requestTo("https://exemple.fr/robots.txt"))

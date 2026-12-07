@@ -51,7 +51,8 @@ class PasswordResetControllerTest {
             authService,
             configService,
             logAdminService,
-            mock(SessionsCompte.class));
+            mock(SessionsCompte.class),
+            Runnable::run);
   }
 
   // --- reinitialiserMotDePasse ---
@@ -167,6 +168,42 @@ class PasswordResetControllerTest {
 
     assertEquals(200, reponse.getStatusCode().value());
     verify(authService).motDePasseOublie("alice@test.fr", "https://strapontin.fr");
+  }
+
+  @Test
+  void motDePasseOublieEndpoint_envoiHorsRequete_reponseAvantLEnvoi() {
+    when(configService.lireConfig("PUBLIC_BASE_URL"))
+        .thenReturn(Optional.of("https://strapontin.fr"));
+    final java.util.List<Runnable> enAttente = new java.util.ArrayList<>();
+    final var controleur =
+        new PasswordResetController(
+            authenticationManager,
+            authService,
+            configService,
+            logAdminService,
+            mock(SessionsCompte.class),
+            enAttente::add);
+
+    final var reponse = controleur.motDePasseOublie(new ForgotPasswordRequest("alice@test.fr"));
+
+    assertEquals(200, reponse.getStatusCode().value());
+    verify(authService, never()).motDePasseOublie(anyString(), anyString());
+    assertEquals(1, enAttente.size());
+    enAttente.get(0).run();
+    verify(authService).motDePasseOublie("alice@test.fr", "https://strapontin.fr");
+  }
+
+  @Test
+  void motDePasseOublieEndpoint_envoiEnEchec_neChangeNiLaReponseNiLExecuteur() {
+    when(configService.lireConfig("PUBLIC_BASE_URL"))
+        .thenReturn(Optional.of("https://strapontin.fr"));
+    doThrow(new IllegalStateException("panne"))
+        .when(authService)
+        .motDePasseOublie(anyString(), anyString());
+
+    final var reponse = controller.motDePasseOublie(new ForgotPasswordRequest("alice@test.fr"));
+
+    assertEquals(200, reponse.getStatusCode().value());
   }
 
   @Test

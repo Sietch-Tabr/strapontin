@@ -358,7 +358,7 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
 
     final int traites = service.recalculerMatches(null);
 
-    assertTrue(traites >= 3, "Au moins 3 utilisateurs doivent être traités");
+    assertEquals(3, traites, "Les 3 utilisateurs de la base doivent être traités");
     assertEquals(1, compterMatches("u10"), "u10 doit avoir son match");
     assertEquals(1, compterMatches("u11"), "u11 doit avoir son match");
     assertEquals(1, compterMatches("u12"), "u12 doit avoir son match");

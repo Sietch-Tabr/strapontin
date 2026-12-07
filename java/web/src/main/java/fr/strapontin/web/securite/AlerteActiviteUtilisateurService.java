@@ -77,7 +77,8 @@ public class AlerteActiviteUtilisateurService {
   public void notifierEchecsConnexionRepetes(
       final String identifiant, final int tentatives, final int minutes) {
     Objects.requireNonNull(identifiant, "identifiant");
-    if (!limiteurAlertes.autoriser(identifiant.strip().toLowerCase(Locale.ROOT))) {
+    final String cle = identifiant.strip().toLowerCase(Locale.ROOT);
+    if (!limiteurAlertes.autoriser(cle)) {
       return;
     }
     final List<Map<String, Object>> cible =
@@ -88,7 +89,11 @@ public class AlerteActiviteUtilisateurService {
       return;
     }
     final String email = (String) cible.get(0).get("email");
-    emailServiceSecurite.envoyerAlerteEchecsConnexion(email, tentatives, minutes);
+    // Un envoi manqué ne doit pas faire taire l'alerte pendant 24 h.
+    if (!emailServiceSecurite.envoyerAlerteEchecsConnexion(email, tentatives, minutes)) {
+      limiteurAlertes.oublier(cle);
+      return;
+    }
     LOG.info(
         "Alerte échecs de connexion répétés envoyée : identifiantHash={}",
         EmpreinteJournal.empreinteDe(identifiant));

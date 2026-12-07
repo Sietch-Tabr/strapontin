@@ -5,6 +5,7 @@
 package fr.strapontin.worker.sante;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
@@ -597,7 +598,7 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
     controle.verifier();
 
-    assertTrue(!actifs().contains("fusion_nocturne_repetee"));
+    assertFalse(actifs().contains("fusion_nocturne_repetee"));
   }
 
   @Test

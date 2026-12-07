@@ -322,7 +322,7 @@ class EventimSourceTest {
   }
 
   @Test
-  void extraireNomArtiste_sansSeparateur_retourneTitreComblet() {
+  void extraireNomArtiste_sansSeparateur_retourneTitreComplet() {
     assertEquals("Julien Clerc", EventimSource.extraireNomArtiste("Julien Clerc"));
   }
 

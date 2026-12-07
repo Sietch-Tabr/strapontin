@@ -5,6 +5,7 @@
 package fr.strapontin.web.utilisateur;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -61,7 +62,7 @@ class UtilisateurRepositoryTest {
     repository.activerTotp("user-1", "JBSWY3DPEHPK3PXP");
 
     verify(jdbc).update(anyString(), params.capture());
-    assertEquals(false, params.getValue().get("secret").equals("JBSWY3DPEHPK3PXP"));
+    assertNotEquals("JBSWY3DPEHPK3PXP", params.getValue().get("secret"));
   }
 
   @Test

@@ -116,7 +116,7 @@ class PersisterConcertsTest {
   }
 
   @Test
-  void estDoublonSalle_sallesComplètementDifferentes_retourneFalse() {
+  void estDoublonSalle_sallesCompletementDifferentes_retourneFalse() {
     assertFalse(PersisterConcerts.estDoublonSalle("zenith paris", "stade de france"));
     assertFalse(PersisterConcerts.estDoublonSalle("la cigale", "accor arena"));
   }

@@ -77,9 +77,28 @@ class AlerteActiviteUtilisateurServiceTest {
   }
 
   @Test
+  void notifierEchecsConnexionRepetes_envoiManque_laRafaleSuivanteReessaie() {
+    when(jdbc.queryForList(anyString(), anyMap()))
+        .thenReturn(List.of(Map.of("email", "alice@test.fr")));
+    when(emailServiceSecurite.envoyerAlerteEchecsConnexion("alice@test.fr", 5, 15))
+        .thenReturn(false, true);
+
+    service.notifierEchecsConnexionRepetes("alice", 5, 15);
+    service.notifierEchecsConnexionRepetes("alice", 5, 15);
+
+    verify(emailServiceSecurite, org.mockito.Mockito.times(2))
+        .envoyerAlerteEchecsConnexion("alice@test.fr", 5, 15);
+  }
+
+  @Test
   void notifierEchecsConnexionRepetes_deuxRafalesLeMemeJour_neprevientQuUneFois() {
     when(jdbc.queryForList(anyString(), anyMap()))
         .thenReturn(List.of(Map.of("email", "alice@test.fr")));
+    when(emailServiceSecurite.envoyerAlerteEchecsConnexion(
+            anyString(),
+            org.mockito.ArgumentMatchers.anyInt(),
+            org.mockito.ArgumentMatchers.anyInt()))
+        .thenReturn(true);
 
     service.notifierEchecsConnexionRepetes("alice", 5, 15);
     service.notifierEchecsConnexionRepetes("Alice", 5, 15);

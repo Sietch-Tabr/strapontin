@@ -782,7 +782,8 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
         evenementSource(madeleine, "extraits ave maria les 4 saisons de vivaldi", "eventim");
 
     assertEquals(1, fusionSeancesDeuxSources.fusionnerVariantesDeTitreEventim());
-    assertTrue(existe(a) != existe(b));
+    assertTrue(existe(a) ^ existe(b));
+    assertEquals(2, nombreObservations(existe(a) ? a : b, "eventim"));
   }
 
   @Test
@@ -1299,7 +1300,8 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
             new String[] {"eventim", "https://www.eventim.fr/event/dragonflies-22234371", "1"});
 
     assertEquals(1, fusionProduitsEventim.fusionner());
-    assertEquals(1L, (existe(a) ? 1L : 0L) + (existe(b) ? 1L : 0L));
+    assertTrue(existe(a) ^ existe(b));
+    assertEquals(1, nombreObservations(existe(a) ? a : b, "eventim"));
   }
 
   @Test

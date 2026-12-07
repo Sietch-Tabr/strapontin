@@ -86,6 +86,17 @@ fi
 verifier test ! -e "$TMP/entree/systemctl.txt"
 verifier test ! -e "$VERROU_DIR"
 
+# 4 bis. Un dump forgé (COPY ... PROGRAM collé à un commentaire) est refusé AVANT l'arrêt des services.
+printf -- "CREATE TABLE t (a int);\nCOPY/**/t FROM PROGRAM 'id';\n" | gzip -c > "$TMP/strapontin-prod_hostile.sql.gz"
+repartir
+if bash "$RACINE/restore.sh" "$TMP/strapontin-prod_hostile.sql.gz" > /dev/null 2>&1; then
+    echo "ECHEC : un dump forgé a été accepté" >&2
+    echecs=$((echecs + 1))
+fi
+verifier test ! -e "$TMP/entree/systemctl.txt"
+verifier test ! -e "$TMP/entree/psql.sql"
+verifier test ! -e "$VERROU_DIR"
+
 # 5. Une erreur SQL arrête la restauration : code de sortie non nul, message de psql, services
 # arrêtés puis jamais redémarrés, .env actuel intact.
 printf -- 'CREATE TABLE t (a int);\nERREUR_SQL;\n' | gzip -c > "$TMP/strapontin-prod_erreur.sql.gz"

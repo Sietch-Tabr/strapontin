@@ -5,6 +5,7 @@
 package fr.strapontin.worker.sante;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -111,6 +112,6 @@ class SourcesHealthIndicatorTest {
     final Health health = indicator.health();
 
     assertEquals(Health.up().build().getStatus(), health.getStatus());
-    assertEquals(null, health.getDetails().get("quotaTmDispo"));
+    assertNull(health.getDetails().get("quotaTmDispo"));
   }
 }
