@@ -63,22 +63,6 @@ class ReconciliationNomsSalles {
   }
 
   /**
-   * Résout les chaînes de remplacement transitives : si A→B et B→C, met à jour
-   * A→C.
-   *
-   * @param remplacements table de remplacement à résoudre sur place
-   */
-  private static void resoudreChaines(final Map<String, String> remplacements) {
-    for (final String cle : new ArrayList<>(remplacements.keySet())) {
-      String valeur = cle;
-      while (remplacements.containsKey(valeur) && !remplacements.get(valeur).equals(valeur)) {
-        valeur = remplacements.get(valeur);
-      }
-      remplacements.put(cle, valeur);
-    }
-  }
-
-  /**
    * Réconcilie les variations mineures de nommage de salle dans un lot et
    * contre la base — filtre temporel 7 jours, évite de ramener des
    * milliers de concerts passés en mémoire.
@@ -162,7 +146,7 @@ class ReconciliationNomsSalles {
         ajouterDoublonsSalle(sallesNorm, remplacements);
       }
     }
-    resoudreChaines(remplacements);
+    ChainesRemplacement.resoudre(remplacements);
     return remplacements;
   }
 

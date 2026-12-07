@@ -379,11 +379,6 @@ class PersisterConcertsTest {
     assertEquals(0, PersisterConcerts.deduplicerParCleConflit(seuls(List.of())).size());
   }
 
-  // --- resoudreChaines (via construireRemplacementsIntraLot) ---
-
-  // La résolution de chaînes est privée ; on la teste indirectement via deduplicerParCleConflit
-  // sur trois variantes de salle en cascade : A ≈ B ≈ C → toutes doivent avoir la même clé.
-
   // --- deduplicerLotReconcilie ---
 
   private static ValeurConcert avecAbsorbee(final ValeurConcert v, final ObservationFusionnee o) {
