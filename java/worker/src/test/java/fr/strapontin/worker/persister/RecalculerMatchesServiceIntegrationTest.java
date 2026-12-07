@@ -206,6 +206,18 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     assertFalse(enAttenteDeNotification("u1"));
   }
 
+  // Un match masqué par l'utilisateur ne revient jamais au digest, même annulé.
+  @Test
+  void recalculerMatches_matchMasqueDevenuAnnule_neRepassePasAuDigest() {
+    matchSuivi(true);
+    modifierSeance("statut = 'cancelled'");
+    jdbc.update("UPDATE user_matches SET masque_le = now()", Map.of());
+
+    service.recalculerMatches(null);
+
+    assertFalse(enAttenteDeNotification("u1"));
+  }
+
   // Un match jamais annoncé (séance indisponible dès sa création) ne reçoit pas d'annulation.
   @Test
   void recalculerMatches_matchMarqueLuEnSilence_neRepasseJamaisAuDigest() {

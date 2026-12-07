@@ -100,4 +100,33 @@ class CorrecteurArtisteParUrlIntegrationTest extends AbstractWorkerIntegrationTe
     assertEquals("groupe b", artisteNorm(seconde));
     assertEquals(List.of("Groupe A", "Groupe B"), artistesBruts());
   }
+
+  // Le nom corrigé existe déjà sur une autre fiche du même créneau : les deux fusionnent.
+  @Test
+  void corrigerParUrl_nomCorrigeDejaPresentSurLeCreneau_fusionneLesDeuxFiches() {
+    final LocalDate date = LocalDate.now().plusMonths(2);
+    fiche("ancien nom corrompu", date, "Ancien Nom Corrompu");
+    final UUID vivante =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, heure, salle_norm)"
+                + " VALUES ('holiday on ice', :date, '20:00', 'zenith') RETURNING id",
+            Map.of("date", date),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, url, artiste_brut, salle_brut)"
+            + " VALUES (:id, CAST('eventim' AS source_concert), :url, 'Holiday On Ice', 'Zenith')",
+        Map.of("id", vivante, "url", "https://www.eventim.fr/event/hoi"));
+
+    new CorrecteurArtisteParUrl(jdbc, fusion)
+        .corrigerParUrl(List.of(entrant("Holiday On Ice", "holiday on ice")));
+
+    assertEquals(1L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
+    assertEquals(
+        2L,
+        jdbc.queryForObject(
+            "SELECT COUNT(*) FROM observations WHERE evenement_id = :id",
+            Map.of("id", vivante),
+            Long.class));
+    assertEquals(List.of("Holiday On Ice", "Holiday On Ice"), artistesBruts());
+  }
 }
