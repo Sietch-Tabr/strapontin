@@ -5,12 +5,13 @@
 package fr.strapontin.web.utilisateur;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -38,14 +39,14 @@ class RequeteEmailChangeValidationTest {
   void email_null_estRejete() {
     final Set<ConstraintViolation<RequeteEmailChange>> violations =
         VALIDATOR.validate(new RequeteEmailChange(null, "mdp", null));
-    assertFalse(violations.isEmpty());
+    assertEquals(Set.of(NotBlank.class), contraintes(violations));
   }
 
   @Test
   void email_formatInvalide_estRejete() {
     final Set<ConstraintViolation<RequeteEmailChange>> violations =
         VALIDATOR.validate(new RequeteEmailChange("pas-un-email", "mdp", null));
-    assertFalse(violations.isEmpty());
+    assertEquals(Set.of(Email.class), contraintes(violations));
   }
 
   @Test
@@ -65,6 +66,13 @@ class RequeteEmailChangeValidationTest {
   void motDePasse_absent_estRejete() {
     final Set<ConstraintViolation<RequeteEmailChange>> violations =
         VALIDATOR.validate(new RequeteEmailChange("bob@test.fr", " ", null));
-    assertFalse(violations.isEmpty());
+    assertEquals(Set.of(NotBlank.class), contraintes(violations));
+  }
+
+  private static Set<Class<?>> contraintes(
+      final Set<ConstraintViolation<RequeteEmailChange>> violations) {
+    return violations.stream()
+        .map(v -> (Class<?>) v.getConstraintDescriptor().getAnnotation().annotationType())
+        .collect(Collectors.toSet());
   }
 }
