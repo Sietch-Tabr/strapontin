@@ -196,6 +196,17 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
   }
 
   @Test
+  void recalculerMatches_previenteDevenueOuverte_repasseAuDigest() {
+    matchSuivi(true);
+    jdbc.update("UPDATE user_matches SET statut_notifie = 'presale'", Map.of());
+    modifierSeance("statut = 'onsale'");
+
+    service.recalculerMatches(null);
+
+    assertTrue(enAttenteDeNotification("u1"));
+  }
+
+  @Test
   void recalculerMatches_annulationDejaAnnoncee_neRepasseQuUneFois() {
     matchSuivi(true);
     modifierSeance("statut = 'cancelled'");
@@ -204,6 +215,7 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     service.recalculerMatches(null);
 
     assertFalse(enAttenteDeNotification("u1"));
+    assertEquals(1, compterMatches("u1"));
   }
 
   // Un match masqué par l'utilisateur ne revient jamais au digest, même annulé.
@@ -216,6 +228,7 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     service.recalculerMatches(null);
 
     assertFalse(enAttenteDeNotification("u1"));
+    assertEquals(1, compterMatches("u1"));
   }
 
   // Un match jamais annoncé (séance indisponible dès sa création) ne reçoit pas d'annulation.
@@ -227,6 +240,7 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     service.recalculerMatches(null);
 
     assertFalse(enAttenteDeNotification("u1"));
+    assertEquals(1, compterMatches("u1"));
   }
 
   // Séance disparue des billetteries et proposée à la suppression : annonce avec réserve.

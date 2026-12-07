@@ -93,6 +93,20 @@ class EmailCompteServiceTest {
   }
 
   @Test
+  void envoyerNouvelleVersion_compositionEnEchec_neConsommeAucunEnvoiDuQuota() {
+    when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.of("re_test"));
+    when(configService.lireConfig("CONTACT_EMAIL")).thenReturn(Optional.of("contact@test.fr"));
+    when(configService.lireConfig("PUBLIC_BASE_URL"))
+        .thenReturn(Optional.of("https://strapontin.fr"));
+    final EmailCompteService service =
+        new EmailCompteService(configService, gestionQuotaResendWorker, cle -> mock(Resend.class));
+
+    assertFalse(service.envoyerNouvelleVersion(null, "3.2.4"));
+
+    verify(gestionQuotaResendWorker, never()).reserverEnvoi();
+  }
+
+  @Test
   void envoyerRelanceInvitation_succes_envoieViaResend() throws Exception {
     when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.of("re_test"));
     when(configService.lireConfig("CONTACT_EMAIL")).thenReturn(Optional.of("contact@test.fr"));

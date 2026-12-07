@@ -138,15 +138,14 @@ public class EmailCompteService {
       LOG.debug("RESEND_API_KEY absent — email de compte ignoré");
       return false;
     }
-    if (!gestionQuotaResendWorker.reserverEnvoi()) {
-      return false;
-    }
-    final String expediteur = configService.lireConfig("CONTACT_EMAIL").orElse("");
-    final String baseUrl = configService.lireConfig("PUBLIC_BASE_URL").orElse("");
-    final EmailCompteTemplate.Courrier contenu = courrier.apply(baseUrl);
-    final String sujet = contenu.sujet();
+    String sujet = "non composé";
     try {
-      final Resend resend = fabriqueResend.creer(cle.get());
+      // Le message est composé avant de réserver : un échec de composition ne
+      // consomme aucun envoi du quota.
+      final String expediteur = configService.lireConfig("CONTACT_EMAIL").orElse("");
+      final String baseUrl = configService.lireConfig("PUBLIC_BASE_URL").orElse("");
+      final EmailCompteTemplate.Courrier contenu = courrier.apply(baseUrl);
+      sujet = contenu.sujet();
       final CreateEmailOptions options =
           CreateEmailOptions.builder()
               .from(expediteur)
@@ -156,6 +155,10 @@ public class EmailCompteService {
               .html(contenu.html(baseUrl))
               .text(contenu.texte(baseUrl))
               .build();
+      if (!gestionQuotaResendWorker.reserverEnvoi()) {
+        return false;
+      }
+      final Resend resend = fabriqueResend.creer(cle.get());
       resend.emails().send(options);
       LOG.info("Email de compte envoyé : {}", sujet);
       return true;
