@@ -681,7 +681,10 @@ test.describe("Scénario: API compte — identifiant", () => {
     });
     try {
       await ctx.patch("/api/user/identifiant", {
-        data: { identifiant: E2E_USER_IDENTIFIANT, motDePasse: E2E_USER_MOT_DE_PASSE },
+        data: {
+          identifiant: E2E_USER_IDENTIFIANT,
+          motDePasse: E2E_USER_MOT_DE_PASSE,
+        },
       });
     } finally {
       await ctx.dispose();
@@ -723,7 +726,10 @@ test.describe("Scénario: API compte — identifiant", () => {
       expect(corps).toHaveProperty("succes");
     } finally {
       await request.patch("/api/user/identifiant", {
-        data: { identifiant: "e2euser", motDePasse: E2E_USER_MOT_DE_PASSE },
+        data: {
+          identifiant: E2E_USER_IDENTIFIANT,
+          motDePasse: E2E_USER_MOT_DE_PASSE,
+        },
       });
     }
   });
@@ -744,7 +750,10 @@ test.describe("Scénario: API compte — identifiant", () => {
       expect(corps).toHaveProperty("succes");
     } finally {
       await request.patch("/api/user/identifiant", {
-        data: { identifiant: "e2euser", motDePasse: E2E_USER_MOT_DE_PASSE },
+        data: {
+          identifiant: E2E_USER_IDENTIFIANT,
+          motDePasse: E2E_USER_MOT_DE_PASSE,
+        },
       });
     }
   });
@@ -1065,7 +1074,10 @@ test.describe("Scénario: champ identifiant — pattern HTML", () => {
       ).toBeVisible({ timeout: 5000 });
     } finally {
       await page.request.patch("/api/user/identifiant", {
-        data: { identifiant: "e2euser", motDePasse: E2E_USER_MOT_DE_PASSE },
+        data: {
+          identifiant: E2E_USER_IDENTIFIANT,
+          motDePasse: E2E_USER_MOT_DE_PASSE,
+        },
       });
     }
   });
@@ -1097,12 +1109,16 @@ test.describe("Scénario: champ identifiant — pattern HTML", () => {
       .locator("button[type='submit']")
       .click();
     const dialogue = page.locator("dialog[open]");
-    await dialogue.getByLabel("Mot de passe actuel").fill("mot de passe faux 1");
-    await dialogue.getByRole("button", { name: "Changer l'identifiant" }).click();
+    await dialogue
+      .getByLabel("Mot de passe actuel")
+      .fill("mot de passe faux 1");
+    await dialogue
+      .getByRole("button", { name: "Changer l'identifiant" })
+      .click();
     await expect(dialogue.locator(".alerte-erreur")).toBeVisible();
     await expect(dialogue).toBeVisible();
     const profil = await page.request.get("/api/user/profile");
-    expect((await profil.json()).identifiant).toBe("e2euser");
+    expect((await profil.json()).identifiant).toBe(E2E_USER_IDENTIFIANT);
   });
 });
 
