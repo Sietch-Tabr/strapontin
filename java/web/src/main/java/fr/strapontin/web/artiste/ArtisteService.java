@@ -117,6 +117,9 @@ public class ArtisteService {
 
       final List<SuggestionArtiste> resultatsSuggestions =
           enBase.stream()
+              // Un hommage ne se suit pas (refusé à l'ajout) et ne doit pas suffire à
+              // dispenser la recherche externe.
+              .filter(a -> !FiltreArtiste.estTribute(a))
               .filter(a -> !nomsSuivisNorm.contains(ArtisteServiceParsing.compacter(a)))
               .map(a -> new SuggestionArtiste(a, "base"))
               .collect(Collectors.toCollection(ArrayList::new));

@@ -253,6 +253,30 @@ class ArtisteServiceTest {
         reponse.suggestions().stream().map(SuggestionArtiste::nom).toList());
   }
 
+  // Trois titres d'hommage en base ne dispensent pas la recherche externe : l'artiste original
+  // reste proposé.
+  @Test
+  void lister_baseNeContenantQueDesHommages_interrogeQuandMemeLesSourcesExternes() {
+    when(artisteRepository.listerPourUtilisateur("user1")).thenReturn(List.of());
+    when(artisteRepository.rechercherEnBase(anyString()))
+        .thenReturn(
+            List.of(
+                "Hommage à Nina Simone",
+                "Hommage à Nina Simone avec Léa Castro",
+                "Tribute to Nina Simone"));
+    final ArtisteService espion = Mockito.spy(service);
+    doReturn(List.of()).when(espion).rechercherWikidata("Nina Simone");
+    doReturn(List.of(new SuggestionArtiste("Nina Simone", "deezer", null, null, 900)))
+        .when(espion)
+        .rechercherDeezer("Nina Simone");
+
+    final var reponse = espion.lister("user1", "Nina Simone");
+
+    assertEquals(
+        List.of("Nina Simone"),
+        reponse.suggestions().stream().map(SuggestionArtiste::nom).toList());
+  }
+
   @Test
   void lister_recherchePuisArtisteDejaSuiviSansEspace_leSignaleCommeDejaSuivi() {
     final ArtisteUtilisateur suivi = mock(ArtisteUtilisateur.class);

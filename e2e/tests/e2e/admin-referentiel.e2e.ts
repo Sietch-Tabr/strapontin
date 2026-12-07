@@ -438,7 +438,7 @@ test.describe("Scénario: admin — dialogues du référentiel par l'interface",
         await expect(
           page
             .locator(".alerte-succes")
-            .filter({ hasText: "Nom affiché mis à jour" }),
+            .filter({ hasText: "Modifications enregistrées" }),
         ).toBeVisible({ timeout: 5000 });
         await expect(dialog).not.toBeVisible();
         await expect(
