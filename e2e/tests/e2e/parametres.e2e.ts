@@ -1069,6 +1069,41 @@ test.describe("Scénario: champ identifiant — pattern HTML", () => {
       });
     }
   });
+
+  test("input_identifiant_sansChangement_neOuvrePasLeDialogue", async ({
+    page,
+  }) => {
+    await page.goto("/parametres#compte");
+    await expect(page.locator("section#compte")).toBeVisible();
+    await page
+      .locator("form", { has: page.locator("input#identifiant") })
+      .locator("button[type='submit']")
+      .click();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(
+      page.getByText("Aucune modification de l'identifiant à enregistrer."),
+    ).toBeVisible();
+  });
+
+  test("input_identifiant_motDePasseFaux_gardeLeDialogueOuvertAvecLErreur", async ({
+    page,
+  }) => {
+    await page.goto("/parametres#compte");
+    await expect(page.locator("section#compte")).toBeVisible();
+    const identTmp = `e2e.err-${Date.now()}`.slice(0, 30);
+    await page.locator("input#identifiant").fill(identTmp);
+    await page
+      .locator("form", { has: page.locator("input#identifiant") })
+      .locator("button[type='submit']")
+      .click();
+    const dialogue = page.locator("dialog[open]");
+    await dialogue.getByLabel("Mot de passe actuel").fill("mot de passe faux 1");
+    await dialogue.getByRole("button", { name: "Changer l'identifiant" }).click();
+    await expect(dialogue.locator(".alerte-erreur")).toBeVisible();
+    await expect(dialogue).toBeVisible();
+    const profil = await page.request.get("/api/user/profile");
+    expect((await profil.json()).identifiant).toBe("e2euser");
+  });
 });
 
 test.describe("Scénario: page TOTP enrollment", () => {

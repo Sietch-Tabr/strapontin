@@ -44,6 +44,7 @@ export function useReferentielAdmin({
   const edition = reactive({
     id: null,
     nomAffiche: "",
+    nomAfficheInitial: "",
     nomOriginal: "",
     plusieursScenes: null,
     plusieursScenesInitial: null,
@@ -146,6 +147,7 @@ export function useReferentielAdmin({
   function ouvrirEdition(item) {
     edition.id = item.id;
     edition.nomAffiche = item.nomAffiche ?? "";
+    edition.nomAfficheInitial = item.nomAffiche ?? "";
     edition.nomOriginal = item.nom;
     edition.plusieursScenesInitial =
       endpoint === "salles" ? Boolean(item.plusieursScenes) : null;
@@ -156,22 +158,44 @@ export function useReferentielAdmin({
   async function sauvegarderEdition() {
     if (enCoursEdition.value) return;
     enCoursEdition.value = true;
+    let nomEnregistre = false;
     try {
-      const rep = await appelApi(`/api/admin/${endpoint}/${edition.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nomAffiche: edition.nomAffiche || null }),
-        signal: controleur.signal,
-      });
-      if (rep.ok && (await sauvegarderPlusieursScenes())) {
+      // Le nom n'est envoyé que s'il a changé : sinon un appel superflu part.
+      const nomChange = (edition.nomAffiche || "") !== edition.nomAfficheInitial;
+      if (nomChange) {
+        const rep = await appelApi(`/api/admin/${endpoint}/${edition.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nomAffiche: edition.nomAffiche || null }),
+          signal: controleur.signal,
+        });
+        if (!rep.ok) {
+          afficherToast("Impossible de mettre à jour la fiche.", "erreur");
+          return;
+        }
+        nomEnregistre = true;
+      }
+      if (await sauvegarderPlusieursScenes()) {
         fermerEdition();
         afficherToast("Modifications enregistrées.", "succes");
         await charger();
       } else {
-        afficherToast("Impossible de mettre à jour la fiche.", "erreur");
+        afficherToast(
+          nomEnregistre
+            ? "Le nom est enregistré, mais l'indicateur plusieurs scènes ne l'a pas été."
+            : "Impossible de mettre à jour la fiche.",
+          "erreur",
+        );
+        if (nomEnregistre) await charger();
       }
     } catch (e) {
-      if (e.name !== "AbortError") afficherToast("Impossible d'enregistrer le nom. Vérifiez votre connexion et réessayez.", "erreur");
+      if (e.name !== "AbortError") {
+        afficherToast(
+          "Impossible d'enregistrer la fiche. Vérifiez votre connexion et réessayez.",
+          "erreur",
+        );
+        if (nomEnregistre) await charger();
+      }
     } finally {
       enCoursEdition.value = false;
     }

@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { adresseSure } from "./adresseSure.js";
+
+const ORIGINE = "https://strapontin.test";
+
+describe("adresseSure", () => {
+  it("garde un chemin de la même origine avec sa requête et son ancre", () => {
+    expect(adresseSure("/spectacles?page=2#haut", ORIGINE)).toBe(
+      "/spectacles?page=2#haut",
+    );
+  });
+
+  it("ramène une adresse absolue de la même origine à son chemin", () => {
+    expect(adresseSure(`${ORIGINE}/accueil`, ORIGINE)).toBe("/accueil");
+  });
+
+  it("refuse une autre origine", () => {
+    expect(adresseSure("https://evil.example/x", ORIGINE)).toBe("/");
+  });
+
+  it("refuse une adresse sans protocole vers un autre hôte", () => {
+    expect(adresseSure("//evil.example/x", ORIGINE)).toBe("/");
+  });
+
+  it("refuse le protocole javascript", () => {
+    expect(adresseSure("javascript:alert(1)", ORIGINE)).toBe("/");
+  });
+
+  it("ramène une adresse absente ou illisible à l'accueil", () => {
+    expect(adresseSure(undefined, ORIGINE)).toBe("/");
+    expect(adresseSure("http://[", ORIGINE)).toBe("/");
+  });
+});

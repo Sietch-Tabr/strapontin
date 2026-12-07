@@ -316,12 +316,19 @@ function demanderProfil() {
   const emailActuel = profil.value?.email ?? "";
   const emailChange =
     email.value && email.value.toLowerCase() !== emailActuel.toLowerCase();
-  if (!emailChange) return;
+  if (!emailChange) {
+    afficherToast("Aucune modification de l'adresse à enregistrer.", "info");
+    return;
+  }
   operation.value = "email";
   dialogueIdentiteRef.value?.ouvrir();
 }
 
 function demanderIdentifiant() {
+  if ((identifiant.value ?? "") === (profil.value?.identifiant ?? "")) {
+    afficherToast("Aucune modification de l'identifiant à enregistrer.", "info");
+    return;
+  }
   operation.value = "identifiant";
   dialogueIdentiteRef.value?.ouvrir();
 }

@@ -579,33 +579,53 @@ async function chargerReglagesInvitations() {
 }
 
 async function enregistrerPlafondDefaut() {
-  const rep = await appelApi("/api/admin/invitations/plafond-defaut", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ plafond: plafondDefautSaisi.value }),
-  });
-  if (rep.ok) {
-    plafondDefaut.value = plafondDefautSaisi.value;
-    afficherToast("Plafond par défaut enregistré.", "succes");
-  } else {
-    afficherToast((await lireJson(rep)).erreur || "Plafond refusé.", "erreur");
+  try {
+    const rep = await appelApi("/api/admin/invitations/plafond-defaut", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plafond: plafondDefautSaisi.value }),
+    });
+    if (rep.ok) {
+      plafondDefaut.value = plafondDefautSaisi.value;
+      afficherToast("Plafond par défaut enregistré.", "succes");
+    } else {
+      afficherToast(
+        (await lireJson(rep)).erreur || "Plafond refusé.",
+        "erreur",
+      );
+    }
+  } catch {
+    afficherToast(
+      "Impossible d'enregistrer le plafond. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
 async function envoyerPlafondUtilisateur(u, plafond) {
-  const rep = await appelApi(
-    `/api/admin/utilisateurs/${u.id}/plafond-invitations`,
-    {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plafond }),
-    },
-  );
-  if (rep.ok) {
-    afficherToast("Plafond d'invitations enregistré.", "succes");
-    await charger();
-  } else {
-    afficherToast((await lireJson(rep)).erreur || "Plafond refusé.", "erreur");
+  try {
+    const rep = await appelApi(
+      `/api/admin/utilisateurs/${u.id}/plafond-invitations`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plafond }),
+      },
+    );
+    if (rep.ok) {
+      afficherToast("Plafond d'invitations enregistré.", "succes");
+      await charger();
+    } else {
+      afficherToast(
+        (await lireJson(rep)).erreur || "Plafond refusé.",
+        "erreur",
+      );
+    }
+  } catch {
+    afficherToast(
+      "Impossible d'enregistrer le plafond. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
