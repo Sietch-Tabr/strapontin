@@ -121,6 +121,52 @@ class DedoublonnerTest {
     assertEquals(List.of(), resultat.get(0).observationsAbsorbees());
   }
 
+  // Trois publications réparties sur deux passes (exacte puis floue) : les deux observations
+  // perdantes sont gardées, celle de la première passe n'est pas perdue à la seconde.
+  @Test
+  void dedoublonner_troisBilletteriesSurDeuxPasses_gardeLesDeuxObservationsAbsorbees() {
+    final var tm =
+        ConcertBrut.nouveau()
+            .artiste("Radiohead")
+            .date("2027-06-15")
+            .heure("20:00")
+            .salle("Zénith Paris")
+            .ville("Paris")
+            .url("https://tm/1")
+            .source("ticketmaster")
+            .construire();
+    final var eventim =
+        ConcertBrut.nouveau()
+            .artiste("Radiohead")
+            .date("2027-06-15")
+            .heure("20:00")
+            .salle("Zénith Paris")
+            .ville("Paris")
+            .url("https://eventim/22")
+            .source("eventim")
+            .construire();
+    final var site =
+        ConcertBrut.nouveau()
+            .artiste("Radiohead")
+            .date("2027-06-15")
+            .heure("20:00")
+            .salle("Zénith de Paris")
+            .ville("Paris")
+            .url("https://site/3")
+            .source("site_salle")
+            .construire();
+
+    final var resultat = Dedoublonner.dedoublonner(List.of(tm, eventim, site));
+
+    assertEquals(1, resultat.size());
+    assertEquals(
+        List.of("https://eventim/22", "https://site/3"),
+        resultat.get(0).observationsAbsorbees().stream()
+            .map(ObservationFusionnee::url)
+            .sorted()
+            .toList());
+  }
+
   // --- Cas limites ---
 
   @Test
