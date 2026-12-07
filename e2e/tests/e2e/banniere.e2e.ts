@@ -86,7 +86,7 @@ test.describe("Bannière système overlay", () => {
     await expect(overlay).toBeVisible({ timeout: 5000 });
   });
 
-  // #834 : l'auto-masquage (expiration de la minuterie, 10s pour "info") ne doit bloquer la
+  // L'auto-masquage (expiration de la minuterie, 10s pour "info") ne doit bloquer la
   // réapparition que pour la navigation courante — contrairement à
   // banniere_fermeture_manuelle_masque_definitivement ci-dessus, une navigation SPA suivante doit
   // réafficher la bannière (Design-et-navigation.md : réapparaît à chaque changement de page,
@@ -108,7 +108,7 @@ test.describe("Bannière système overlay", () => {
     await expect(overlay).toBeVisible({ timeout: 5000 });
   });
 
-  // #880 : seul le minuteur "info" (10s) était laissé expirer naturellement — le minuteur
+  // Seul le minuteur "info" (10s) était laissé expirer naturellement — le minuteur
   // "warning" (20s, useBanniere.js DELAIS.warning) n'était jamais testé jusqu'à expiration.
   test("banniere_typeWarning_autoMasquageApres20s_puisReapparaitALaNavigation", async ({
     page,
@@ -171,7 +171,7 @@ test.describe("Bannière système overlay", () => {
     await expect(page.locator(".banniere-progression")).not.toBeVisible();
   });
 
-  // #852 : l'onglet admin n'affichait jamais l'état courant de la bannière.
+  // L'onglet admin n'affichait jamais l'état courant de la bannière.
   test("admin_banniere_onglet_affiche_etat_publie", async ({ page }) => {
     await publierBanniere(page, "Test onglet admin publié", "warning");
     await ouvrirOngletCommunication(page);

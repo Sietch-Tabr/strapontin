@@ -255,7 +255,7 @@ class ReferentielSallesServiceTest {
     verify(logAdminService).logAdmin(eq("info"), eq("admin"), any());
   }
 
-  // #1201 : réassigner en bloc les sous-salles de la source vers la cible peut créer un cycle
+  // Réassigner en bloc les sous-salles de la source vers la cible peut créer un cycle
   // quand la cible est déjà une descendante (via un intermédiaire) de la source.
   @Test
   @SuppressWarnings("unchecked")

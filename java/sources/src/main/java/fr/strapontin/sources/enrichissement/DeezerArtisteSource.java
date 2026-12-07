@@ -52,7 +52,7 @@ public class DeezerArtisteSource implements SourceEnrichissementArtiste, SourceA
    * Crée une instance avec un RestClient par défaut (timeout connexion 10s,
    * lecture 30s) — sans borne, un hoquet réseau ou une réponse lente de l'API
    * Deezer ferait pendre indéfiniment un thread worker (même classe d'incident
-   * que celle déjà corrigée pour TM/Eventim, #887).
+   * que celle déjà corrigée pour TM/Eventim).
    */
   public DeezerArtisteSource() {
     this(

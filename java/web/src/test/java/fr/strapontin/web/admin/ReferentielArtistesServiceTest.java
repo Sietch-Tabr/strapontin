@@ -269,7 +269,7 @@ class ReferentielArtistesServiceTest {
   // salle, même date/heure) sous un artiste_norm textuel différent selon la source — sans ce
   // nettoyage préalable, les deux événements subsistaient après fusion, dupliquant l'événement
   // sur la fiche de l'artiste cible. Aligné sur ReferentielSallesService.fusionner. Les
-  // observations de l'événement en conflit sont reportées sur l'événement cible (#1192), jamais
+  // observations de l'événement en conflit sont reportées sur l'événement cible, jamais
   // perdues.
   @Test
   void fusionner_evenementEnConflitCoteCible_reporteLesObservationsAvantRemapping() {

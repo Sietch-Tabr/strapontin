@@ -79,7 +79,7 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   /**
    * Crée une instance avec un RestClient par défaut (headers Eventim,
    * timeout 10s/30s). User-Agent honnête + sans Accept-Encoding explicite
-   * (contournement Akamai #904, détails wiki Sources-de-données).
+   * (contournement Akamai, détails wiki Sources-de-données).
    */
   public EventimSource() {
     this(

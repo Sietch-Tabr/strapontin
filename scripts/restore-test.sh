@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# restore-test.sh — Test à la demande de restauration backup (#748)
+# restore-test.sh — Test à la demande de restauration backup
 #
 # À exécuter directement SUR Proxmox (root@192.168.1.99), jamais à distance :
 # copier le script sur Proxmox puis l'exécuter là-bas. Jamais automatisé en

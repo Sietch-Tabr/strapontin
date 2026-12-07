@@ -85,7 +85,7 @@ class ReconciliationNomsSallesTest {
     assertEquals("zenith de strasbourg europe", resultat.get(0).salleNorm());
   }
 
-  // Cas réel documenté en production (#1217) : un venueId TM déjà mappé vers une salle d'un
+  // Cas réel documenté en production : un venueId TM déjà mappé vers une salle d'un
   // autre département ne doit pas renommer cette salle avec le nom du concert entrant — le
   // renommage court-circuiterait sinon le garde-fou géographique appliqué en aval.
   @Test

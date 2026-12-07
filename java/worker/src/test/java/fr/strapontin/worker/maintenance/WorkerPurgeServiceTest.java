@@ -88,7 +88,7 @@ class WorkerPurgeServiceTest {
     assertEquals(50, WorkerPurgeService.SEUIL_PURGE_ABSENCES);
   }
 
-  // Depuis #1091 : les concerts jamais reconfirmés sont flagués (suppression_suggeree_le), plus
+  // Depuis : les concerts jamais reconfirmés sont flagués (suppression_suggeree_le), plus
   // jamais supprimés directement — un doublon de salle jamais fusionné entre sources, ou un
   // concert catalogué sous une autre attraction que l'artiste suivi, peuvent faire grimper ce
   // compteur pour un concert pourtant réel et toujours en vente. La suppression définitive

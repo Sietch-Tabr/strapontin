@@ -77,8 +77,8 @@ test.describe("Scénario: catalogue — artistes", () => {
     await page.getByRole("button", { name: "Rechercher" }).click();
 
     // Correspondance exacte plutôt que .first() : les suggestions Wikidata/Deezer combinées
-    // (#717) incluent désormais aussi des variantes non pertinentes (karaoké, tribute — cette
-    // dernière filtrée par #768 et provoquant une erreur si sélectionnée) classées avant le nom
+    // incluent désormais aussi des variantes non pertinentes (karaoké, tribute — cette
+    // dernière filtrée et provoquant une erreur si sélectionnée) classées avant le nom
     // canonique selon la source.
     const btnSuivre = page.getByRole("button", {
       name: "Suivre Nina Simone",
@@ -113,7 +113,7 @@ test.describe("Scénario: catalogue — artistes", () => {
     artistesANettoyer.splice(0);
   });
 
-  // #717 : suggestion Wikidata Search — badge + description affichés à l'autocomplete.
+  // Suggestion Wikidata Search — badge + description affichés à l'autocomplete.
   // Restreint à chromium : dépend de la disponibilité réelle de l'API Wikidata (pas de contrôle
   // sur son rate-limit), éviter de le tester 5x en parallèle sur tous les navigateurs.
   test(
@@ -187,7 +187,7 @@ test.describe("Scénario: catalogue — salles", () => {
     sallesANettoyer.splice(0);
   });
 
-  // #718 : suggestion Nominatim — badge "osm" affiché à l'autocomplete. Restreint à chromium :
+  // Suggestion Nominatim — badge "osm" affiché à l'autocomplete. Restreint à chromium :
   // dépend de la disponibilité réelle de l'API Nominatim (pas de contrôle sur son rate-limit).
   test(
     "salles_rechercheNominatim_afficheBadgeOsm",
@@ -311,7 +311,7 @@ test.describe("Scénario: catalogue — signalement salle manquante", () => {
   });
 });
 
-test.describe("Scénario: découverte — rate-limit fetch global (#806)", () => {
+test.describe("Scénario: découverte — rate-limit fetch global", () => {
   // POST /api/decouverte/fetcher est déjà restreint à ROLE_ADMIN (SecurityConfiguration, depuis
   // 2.5.0) — ce n'est donc pas n'importe quel utilisateur qui pouvait le déclencher, contrairement
   // à la description initiale du ticket. Le rate-limit reste une défense en profondeur utile :
@@ -503,7 +503,7 @@ test.describe("Scénario: catalogue — masquage concerts", () => {
   });
 });
 
-// #818 : masquerArtiste/demasquerArtiste filtrent désormais sur artisteId (référentiel) plutôt
+// MasquerArtiste/demasquerArtiste filtrent désormais sur artisteId (référentiel) plutôt
 // qu'artisteNorm (texte par source) — vérifie que le flux group-level fonctionne toujours avec
 // le nouveau contrat API, et qu'un artisteId invalide est bien rejeté en 400.
 test.describe("Scénario: accueil — action Masquer reconnaissable", () => {
@@ -535,7 +535,7 @@ test.describe("Scénario: accueil — action Masquer reconnaissable", () => {
   });
 });
 
-test.describe("Scénario: catalogue — masquage par artiste (#818)", () => {
+test.describe("Scénario: catalogue — masquage par artiste", () => {
   test("accueil_masquerPuisDemasquerArtiste_disparaitPuisReapparait", async ({
     page,
   }, testInfo) => {
@@ -601,8 +601,8 @@ test.describe("Scénario: catalogue — masquage par artiste (#818)", () => {
   });
 });
 
-test.describe("Scénario: accueil — nettoyage du paramètre ancre après scroll (#801)", () => {
-  // Avant #801, l'ancre survivait à tout changement de filtre suivant (basculerFiltre conserve
+test.describe("Scénario: accueil — nettoyage du paramètre ancre après scroll", () => {
+  // Avant la correction, l'ancre survivait à tout changement de filtre suivant (basculerFiltre conserve
   // route.query par spread), re-déclenchant un scroll forcé à chaque bascule de chip.
   test("accueil_bascculerFiltreApresAncre_retireAncreDeLurl", async ({
     page,
@@ -621,7 +621,7 @@ test.describe("Scénario: accueil — nettoyage du paramètre ancre après scrol
     const idGroupe = await premierGroupe.getAttribute("id");
     expect(idGroupe).toBeTruthy();
 
-    // scrollVersAncre() retire l'ancre dès le premier scroll (onMounted, #801) — pas seulement
+    // scrollVersAncre() retire l'ancre dès le premier scroll (onMounted) — pas seulement
     // au changement de filtre suivant. On attend donc directement la disparition plutôt que
     // d'asserter sa présence transitoire juste après le goto (racy : la suppression peut déjà
     // avoir eu lieu au moment où l'assertion s'exécute, notamment sur Firefox).

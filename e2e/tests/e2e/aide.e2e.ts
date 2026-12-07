@@ -40,10 +40,10 @@ test.describe("Scénario: aide — contenu et formulaire de signalement", () => 
     await attendreCanalDeContact(page);
     if (!(await bouton.isVisible())) {
       // Resend non configuré : soit un lien mailto (CONTACT_EMAIL configuré), soit le message
-      // de repli #842 si aucun canal de contact n'est configuré du tout.
+      // de repli si aucun canal de contact n'est configuré du tout.
       const lien = page.locator("a[href^='mailto:']");
       if (await lien.count()) {
-        // #842 : le sélecteur href^='mailto:' matcherait aussi un mailto: vide sans adresse —
+        // Le sélecteur href^='mailto:' matcherait aussi un mailto: vide sans adresse —
         // vérifier le contenu réel.
         await expect(lien).toHaveAttribute("href", /^mailto:.+@.+/);
       } else {
@@ -90,7 +90,7 @@ test.describe("Scénario: aide — contenu et formulaire de signalement", () => 
     await expect(
       dialog.locator(".alerte-succes", { hasText: "Votre signalement a été transmis" }),
     ).toBeVisible({ timeout: 2000 });
-    // Le dialog doit rester ouvert le temps que l'alerte soit visible (délai de fermeture #821),
+    // Le dialog doit rester ouvert le temps que l'alerte soit visible (délai de fermeture),
     // puis se fermer de lui-même.
     await expect(dialog).not.toBeVisible({ timeout: 3000 });
   });
@@ -117,7 +117,7 @@ test.describe("Scénario: aide — contenu et formulaire de signalement", () => 
     await expect(page.locator("main")).not.toBeEmpty();
   });
 
-  // #820 : le mécanisme "changelog lu" était entièrement mort (VERSION_COURANTE figée,
+  // Le mécanisme "changelog lu" était entièrement mort (VERSION_COURANTE figée,
   // changelog_version_vue jamais relue) — pilote désormais un badge "nouveautés", vérifié ici
   // via l'API plutôt que le badge visuel (dépend de l'historique déjà vu de e2euser, non
   // déterministe entre les runs).
@@ -137,7 +137,7 @@ test.describe("Scénario: aide — contenu et formulaire de signalement", () => 
     expect(corpsApres.nonVu).toBe(false);
   });
 
-  // #775 : garde-fou contre la récidive — sans repli automatique, chaque nouvelle version
+  // Garde-fou contre la récidive — sans repli automatique, chaque nouvelle version
   // laissée en <section> non repliée fait grossir la page indéfiniment (12 versions dépliées
   // d'affilée constatées avant ce correctif). Échoue si la convention documentée dans
   // ChangelogPage.vue (convertir la <section> précédente en <details> à chaque nouvelle version)

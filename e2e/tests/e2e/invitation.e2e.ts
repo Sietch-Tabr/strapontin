@@ -163,7 +163,7 @@ test.describe("Scénario: invitation — flux activation", () => {
     await ctxNavigateur.close();
   });
 
-  // #877 : un token réellement expiré (J+7) doit être rejeté avec le même message qu'un token
+  // Un token réellement expiré (J+7) doit être rejeté avec le même message qu'un token
   // invalide — aucun endpoint API ne permet de simuler l'expiration, DB antidatée via SSH
   // (donnée de test éphémère, cf. accès validé pour ce cas précis).
   test("invitation_tokenExpire_activationRefuseeCommeInvalide", async ({
@@ -219,7 +219,7 @@ test.describe("Scénario: invitation — flux activation", () => {
     }
   });
 
-  // #877 : une invitation jamais activée (mot de passe temporaire inconnu) doit se comporter
+  // Une invitation jamais activée (mot de passe temporaire inconnu) doit se comporter
   // comme n'importe quel échec de connexion — même code et forme de réponse qu'un identifiant
   // inexistant, sans indiquer que le compte existe mais est inactif (pas de fuite d'information).
   // Restreint à chromium : 2 tentatives de login consomment le rate-limiter bucket4j partagé

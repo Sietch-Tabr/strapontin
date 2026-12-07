@@ -111,7 +111,7 @@ class ReconciliateurArtistesTest {
     reconciliateur.corrigerParUrl(List.of(entrant));
 
     // Identité (evenements) et affichage de l'observation concernée (observations) sont
-    // désormais deux mises à jour distinctes (#1192).
+    // désormais deux mises à jour distinctes.
     verify(jdbc)
         .update(
             org.mockito.ArgumentMatchers.contains("UPDATE evenements"),

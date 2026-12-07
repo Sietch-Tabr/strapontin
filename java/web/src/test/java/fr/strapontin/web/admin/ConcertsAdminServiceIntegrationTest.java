@@ -55,7 +55,7 @@ class ConcertsAdminServiceIntegrationTest extends AbstractWebIntegrationTest {
 
   @BeforeEach
   void setUp() {
-    // evenements, pas concerts (vue depuis #1192) — cascade vers observations.
+    // evenements, pas concerts (une vue) — cascade vers observations.
     jdbc.update("DELETE FROM evenements", Map.of());
     service = new ConcertsAdminService(jdbc, new LogAdminService(jdbc, new ObjectMapper()));
   }

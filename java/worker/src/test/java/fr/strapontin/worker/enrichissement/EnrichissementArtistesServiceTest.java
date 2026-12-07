@@ -301,7 +301,7 @@ class EnrichissementArtistesServiceTest {
             anyMap());
   }
 
-  // #1190 : jamais de fusion automatique côté artiste (aucun signal géographique de
+  // Jamais de fusion automatique côté artiste (aucun signal géographique de
   // cross-validation) — la collision doit au moins être signalée pour revue manuelle.
   @Test
   void enrichir_wikidataIdDejaAttribueAUnAutreArtiste_signaleLaCollision() {
@@ -332,7 +332,7 @@ class EnrichissementArtistesServiceTest {
             any());
   }
 
-  // #1194 : une ambiguïté prélevée sur une source implémentant SourceAvecAmbiguitesDecouverte
+  // Une ambiguïté prélevée sur une source implémentant SourceAvecAmbiguitesDecouverte
   // doit être signalée, distinguable d'une non-découverte ordinaire.
   @Test
   void enrichir_sourceAvecAmbiguitesPrelevees_signaleChacune() {

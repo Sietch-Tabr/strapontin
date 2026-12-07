@@ -106,7 +106,7 @@ fi
 # Secret partagé protégeant l'endpoint interne /api/interne/backup-statut.
 BACKUP_INTERNAL_SECRET=$(openssl rand -hex 32)
 
-# Secret partagé protégeant l'endpoint interne /api/interne/integrite-statut (#976).
+# Secret partagé protégeant l'endpoint interne /api/interne/integrite-statut.
 INTEGRITY_INTERNAL_SECRET=$(openssl rand -hex 32)
 
 # ---------------------------------------------------------------
@@ -335,7 +335,7 @@ printf '%s\n' \
 echo "[7] Mise à jour depuis l'administration (dossiers, secret, minuterie)..."
 pct exec "$VMID" -- bash "$APP_DIR/exploitation/preparer-mise-a-jour.sh"
 
-echo "[7] Contrôle d'intégrité AIDE (#976)..."
+echo "[7] Contrôle d'intégrité AIDE..."
 # Le paquet Debian aide embarque son propre timer (dailyaidecheck.timer, scan complet de l'OS +
 # alerte par mail local root, jamais lu sur cette infra) et l'active automatiquement à
 # l'installation — désactivé au profit du timer/périmètre dédiés (aide.conf du dépôt, redondant

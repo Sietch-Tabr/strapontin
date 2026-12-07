@@ -126,7 +126,7 @@ test.describe("Scénario: PWA — manifest et installabilité", () => {
     }
   });
 
-  // #880 : manifest.shortcuts jamais testé — ni sa présence, ni ses URLs, ni l'accessibilité de
+  // Manifest.shortcuts jamais testé — ni sa présence, ni ses URLs, ni l'accessibilité de
   // ses icônes.
   test("manifest_json_contient_shortcuts_valides", async ({ request }) => {
     const corps = await (await request.get("/manifest.json")).json();

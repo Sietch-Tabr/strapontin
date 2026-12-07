@@ -155,7 +155,7 @@ test.describe("Scénario: admin — onglet Référentiel (salles et artistes)", 
   });
 
   // Filtre ergonomique ajouté pour faciliter le repérage des candidats à corriger manuellement
-  // dans une pagination volumineuse (v2.6.0, #710).
+  // dans une pagination volumineuse.
   test("admin_salles_filtreSansWikidata_visible_et_coche", async ({
     page,
     isMobile,
@@ -202,7 +202,7 @@ test.describe("Scénario: admin — onglet Référentiel (salles et artistes)", 
     }
   });
 
-  // #829 : la sélection de fusion (UUID) ne référence que la page courante — un changement de
+  // La sélection de fusion (UUID) ne référence que la page courante — un changement de
   // filtre sans réinitialisation laissait ouvrirFusion() chercher un UUID absent de la nouvelle
   // page chargée, ouvrant un dialog de fusion vide sans message explicite.
   test("admin_salles_changementFiltre_reinitialiseLaSelection", async ({
@@ -231,9 +231,9 @@ test.describe("Scénario: admin — onglet Référentiel (salles et artistes)", 
     ).toBeVisible({ timeout: 5000 });
   });
 
-  // #879 : tous les tests de fusion existants appellent l'API directement (POST
+  // Tous les tests de fusion existants appellent l'API directement (POST
   // .../fusionner/...), sans jamais piloter les cases à cocher et le dialog de confirmation —
-  // le bug de sélection cross-page (#829) ne pouvait donc jamais être détecté par la suite.
+  // le bug de sélection cross-page ne pouvait donc jamais être détecté par la suite.
   test("admin_salles_fusionPiloteeParIhm_checkboxesEtDialogReels", async ({
     page,
     isMobile,
@@ -731,7 +731,7 @@ test.describe("Scénario: admin — API référentiel salles", () => {
     }
   });
 
-  // #879 : aucun équivalent "flux complet" n'existait côté artistes (contrairement aux salles) —
+  // Aucun équivalent "flux complet" n'existait côté artistes (contrairement aux salles) —
   // édition du nom affiché puis fusion, en vérifiant la disparition de la source absorbée.
   //
   // Noms délibérément sans substring partagé (pas de préfixe/suffixe commun, ex. timestamp) :
@@ -807,7 +807,7 @@ test.describe("Scénario: admin — API référentiel salles", () => {
     }
   });
 
-  // #879 : intégrité post-fusion avec chevauchement réel de données préexistant — l'utilisateur
+  // Intégrité post-fusion avec chevauchement réel de données préexistant — l'utilisateur
   // admin suit les deux salles (user_salles en conflit potentiel) avant la fusion ; après fusion,
   // le suivi doit être préservé sur la cible sans doublon ni exception (contrainte unique
   // (user_id, salle_id)).

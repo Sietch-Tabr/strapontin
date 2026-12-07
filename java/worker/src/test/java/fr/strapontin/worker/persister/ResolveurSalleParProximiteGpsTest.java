@@ -28,7 +28,7 @@ import org.springframework.jdbc.core.namedparam.SqlParameterSource;
  */
 class ResolveurSalleParProximiteGpsTest {
 
-  // Cas réel confirmé en production (#1239) : "Theatre Rive Gauche Paris 14" et "Theatre de
+  // Cas réel confirmé en production : "Theatre Rive Gauche Paris 14" et "Theatre de
   // Poche Montparnasse Paris" sont deux théâtres parisiens distincts mais à moins de 500m l'un
   // de l'autre (quartier Montparnasse) — un chevauchement de token même faible ("paris") doit
   // empêcher le rattachement par seule proximité GPS.

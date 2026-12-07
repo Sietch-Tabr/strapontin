@@ -103,6 +103,7 @@ class UserControllerTest {
             new RequeteSuppressionCompte("mdp", null), authPour("user-1", "user"), httpRequest);
 
     assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());
+    verify(reauthentification).exiger(any(UtilisateurDetails.class), eq("mdp"), isNull());
     verify(utilisateurRepository).supprimerSaufDernierAdmin("user-1");
     verify(sessionsCompte).supprimerToutes("login");
   }
@@ -198,6 +199,7 @@ class UserControllerTest {
         controller.majIdentifiant(requete, authPour("user-1", "user"));
 
     assertEquals(HttpStatus.OK, rep.getStatusCode());
+    verify(reauthentification).exiger(any(UtilisateurDetails.class), eq("mdp"), isNull());
     verify(utilisateurRepository).majIdentifiant("user-1", "jean.dupont-2");
   }
 

@@ -393,7 +393,7 @@ test.describe("Scénario: API paramètres — stats et TOTP", () => {
     await ctx.close();
   });
 
-  // #805 : PATCH /api/user/profile permettait de changer l'email sans confirmation, en
+  // PATCH /api/user/profile permettait de changer l'email sans confirmation, en
   // contournant le flux sécurisé POST /api/parametres/email-change. L'endpoint est retiré.
   test("api_user_profile_patch_nexistePlus", async ({ request }) => {
     const rep = await request.patch("/api/user/profile", {
@@ -711,7 +711,7 @@ test.describe("Scénario: API compte — identifiant", () => {
     expect(corps).toHaveProperty("erreur");
   });
 
-  // #813 : ce test PATCH réellement l'identifiant du compte e2euser partagé (storageState par
+  // Ce test PATCH réellement l'identifiant du compte e2euser partagé (storageState par
   // défaut) — sans restauration, les tests suivants du run (ex. totp.e2e.ts, qui se connecte via
   // le login UI avec l'identifiant fixe "e2euser") échouent avec "Identifiant non trouvé".
   // Restaurer dans un finally pour survivre même si l'assertion échoue.
@@ -734,7 +734,7 @@ test.describe("Scénario: API compte — identifiant", () => {
     }
   });
 
-  // #813 : régression #712 — un identifiant avec point ou tiret était rejeté par un second
+  // Régression : un identifiant avec point ou tiret était rejeté par un second
   // contrôle manuel plus strict que la validation Bean (RequeteIdentifiant). Restaure
   // l'identifiant partagé e2euser dans un finally, voir commentaire ci-dessus.
   test("api_identifiant_avecPointEtTiret_retourneSucces", async ({
@@ -1044,7 +1044,7 @@ test.describe("Scénario: champ identifiant — pattern HTML", () => {
     expect(pattern).toContain("-");
   });
 
-  // #813 : le test ci-dessus ne vérifiait que l'attribut HTML, jamais une soumission réelle —
+  // Le test ci-dessus ne vérifiait que l'attribut HTML, jamais une soumission réelle —
   // le bug (contrôle serveur plus strict que le pattern) n'était donc jamais détecté. Restaure
   // l'identifiant partagé e2euser dans un finally — sans quoi le login UI par identifiant fixe
   // "e2euser" (ex. totp.e2e.ts) échoue pour le reste du run.

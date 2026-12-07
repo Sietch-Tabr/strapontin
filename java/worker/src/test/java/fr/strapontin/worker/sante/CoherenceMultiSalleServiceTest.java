@@ -140,7 +140,7 @@ class CoherenceMultiSalleServiceTest {
     verify(logsAdminWorker, never()).inserer(anyString(), anyString(), anyString(), anyMap());
   }
 
-  // Cas réel documenté en production (#1246) : "L'Astrada" (nom_norm "l astrada") / identifiant
+  // Cas réel documenté en production : "L'Astrada" (nom_norm "l astrada") / identifiant
   // Eventim interne "lastrada marciac" — l'apostrophe élidée devient un espace côté nom_norm
   // ("l astrada", token "l" filtré par longueur) mais est absente côté source synthétique
   // ("lastrada"), aucun token commun sans ce fix.
@@ -287,7 +287,7 @@ class CoherenceMultiSalleServiceTest {
     verify(jdbc, never()).update(anyString(), any(SqlParameterSource.class));
   }
 
-  // #1203 : le containment doit porter sur des tokens complets, pas sur une sous-chaîne brute —
+  // Le containment doit porter sur des tokens complets, pas sur une sous-chaîne brute —
   // "kowa" est une sous-chaîne de "kowalski" sans être le même mot.
   @Test
   void detecterDoublons_sousChaineBruteSansTokenComplet_neJournalisePas() {

@@ -9,7 +9,7 @@ import {
 } from "@playwright/test";
 import { FICHIER_AUTH_ADMIN } from "../global-setup.js";
 
-// #949 : le pattern `playwrightRequest.newContext({ baseURL, storageState: FICHIER_AUTH_ADMIN })`
+// Le pattern `playwrightRequest.newContext({ baseURL, storageState: FICHIER_AUTH_ADMIN })`
 // était dupliqué une dizaine de fois entre admin.e2e.ts et admin-referentiel.e2e.ts.
 
 export const BASE_URL =
