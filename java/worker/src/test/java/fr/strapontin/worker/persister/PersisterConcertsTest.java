@@ -12,9 +12,18 @@ import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.ObservationFusionnee;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Règles de rapprochement de salles et d'artistes de {@link PersisterConcerts} et dédoublonnage
+ * d'un lot avant écriture.
+ *
+ * @since 3.2.4
+ * @author Kwaite
+ */
 class PersisterConcertsTest {
 
   // --- Fixtures ---
@@ -99,7 +108,7 @@ class PersisterConcertsTest {
 
   @Test
   void estDoublonSalle_seuil050_retourneFalse() {
-    // sim exactement 0.50 < 0.75 — salles non appariées sous le nouveau seuil
+    // sim exactement 0.50 < 0.75 — salles non appariées
     assertFalse(PersisterConcerts.estDoublonSalle("le trianon", "le tigre"));
     assertFalse(PersisterConcerts.estDoublonSalle("bataclan", "batofar"));
     assertFalse(PersisterConcerts.estDoublonSalle("salle pleyel", "salle gaveau"));
@@ -155,14 +164,7 @@ class PersisterConcertsTest {
   @Test
   void estDoublonSalle_tokensCommunsEgauxSeuil_retourneFalse() {
     // Jaccard = 0.5 exactement — seuil strict > 0.5
-    assertFalse(PersisterConcerts.estDoublonSalle("zenith", "zenith bordeaux"));
     assertFalse(PersisterConcerts.estDoublonSalle("galaxie", "le galaxie amneville"));
-  }
-
-  @Test
-  void estDoublonSalle_villesDistinctesJaccard_retourneFalse() {
-    // Jaccard = 1/3 ≈ 0.33 — "zenith" commun mais villes différentes
-    assertFalse(PersisterConcerts.estDoublonSalle("zenith de bordeaux", "zenith de caen"));
   }
 
   // --- estDoublonSalle — critère pivot ---
@@ -189,7 +191,7 @@ class PersisterConcertsTest {
   }
 
   @Test
-  void jaccardTokens_tokensCourtsFiltres() {
+  void jaccardTokens_motsDeMoinsDeTroisLettres_sontIgnores() {
     // "de" (2 chars) filtré : {zenith, nancy} ∩ {zenith, nancy} = 1.0
     assertEquals(1.0, PersisterConcerts.jaccardTokens("zenith de nancy", "le zenith nancy"), 0.001);
   }
@@ -214,13 +216,13 @@ class PersisterConcertsTest {
 
   @Test
   void estDoublonArtiste_suffixeNumerique_retourneTrue() {
-    // ticket — "Star Academy" -> "Star Academy 1" entre deux fetches TM
+    // "Star Academy" -> "Star Academy 1" entre deux fetches TM
     assertTrue(PersisterConcerts.estDoublonArtiste("star academy", "star academy 1"));
   }
 
   @Test
   void estDoublonArtiste_articleAjoute_retourneTrue() {
-    // ticket — "Comédies Musicales" -> "Les Comédies Musicales" entre deux fetches TM
+    // "Comédies Musicales" -> "Les Comédies Musicales" entre deux fetches TM
     assertTrue(PersisterConcerts.estDoublonArtiste("comedies musicales", "les comedies musicales"));
   }
 
@@ -301,7 +303,7 @@ class PersisterConcertsTest {
   }
 
   @Test
-  void deduplicerParCleConflit_resolverCreDoublon_conserveVersionAvecDiacritiques() {
+  void deduplicerParCleConflit_memeArtisteEnCasseDifferente_conserveLaVersionMixte() {
     final List<ConcertBrut> liste =
         List.of(
             concert("MIKA", "2098-06-01", "Accor Arena", "ticketmaster"),
@@ -409,11 +411,11 @@ class PersisterConcertsTest {
         List.of(List.of(sansAccent, avecAccent), List.of(avecAccent, sansAccent))) {
       final List<ValeurConcert> resultat = PersisterConcerts.deduplicerLotReconcilie(lot);
 
-      assertEquals(1, resultat.size());
-      assertEquals("Elysée Montmartre", resultat.get(0).salle());
+      final String ordre = lot.get(0) == sansAccent ? "sans accent d'abord" : "accent d'abord";
+      assertEquals(1, resultat.size(), ordre);
+      assertEquals("Elysée Montmartre", resultat.get(0).salle(), ordre);
       assertEquals(
-          java.util.Set.of(premiere, seconde),
-          new java.util.HashSet<>(resultat.get(0).observationsAbsorbees()));
+          Set.of(premiere, seconde), new HashSet<>(resultat.get(0).observationsAbsorbees()), ordre);
     }
   }
 

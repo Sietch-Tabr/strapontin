@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * Tests d'intégration de [FusionSallesClePorteeService] avec PostgreSQL réel (Testcontainers).
+ * Tests d'intégration de {@link FusionSallesClePorteeService} avec PostgreSQL réel (Testcontainers).
  *
  * @since 2.8.4
  * @author Kwaite
@@ -136,7 +136,7 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
     creerConcert("laurent voulzy", "20:30", "87", grandTheatre);
     creerConcert("laurent voulzy", "20:30", "87", operaLimoges);
 
-    fusionSallesClePortee.fusionner();
+    assertEquals(1, fusionSallesClePortee.fusionner());
 
     assertEquals(
         Boolean.TRUE,

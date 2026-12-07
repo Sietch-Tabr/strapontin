@@ -124,7 +124,7 @@ class GeocodageSallesSansPositionIntegrationTest extends AbstractWorkerIntegrati
     assertNull(latitude(salle));
   }
 
-  // Un homonyme d'une autre commune du même département ne localise pas la salle.
+  // Un homonyme dont la commune diffère de celle de la salle ne la localise pas.
   @Test
   void geocoder_homonymeDUneAutreCommune_laisseLaSalleSansPosition() {
     final UUID salle = salleSansPosition("Le Melo", true);
@@ -189,7 +189,20 @@ class GeocodageSallesSansPositionIntegrationTest extends AbstractWorkerIntegrati
   }
 
   @Test
-  void geocoder_salleSansConcertAVenir_neLInterrogePas() {
+  void geocoder_salleAvecSeulementUnConcertPasse_neLInterrogePas() {
+    final UUID salle = salleSansPosition("Salle ancienne", false);
+    jdbc.update(
+        "INSERT INTO evenements (artiste_norm, date, salle_norm, salle_id)"
+            + " VALUES ('artiste', CURRENT_DATE - 10, 'x', CAST(:id AS uuid))",
+        Map.of("id", salle.toString()));
+
+    geocodage.geocoder();
+
+    verify(nominatim, never()).rechercherLieux(anyString(), isNull());
+  }
+
+  @Test
+  void geocoder_salleSansAucunConcert_neLInterrogePas() {
     salleSansPosition("Salle vide", false);
 
     geocodage.geocoder();

@@ -1153,7 +1153,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_artisteRenommeAvecSuffixeNumerique_metsAJourPasInsertion() {
-    // ticket — "Star Academy" -> "Star Academy 1" entre deux fetches TM, même salle/date
+    // "Star Academy" -> "Star Academy 1" entre deux fetches TM, même salle/date
     persisterConcerts.persisterConcerts(
         seuls(List.of(concert("Star Academy", DATE_RECENTE, "Accor Arena", "ticketmaster"))));
     persisterConcerts.persisterConcerts(
@@ -1165,7 +1165,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_artisteRenommeAvecArticleAjoute_metsAJourPasInsertion() {
-    // ticket — "Comédies Musicales" -> "Les Comédies Musicales" entre deux fetches TM
+    // "Comédies Musicales" -> "Les Comédies Musicales" entre deux fetches TM
     persisterConcerts.persisterConcerts(
         seuls(
             List.of(
@@ -1399,7 +1399,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_reconciliationSalle_conserveSalleId() {
-    // ticket — le salleId ne doit pas être effacé lors de la réconciliation salle
+    // le salleId ne doit pas être effacé lors de la réconciliation salle
     jdbc.update(
         "INSERT INTO salles (salle_cle, nom, nom_norm) VALUES ('zenith paris', 'Zénith Paris',"
             + " 'zenith paris')",
@@ -1442,7 +1442,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_salleSourceIdInconnuDeSalleSources_upsertEtAttribueUuid() {
-    // ticket — une salle absente de salle_sources doit être upsertée automatiquement
+    // une salle absente de salle_sources doit être upsertée automatiquement
     persisterConcerts.persisterConcerts(
         seuls(
             List.of(
