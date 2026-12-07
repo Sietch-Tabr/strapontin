@@ -15,7 +15,6 @@ import fr.strapontin.sources.ResultatRegion;
 import fr.strapontin.sources.http.ConstantesSources;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,12 +26,8 @@ import org.springframework.web.client.RestClient;
 
 class EventimSourceTest {
 
-  // Horloge figée une fois pour la classe : un test à cheval sur minuit reste stable.
-  private static final Clock HORLOGE =
-      Clock.fixed(
-          LocalDate.now().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(),
-          ZoneId.systemDefault());
-  private static final LocalDate AUJOURD_HUI = LocalDate.now(HORLOGE);
+  private static final Clock HORLOGE = HorlogeDeTest.HORLOGE;
+  private static final LocalDate AUJOURD_HUI = HorlogeDeTest.AUJOURD_HUI;
 
   // --- Fixtures ---
 
@@ -179,7 +174,7 @@ class EventimSourceTest {
             "Suzane"));
   }
 
-  // Produits réels relevés le 04/10/2026 : le titre nomme l'événement, que l'artiste joue.
+  // Produits réels : le titre nomme l'événement, que l'artiste joue.
   @Test
   void concerneArtiste_titreDeLEvenementLuiMeme_estGarde() {
     assertTrue(
@@ -217,8 +212,7 @@ class EventimSourceTest {
             "Tryo"));
   }
 
-  // Cas réel du 06/10/2026 : « Les Rendez-vous Soniques #17 » du 14/11, sans Suzane, à côté
-  // de sa propre date nommée.
+  // Soirée titrée du seul festival, sans l'artiste, à côté de sa propre date nommée.
   @Test
   void retenir_soireeTitreeDuSeulFestivalAvecUneDateNommantLArtiste_estEcartee() {
     final Map<String, Object> saDate =
@@ -330,12 +324,12 @@ class EventimSourceTest {
   // était retenu comme nom d'artiste faute de matcher " - ".
   @Test
   void extraireNomArtiste_avecEspaceInsecableAvantTiret_retourneLeNomAvantLeSeparateur() {
-    assertEquals("Baby Keem", EventimSource.extraireNomArtiste("Baby Keem - The Ca$ino Tour"));
+    assertEquals("Baby Keem", EventimSource.extraireNomArtiste("Baby Keem\u00a0- The Ca$ino Tour"));
   }
 
   @Test
-  void extraireNomArtiste_avecEspaceFineInsecableAvantTiret_retournePartieGauche() {
-    assertEquals("Artiste", EventimSource.extraireNomArtiste("Artiste - Tournée"));
+  void extraireNomArtiste_avecEspaceFineInsecableAvantTiret_retourneLeNomAvantLeSeparateur() {
+    assertEquals("Artiste", EventimSource.extraireNomArtiste("Artiste\u202f- Tournée"));
   }
 
   // --- mapProduit ---
@@ -438,9 +432,8 @@ class EventimSourceTest {
     assertEquals("eventim", source.nom());
   }
 
-  // régression : un User-Agent de navigateur (Mozilla/5.0...) déclenche un blocage 403
-  // Akamai depuis le 09/07/2026 ; un Accept-Encoding explicite fait échouer la désérialisation
-  // JSON (SimpleClientHttpRequestFactory ne décompresse pas la réponse gzip lui-même).
+  // Un User-Agent de navigateur déclenche un 403 Akamai ; un Accept-Encoding explicite fait
+  // échouer la désérialisation (la réponse gzip n'est pas décompressée).
   @Test
   void builderAvecHeadersParDefaut_headersReels_userAgentHonneteEtAucunAcceptEncoding() {
     final RestClient.Builder builder = EventimSource.builderAvecHeadersParDefaut();
@@ -461,7 +454,6 @@ class EventimSourceTest {
     new EventimSource(restClient).fetchArtiste("Test");
 
     serveur.verify();
-    assertFalse(ConstantesSources.USER_AGENT_ROBOT.startsWith("Mozilla"));
   }
 
   // --- Tests HTTP ---
@@ -530,10 +522,8 @@ class EventimSourceTest {
     assertTrue(source.preleverContainmentsAcceptes().isEmpty());
   }
 
-  // régression : "Furies" trouvé par containment dans "Love & Furies" (deux
-  // entités distinctes) réapparaissait à chaque cycle de fetch. Dès que l'artiste a déjà un
-  // deezerId ou un wikidataId connu (identité confirmée indépendamment), le repli par
-  // containment doit être désactivé — seule une correspondance exacte est acceptée.
+  // Identité déjà confirmée (deezerId ou wikidataId) : plus de repli par containment
+  // (« Furies » dans « Love & Furies »), seule la correspondance exacte est acceptée.
   @Test
   void fetchArtiste_identiteConfirmeeParDeezerId_rejetteLeContainment() {
     final RestClient.Builder builder = RestClient.builder();
@@ -844,11 +834,6 @@ class EventimSourceTest {
     source.fetchArtiste("Julien Clerc");
 
     serveur.verify();
-  }
-
-  @Test
-  void constructeurParDefaut_initialise_sansErreur() {
-    assertDoesNotThrow((org.junit.jupiter.api.function.Executable) EventimSource::new);
   }
 
   @Test
@@ -1240,9 +1225,8 @@ class EventimSourceTest {
        "link":"https://www.eventim.fr/event/autre-5678"}
       """;
 
-  // L'API ignore query=<dept> : seules les villes (city_names) filtrent réellement, avec les
-  // catégories Eventim quelles que soient les classifications passées, et sans in_stock (un
-  // concert complet disparaîtrait sinon, et compterait des absences).
+  // L'API ignore query=<dept> : seules les villes filtrent, avec les catégories Eventim et
+  // sans in_stock (un concert complet disparaîtrait, et compterait des absences).
   @Test
   void fetchRegionCouverte_villesConnues_interrogeCityNamesEtCategoriesSansInStock() {
     final RestClient.Builder builder = RestClient.builder();

@@ -95,8 +95,6 @@ class TicketmasterSourceTest {
                 List.of(Map.of("name", "CHAPITEAU", "city", Map.of("name", "Nancy"))))));
   }
 
-  // Recherche de Bertrand Belin : cité en second, il reste l'artiste du concert, avec son propre
-  // identifiant, et les deux autres forment le plateau.
   // Plenitude Arena : un accès prioritaire vendu avec le nom de la salle n'est pas un concert.
   @Test
   void mapper_accesPrioritaireSansSpectacle_retourneNull() {
@@ -127,6 +125,8 @@ class TicketmasterSourceTest {
             evenementTMRaw(Map.of("name", "Julien Clerc + Priority Pass")), null));
   }
 
+  // Recherche de Bertrand Belin : cité en second, il reste l'artiste du concert, avec son propre
+  // identifiant, et les deux autres forment le plateau.
   @Test
   void mapper_artisteRechercheCiteEnSecond_retenuAvecLePlateau() {
     final ConcertBrut concert = MapeurEvenementTM.mapper(coPlateauTM(), "Bertrand Belin");
@@ -490,7 +490,7 @@ class TicketmasterSourceTest {
   }
 
   @Test
-  void fetchArtiste_metsAJourLeQuota() {
+  void fetchArtiste_reponseAvecEntetesDeQuota_metsAJourLeQuota() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
     final RestClient restClient = builder.build();
@@ -526,7 +526,12 @@ class TicketmasterSourceTest {
     final RestClient restClient = builder.build();
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("/events.json")))
+        .expect(
+            requestTo(
+                org.hamcrest.Matchers.allOf(
+                    org.hamcrest.Matchers.containsString("/events.json"),
+                    org.hamcrest.Matchers.containsString("attractionId=tm-123"),
+                    org.hamcrest.Matchers.containsString("tm-456"))))
         .andRespond(
             withSuccess(reponsePageTMJson(1, true), MediaType.APPLICATION_JSON)
                 .header("Rate-Limit-Available", "9800")
@@ -542,8 +547,12 @@ class TicketmasterSourceTest {
 
   @Test
   void accepteIdentifiantSalle_prefixeTm_retourneVrai() {
+    assertTrue(new TicketmasterSource("fake-key").accepteIdentifiantSalle("tm:rZFSnyZdFvA"));
+  }
+
+  @Test
+  void accepteIdentifiantSalle_autrePrefixeSansPrefixeOuNul_retourneFaux() {
     final TicketmasterSource source = new TicketmasterSource("fake-key");
-    assertTrue(source.accepteIdentifiantSalle("tm:rZFSnyZdFvA"));
     assertFalse(source.accepteIdentifiantSalle("eventim:internal:accor arena"));
     assertFalse(source.accepteIdentifiantSalle("rZFSnyZdFvA"));
     assertFalse(source.accepteIdentifiantSalle(null));
@@ -577,7 +586,7 @@ class TicketmasterSourceTest {
     final RestClient restClient = builder.build();
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("/events.json")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("venueId=venue-123&")))
         .andRespond(
             withSuccess(reponsePageTMJson(1, true), MediaType.APPLICATION_JSON)
                 .header("Rate-Limit-Available", "9800")
@@ -794,7 +803,12 @@ class TicketmasterSourceTest {
     final RestClient restClient = builder.build();
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("/events.json")))
+        .expect(
+            requestTo(
+                org.hamcrest.Matchers.allOf(
+                    org.hamcrest.Matchers.containsString("/events.json"),
+                    org.hamcrest.Matchers.containsString("latlong=48."),
+                    org.hamcrest.Matchers.containsString("radius="))))
         .andRespond(
             withSuccess(reponsePageTMJson(1, true), MediaType.APPLICATION_JSON)
                 .header("Rate-Limit-Available", "9800")
@@ -973,7 +987,7 @@ class TicketmasterSourceTest {
   }
 
   @Test
-  void mapEvenement_preventeSansDateLisible_garderLaPremiere() {
+  void mapEvenement_preventeSansDateLisible_retientLaPremiere() {
     final ConcertBrut concert =
         concertAvecPreventes(
             "onsale",
@@ -1134,12 +1148,13 @@ class TicketmasterSourceTest {
                 .body(CORPS_QUOTA_EPUISE)
                 .contentType(MediaType.APPLICATION_JSON));
 
+    final long avant = System.currentTimeMillis();
     final TicketmasterSource source = new TicketmasterSource("fake-key", restClient);
     assertEquals(TicketmasterSource.StatutIdTM.INDETERMINE, source.verifierAttraction("K1"));
     assertTrue(source.quotaEpuise());
     assertEquals(0, source.obtenirQuota().dispo());
     // Une date de nouvel essai est toujours fixée : sans elle, les cycles restaient suspendus.
-    assertTrue(source.obtenirQuota().reset() > System.currentTimeMillis());
+    assertTrue(source.obtenirQuota().reset() > avant + 3_000_000L);
     serveur.verify();
   }
 
@@ -1300,9 +1315,8 @@ class TicketmasterSourceTest {
     assertEquals(1, bilan.erreursHttp());
   }
 
-  // Un 429 (Spike Arrest) reste compté comme n'importe quelle autre erreur HTTP dans le bilan —
-  // seul le message de log distingue ce cas pour objectiver la latence réseau réelle, sans
-  // changer le comportement fonctionnel observable ici.
+  // Un 429 (Spike Arrest) reste compté comme toute autre erreur HTTP dans le bilan ; seul le
+  // message de log le distingue.
   @Test
   void preleverBilan_reponse429_compteUneErreurCommeToutAutreEchec() {
     final RestClient.Builder builder = RestClient.builder();
@@ -1340,10 +1354,8 @@ class TicketmasterSourceTest {
     assertEquals(0, second.erreursHttp());
   }
 
-  // concertsManques reste une métrique TM spécifique, distincte du bilan appels/erreurs commun
-  // : pagination plafonnée à NB_PAGES_MAX (6) pages de 200 événements, totalElements=1300
-  // déclenche un plafonnement (7 pages nécessaires) laissant 1300 - 6 = 1294 concerts non
-  // récupérés (6 pages fetchées, 1 événement par page dans la fixture).
+  // concertsManques, distinct du bilan commun : 1300 événements demandent 7 pages, 6 sont
+  // lues (1 événement par page ici), d'où 1294 concerts non récupérés.
   @Test
   void preleverConcertsManques_paginationPlafonnee_compteLesConcertsNonRecuperes() {
     final RestClient.Builder builder = RestClient.builder();

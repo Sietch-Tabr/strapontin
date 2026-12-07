@@ -21,12 +21,8 @@ import org.junit.jupiter.api.Test;
 
 class EventimLieuxFetcherTest {
 
-  // Horloge figée une fois pour toute la classe : un test à cheval sur minuit reste stable.
-  private static final java.time.Clock HORLOGE =
-      java.time.Clock.fixed(
-          LocalDate.now().atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant(),
-          java.time.ZoneId.systemDefault());
-  private static final LocalDate AUJOURD_HUI = LocalDate.now(HORLOGE);
+  private static final java.time.Clock HORLOGE = HorlogeDeTest.HORLOGE;
+  private static final LocalDate AUJOURD_HUI = HorlogeDeTest.AUJOURD_HUI;
 
   private static final int TAILLE_PAGE = 20;
   private static final int PLAFOND = EventimSource.PLAFOND_PAGES;
@@ -169,8 +165,7 @@ class EventimLieuxFetcherTest {
     assertThat(incomplete.concertsRecus()).containsOnly(duLieu);
   }
 
-  // Lieu en échec : ses concerts non reçus ne sont pas absents (ancien comportement : couverture
-  // complète supposée, une absence par concert du lieu).
+  // Lieu en échec : ses concerts non reçus ne sont pas absents (aucune absence comptée).
   @Test
   void fetchLieu_echecHttp_leveReponseIncompleteAvecLesConcertsRecus() {
     final LocalDate demain = AUJOURD_HUI.plusDays(1);
