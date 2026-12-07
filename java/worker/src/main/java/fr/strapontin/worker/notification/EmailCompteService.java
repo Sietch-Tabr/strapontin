@@ -8,6 +8,7 @@ import com.resend.Resend;
 import com.resend.services.emails.model.CreateEmailOptions;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.quota.GestionQuotaResendWorker;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -34,6 +35,7 @@ public class EmailCompteService {
   private final ConfigServiceWorker configService;
   private final GestionQuotaResendWorker gestionQuotaResendWorker;
   private final FabriqueResend fabriqueResend;
+  private final Clock horloge;
 
   /**
    * @param configService lecture de RESEND_API_KEY/CONTACT_EMAIL/PUBLIC_BASE_URL
@@ -43,7 +45,7 @@ public class EmailCompteService {
   public EmailCompteService(
       final ConfigServiceWorker configService,
       final GestionQuotaResendWorker gestionQuotaResendWorker) {
-    this(configService, gestionQuotaResendWorker, Resend::new);
+    this(configService, gestionQuotaResendWorker, Resend::new, Clock.system(PARIS));
   }
 
   /* package-private : constructeur de test, fabrique Resend substituable
@@ -52,6 +54,16 @@ public class EmailCompteService {
       final ConfigServiceWorker configService,
       final GestionQuotaResendWorker gestionQuotaResendWorker,
       final FabriqueResend fabriqueResend) {
+    this(configService, gestionQuotaResendWorker, fabriqueResend, Clock.system(PARIS));
+  }
+
+  /* package-private : horloge substituable par les tests (même package). */
+  EmailCompteService(
+      final ConfigServiceWorker configService,
+      final GestionQuotaResendWorker gestionQuotaResendWorker,
+      final FabriqueResend fabriqueResend,
+      final Clock horloge) {
+    this.horloge = horloge;
     this.configService = configService;
     this.gestionQuotaResendWorker = gestionQuotaResendWorker;
     this.fabriqueResend = fabriqueResend;
@@ -65,7 +77,7 @@ public class EmailCompteService {
    * @return {@code true} si l'email a été envoyé
    */
   public boolean envoyerRelanceInactivite(final String email, final int joursGrace) {
-    final LocalDate dateLimite = LocalDate.now(PARIS).plusDays(joursGrace);
+    final LocalDate dateLimite = LocalDate.now(horloge).plusDays(joursGrace);
     return envoyer(email, baseUrl -> EmailCompteTemplate.relanceInactivite(dateLimite, baseUrl));
   }
 

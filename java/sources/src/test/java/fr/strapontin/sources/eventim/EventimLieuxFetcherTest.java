@@ -21,6 +21,13 @@ import org.junit.jupiter.api.Test;
 
 class EventimLieuxFetcherTest {
 
+  // Horloge figée une fois pour toute la classe : un test à cheval sur minuit reste stable.
+  private static final java.time.Clock HORLOGE =
+      java.time.Clock.fixed(
+          LocalDate.now().atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant(),
+          java.time.ZoneId.systemDefault());
+  private static final LocalDate AUJOURD_HUI = LocalDate.now(HORLOGE);
+
   private static final int TAILLE_PAGE = 20;
   private static final int PLAFOND = EventimSource.PLAFOND_PAGES;
 
@@ -56,7 +63,8 @@ class EventimLieuxFetcherTest {
           requetes.add(uri);
           return chargeur.apply(uri);
         },
-        () -> true);
+        () -> true,
+        HORLOGE);
   }
 
   private List<String> datesDebut() {
@@ -69,7 +77,7 @@ class EventimLieuxFetcherTest {
 
   @Test
   void fetchLieu_resultatSousLePlafond_uneSeuleFenetreFiltreeParLieu() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
 
     final List<ConcertBrut> concerts =
         fetcher(_ -> reponse(List.of(concert(demain, "77")), 1, 1))
@@ -85,7 +93,7 @@ class EventimLieuxFetcherTest {
   // Libellé périmé : le code postal retrouve les produits du lieu renommé, pas ceux des voisins.
   @Test
   void fetchLieuParCodePostal_lieuRenomme_neGardeQueLesProduitsDeCeLieu() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
     final ConcertBrut duLieu =
         ConcertBrut.nouveau()
             .artiste("Iramaku")
@@ -120,7 +128,7 @@ class EventimLieuxFetcherTest {
   // Réponse tronquée : les concerts des voisins du code postal ne sont pas rattachés au lieu.
   @Test
   void fetchLieuParCodePostal_couvertureTronquee_neRenvoieQueLesConcertsDuLieu() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
     final ConcertBrut duLieu =
         ConcertBrut.nouveau()
             .artiste("Iramaku")
@@ -165,7 +173,7 @@ class EventimLieuxFetcherTest {
   // complète supposée, une absence par concert du lieu).
   @Test
   void fetchLieu_echecHttp_leveReponseIncompleteAvecLesConcertsRecus() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
     final EventimLieuxFetcher lieux =
         fetcher(
             uri ->
@@ -182,7 +190,7 @@ class EventimLieuxFetcherTest {
 
   @Test
   void fetchLieu_pagesDeProduitsHorsSpectacleAvantLesConcerts_atteintLesConcerts() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
     final EventimLieuxFetcher lieux =
         fetcher(
             uri -> {
@@ -201,7 +209,7 @@ class EventimLieuxFetcherTest {
 
   @Test
   void fetchLieu_pageSansAucunProduit_arreteLaPagination() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
     final EventimLieuxFetcher lieux =
         fetcher(
             uri ->
@@ -217,7 +225,7 @@ class EventimLieuxFetcherTest {
 
   @Test
   void fetchVilles_premiereFenetrePlafonnee_repriseAuDernierJourRecu() {
-    final LocalDate derniereDate = LocalDate.now().plusDays(20);
+    final LocalDate derniereDate = AUJOURD_HUI.plusDays(20);
     final int totalAnnonce = 10_000;
 
     final ResultatRegion resultat =
@@ -230,14 +238,14 @@ class EventimLieuxFetcherTest {
                 })
             .fetchVilles(List.of("Lyon"), Set.of("69"), List.of("Concerts"));
 
-    assertThat(datesDebut()).containsExactly(LocalDate.now().toString(), derniereDate.toString());
+    assertThat(datesDebut()).containsExactly(AUJOURD_HUI.toString(), derniereDate.toString());
     assertThat(resultat.concerts()).hasSize(TAILLE_PAGE * PLAFOND + 1);
-    assertThat(resultat.horizon()).isEqualTo(LocalDate.now().plusMonths(6).minusDays(1));
+    assertThat(resultat.horizon()).isEqualTo(AUJOURD_HUI.plusMonths(6).minusDays(1));
   }
 
   @Test
   void fetchVilles_totalPagesSousLePlafond_litChaquePageSansTopEtCouvreTout() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
 
     final ResultatRegion resultat =
         fetcher(_ -> reponse(page(demain, "69"), 2267, 3))
@@ -247,12 +255,12 @@ class EventimLieuxFetcherTest {
     assertThat(requetes).extracting(URI::getQuery).noneMatch(q -> q.contains("top="));
     assertThat(requetes.get(2).getQuery()).contains("page=3");
     assertThat(resultat.concerts()).hasSize(TAILLE_PAGE * 3);
-    assertThat(resultat.horizon()).isEqualTo(LocalDate.now().plusMonths(6).minusDays(1));
+    assertThat(resultat.horizon()).isEqualTo(AUJOURD_HUI.plusMonths(6).minusDays(1));
   }
 
   @Test
   void fetchVilles_plafondSansProgressionDeDate_horizonVeilleDuDernierJour() {
-    final LocalDate aujourdHui = LocalDate.now();
+    final LocalDate aujourdHui = AUJOURD_HUI;
 
     final ResultatRegion resultat =
         fetcher(_ -> reponse(page(aujourdHui, "69"), 10_000, PLAFOND))
@@ -263,7 +271,7 @@ class EventimLieuxFetcherTest {
 
   @Test
   void fetchVilles_echecHttp_horizonNullConcertsDejaRecusConserves() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
 
     final ResultatRegion resultat =
         fetcher(
@@ -279,7 +287,7 @@ class EventimLieuxFetcherTest {
 
   @Test
   void fetchVilles_villeHomonymeAutreDepartement_concertEcarte() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
 
     final ResultatRegion resultat =
         fetcher(_ -> reponse(List.of(concert(demain, "69"), concert(demain, "33")), 2, 1))
@@ -315,7 +323,7 @@ class EventimLieuxFetcherTest {
 
   @Test
   void fetchVilles_codePostalReponsePleine_repriseAuDernierJourSansPage() {
-    final LocalDate derniereDate = LocalDate.now().plusDays(12);
+    final LocalDate derniereDate = AUJOURD_HUI.plusDays(12);
     final List<ConcertBrut> pleine =
         IntStream.range(0, EventimSource.TOP_MAX)
             .mapToObj(_ -> concert(derniereDate, "75"))
@@ -324,7 +332,7 @@ class EventimLieuxFetcherTest {
     fetcher(
             uri ->
                 uri.getQuery().contains("postal_code=75001")
-                        && uri.getQuery().contains("date_from=" + LocalDate.now())
+                        && uri.getQuery().contains("date_from=" + AUJOURD_HUI)
                     ? reponse(pleine, 3120, 63)
                     : PageProduitsEventim.VIDE)
         .fetchVilles(List.of(), Set.of("75"), List.of("Concerts"));
@@ -345,13 +353,14 @@ class EventimLieuxFetcherTest {
 
   @Test
   void fetchVilles_attenteInterrompue_horizonNull() {
-    final LocalDate demain = LocalDate.now().plusDays(1);
+    final LocalDate demain = AUJOURD_HUI.plusDays(1);
     final EventimLieuxFetcher fetcher =
         new EventimLieuxFetcher(
             "https://api.eventim.test/products",
             "web__eventim-fr",
             _ -> reponse(page(demain, "69"), 80, 4),
-            () -> false);
+            () -> false,
+            HORLOGE);
 
     final ResultatRegion resultat =
         fetcher.fetchVilles(List.of("Lyon"), Set.of("69"), List.of("Concerts"));

@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.AbstractWorkerIntegrationTest;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -809,7 +808,9 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
     assertEquals(List.of("notifications_non_envoyees"), actifs());
     assertEquals(
-        LocalDate.now().minusDays(3).toString(),
+        // Date lue dans la ligne insérée : indépendante de l'horloge de la JVM et de minuit.
+        jdbc.queryForObject(
+            "SELECT min(cree_le)::date::text FROM user_matches", Map.of(), String.class),
         jdbc.queryForObject(
             "SELECT details->>'plusAncien' FROM signalements_matching"
                 + " WHERE type = 'notifications_non_envoyees'",

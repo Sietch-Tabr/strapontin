@@ -17,6 +17,8 @@ import com.resend.services.emails.Emails;
 import com.resend.services.emails.model.CreateEmailOptions;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.quota.GestionQuotaResendWorker;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -74,8 +76,10 @@ class EmailCompteServiceTest {
     final Resend resendMock = mock(Resend.class);
     final Emails emailsMock = mock(Emails.class);
     when(resendMock.emails()).thenReturn(emailsMock);
+    final ZoneId paris = ZoneId.of("Europe/Paris");
+    final Clock horloge = Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), paris);
     final EmailCompteService service =
-        new EmailCompteService(configService, gestionQuotaResendWorker, cle -> resendMock);
+        new EmailCompteService(configService, gestionQuotaResendWorker, cle -> resendMock, horloge);
 
     assertTrue(service.envoyerRelanceInactivite("a@test.fr", 15));
 
@@ -84,7 +88,7 @@ class EmailCompteServiceTest {
     verify(emailsMock).send(options.capture());
     final String dateLimite =
         DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH)
-            .format(LocalDate.now(ZoneId.of("Europe/Paris")).plusDays(15));
+            .format(LocalDate.now(horloge).plusDays(15));
     assertTrue(options.getValue().getHtml().contains("avant le " + dateLimite + " inclus"));
     assertTrue(options.getValue().getText().contains("avant le " + dateLimite + " inclus"));
     assertTrue(options.getValue().getText().contains("Me reconnecter : https://strapontin.fr"));

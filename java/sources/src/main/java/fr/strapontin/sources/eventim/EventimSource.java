@@ -18,6 +18,7 @@ import fr.strapontin.sources.http.ConstantesSources;
 import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.sources.http.UriSources;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -77,6 +78,8 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
 
   private final RestClient restClient;
 
+  private final Clock horloge;
+
   // Compteur cumulé depuis le dernier prélèvement (remonté dans logs_admin par
   // le worker, via un composant partagé).
   private final CompteurBilanFetch compteurBilan = new CompteurBilanFetch();
@@ -120,6 +123,12 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
    * @param restClient client HTTP Spring à utiliser
    */
   public EventimSource(final RestClient restClient) {
+    this(restClient, Clock.systemDefaultZone());
+  }
+
+  /* package-private : horloge injectée par les tests (même package). */
+  EventimSource(final RestClient restClient, final Clock horloge) {
+    this.horloge = Objects.requireNonNull(horloge, "horloge");
     this.restClient = Objects.requireNonNull(restClient, "restClient");
     this.attractionResolver =
         new EventimAttractionResolver(this.restClient, compteurBilan, BASE_URL, WEB_ID);
@@ -129,7 +138,8 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
                 BASE_URL + "/v1/products",
                 WEB_ID,
                 uri -> chargerPageProduits(uri, null, null, null),
-                this::attendreEntrePagesEventim));
+                this::attendreEntrePagesEventim,
+                horloge));
   }
 
   /**
@@ -347,10 +357,10 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
 
   private ResultatArtisteEventim fetchProduitsParAttraction(
       final String attractionId, final String artisteFallback) {
-    final LocalDate dateFin = LocalDate.now().plusMonths(24);
+    final LocalDate dateFin = LocalDate.now(horloge).plusMonths(24);
     final List<ConcertBrut> concerts = new ArrayList<>();
     final String artisteSourceId = "eventim:" + attractionId;
-    LocalDate debut = LocalDate.now();
+    LocalDate debut = LocalDate.now(horloge);
     for (int fenetre = 0; fenetre < NB_FENETRES_ARTISTE; fenetre++) {
       if (fenetre > 0 && !attendreEntrePagesEventim()) {
         return new ResultatArtisteEventim(concerts, false);

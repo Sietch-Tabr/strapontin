@@ -25,6 +25,13 @@ import org.springframework.web.client.RestClient;
 
 class EventimSourceTest {
 
+  // Horloge figée une fois pour la classe : un test à cheval sur minuit reste stable.
+  private static final java.time.Clock HORLOGE =
+      java.time.Clock.fixed(
+          LocalDate.now().atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant(),
+          java.time.ZoneId.systemDefault());
+  private static final LocalDate AUJOURD_HUI = LocalDate.now(HORLOGE);
+
   // --- Fixtures ---
 
   private static Map<String, Object> produitEventimRaw() {
@@ -876,7 +883,7 @@ class EventimSourceTest {
           "startDate":"%s","location":{"name":"Accor Arena","city":"Paris","postalCode":"75012"}}},
           "link":"https://www.eventim.fr/event/julien-clerc-%d"}
         """;
-    final LocalDate jour = LocalDate.now().plusDays(30);
+    final LocalDate jour = AUJOURD_HUI.plusDays(30);
     final String pleine =
         java.util.stream.IntStream.range(0, 50)
             .mapToObj(n -> produit.formatted(jour + "T20:00:00", n))
@@ -886,7 +893,7 @@ class EventimSourceTest {
             requestTo(
                 org.hamcrest.Matchers.allOf(
                     org.hamcrest.Matchers.containsString("top=50"),
-                    org.hamcrest.Matchers.containsString("date_from=" + LocalDate.now()))))
+                    org.hamcrest.Matchers.containsString("date_from=" + AUJOURD_HUI))))
         .andRespond(
             withSuccess(
                 "{\"products\":[" + pleine + "],\"totalResults\":51}", MediaType.APPLICATION_JSON));
@@ -898,7 +905,7 @@ class EventimSourceTest {
                 MediaType.APPLICATION_JSON));
 
     final List<ConcertBrut> resultats =
-        new EventimSource(builder.build()).fetchArtiste("Julien Clerc");
+        new EventimSource(builder.build(), HORLOGE).fetchArtiste("Julien Clerc");
 
     serveur.verify();
     assertEquals(51, resultats.size());
@@ -1180,7 +1187,7 @@ class EventimSourceTest {
                     + PRODUIT_SAINT_DENIS
                     + "],\"totalResults\":2}",
                 MediaType.APPLICATION_JSON));
-    final EventimSource source = new EventimSource(builder.build());
+    final EventimSource source = new EventimSource(builder.build(), HORLOGE);
     source.definirFournisseurVilles(depts -> List.of("Saint Denis"));
 
     final ResultatRegion resultat = source.fetchRegionCouverte(List.of("93"), List.of("music"));
@@ -1188,7 +1195,7 @@ class EventimSourceTest {
     serveur.verify();
     assertEquals(1, resultat.concerts().size());
     assertEquals("93", resultat.concerts().get(0).dept());
-    assertEquals(LocalDate.now().plusMonths(6).minusDays(1), resultat.horizon());
+    assertEquals(AUJOURD_HUI.plusMonths(6).minusDays(1), resultat.horizon());
   }
 
   @Test
