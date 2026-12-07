@@ -48,7 +48,8 @@ class SecurityConfigurationRoutesDevTest {
   static class ChaineSansProfilDev {
     @Bean
     SecurityFilterChain chaine(final HttpSecurity http) {
-      return construire(http, new SecurityConfiguration(null, new MockEnvironment()).profilDev());
+      return construire(
+          http, new SecurityConfiguration(null, new MockEnvironment()).estProfilDev());
     }
   }
 
@@ -60,7 +61,7 @@ class SecurityConfigurationRoutesDevTest {
     SecurityFilterChain chaine(final HttpSecurity http) {
       final MockEnvironment dev = new MockEnvironment();
       dev.setActiveProfiles("dev");
-      return construire(http, new SecurityConfiguration(null, dev).profilDev());
+      return construire(http, new SecurityConfiguration(null, dev).estProfilDev());
     }
   }
 
@@ -113,20 +114,20 @@ class SecurityConfigurationRoutesDevTest {
   }
 
   @Test
-  void profilDev_profilDevActif_estVrai() {
+  void estProfilDev_profilDevActif_estVrai() {
     final MockEnvironment dev = new MockEnvironment();
     dev.setActiveProfiles("dev");
 
-    assertTrue(new SecurityConfiguration(null, dev).profilDev());
+    assertTrue(new SecurityConfiguration(null, dev).estProfilDev());
   }
 
   @Test
-  void profilDev_profilProdOuAucunProfil_estFaux() {
+  void estProfilDev_profilProdOuAucunProfil_estFaux() {
     final MockEnvironment prod = new MockEnvironment();
     prod.setActiveProfiles("prod");
 
-    assertFalse(new SecurityConfiguration(null, prod).profilDev());
-    assertFalse(new SecurityConfiguration(null, new MockEnvironment()).profilDev());
+    assertFalse(new SecurityConfiguration(null, prod).estProfilDev());
+    assertFalse(new SecurityConfiguration(null, new MockEnvironment()).estProfilDev());
   }
 
   @Test
