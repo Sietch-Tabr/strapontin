@@ -60,8 +60,8 @@ final class ExtracteurVenteTM {
     final List<Map<String, Object>> presales =
         sales != null ? JsonExterne.listeOuNull(sales.get("presales")) : null;
     final Map<String, Object> presale = choisirPrevente(presales);
-    String presaleDebut = (String) presale.get("startDateTime");
-    final String presaleNom = (String) presale.get(CLE_NAME);
+    String presaleDebut = texteOuNull(presale.get("startDateTime"));
+    final String presaleNom = texteOuNull(presale.get(CLE_NAME));
 
     if (STATUT_OFFSALE.equals(statut)) {
       final String presaleRequalifiee = requalifierOffsaleEnPresale(sales, presaleDebut);
@@ -71,6 +71,11 @@ final class ExtracteurVenteTM {
       }
     }
     return new InfosVenteTM(statut, presaleDebut, presaleNom);
+  }
+
+  // Une valeur qui n'est pas du texte (réponse inattendue) est ignorée, jamais une exception.
+  private static String texteOuNull(final Object valeur) {
+    return valeur instanceof String texte ? texte : null;
   }
 
   /**

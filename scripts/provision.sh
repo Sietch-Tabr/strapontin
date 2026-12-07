@@ -74,7 +74,7 @@ fi
 DB_PASSWORD=$(openssl rand -hex 16)
 
 printf "APP_CONFIG_SECRET (laisser vide pour en générer un nouveau) : "
-read -r APP_CONFIG_SECRET
+read -rs APP_CONFIG_SECRET
 echo ""
 
 if [ -z "$APP_CONFIG_SECRET" ]; then

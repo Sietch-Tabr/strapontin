@@ -227,9 +227,27 @@ class ReleasesGithubTest {
   void plusRecente_corpsTropGros_retourneVideSansPropager() {
     final MockRestServiceServer[] serveur = new MockRestServiceServer[1];
     final ReleasesGithub releases = releases(serveur, false, new HorlogeMobile());
-    repondre(serveur[0], "[" + " ".repeat(LectureBornee.MAX_JSON + 1) + "]");
+    // Une release valide en tête : sans plafond, elle serait lue et proposée.
+    repondre(
+        serveur[0],
+        "[" + release("v3.2.0", false, false, ASSETS) + " ".repeat(LectureBornee.MAX_JSON) + "]");
 
     assertTrue(releases.plusRecente(Version.analyser("3.1.5")).isEmpty());
+  }
+
+  @Test
+  void plusRecente_githubEnPanne_neRefaitPasUneRequeteATousLesAppels() {
+    final MockRestServiceServer[] serveur = new MockRestServiceServer[1];
+    final ReleasesGithub releases = releases(serveur, false, new HorlogeMobile());
+    serveur[0]
+        .expect(MockRestRequestMatchers.anything())
+        .andRespond(MockRestResponseCreators.withServerError());
+
+    releases.plusRecente(Version.analyser("3.1.5"));
+
+    // Une seconde requête ferait échouer le serveur simulé : une seule est attendue.
+    assertTrue(releases.plusRecente(Version.analyser("3.1.5")).isEmpty());
+    serveur[0].verify();
   }
 
   @Test

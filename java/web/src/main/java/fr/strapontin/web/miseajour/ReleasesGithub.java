@@ -72,10 +72,9 @@ public class ReleasesGithub {
     this(
         restClient,
         mapper,
-        environnement.acceptsProfiles(Profiles.of("dev")),
+        Objects.requireNonNull(environnement, "environnement").acceptsProfiles(Profiles.of("dev")),
         depot,
         Clock.systemUTC());
-    Objects.requireNonNull(environnement, "environnement");
   }
 
   /* package-private : horloge et politique injectées par les tests. */
@@ -140,7 +139,11 @@ public class ReleasesGithub {
         | UncheckedIOException
         | JacksonException e) {
       LOG.warn("Releases GitHub illisibles : {}", e.getMessage());
-      return courant == null ? List.of() : courant.versions();
+      // La dernière lecture est gardée pour la durée de validité : tant que GitHub est en
+      // panne, chaque appel ne refait pas une requête (60 par heure sans jeton).
+      final List<Version> anciennes = courant == null ? List.of() : courant.versions();
+      cache.set(new Cache(horloge.instant(), anciennes));
+      return anciennes;
     }
   }
 

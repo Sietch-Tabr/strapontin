@@ -47,6 +47,11 @@ suivre() {
         return "$code"
       fi
     else
+      # Hors 255 (échec de ssh), la connexion a marché : c'est le journal qui manque.
+      if [ "$?" -ne 255 ]; then
+        echo "suivi : aucun run n'a été lancé sur le LXC" >&2
+        return 98
+      fi
       echecs=$((echecs + 1))
       if [ "$echecs" -ge 120 ]; then
         echo "suivi : LXC injoignable depuis 10 minutes (le run continue sur le LXC : --suivre)" >&2
@@ -76,11 +81,19 @@ install -d -m 0700 -o root -g root "$DOSSIER"
 [ "$(stat -c '%a:%U' "$DOSSIER")" = "700:root" ] \
   || { echo "ERREUR : $DOSSIER doit appartenir à root en 0700" >&2; exit 2; }
 
-# Un seul run à la fois : deux boucles déclencheraient des jobs en parallèle.
-if [ -f "$DOSSIER/verrou" ] && kill -0 "$(cat "$DOSSIER/verrou")" 2>/dev/null; then
-  echo "ERREUR : un run est déjà en cours (bash scripts/declencher-jobs-dev.sh --suivre)" >&2
-  exit 3
+# Un seul run à la fois : deux boucles déclencheraient des jobs en parallèle. Le verrou est pris
+# tout de suite (création exclusive), avant les contrôles qui durent plusieurs secondes.
+prendre_verrou() { (set -C; echo $$ > "$DOSSIER/verrou") 2>/dev/null; }
+if ! prendre_verrou; then
+  if kill -0 "$(cat "$DOSSIER/verrou" 2>/dev/null)" 2>/dev/null; then
+    echo "ERREUR : un run est déjà en cours (bash scripts/declencher-jobs-dev.sh --suivre)" >&2
+    exit 3
+  fi
+  rm -f "$DOSSIER/verrou"
+  prendre_verrou || { echo "ERREUR : un autre lancement vient de prendre le verrou" >&2; exit 3; }
 fi
+# Un contrôle qui échoue rend le verrou ; une fois la boucle partie, c'est elle qui le tient.
+trap 'rm -f "$DOSSIER/verrou"' EXIT
 
 # Contrôles préalables : mieux vaut échouer ici qu'attendre 15 minutes par job.
 declencheur=/opt/strapontin/exploitation/declencher-job.sh
@@ -147,6 +160,12 @@ BOUCLE
 rm -f $DOSSIER/fin
 setsid nohup bash -c 'echo $$ > $DOSSIER/verrou; bash $DOSSIER/boucle.sh "$0" "$1"; rm -f $DOSSIER/verrou' \
   "$attente_max" "$jobs" > $DOSSIER/journal.log 2>&1 < /dev/null &
+# Le verrou porte le numéro du lanceur jusqu'à ce que la boucle y écrive le sien.
+for _ in $(seq 1 50); do
+  [ "$(cat "$DOSSIER/verrou" 2>/dev/null)" != "$$" ] && break
+  sleep 0.1
+done
+trap - EXIT
 echo "run lancé sur le LXC (jobs : $jobs)"
 LANCEUR
 

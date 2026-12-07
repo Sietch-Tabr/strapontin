@@ -43,7 +43,8 @@ controler_retard() {
     depuis="$(cat "$ETAT_RETARD")"
     # Le fichier est écrit par ce script : un contenu qui n'est pas un nombre est ignoré.
     case "$depuis" in '' | *[!0-9]*) depuis="$maintenant" ;; esac
-    jours=$(((maintenant - depuis) / 86400))
+    # 10# : un zéro en tête ne se lit pas en octal, qui ferait échouer l'arithmétique.
+    jours=$(((maintenant - 10#$depuis) / 86400))
     if [ "$jours" -ge "$RETARD_MAX_JOURS" ]; then
         ajouter_ecarts "mises à jour du système en retard : $en_attente paquet(s) en attente depuis $jours jour(s)"
     fi
