@@ -4,6 +4,7 @@
  */
 package fr.strapontin.sources.eventim;
 
+import java.time.LocalDate;
 import java.util.Map;
 
 /**
@@ -16,6 +17,7 @@ import java.util.Map;
 final class PassEventim {
 
   private static final int LONGUEUR_DATE = 10;
+  private static final int HEURE_FIN_DE_NUIT_MAX = 12;
 
   private PassEventim() {}
 
@@ -34,6 +36,17 @@ final class PassEventim {
       return null;
     }
     final String jourFin = fin.substring(0, LONGUEUR_DATE);
-    return jourFin.compareTo(date) > 0 ? jourFin : null;
+    if (jourFin.compareTo(date) <= 0) {
+      return null;
+    }
+    return finDeNuit(date, jourFin, fin) ? null : jourFin;
+  }
+
+  // Un concert à minuit pile qui finit au petit matin n'est pas un pass.
+  private static boolean finDeNuit(final String date, final String jourFin, final String fin) {
+    final boolean lendemain = LocalDate.parse(date).plusDays(1).toString().equals(jourFin);
+    final int heureFin =
+        fin.length() >= LONGUEUR_DATE + 3 ? Integer.parseInt(fin.substring(11, 13)) : 24;
+    return lendemain && heureFin < HEURE_FIN_DE_NUIT_MAX;
   }
 }

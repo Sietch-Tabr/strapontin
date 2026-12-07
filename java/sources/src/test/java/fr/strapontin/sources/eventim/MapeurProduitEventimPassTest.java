@@ -59,6 +59,16 @@ class MapeurProduitEventimPassTest {
   }
 
   @Test
+  void mapper_soireeAMinuitPileFinissantAuPetitMatin_nEstPasUnPass() {
+    final ConcertBrut concert =
+        MapeurProduitEventim.mapper(
+            produit("2098-05-15T00:00:00+02:00", "2098-05-16T04:00:00+02:00"), "Kyo", null);
+
+    assertNull(concert.finDePass());
+    assertFalse(concert.dateAConfirmer());
+  }
+
+  @Test
   void mapper_billetUnJourSansFin_nEstPasUnPass() {
     final ConcertBrut concert =
         MapeurProduitEventim.mapper(

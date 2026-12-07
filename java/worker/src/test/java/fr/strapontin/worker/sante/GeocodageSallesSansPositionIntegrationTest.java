@@ -124,6 +124,25 @@ class GeocodageSallesSansPositionIntegrationTest extends AbstractWorkerIntegrati
     assertNull(latitude(salle));
   }
 
+  // Un homonyme d'une autre commune du même département ne localise pas la salle.
+  @Test
+  void geocoder_homonymeDUneAutreCommune_laisseLaSalleSansPosition() {
+    final UUID salle = salleSansPosition("Le Melo", true);
+    when(nominatim.rechercherLieux(anyString(), isNull()))
+        .thenReturn(
+            new ClientNominatim.ResultatRecherche(
+                List.of(
+                    new ClientNominatim.LieuOsm(
+                        "Le Melo",
+                        new ClientNominatim.Coordonnees(48.8667, 2.3447),
+                        Map.of(ClientNominatim.ETIQUETTE_COMMUNE, "Montreuil"))),
+                true));
+
+    assertEquals(0, geocodage.geocoder());
+
+    assertNull(latitude(salle));
+  }
+
   // Une panne de Nominatim n'est pas une salle introuvable : l'essai n'est pas daté.
   @Test
   void geocoder_nominatimInjoignable_neDatePasLEssai() {

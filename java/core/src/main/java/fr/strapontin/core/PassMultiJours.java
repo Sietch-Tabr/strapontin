@@ -6,7 +6,10 @@ package fr.strapontin.core;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -27,20 +30,29 @@ final class PassMultiJours {
   /* package-private : appelé par Dedoublonner (même package). */
   static List<ConcertBrut> sansPassRedondants(final List<ConcertBrut> concerts) {
     Objects.requireNonNull(concerts, "concerts");
-    return concerts.stream().filter(c -> !estRedondant(c, concerts)).toList();
+    // Dates des billets d'un jour, par artiste et salle normalisés, calculées une fois.
+    final Map<String, List<String>> joursParLieu = new HashMap<>();
+    for (final ConcertBrut concert : concerts) {
+      if (!concert.dateAConfirmer()) {
+        joursParLieu.computeIfAbsent(cle(concert), k -> new ArrayList<>()).add(concert.date());
+      }
+    }
+    return concerts.stream().filter(c -> !estRedondant(c, joursParLieu)).toList();
   }
 
-  private static boolean estRedondant(final ConcertBrut pass, final List<ConcertBrut> concerts) {
+  private static String cle(final ConcertBrut concert) {
+    return Normalisation.normaliserTexte(concert.artiste())
+        + "|"
+        + Normalisation.normaliserTexte(concert.salle());
+  }
+
+  private static boolean estRedondant(
+      final ConcertBrut pass, final Map<String, List<String>> joursParLieu) {
     if (!pass.dateAConfirmer()) {
       return false;
     }
-    final String artiste = Normalisation.normaliserTexte(pass.artiste());
-    final String salle = Normalisation.normaliserTexte(pass.salle());
-    return concerts.stream()
-        .filter(autre -> !autre.dateAConfirmer())
-        .filter(autre -> Normalisation.normaliserTexte(autre.artiste()).equals(artiste))
-        .filter(autre -> Normalisation.normaliserTexte(autre.salle()).equals(salle))
-        .anyMatch(autre -> dansLaPeriode(autre.date(), pass.date(), pass.finDePass()));
+    return joursParLieu.getOrDefault(cle(pass), List.of()).stream()
+        .anyMatch(jour -> dansLaPeriode(jour, pass.date(), pass.finDePass()));
   }
 
   private static boolean dansLaPeriode(final String date, final String debut, final String fin) {
