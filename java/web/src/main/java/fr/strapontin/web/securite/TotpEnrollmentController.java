@@ -106,8 +106,7 @@ public class TotpEnrollmentController {
   }
 
   /**
-   * Confirme l'enrollment TOTP en vérifiant le mot de passe puis le premier code
-   * saisi.
+   * Confirme l'enrollment TOTP : mot de passe, puis premier code.
    * @param corps corps JSON avec {@code code} (6 chiffres) et {@code motDePasse}
    * @param session session HTTP courante (lit le secret)
    * @param auth contexte d'authentification

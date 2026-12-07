@@ -48,7 +48,8 @@ public class EmailCompteService {
     this(configService, gestionQuotaResendWorker, Resend::new, Clock.system(PARIS));
   }
 
-  /* package-private : fabrique Resend et horloge substituables par les tests (même package). */
+  /* package-private : fabrique Resend et horloge substituables par les tests
+   * (même package). */
   EmailCompteService(
       final ConfigServiceWorker configService,
       final GestionQuotaResendWorker gestionQuotaResendWorker,

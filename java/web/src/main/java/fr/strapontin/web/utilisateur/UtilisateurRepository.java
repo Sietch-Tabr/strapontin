@@ -59,12 +59,10 @@ class UtilisateurRepository {
 
   /**
    * Indique si la double authentification est active d'après la base : le
-   * principal de la session garde la valeur de la connexion, périmée après
-   * une activation ou une désactivation.
+   * principal de la session garde la valeur de la connexion.
    *
    * @param userId identifiant de l'utilisateur
-   * @return {@code true} si le TOTP est actif, {@code false} s'il ne l'est pas ou si le compte est
-   *     absent
+   * @return {@code true} si le TOTP est actif, sinon ou compte absent {@code false}
    */
   /* package-private : accès SQL réservé à UserController (même package). */
   boolean deuxFacteursActif(final String userId) {

@@ -115,16 +115,23 @@ public class ResendWebhookController {
       traiterEvenement(corpsRaw, svixId, false);
       return ResponseEntity.ok().build();
     }
-    // Réservé avant le traitement : une livraison simultanée ou déjà traitée est acquittée
-    // sans effet, un échec d'alerte laisse l'événement rejouable.
+    // Réservé avant le traitement : une livraison simultanée ou déjà traitée
+    // est acquittée sans effet, un échec d'alerte reste rejouable.
     final EvenementsWebhookRecus.Reservation reservation = evenementsRecus.reserver(svixId);
     if (reservation == EvenementsWebhookRecus.Reservation.REFUSEE) {
       LOG.info("Webhook Resend déjà traité ou en cours, ignoré");
       return ResponseEntity.ok().build();
     }
-    final boolean abouti =
-        traiterEvenement(
-            corpsRaw, svixId, reservation == EvenementsWebhookRecus.Reservation.REPRISE);
+    final boolean abouti;
+    try {
+      abouti =
+          traiterEvenement(
+              corpsRaw, svixId, reservation == EvenementsWebhookRecus.Reservation.REPRISE);
+    } catch (TraceNonEcriteException e) {
+      // Sans trace écrite, la relivraison doit tout refaire : la réservation est rendue.
+      evenementsRecus.liberer(svixId);
+      return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+    }
     evenementsRecus.terminer(svixId, abouti);
     return ResponseEntity.ok().build();
   }
@@ -152,41 +159,67 @@ public class ResendWebhookController {
       // traitement : une plainte spam menace la réputation d'envoi du domaine
       // au moins autant qu'un bounce.
       if (EVENEMENT_BOUNCE.equals(type)) {
-        if (!traceDejaEcrite) {
-          traiterIncidentEmail("Bounce", "bounce email reçu", emailDestinataire, svixId);
-        }
-        return emailAlerteService.envoyerNotificationBounce(emailDestinataire);
+        return alerter(true, emailDestinataire, svixId, traceDejaEcrite);
       } else if (EVENEMENT_PLAINTE_SPAM.equals(type)) {
-        if (!traceDejaEcrite) {
-          traiterIncidentEmail(
-              "Plainte spam", "plainte spam email reçue", emailDestinataire, svixId);
-        }
-        return emailAlerteService.envoyerNotificationPlainteSpam(emailDestinataire);
+        return alerter(false, emailDestinataire, svixId, traceDejaEcrite);
       } else if (EVENEMENT_SUPPRESSION_AJOUTEE.equals(type)
           || EVENEMENT_SUPPRESSION_RETIREE.equals(type)) {
         traiterEvenementSuppression(type, racine.path("data").path("email").asString("<inconnu>"));
       }
       return true;
+    } catch (TraceNonEcriteException e) {
+      throw e;
     } catch (Exception e) {
-      // Pas de pile ni de message : une erreur d'analyse peut citer une adresse du corps.
+      // Ni pile ni message : une erreur d'analyse peut citer une adresse.
       LOG.error("Erreur lors du traitement du webhook Resend : {}", e.getClass().getName());
       return false;
     }
   }
 
+  // La trace n'est écrite qu'une fois : un rejeu ne la répète pas.
+  private boolean alerter(
+      final boolean bounce,
+      final String email,
+      final String svixId,
+      final boolean traceDejaEcrite) {
+    if (!traceDejaEcrite) {
+      traiterIncidentEmail(
+          bounce ? "Bounce" : "Plainte spam",
+          bounce ? "bounce email reçu" : "plainte spam email reçue",
+          email,
+          svixId);
+    }
+    return bounce
+        ? emailAlerteService.envoyerNotificationBounce(email)
+        : emailAlerteService.envoyerNotificationPlainteSpam(email);
+  }
+
   /**
-   * Journalise un incident email (bounce ou plainte spam) avec l'adresse hachée
-   * — jamais en clair dans {@code logs_admin} , cohérent avec le hachage déjà
-   * appliqué côté SLF4J. Mémorise aussi {@code svixId} : seul identifiant
-   * permettant de retrouver puis rejouer cet événement précis via l'API Resend
-   * (cf. {@code ResendWebhooksAdminService} ).
+   * Journalise un incident email avec l'adresse hachée, jamais en clair dans
+   * {@code logs_admin}. Mémorise {@code svixId} pour rejouer l'événement via
+   * l'API Resend ({@code ResendWebhooksAdminService}).
    */
+  // Toute panne d'écriture rend l'événement rejouable en entier.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void traiterIncidentEmail(
       final String libelle, final String messageLogAdmin, final String email, final String svixId) {
     final String emailHash = EmpreinteJournal.empreinteDe(email);
     LOG.warn("{} email Resend : emailHash={}", libelle, emailHash);
-    logAdminService.logAdmin(
-        "warn", "web", messageLogAdmin, Map.of("email", emailHash, "svixId", nvl(svixId)));
+    try {
+      logAdminService.logAdmin(
+          "warn", "web", messageLogAdmin, Map.of("email", emailHash, "svixId", nvl(svixId)));
+    } catch (RuntimeException e) {
+      throw new TraceNonEcriteException(e);
+    }
+  }
+
+  /** Trace d'incident non écrite : l'événement est à rejouer en entier. */
+  private static final class TraceNonEcriteException extends RuntimeException {
+    private static final long serialVersionUID = 1L;
+
+    private TraceNonEcriteException(final Throwable cause) {
+      super("trace d'incident non écrite", cause);
+    }
   }
 
   /**

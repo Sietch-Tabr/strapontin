@@ -85,4 +85,15 @@ public class EvenementsWebhookRecus {
         "UPDATE webhooks_resend_recus SET etat = :etat WHERE svix_id = :id",
         Map.of(PARAM_ID, svixId, "etat", abouti ? ETAT_TERMINE : ETAT_ECHEC_ALERTE));
   }
+
+  /**
+   * Libère la réservation d'un événement dont la trace n'a pas pu être écrite : la
+   * relivraison suivante est traitée comme une première.
+   *
+   * @param svixId identifiant de l'événement
+   */
+  public void liberer(final String svixId) {
+    Objects.requireNonNull(svixId, PARAM_ID);
+    jdbc.update("DELETE FROM webhooks_resend_recus WHERE svix_id = :id", Map.of(PARAM_ID, svixId));
+  }
 }

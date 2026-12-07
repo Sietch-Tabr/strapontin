@@ -227,8 +227,8 @@ public class ReconciliateurArtistes {
       final UUID artisteIdPropague =
           concert.artisteId() == null ? existant.artisteId() : concert.artisteId();
 
-      // Inéligible à Deezer : le nom de la source est fiable et corrige la base ; un intitulé
-      // complet n'est jamais ramené à son début, le nom oscillerait.
+      // Inéligible à Deezer : le nom de la source est fiable et corrige la base ;
+      // un intitulé complet n'est jamais ramené à son début (oscillation).
       if (correctionRetroactiveJustifiee(concert, existant)) {
         corrigerArtisteExistantEnBase(existant, concert);
         return concert.avecArtisteId(artisteIdPropague);

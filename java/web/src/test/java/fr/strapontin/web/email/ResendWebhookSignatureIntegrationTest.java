@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -144,6 +145,24 @@ class ResendWebhookSignatureIntegrationTest extends AbstractWebIntegrationTest {
     assertEquals("termine", etat("msg_3"));
     verify(alertes, times(2)).envoyerNotificationBounce("destinataire@test.fr");
     verify(journal, times(1)).logAdmin(eq("warn"), eq("web"), anyString(), anyMap());
+  }
+
+  @Test
+  void recevoirEvenement_traceNonEcrite_rendLaReservationEtEcritLaTraceAuRejeu() throws Exception {
+    doThrow(new IllegalStateException("base indisponible"))
+        .doNothing()
+        .when(journal)
+        .logAdmin(eq("warn"), eq("web"), anyString(), anyMap());
+    final String horodatage = String.valueOf(Instant.now().getEpochSecond());
+    final String signature = signer("msg_6", horodatage, CORPS);
+
+    final var echec = controller.recevoirEvenement("msg_6", horodatage, signature, CORPS);
+    final var rejeu = controller.recevoirEvenement("msg_6", horodatage, signature, CORPS);
+
+    assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, echec.getStatusCode());
+    assertEquals(HttpStatus.OK, rejeu.getStatusCode());
+    assertEquals("termine", etat("msg_6"));
+    verify(journal, times(2)).logAdmin(eq("warn"), eq("web"), anyString(), anyMap());
   }
 
   @Test

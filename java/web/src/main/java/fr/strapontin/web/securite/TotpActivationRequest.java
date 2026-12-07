@@ -8,11 +8,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Corps de {@code POST /api/totp/confirmer} : le premier code de l'application
- * et le mot de passe actuel, pour qu'une session volée ne puisse pas enrôler le
- * secret d'un tiers.
+ * Corps de {@code POST /api/totp/confirmer} : premier code et mot de passe.
  *
- * @param code code à 6 chiffres affiché par l'application
+ * @param code code à 6 chiffres de l'application
  * @param motDePasse mot de passe actuel du compte
  * @since 3.2.4
  * @author Kwaite

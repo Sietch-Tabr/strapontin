@@ -54,9 +54,8 @@ final class ProduitsParAttractionEventim {
   }
 
   /**
-   * @param succes {@code false} si une page a échoué, ou si une fenêtre pleine ne livre
-   *     plus de produit au-delà de son dernier jour (voir {@link PageProduitsEventim} ).
-   * @param annonces produits annoncés par Eventim pour la première fenêtre, 0 si inconnu
+   * @param succes {@code false} si une page échoue ou si une fenêtre n'avance plus
+   * @param annonces produits annoncés pour la première fenêtre, 0 si inconnu
    */
   /* package-private : lu par EventimSource (même package). */
   record ResultatArtisteEventim(List<ConcertBrut> concerts, boolean succes, int annonces) {
