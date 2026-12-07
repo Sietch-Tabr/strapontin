@@ -4,6 +4,28 @@
 // tableau : aucune conversion manuelle n'est nécessaire.
 export const versionsChangelog = [
   {
+    entete: "v 3.2.4 — 7 décembre 2026",
+    categories: [
+      {
+        categorie: "Concerts et salles",
+        items: [
+          "Le badge « Date à confirmer » est lu par les lecteurs d'écran avec son explication, et s'affiche aussi sur l'accueil et Découverte.",
+          "Quand une billetterie annonce plusieurs préventes, c'est la prochaine à ouvrir qui est retenue.",
+          "Fusionner deux salles garde l'indicateur « plusieurs scènes » de l'une ou de l'autre.",
+        ],
+      },
+      {
+        categorie: "Navigation et comptes",
+        items: [
+          "Sur mobile, la barre du bas affiche « Spectacles » sur une seule ligne, sans changer le nom lu par les lecteurs d'écran.",
+          "Les pages de connexion, de code de vérification et de réinitialisation ont un titre d'onglet.",
+          "Changer d'identifiant ne déconnecte plus par erreur vos autres appareils, et les essais de mot de passe sont comptés correctement même lancés en rafale.",
+          "Un incident d'envoi d'e-mail n'empêche plus la réception d'un récapitulatif, et un événement Resend non traité est rejoué.",
+        ],
+      },
+    ],
+  },
+  {
     entete: "v 3.2.3 — 6 décembre 2026",
     categories: [
       {
