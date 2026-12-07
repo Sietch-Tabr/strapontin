@@ -31,6 +31,11 @@ class SaisieJournalTest {
   }
 
   @Test
+  void neutraliser_caracteresInvisibles_sontRemplaces() {
+    assertEquals("a b c d e", SaisieJournal.neutraliser("a\u061Cb\u200Bc\u200Dd\u2060e", 100));
+  }
+
+  @Test
   void neutraliser_valeurTropLongue_estTronqueeALaLimite() {
     final String resultat = SaisieJournal.neutraliser("x".repeat(500), 40);
 
