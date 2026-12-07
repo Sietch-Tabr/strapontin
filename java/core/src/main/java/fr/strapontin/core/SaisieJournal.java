@@ -27,7 +27,7 @@ public final class SaisieJournal {
     if (valeur == null) {
       return "";
     }
-    final String propre = valeur.replaceAll("\\p{Cntrl}", " ");
+    final String propre = valeur.replaceAll("[\\p{Cntrl}\\u0085\\u2028\\u2029]", " ");
     return propre.length() > max ? propre.substring(0, max - SUITE.length()) + SUITE : propre;
   }
 

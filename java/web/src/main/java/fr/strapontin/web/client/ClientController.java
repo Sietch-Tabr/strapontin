@@ -70,7 +70,8 @@ public class ClientController {
       final Authentication auth,
       final HttpServletRequest request) {
     final String message =
-        tronquer(String.valueOf(corps.getOrDefault("message", "")), LONGUEUR_MAX_MESSAGE);
+        SaisieJournal.neutraliser(
+            String.valueOf(corps.getOrDefault("message", "")), LONGUEUR_MAX_MESSAGE);
     final String type = normaliserType(corps.getOrDefault("type", "js-error"));
     // La requête d'une adresse peut porter un jeton à usage unique : elle
     // n'est jamais conservée.
@@ -78,7 +79,8 @@ public class ClientController {
         tronquer(
             SaisieJournal.sansRequete(String.valueOf(corps.getOrDefault("url", ""))),
             LONGUEUR_MAX_URL);
-    final String userAgent = tronquer(request.getHeader("User-Agent"), LONGUEUR_MAX_URL);
+    final String userAgent =
+        SaisieJournal.neutraliser(request.getHeader("User-Agent"), LONGUEUR_MAX_URL);
 
     if (message.isBlank()) {
       return ResponseEntity.badRequest().body(Map.of("erreur", "Message requis."));

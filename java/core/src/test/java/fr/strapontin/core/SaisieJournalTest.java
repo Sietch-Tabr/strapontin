@@ -21,6 +21,11 @@ class SaisieJournalTest {
   }
 
   @Test
+  void neutraliser_separateursUnicodeDeLigne_sontRemplacesParDesEspaces() {
+    assertEquals("a b c d", SaisieJournal.neutraliser("a\u2028b\u2029c\u0085d", 100));
+  }
+
+  @Test
   void neutraliser_valeurTropLongue_estTronqueeALaLimite() {
     final String resultat = SaisieJournal.neutraliser("x".repeat(500), 40);
 
