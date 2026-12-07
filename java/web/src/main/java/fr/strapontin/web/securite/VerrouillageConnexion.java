@@ -60,7 +60,8 @@ final class VerrouillageConnexion {
 
   private static String cle(final String identifiant, final String adresse) {
     Objects.requireNonNull(identifiant, "identifiant");
-    // Un client IPv6 contrôle tout son /64 : l'adresse brute rendrait le verrou contournable.
+    // Un client IPv6 contrôle tout son /64 : l'adresse brute rendrait le verrou
+    // contournable.
     return identifiant.strip().toLowerCase(Locale.ROOT) + "|" + AdresseClient.cle(adresse);
   }
 }

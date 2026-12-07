@@ -141,8 +141,8 @@ public class TotpEnrollmentController {
   public ResponseEntity<Map<String, Object>> desactiver(
       @Valid @RequestBody final TotpChallengeRequest corps, final Authentication auth) {
     final UtilisateurDetails details = (UtilisateurDetails) auth.getPrincipal();
-    // La tentative est comptée avant la vérification : des requêtes simultanées ne passent pas
-    // toutes sous le plafond.
+    // La tentative est comptée avant la vérification : des requêtes simultanées ne
+    // passent pas toutes sous le plafond.
     if (!echecsDesactivation.autoriser(details.id())) {
       return erreur(429, "Trop de tentatives. Réessayez dans quelques minutes.");
     }

@@ -7,6 +7,7 @@ package fr.strapontin.sources.ticketmaster;
 import fr.strapontin.core.JsonExterne;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -59,8 +60,8 @@ final class ExtracteurVenteTM {
     final List<Map<String, Object>> presales =
         sales != null ? JsonExterne.listeOuNull(sales.get("presales")) : null;
     final Map<String, Object> presale = choisirPrevente(presales);
-    String presaleDebut = presale != null ? (String) presale.get("startDateTime") : null;
-    final String presaleNom = presale != null ? (String) presale.get(CLE_NAME) : null;
+    String presaleDebut = (String) presale.get("startDateTime");
+    final String presaleNom = (String) presale.get(CLE_NAME);
 
     if (STATUT_OFFSALE.equals(statut)) {
       final String presaleRequalifiee = requalifierOffsaleEnPresale(sales, presaleDebut);
@@ -77,39 +78,26 @@ final class ExtracteurVenteTM {
    * prévente à venir, la plus récente. Un événement à forte demande en cumule
    * plusieurs : la première du tableau n'est pas forcément celle qui compte.
    * @param presales préventes brutes de l'événement, ou null
-   * @return la prévente retenue, null s'il n'y en a aucune
+   * @return la prévente retenue, vide s'il n'y en a aucune
    */
   private static Map<String, Object> choisirPrevente(final List<Map<String, Object>> presales) {
     if (presales == null || presales.isEmpty()) {
-      return null;
+      return Map.of();
     }
     final Instant maintenant = Instant.now();
-    Map<String, Object> prochaine = null;
-    Instant debutProchaine = null;
-    Map<String, Object> recente = null;
-    Instant debutRecente = null;
-    for (final Map<String, Object> candidate : presales) {
-      final Instant debut = debutDe(candidate);
-      if (debut == null) {
-        continue;
-      }
-      if (debut.isAfter(maintenant)) {
-        if (debutProchaine == null || debut.isBefore(debutProchaine)) {
-          prochaine = candidate;
-          debutProchaine = debut;
-        }
-      } else if (debutRecente == null || debut.isAfter(debutRecente)) {
-        recente = candidate;
-        debutRecente = debut;
-      }
-    }
-    if (prochaine != null) {
-      return prochaine;
-    }
-    return recente != null ? recente : presales.get(0);
+    final Comparator<Map<String, Object>> parDebut =
+        Comparator.comparing(ExtracteurVenteTM::debutDe);
+    final List<Map<String, Object>> datees =
+        presales.stream().filter(p -> debutDe(p) != null).toList();
+    return datees.stream()
+        .filter(p -> debutDe(p).isAfter(maintenant))
+        .min(parDebut)
+        .or(() -> datees.stream().max(parDebut))
+        .orElse(presales.get(0));
   }
 
-  // Frontière d'une API externe : une date illisible écarte la prévente, le cycle continue.
+  // Frontière d'une API externe : une date illisible écarte la prévente
+  // sans interrompre le cycle.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private static Instant debutDe(final Map<String, Object> presale) {
     try {

@@ -124,8 +124,6 @@ class DecouverteRechercheIntegrationTest extends AbstractWebIntegrationTest {
 
     assertThat(concerts)
         .extracting(ConcertDecouverte::artiste, ConcertDecouverte::dateAConfirmer)
-        .containsExactlyInAnyOrder(
-            tuple("Epsilon", true),
-            tuple("Zeta", false));
+        .containsExactlyInAnyOrder(tuple("Epsilon", true), tuple("Zeta", false));
   }
 }

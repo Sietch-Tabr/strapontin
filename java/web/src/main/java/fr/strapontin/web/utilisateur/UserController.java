@@ -165,8 +165,8 @@ public class UserController {
               + ReglesCommunes.LONGUEUR_MIN_MOT_DE_PASSE
               + " caractères.");
     }
-    // La tentative est comptée avant la vérification : des requêtes simultanées ne passent pas
-    // toutes sous le plafond.
+    // La tentative est comptée avant la vérification : des requêtes simultanées ne
+    // passent pas toutes sous le plafond.
     if (!echecsMotDePasseActuel.autoriser(details.id())) {
       return erreur(429, "Trop de tentatives. Réessayez dans quelques minutes.");
     }
@@ -256,7 +256,8 @@ public class UserController {
     return (UtilisateurDetails) auth.getPrincipal();
   }
 
-  // Les sessions sont rangées sous l'identifiant courant, pas sous celui figé à la connexion.
+  // Les sessions sont rangées sous l'identifiant courant, pas sous celui figé à la
+  // connexion.
   private String identifiantCourant(final UtilisateurDetails details) {
     return Objects.requireNonNullElse(
         utilisateurRepository.lireIdentifiant(details.id()), details.identifiant());

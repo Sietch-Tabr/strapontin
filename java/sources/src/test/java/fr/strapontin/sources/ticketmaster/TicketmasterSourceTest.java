@@ -905,7 +905,8 @@ class TicketmasterSourceTest {
     assertEquals("offsale", concert.statut());
   }
 
-  private static ConcertBrut concertAvecPreventes(final String statut, final List<Map<String, Object>> preventes) {
+  private static ConcertBrut concertAvecPreventes(
+      final String statut, final List<Map<String, Object>> preventes) {
     return MapeurEvenementTM.mapper(
         evenementTMRaw(
             Map.of(
@@ -964,7 +965,8 @@ class TicketmasterSourceTest {
   void mapEvenement_preventeSansDateLisible_garderLaPremiere() {
     final ConcertBrut concert =
         concertAvecPreventes(
-            "onsale", List.of(Map.of("name", "Sans date"), Map.of("startDateTime", "pas une date")));
+            "onsale",
+            List.of(Map.of("name", "Sans date"), Map.of("startDateTime", "pas une date")));
 
     assertEquals("Sans date", concert.presaleNom());
     assertNull(concert.presaleDebut());

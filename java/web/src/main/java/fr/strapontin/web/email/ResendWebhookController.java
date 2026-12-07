@@ -111,8 +111,9 @@ public class ResendWebhookController {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
-    // Déjà traité : acquitté sans retraitement. L'événement n'est enregistré qu'après un
-    // traitement abouti : un arrêt ou un échec ne le perd pas, son rejeu est pris en compte.
+    // Déjà traité : acquitté sans retraitement. L'événement n'est enregistré qu'après
+    // un traitement abouti : un arrêt ou un échec ne le perd pas, son rejeu est pris
+    // en compte.
     final boolean dedoublonnable = svixId != null && !svixId.isBlank();
     if (dedoublonnable && evenementsRecus.dejaTraite(svixId)) {
       LOG.info("Webhook Resend déjà traité, ignoré");

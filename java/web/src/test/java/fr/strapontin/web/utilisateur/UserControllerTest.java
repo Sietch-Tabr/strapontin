@@ -123,7 +123,8 @@ class UserControllerTest {
     when(passwordEncoder.encode("nouveau123456789")).thenReturn("hash-nouveau");
     when(utilisateurRepository.lireIdentifiant("user-1")).thenReturn("nouveau");
     final Session autreAppareil = mock(Session.class);
-    when(sessionRepository.findByPrincipalName("nouveau")).thenReturn(Map.of("id-a", autreAppareil));
+    when(sessionRepository.findByPrincipalName("nouveau"))
+        .thenReturn(Map.of("id-a", autreAppareil));
 
     controller.changerMotDePasse(
         new RequeteMotDePasse("actuel12345678", "nouveau123456789"), authPour("user-1", "user"));

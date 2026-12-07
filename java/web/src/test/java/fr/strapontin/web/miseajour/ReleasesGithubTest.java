@@ -7,8 +7,8 @@ package fr.strapontin.web.miseajour;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import fr.strapontin.exploitation.FichierRelease;
 import fr.strapontin.core.LectureBornee;
+import fr.strapontin.exploitation.FichierRelease;
 import fr.strapontin.exploitation.Version;
 import java.time.Clock;
 import java.time.Duration;

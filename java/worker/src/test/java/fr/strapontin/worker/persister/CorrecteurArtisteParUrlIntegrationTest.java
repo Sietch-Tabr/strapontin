@@ -78,7 +78,8 @@ class CorrecteurArtisteParUrlIntegrationTest extends AbstractWorkerIntegrationTe
 
   @Test
   void corrigerParUrl_urlDeUneSeuleFiche_corrigeLArtisteEtLObservation() {
-    final UUID unique = fiche("ancien nom corrompu", LocalDate.now().plusMonths(2), "Ancien Nom Corrompu");
+    final UUID unique =
+        fiche("ancien nom corrompu", LocalDate.now().plusMonths(2), "Ancien Nom Corrompu");
 
     new CorrecteurArtisteParUrl(jdbc, fusion)
         .corrigerParUrl(List.of(entrant("Holiday On Ice", "holiday on ice")));

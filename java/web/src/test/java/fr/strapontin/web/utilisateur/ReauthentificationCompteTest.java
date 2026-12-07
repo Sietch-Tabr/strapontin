@@ -140,7 +140,8 @@ class ReauthentificationCompteTest {
                 () -> {
                   depart.await();
                   assertThrows(
-                      ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
+                      ErreurMetier.class,
+                      () -> reauthentification.exiger(utilisateur, "faux", null));
                   return null;
                 }));
       }

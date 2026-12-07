@@ -120,15 +120,15 @@ class UtilisateurRepository {
   }
 
   /**
-   * Lit l'identifiant courant du compte : celui de la session, figé à la connexion, est
-   * périmé après un changement d'identifiant.
-   *
+   * Lit l'identifiant courant du compte : celui de la session, figé à la connexion,
+   * est périmé après un changement d'identifiant.
    * @param userId identifiant technique de l'utilisateur
    * @return l'identifiant, {@code null} si le compte n'existe plus
    */
   /* package-private : accès SQL réservé à UserController (même package). */
   String lireIdentifiant(final String userId) {
-    return jdbc.queryForList(
+    return jdbc
+        .queryForList(
             "SELECT username FROM users WHERE id = :id", Map.of("id", userId), String.class)
         .stream()
         .findFirst()

@@ -106,7 +106,8 @@ class NotificationEmailDigestService {
     return true;
   }
 
-  // Le message est parti : un échec d'écriture ne doit pas le faire renvoyer au cycle suivant.
+  // Le message est parti : un échec d'écriture ne doit pas le faire
+  // renvoyer au cycle suivant.
   private void marquerSignale(final String userId) {
     try {
       signalementCanalPerdu.marquerSignale(userId);

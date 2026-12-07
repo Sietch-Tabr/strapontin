@@ -55,8 +55,16 @@ class NotificationEmailDigestServiceTest {
   private static List<NotificationDigestService.ConcertNotif> concerts() {
     return List.of(
         new NotificationDigestService.ConcertNotif(
-            "Artiste", "2027-05-05", "Salle", "Paris", "https://t.test/1", "c1", "artiste",
-            "ticketmaster", "onsale", false));
+            "Artiste",
+            "2027-05-05",
+            "Salle",
+            "Paris",
+            "https://t.test/1",
+            "c1",
+            "artiste",
+            "ticketmaster",
+            "onsale",
+            false));
   }
 
   private static NotificationDigestService.ConfigNotifUser config(final boolean canalPerdu) {

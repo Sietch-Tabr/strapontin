@@ -83,8 +83,8 @@ final class CorrecteurArtisteParUrl {
   }
 
   // Filtre par url plutôt que par (artiste_norm, date, salle_norm) comme
-  // ReconciliateurArtistes.corrigerArtisteExistantEnBase, mais seulement pour une url
-  // qui ne désigne qu'une fiche : un pass ou une production en rassemble plusieurs.
+  // ReconciliateurArtistes.corrigerArtisteExistantEnBase, mais seulement
+  // pour une url qui ne désigne qu'une fiche : un pass en rassemble plusieurs.
   private void corrigerArtisteParUrl(final ValeurConcert concert) {
     final MapSqlParameterSource params =
         new MapSqlParameterSource()

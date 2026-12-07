@@ -75,11 +75,10 @@ public class EmailAlerteService {
   }
 
   /**
-   * Envoie une notification bounce (détail : CLAUDE.md, section
-   * Resend).
+   * Envoie une notification bounce (détail : CLAUDE.md, section Resend).
    * @param emailBouncee l'adresse email qui a produit le bounce
-   * @return faux si l'envoi a échoué, vrai s'il est parti ou volontairement omis (clé absente,
-   *     alerte récente, aucun destinataire)
+   * @return faux si l'envoi a échoué, vrai s'il est parti ou volontairement
+   *     omis (clé absente, alerte récente, aucun destinataire)
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
