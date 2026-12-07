@@ -905,6 +905,71 @@ class TicketmasterSourceTest {
     assertEquals("offsale", concert.statut());
   }
 
+  private static ConcertBrut concertAvecPreventes(final String statut, final List<Map<String, Object>> preventes) {
+    return MapeurEvenementTM.mapper(
+        evenementTMRaw(
+            Map.of(
+                "dates",
+                Map.of(
+                    "start", Map.of("localDate", "2026-11-03", "localTime", "20:00:00"),
+                    "status", Map.of("code", statut)),
+                "sales",
+                Map.of("presales", preventes))),
+        null);
+  }
+
+  @Test
+  void mapEvenement_plusieursPreventes_retientLaProchaineAOuvrir() {
+    final ConcertBrut concert =
+        concertAvecPreventes(
+            "offsale",
+            List.of(
+                Map.of("startDateTime", "2020-01-01T12:00:00Z", "name", "Fans"),
+                Map.of("startDateTime", "2099-03-01T12:00:00Z", "name", "Lointaine"),
+                Map.of("startDateTime", "2099-01-01T12:00:00Z", "name", "Proche")));
+
+    assertEquals("presale", concert.statut());
+    assertEquals("2099-01-01T12:00:00Z", concert.presaleDebut());
+    assertEquals("Proche", concert.presaleNom());
+  }
+
+  @Test
+  void mapEvenement_preventesToutesPassees_retientLaPlusRecente() {
+    final ConcertBrut concert =
+        concertAvecPreventes(
+            "onsale",
+            List.of(
+                Map.of("startDateTime", "2020-01-01T12:00:00Z", "name", "Ancienne"),
+                Map.of("startDateTime", "2021-06-01T12:00:00Z", "name", "Recente")));
+
+    assertEquals("onsale", concert.statut());
+    assertEquals("2021-06-01T12:00:00Z", concert.presaleDebut());
+    assertEquals("Recente", concert.presaleNom());
+  }
+
+  @Test
+  void mapEvenement_premierePreventePasseeEtSecondeFuture_requalifieEnPresale() {
+    final ConcertBrut concert =
+        concertAvecPreventes(
+            "offsale",
+            List.of(
+                Map.of("startDateTime", "2020-01-01T12:00:00Z", "name", "Passee"),
+                Map.of("startDateTime", "2099-01-01T12:00:00Z", "name", "A venir")));
+
+    assertEquals("presale", concert.statut());
+    assertEquals("A venir", concert.presaleNom());
+  }
+
+  @Test
+  void mapEvenement_preventeSansDateLisible_garderLaPremiere() {
+    final ConcertBrut concert =
+        concertAvecPreventes(
+            "onsale", List.of(Map.of("name", "Sans date"), Map.of("startDateTime", "pas une date")));
+
+    assertEquals("Sans date", concert.presaleNom());
+    assertNull(concert.presaleDebut());
+  }
+
   @Test
   void mapEvenement_urlEventPackage_neutraliseStatutEtPresale() {
     final Map<String, Object> evt =

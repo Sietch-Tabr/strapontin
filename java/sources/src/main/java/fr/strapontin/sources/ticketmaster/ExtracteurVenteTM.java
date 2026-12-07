@@ -58,8 +58,7 @@ final class ExtracteurVenteTM {
     final Map<String, Object> sales = JsonExterne.tableOuNull(evt.get("sales"));
     final List<Map<String, Object>> presales =
         sales != null ? JsonExterne.listeOuNull(sales.get("presales")) : null;
-    final Map<String, Object> presale =
-        presales != null && !presales.isEmpty() ? presales.get(0) : null;
+    final Map<String, Object> presale = choisirPrevente(presales);
     String presaleDebut = presale != null ? (String) presale.get("startDateTime") : null;
     final String presaleNom = presale != null ? (String) presale.get(CLE_NAME) : null;
 
@@ -71,6 +70,54 @@ final class ExtracteurVenteTM {
       }
     }
     return new InfosVenteTM(statut, presaleDebut, presaleNom);
+  }
+
+  /**
+   * Choisit, parmi les préventes d'un événement, la prochaine à ouvrir ; sans
+   * prévente à venir, la plus récente. Un événement à forte demande en cumule
+   * plusieurs : la première du tableau n'est pas forcément celle qui compte.
+   * @param presales préventes brutes de l'événement, ou null
+   * @return la prévente retenue, null s'il n'y en a aucune
+   */
+  private static Map<String, Object> choisirPrevente(final List<Map<String, Object>> presales) {
+    if (presales == null || presales.isEmpty()) {
+      return null;
+    }
+    final Instant maintenant = Instant.now();
+    Map<String, Object> prochaine = null;
+    Instant debutProchaine = null;
+    Map<String, Object> recente = null;
+    Instant debutRecente = null;
+    for (final Map<String, Object> candidate : presales) {
+      final Instant debut = debutDe(candidate);
+      if (debut == null) {
+        continue;
+      }
+      if (debut.isAfter(maintenant)) {
+        if (debutProchaine == null || debut.isBefore(debutProchaine)) {
+          prochaine = candidate;
+          debutProchaine = debut;
+        }
+      } else if (debutRecente == null || debut.isAfter(debutRecente)) {
+        recente = candidate;
+        debutRecente = debut;
+      }
+    }
+    if (prochaine != null) {
+      return prochaine;
+    }
+    return recente != null ? recente : presales.get(0);
+  }
+
+  // Frontière d'une API externe : une date illisible écarte la prévente, le cycle continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  private static Instant debutDe(final Map<String, Object> presale) {
+    try {
+      final Object debut = presale.get("startDateTime");
+      return debut instanceof String texte ? OffsetDateTime.parse(texte).toInstant() : null;
+    } catch (Exception e) {
+      return null;
+    }
   }
 
   /**
