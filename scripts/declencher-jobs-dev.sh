@@ -19,10 +19,12 @@ set -euo pipefail
 # S'appuie sur /opt/strapontin/exploitation/declencher-job.sh du LXC (déployé par /deploy-dev), qui
 # calcule le jeton interne sans jamais afficher le secret : ce script ne lit pas le `.env`.
 # Le LXC est à l'heure de Paris : journalctl reçoit l'heure locale sans fuseau, SQL l'heure avec
-# fuseau (`journalctl --since` rejette « …+00 »). Fichiers sur le LXC : /tmp/jobs-dev.log (journal
-# du run), /tmp/jobs-dev.fin (code final, créé en dernier), /tmp/jobs-dev.verrou.
+# fuseau (`journalctl --since` rejette « …+00 »). Fichiers sur le LXC, dans /run/strapontin-jobs-dev (0700, root) : journal.log
+# (journal du run), fin (code final, créé en dernier), verrou.
 
 HOTE="${HOTE_DEV:-root@192.168.20.78}"
+# Dossier privé du LXC (créé en 0700 par root) : jamais de fichier à nom fixe dans /tmp.
+DOSSIER="/run/strapontin-jobs-dev"
 ATTENTE_MAX="${ATTENTE_MAX_S:-900}"
 JOBS_PAR_DEFAUT="fetch:artistes:batch fetch:region fetch:salles:all fetch:sites-salles purger:concerts purger:salles \
 purger:artistes purger:logs-admin revoquer:admins recalculer:matches notifier:digest \
@@ -35,13 +37,13 @@ suivre() {
   morceau=$(mktemp)
   trap 'rm -f "$morceau"' RETURN
   while true; do
-    if ssh -o ConnectTimeout=10 "$HOTE" "tail -c +$((position + 1)) /tmp/jobs-dev.log 2>/dev/null" >"$morceau"; then
+    if ssh -o ConnectTimeout=10 "$HOTE" "tail -c +$((position + 1)) $DOSSIER/journal.log 2>/dev/null" >"$morceau"; then
       echecs=0
       cat "$morceau"
       position=$((position + $(wc -c <"$morceau")))
-      if code=$(ssh -o ConnectTimeout=10 "$HOTE" "cat /tmp/jobs-dev.fin 2>/dev/null") && [ -n "$code" ]; then
+      if code=$(ssh -o ConnectTimeout=10 "$HOTE" "cat $DOSSIER/fin 2>/dev/null") && [ -n "$code" ]; then
         # Dernière lecture : ce qui a été écrit entre la lecture et la fin.
-        ssh -o ConnectTimeout=10 "$HOTE" "tail -c +$((position + 1)) /tmp/jobs-dev.log" || true
+        ssh -o ConnectTimeout=10 "$HOTE" "tail -c +$((position + 1)) $DOSSIER/journal.log" || true
         return "$code"
       fi
     else
@@ -69,9 +71,13 @@ ssh -o ConnectTimeout=10 "$HOTE" "bash -s -- $ATTENTE_MAX $jobs_protege" <<'LANC
 set -eu
 attente_max="$1"
 jobs="$2"
+export DOSSIER=/run/strapontin-jobs-dev
+install -d -m 0700 -o root -g root "$DOSSIER"
+[ "$(stat -c '%a:%U' "$DOSSIER")" = "700:root" ] \
+  || { echo "ERREUR : $DOSSIER doit appartenir à root en 0700" >&2; exit 2; }
 
 # Un seul run à la fois : deux boucles déclencheraient des jobs en parallèle.
-if [ -f /tmp/jobs-dev.verrou ] && kill -0 "$(cat /tmp/jobs-dev.verrou)" 2>/dev/null; then
+if [ -f "$DOSSIER/verrou" ] && kill -0 "$(cat "$DOSSIER/verrou")" 2>/dev/null; then
   echo "ERREUR : un run est déjà en cours (bash scripts/declencher-jobs-dev.sh --suivre)" >&2
   exit 3
 fi
@@ -84,13 +90,14 @@ journalctl -u strapontin-worker --since "$(date '+%Y-%m-%d %H:%M:%S')" --no-page
 su - postgres -c "psql -d strapontin -Atc 'select 1'" >/dev/null \
   || { echo "ERREUR : base du dev injoignable" >&2; exit 2; }
 
-cat > /tmp/jobs-dev-boucle.sh <<'BOUCLE'
+cat > "$DOSSIER/boucle.sh" <<'BOUCLE'
 set -u
+: "${DOSSIER:?}"
 attente_max="$1"
 jobs="$2"
 declencheur=/opt/strapontin/exploitation/declencher-job.sh
 psql_dev() { su - postgres -c "psql -d strapontin -At -F ' | ' -c \"$1\""; }
-echo "job | statut | durée | warn/error logs_admin | warn/error journal" > /tmp/bilan-jobs.txt
+echo "job | statut | durée | warn/error logs_admin | warn/error journal" > $DOSSIER/bilan.txt
 anomalies=0
 
 for job in $jobs; do
@@ -129,17 +136,17 @@ for job in $jobs; do
 
   nb_logs=$(psql_dev "select count(*) from logs_admin where ts >= '$debut_sql' and niveau in ('warn','error')")
   nb_journal=$(journalctl -u strapontin-worker --since "$debut_local" --no-pager | grep -cE ' (WARN|ERROR) |Exception')
-  echo "$job | $statut | $(( $(date +%s) - debut_s )) s | $nb_logs | $nb_journal" >> /tmp/bilan-jobs.txt
+  echo "$job | $statut | $(( $(date +%s) - debut_s )) s | $nb_logs | $nb_journal" >> $DOSSIER/bilan.txt
 done
 
 echo "=================== BILAN"
-column -t -s '|' /tmp/bilan-jobs.txt 2>/dev/null || cat /tmp/bilan-jobs.txt
-echo "$anomalies" > /tmp/jobs-dev.fin
+column -t -s '|' $DOSSIER/bilan.txt 2>/dev/null || cat $DOSSIER/bilan.txt
+echo "$anomalies" > $DOSSIER/fin
 BOUCLE
 
-rm -f /tmp/jobs-dev.fin
-setsid nohup bash -c 'echo $$ > /tmp/jobs-dev.verrou; bash /tmp/jobs-dev-boucle.sh "$0" "$1"; rm -f /tmp/jobs-dev.verrou' \
-  "$attente_max" "$jobs" > /tmp/jobs-dev.log 2>&1 < /dev/null &
+rm -f $DOSSIER/fin
+setsid nohup bash -c 'echo $$ > $DOSSIER/verrou; bash $DOSSIER/boucle.sh "$0" "$1"; rm -f $DOSSIER/verrou' \
+  "$attente_max" "$jobs" > $DOSSIER/journal.log 2>&1 < /dev/null &
 echo "run lancé sur le LXC (jobs : $jobs)"
 LANCEUR
 

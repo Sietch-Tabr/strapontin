@@ -70,8 +70,10 @@ lancer_controle() {
 poser_env() {
     local cle="$1" valeur="$2" temporaire
     temporaire="$(mktemp)"
-    { grep -v "^$cle=" "$ENV_FICHIER" || true; echo "$cle=$valeur"; } > "$temporaire"
-    cat "$temporaire" > "$ENV_FICHIER"
+    # Un échec d'écriture (disque plein) ne doit pas laisser une copie des secrets dans /tmp.
+    { grep -v "^$cle=" "$ENV_FICHIER" || true; echo "$cle=$valeur"; } > "$temporaire" \
+        || { rm -f "$temporaire"; return 1; }
+    cat "$temporaire" > "$ENV_FICHIER" || { rm -f "$temporaire"; return 1; }
     rm -f "$temporaire"
 }
 
