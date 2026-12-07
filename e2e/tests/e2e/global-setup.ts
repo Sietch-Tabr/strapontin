@@ -16,6 +16,22 @@ function verifierCibleNonProduction(): void {
   }
 }
 
+// Une route interne n'existe qu'en profil dev (403 sans secret) : tout autre statut désigne une
+// cible qui n'est pas un serveur de dev, quel que soit son nom (tunnel, alias, autre adresse).
+async function verifierProfilDev(): Promise<void> {
+  const contexte = await request.newContext({ baseURL: BASE_URL });
+  try {
+    const rep = await contexte.get("/api/interne/mise-a-jour-etat");
+    if (rep.status() !== 403) {
+      throw new Error(
+        `E2E_BASE_URL (${BASE_URL}) ne répond pas comme un serveur de dev (statut ${rep.status()}) : la suite E2E est refusée.`,
+      );
+    }
+  } finally {
+    await contexte.dispose();
+  }
+}
+
 export const FICHIER_AUTH_ADMIN = "tests/e2e/.auth-admin.json";
 export const FICHIER_AUTH_USER = "tests/e2e/.auth-user.json";
 
@@ -26,7 +42,7 @@ const E2E_USER_IDENTIFIANT = "e2euser";
 const E2E_USER_MOT_DE_PASSE =
   process.env["E2E_USER_MOT_DE_PASSE"] ?? "e2e-user-2026";
 
-function sessionValide(fichier: string): boolean {
+function cookieSessionPresent(fichier: string): boolean {
   if (!existsSync(fichier)) return false;
   const etat = JSON.parse(readFileSync(fichier, "utf-8")) as {
     cookies?: { name: string; value: string; expires?: number }[];
@@ -38,6 +54,21 @@ function sessionValide(fichier: string): boolean {
       c.value &&
       (!c.expires || c.expires < 0 || c.expires > maintenant),
   );
+}
+
+// Le cookie enregistré peut survivre à sa session (plafond de sessions du compte, révocation,
+// base restaurée) : le serveur a le dernier mot.
+async function sessionValide(fichier: string): Promise<boolean> {
+  if (!cookieSessionPresent(fichier)) return false;
+  const contexte = await request.newContext({
+    baseURL: BASE_URL,
+    storageState: fichier,
+  });
+  try {
+    return (await contexte.get("/api/session")).ok();
+  } finally {
+    await contexte.dispose();
+  }
 }
 
 async function loginEtSauvegarder(
@@ -150,10 +181,11 @@ async function verifierAucunProcessAutomationParallele(): Promise<void> {
 
 export default async function setup(): Promise<() => Promise<void>> {
   verifierCibleNonProduction();
+  await verifierProfilDev();
   await verifierAucunProcessAutomationParallele();
 
-  const adminValide = sessionValide(FICHIER_AUTH_ADMIN);
-  const userValide = sessionValide(FICHIER_AUTH_USER);
+  const adminValide = await sessionValide(FICHIER_AUTH_ADMIN);
+  const userValide = await sessionValide(FICHIER_AUTH_USER);
 
   if (!adminValide) {
     await loginEtSauvegarder(
