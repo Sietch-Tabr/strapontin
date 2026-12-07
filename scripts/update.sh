@@ -234,7 +234,7 @@ if [ "$AIDE_ACTIF" = true ] && [ -n "$CHANGEMENTS_EXTERNES" ]; then
     echo "[update] Baseline AIDE NON régénérée : changement externe à authentifier" >&2
     INTEGRITY_SECRET="$(lire_env INTEGRITY_INTERNAL_SECRET)"
     curl -sf -X POST \
-        -H "Authorization: Bearer $INTEGRITY_SECRET" \
+        -K <(en_tete_jeton "$INTEGRITY_SECRET") \
         --data-urlencode "statut=modifie" \
         --data-urlencode "detail=Déploiement : baseline conservée, changement hors déploiement : $CHANGEMENTS_EXTERNES" \
         "http://localhost:$PORT_WEB/api/interne/integrite-statut" \

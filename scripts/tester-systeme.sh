@@ -23,6 +23,7 @@ cat > "$FAUX/psql" <<'FAUX_PSQL'
 sql="$*"
 case "$sql" in
     *pg_settings*) echo "${FAUX_SOURCE}|${FAUX_PENDING}" ;;
+    *dblink*) echo "${FAUX_DBLINK:-0}" ;;
     *pg_extension*) echo "${FAUX_EXTENSION}" ;;
     *shared_preload_libraries*) echo "pg_stat_statements" ;;
 esac
@@ -37,6 +38,9 @@ verifier reglages
 FAUX_SOURCE="/etc/postgresql/19/main/postgresql.conf" refuser reglages
 FAUX_PENDING=t refuser reglages
 FAUX_EXTENSION=0 refuser reglages
+# dblink, inutilisée, est un écart ; appliquer la retire.
+FAUX_DBLINK=1 refuser reglages
+verifier grep -q 'DROP EXTENSION IF EXISTS dblink' "$RACINE/reglages-postgresql.sh"
 verifier bash -c "grep -q \"shared_preload_libraries = 'pg_stat_statements'\" '$RACINE/reglages-postgresql.sh'"
 # Aucun paramètre de requête n'est journalisé.
 verifier bash -c "grep -q '^log_parameter_max_length = 0' '$RACINE/reglages-postgresql.sh'"
@@ -112,10 +116,14 @@ while [ "$i" -lt "${FAUX_PAQUETS:-0}" ]; do i=$((i + 1)); echo "Inst paquet$i [1
 FAUX_APT
 cat > "$FAUX/curl" <<'FAUX_CURL'
 #!/bin/bash
+echo "$*" >> "$FAUX_ARGV"
 echo "$*" >> "$FAUX_APPELS"
+while [ $# -gt 0 ]; do [ "$1" != "-K" ] || cat "$2" >> "$FAUX_APPELS"; shift; done
 FAUX_CURL
 chmod +x "$FAUX/apt-get" "$FAUX/curl"
 export FAUX_APPELS="$TMP/appels.txt"
+export FAUX_ARGV="$TMP/arguments.txt"
+: > "$FAUX_ARGV"
 export ETAT_RETARD="$TMP/retard"
 controle() { bash "$LIVRAISON/controle-systeme.sh"; }
 
@@ -130,6 +138,34 @@ echo "$(( $(date +%s) - 20 * 86400 ))" > "$ETAT_RETARD"
 FAUX_PAQUETS=3 verifier controle
 verifier grep -q 'statut=ecart_systeme' "$FAUX_APPELS"
 verifier grep -q 'Authorization: Bearer secret-de-test' "$FAUX_APPELS"
+# Le secret n'est jamais un argument de curl.
+refuser grep -q 'secret-de-test' "$FAUX_ARGV"
+# Sauvegardes du NAS : dossier 700 et fichiers 600 sans écart, un fichier ouvert ou un dossier
+# ouvert est signalé.
+export SAUVEGARDES_NAS="$TMP/nas"
+mkdir -p "$SAUVEGARDES_NAS/dev"
+chmod 700 "$SAUVEGARDES_NAS/dev"
+: > "$SAUVEGARDES_NAS/dev/strapontin-dev_20261201_000000.sql.gz"
+chmod 600 "$SAUVEGARDES_NAS/dev/strapontin-dev_20261201_000000.sql.gz"
+: > "$FAUX_APPELS"; rm -f "$ETAT_RETARD"
+FAUX_PAQUETS=0 verifier controle
+verifier test ! -s "$FAUX_APPELS"
+chmod 644 "$SAUVEGARDES_NAS/dev/strapontin-dev_20261201_000000.sql.gz"
+FAUX_PAQUETS=0 verifier controle
+verifier grep -q '1 fichier(s) de dev lisibles' "$FAUX_APPELS"
+chmod 600 "$SAUVEGARDES_NAS/dev/strapontin-dev_20261201_000000.sql.gz"
+: > "$SAUVEGARDES_NAS/strapontin-dev_20261001_000000.sql.gz"
+chmod 777 "$SAUVEGARDES_NAS/strapontin-dev_20261001_000000.sql.gz"
+: > "$FAUX_APPELS"
+FAUX_PAQUETS=0 verifier controle
+verifier grep -q '1 fichier(s) de dev lisibles' "$FAUX_APPELS"
+rm "$SAUVEGARDES_NAS/strapontin-dev_20261001_000000.sql.gz"
+chmod 777 "$SAUVEGARDES_NAS/dev"
+: > "$FAUX_APPELS"
+FAUX_PAQUETS=0 verifier controle
+verifier grep -q "n'est pas en 700" "$FAUX_APPELS"
+chmod 700 "$SAUVEGARDES_NAS/dev"
+: > "$FAUX_APPELS"
 # Plus rien en attente : le compteur d'ancienneté est remis à zéro.
 FAUX_PAQUETS=0 verifier controle
 verifier test ! -f "$ETAT_RETARD"
@@ -154,6 +190,10 @@ verifier bash "$RACINE/seed-e2e.sh" root@192.168.20.78
 : > "$FAUX_APPELS_SSH"
 FAUX_PROFIL_NON_DEV=1 refuser bash "$RACINE/seed-e2e.sh" root@alias-inconnu
 verifier test "$(wc -l < "$FAUX_APPELS_SSH" | tr -d ' ')" = 1
+
+# --- restore-test.sh : la copie de la prod démarre sans réseau --------------------------------------
+verifier grep -q 'ip=manual,link_down=1' "$RACINE/restore-test.sh"
+refuser grep -q 'ip=dhcp' "$RACINE/restore-test.sh"
 
 # --- Syntaxe de tous les scripts livrés --------------------------------------------------------
 for script in seed-e2e.sh reglages-postgresql.sh durcissement-acces.sh retention-journaux.sh controle-systeme.sh migrer-postgresql.sh \

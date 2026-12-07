@@ -244,7 +244,6 @@ pct exec "$VMID" -- bash -c "
     sleep 2
     su - postgres -c \"psql -c \\\"CREATE USER $APP_USER WITH PASSWORD '$DB_PASSWORD';\\\" 2>/dev/null || true\"
     su - postgres -c \"psql -c \\\"CREATE DATABASE $DB_NAME OWNER $APP_USER;\\\" 2>/dev/null || true\"
-    su - postgres -c \"psql -d $DB_NAME -c 'CREATE EXTENSION IF NOT EXISTS dblink;'\"
     su - postgres -c \"psql -d $DB_NAME -c 'CREATE EXTENSION IF NOT EXISTS unaccent;'\"
     su - postgres -c \"psql -d $DB_NAME -c '\dx'\"
 "

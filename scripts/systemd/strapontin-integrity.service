@@ -6,3 +6,9 @@ After=network.target strapontin-web.service
 Type=oneshot
 User=root
 ExecStart=/opt/strapontin/exploitation/aide-check.sh
+# Lit tout le système (AIDE), n'écrit que dans sa base et son journal.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/aide /var/log/aide
+PrivateTmp=yes
+ProtectHome=read-only

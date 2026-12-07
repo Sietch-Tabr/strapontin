@@ -90,6 +90,11 @@ verifier() {
         echo "[ECART] extension pg_stat_statements absente de la base $BASE"
         ecarts=$((ecarts + 1))
     fi
+    # Aucun code n'utilise dblink, dont dblink_exec exécute du SQL pour le rôle applicatif.
+    if [ "$($PSQL_ADMIN -c "SELECT count(*) FROM pg_extension WHERE extname = 'dblink'")" != "0" ]; then
+        echo "[ECART] extension dblink présente dans la base $BASE (inutilisée)"
+        ecarts=$((ecarts + 1))
+    fi
     if [ "$ecarts" -ne 0 ]; then
         echo "$ecarts écart(s) entre les réglages attendus et PostgreSQL" >&2
         return 1
@@ -121,6 +126,7 @@ appliquer() {
         systemctl restart postgresql
     fi
     $PSQL_ADMIN -c 'CREATE EXTENSION IF NOT EXISTS pg_stat_statements' > /dev/null
+    $PSQL_ADMIN -c 'DROP EXTENSION IF EXISTS dblink' > /dev/null
     verifier
 }
 

@@ -6,3 +6,9 @@ After=network.target strapontin-web.service postgresql.service
 Type=oneshot
 User=root
 ExecStart=/opt/strapontin/exploitation/controle-systeme.sh
+# Lit l'état du système, n'écrit que l'ancienneté du retard de mises à jour.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/opt/strapontin
+PrivateTmp=yes
+ProtectHome=read-only
