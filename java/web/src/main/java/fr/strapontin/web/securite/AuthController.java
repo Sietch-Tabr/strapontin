@@ -4,8 +4,8 @@
  */
 package fr.strapontin.web.securite;
 
-import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.core.EmpreinteJournal;
+import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import jakarta.servlet.http.Cookie;
@@ -80,7 +80,7 @@ public class AuthController {
 
     final String identifiantNorm = req.identifiant().strip().toLowerCase(Locale.ROOT);
     final String adresse = httpRequest.getRemoteAddr();
-    // Saisie libre avant authentification : jamais écrite telle quelle dans le journal.
+    // Saisie libre : jamais écrite telle quelle dans le journal.
     final String identifiantJournal = SaisieJournal.neutraliser(identifiantNorm, 100);
     if (verrouillage.estVerrouille(identifiantNorm, adresse)) {
       throw new ErreurMetier(
