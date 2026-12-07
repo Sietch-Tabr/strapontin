@@ -58,8 +58,9 @@ public class SessionsCompte {
   }
 
   /**
-   * Ne garde que les {@link #MAX_SESSIONS} sessions les plus récentes d'un
-   * compte : appelé à chaque ouverture de session.
+   * Ne garde que les sessions les plus récentes d'un compte, de sorte que la
+   * session en cours d'ouverture porte leur nombre à {@link #MAX_SESSIONS} :
+   * Spring Session ne l'écrit qu'en fin de réponse, elle n'est pas comptée ici.
    * @param identifiant identifiant du compte
    */
   public void limiter(final String identifiant) {
@@ -70,6 +71,6 @@ public class SessionsCompte {
           SELECT PRIMARY_ID FROM SPRING_SESSION WHERE PRINCIPAL_NAME = :identifiant
           ORDER BY CREATION_TIME DESC OFFSET :max)
         """,
-        Map.of(CLE_IDENTIFIANT, identifiant, "max", MAX_SESSIONS));
+        Map.of(CLE_IDENTIFIANT, identifiant, "max", MAX_SESSIONS - 1));
   }
 }

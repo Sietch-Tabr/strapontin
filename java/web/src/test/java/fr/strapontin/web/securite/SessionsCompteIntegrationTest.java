@@ -86,7 +86,7 @@ class SessionsCompteIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void limiter_gardeLesDixSessionsLesPlusRecentesDuCompte() {
+  void limiter_laisseUnePlaceALaSessionEnCoursDOuverture() {
     for (int i = 1; i <= 13; i++) {
       session("alice", i * 1000L);
     }
@@ -94,9 +94,9 @@ class SessionsCompteIntegrationTest extends AbstractWebIntegrationTest {
 
     sessions.limiter("alice");
 
-    assertEquals(SessionsCompte.MAX_SESSIONS, nombre("alice"));
+    assertEquals(SessionsCompte.MAX_SESSIONS - 1, nombre("alice"));
     assertEquals(
-        4000L,
+        5000L,
         jdbc.queryForObject(
             "SELECT min(CREATION_TIME) FROM SPRING_SESSION WHERE PRINCIPAL_NAME = 'alice'",
             Map.of(),

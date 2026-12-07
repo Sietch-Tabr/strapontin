@@ -1,4 +1,7 @@
-import { precacheAndRoute, cleanupOutdatedCaches } from "@vite-pwa/workbox-swkit/precaching";
+import {
+  precacheAndRoute,
+  cleanupOutdatedCaches,
+} from "@vite-pwa/workbox-swkit/precaching";
 
 // Nettoie les entrées de précache de l'ancienne version à l'activation.
 cleanupOutdatedCaches();
@@ -148,15 +151,26 @@ self.addEventListener("push", (event) => {
   event.waitUntil(Promise.all(taches));
 });
 
+// Une adresse d'une autre origine ou illisible, reçue dans la notification, n'est jamais ouverte.
+function adresseSure(adresse) {
+  try {
+    const url = new URL(adresse || "/", self.location.origin);
+    return url.origin === self.location.origin
+      ? url.pathname + url.search + url.hash
+      : "/";
+  } catch {
+    return "/";
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   if ("clearAppBadge" in self.registration) {
     self.registration.clearAppBadge();
   }
-  const url =
-    event.action === "voir"
-      ? "/spectacles"
-      : event.notification.data?.url || "/";
+  const url = adresseSure(
+    event.action === "voir" ? "/spectacles" : event.notification.data?.url,
+  );
   event.waitUntil(
     clients
       .matchAll({ type: "window", includeUncontrolled: true })
@@ -168,8 +182,7 @@ self.addEventListener("notificationclick", (event) => {
               .then(() => client.postMessage({ type: "nav-ancre", url }));
           }
         }
-        // Une adresse d'une autre origine, reçue dans la notification, n'est jamais ouverte.
-        if (clients.openWindow && new URL(url, self.location.origin).origin === self.location.origin) {
+        if (clients.openWindow) {
           return clients.openWindow(url);
         }
       }),

@@ -58,7 +58,9 @@
       <div class="param-bloc">
         <h3 class="param-libelle">Double authentification</h3>
         <div v-if="deuxFacteursActif">
-          <p class="param-aide">La double authentification est activée sur votre compte.</p>
+          <p class="param-aide">
+            La double authentification est activée sur votre compte.
+          </p>
           <form
             class="form-vertical form-compact"
             @submit.prevent="desactiverTotp"
@@ -78,8 +80,8 @@
                 required
               />
               <p id="aide-totp-desact" class="form-aide">
-                Pour désactiver la double authentification, saisissez le code à 6 chiffres affiché
-                par votre application d'authentification.
+                Pour désactiver la double authentification, saisissez le code à
+                6 chiffres affiché par votre application d'authentification.
               </p>
             </div>
             <button type="submit" class="bouton bouton-danger bouton-petit">
@@ -188,15 +190,14 @@
           </li>
         </ul>
       </div>
-    
-  <DialogueIdentite
-    ref="dialogueIdentiteRef"
-    :titre="texteOperation.titre"
-    :explication="texteOperation.explication"
-    :libelle-action="texteOperation.action"
-    :action="confirmerOperation"
-  />
-</template>
+    </template>
+    <DialogueIdentite
+      ref="dialogueIdentiteRef"
+      :titre="texteOperation.titre"
+      :explication="texteOperation.explication"
+      :libelle-action="texteOperation.action"
+      :action="confirmerOperation"
+    />
   </section>
 </template>
 
@@ -268,7 +269,10 @@ async function revoquerAppareil(appareilId) {
     }
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Impossible de révoquer l'appareil. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible de révoquer l'appareil. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
@@ -395,11 +399,18 @@ async function desactiverTotp() {
       totpDesactCode.value = "";
       afficherToast("Double authentification désactivée.", "succes");
     } else {
-      afficherToast(corps.erreur || "Code incorrect. Vérifiez le code affiché par votre application.", "erreur");
+      afficherToast(
+        corps.erreur ||
+          "Code incorrect. Vérifiez le code affiché par votre application.",
+        "erreur",
+      );
     }
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Impossible de désactiver la double authentification. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible de désactiver la double authentification. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
