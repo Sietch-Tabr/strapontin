@@ -141,7 +141,7 @@ verifier grep -q 'statut=ecart_systeme' "$FAUX_APPELS"
 verifier grep -q 'jit' "$FAUX_APPELS"
 
 # --- seed-e2e.sh : la production est refusée avant tout appel distant ------------------------------
-printf '#!/bin/bash\necho "$*" >> "$FAUX_APPELS_SSH"\ncat > /dev/null\nexit 0\n' > "$FAUX/ssh"
+printf '#!/bin/bash\necho "$*" >> "$FAUX_APPELS_SSH"\ncat > /dev/null\ncase "$*" in *"grep -q"*) [ -z "${FAUX_PROFIL_NON_DEV:-}" ] || exit 1 ;; esac\nexit 0\n' > "$FAUX/ssh"
 chmod +x "$FAUX/ssh"
 export FAUX_APPELS_SSH="$TMP/appels-ssh.txt"
 : > "$FAUX_APPELS_SSH"
@@ -149,6 +149,11 @@ refuser bash "$RACINE/seed-e2e.sh" root@192.168.20.79
 refuser bash "$RACINE/seed-e2e.sh" root@strapontin.kwaite.fr
 verifier test ! -s "$FAUX_APPELS_SSH"
 verifier bash "$RACINE/seed-e2e.sh" root@192.168.20.78
+# Une cible dont le profil actif n'est pas « dev » est refusée, quel que soit son nom : seule la
+# lecture du profil est faite, aucune commande d'écriture n'est envoyée.
+: > "$FAUX_APPELS_SSH"
+FAUX_PROFIL_NON_DEV=1 refuser bash "$RACINE/seed-e2e.sh" root@alias-inconnu
+verifier test "$(wc -l < "$FAUX_APPELS_SSH" | tr -d ' ')" = 1
 
 # --- Syntaxe de tous les scripts livrés --------------------------------------------------------
 for script in seed-e2e.sh reglages-postgresql.sh durcissement-acces.sh retention-journaux.sh controle-systeme.sh migrer-postgresql.sh \

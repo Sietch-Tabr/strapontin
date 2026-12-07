@@ -80,8 +80,8 @@ final class EmailDigestTemplate {
     ajouterGroupe(lignes, annulations, avecSections ? "Annulations" : null);
     ajouterGroupe(lignes, annonces, avecSections ? "Nouveaux concerts" : null);
     return GABARIT_CORPS_EMAIL.formatted(
-        sujet,
-        sujet,
+        e(sujet),
+        e(sujet),
         CompositionMessage.introductionEmail(concerts),
         lignes,
         construireSectionCompte(signalement, baseUrl),

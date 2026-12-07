@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.utilisateur;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,8 +38,23 @@ class ReauthentificationCompteTest {
   }
 
   @Test
-  void exiger_sansDoubleAuthentificationEtBonMotDePasse_accepte() {
-    reauthentification.exiger(utilisateur, "bon", null);
+  void exiger_sansDoubleAuthentificationEtBonMotDePasse_accepteSansJournalNiVerrou() {
+    assertDoesNotThrow(() -> reauthentification.exiger(utilisateur, "bon", null));
+
+    verify(journal, never()).logAdmin(any(), any(), any(), any());
+  }
+
+  @Test
+  void exiger_succesApresQuatreEchecs_remetLeCompteurAZero() {
+    for (int i = 0; i < 4; i++) {
+      assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
+    }
+    assertDoesNotThrow(() -> reauthentification.exiger(utilisateur, "bon", null));
+    for (int i = 0; i < 4; i++) {
+      assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
+    }
+
+    assertDoesNotThrow(() -> reauthentification.exiger(utilisateur, "bon", null));
   }
 
   @Test
@@ -77,7 +93,10 @@ class ReauthentificationCompteTest {
     when(depot.lireSecretTotp("u1")).thenReturn("SECRET");
     when(totp.verifierCode("SECRET", "123456")).thenReturn(true);
 
-    reauthentification.exiger(utilisateur, "bon", "123456");
+    assertDoesNotThrow(() -> reauthentification.exiger(utilisateur, "bon", "123456"));
+
+    verify(totp).verifierCode("SECRET", "123456");
+    verify(journal, never()).logAdmin(any(), any(), any(), any());
   }
 
   @Test

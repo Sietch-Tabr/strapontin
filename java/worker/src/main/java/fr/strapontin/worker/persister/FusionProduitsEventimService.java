@@ -26,8 +26,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class FusionProduitsEventimService {
 
-  // Écart d'heure maximal entre deux fiches d'un produit : au-delà, deux séances.
   private static final long VIVANT_UNIQUE = 1;
+  // Écart d'heure maximal entre deux fiches d'un produit : au-delà, deux séances.
   private static final String CLE_ECART_SECONDES = "ecartSecondes";
 
   private final NamedParameterJdbcTemplate jdbc;

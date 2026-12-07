@@ -340,6 +340,29 @@ class NotificationDigestServiceTest {
     assertTrue(html.contains("https://example.com"), "L'email doit contenir le lien billet");
   }
 
+  @Test
+  void construireCorpsEmail_sujetAvecBalise_estEchappeDansLeTitreEtLEntete() throws Exception {
+    final String sujet = "<script>alert(1)</script> & Cie en concert à Paris";
+    final var concert =
+        new NotificationDigestService.ConcertNotif(
+            "Cie",
+            "2026-08-20",
+            "Zénith Paris",
+            "Paris",
+            "https://example.com",
+            UUID.randomUUID().toString(),
+            "cie",
+            "ARTISTE",
+            null,
+            false);
+
+    final String html =
+        invoquerCorpsEmail(sujet, List.of(concert), "https://strapontin.exemple.fr");
+
+    assertFalse(html.contains("<script>"), "Le sujet ne doit jamais ouvrir une balise");
+    assertTrue(html.contains("&lt;script&gt;alert(1)&lt;/script&gt; &amp; Cie"));
+  }
+
   private static NotificationDigestService.ConcertNotif concertPass(final String statut) {
     return new NotificationDigestService.ConcertNotif(
         "Kyo",
