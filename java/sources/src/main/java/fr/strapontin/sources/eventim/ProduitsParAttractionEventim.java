@@ -78,6 +78,7 @@ final class ProduitsParAttractionEventim {
     final LocalDate dateFin = LocalDate.now(horloge).plusMonths(MOIS_HORIZON);
     final List<ConcertBrut> concerts = new ArrayList<>();
     LocalDate debut = LocalDate.now(horloge);
+    boolean fenetrePleine = false;
     for (int fenetre = 0; fenetre < NB_FENETRES_ARTISTE; fenetre++) {
       if (fenetre > 0 && !attente.getAsBoolean()) {
         return new ResultatArtisteEventim(concerts, false);
@@ -97,19 +98,23 @@ final class ProduitsParAttractionEventim {
         return new ResultatArtisteEventim(concerts, false);
       }
       concerts.addAll(resultat.concerts());
+      fenetrePleine = resultat.nbProduits() >= EventimSource.TOP_MAX;
+      if (!fenetrePleine) {
+        break;
+      }
       final LocalDate derniere =
           resultat.concerts().stream()
               .map(c -> LocalDate.parse(c.date()))
               .max(LocalDate::compareTo)
               .orElse(null);
-      // Reprise au dernier jour reçu (doublons dédoublonnés en aval).
-      if (resultat.nbProduits() < EventimSource.TOP_MAX
-          || derniere == null
-          || !derniere.isAfter(debut)) {
-        break;
+      // Une fenêtre pleine qui n'avance plus laisse des produits hors d'atteinte :
+      // la lecture est incomplète, jamais présentée comme complète.
+      if (derniere == null || !derniere.isAfter(debut)) {
+        return new ResultatArtisteEventim(concerts, false);
       }
+      // Reprise au dernier jour reçu (doublons dédoublonnés en aval).
       debut = derniere;
     }
-    return new ResultatArtisteEventim(concerts, true);
+    return new ResultatArtisteEventim(concerts, !fenetrePleine);
   }
 }

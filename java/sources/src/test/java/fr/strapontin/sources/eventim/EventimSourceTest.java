@@ -913,6 +913,77 @@ class EventimSourceTest {
     assertEquals(51, resultats.size());
   }
 
+  private static final String PRODUIT_ARTISTE_PLEIN =
+      """
+      {"name":"Julien Clerc","typeAttributes":{"liveEntertainment":{
+        "startDate":"%s","location":{"name":"Accor Arena","city":"Paris","postalCode":"75012"}}},
+        "link":"https://www.eventim.fr/event/julien-clerc-%d-%d"}
+      """;
+
+  private static String fenetrePleine(final LocalDate jour, final int serie) {
+    final String produits =
+        java.util.stream.IntStream.range(0, 50)
+            .mapToObj(n -> PRODUIT_ARTISTE_PLEIN.formatted(jour + "T20:00:00", serie, n))
+            .collect(java.util.stream.Collectors.joining(","));
+    return "{\"products\":[" + produits + "]}";
+  }
+
+  private static void attendreAttractionJulienClerc(final MockRestServiceServer serveur) {
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("/attractions")))
+        .andRespond(
+            withSuccess(
+                """
+                {"attractions":[{"attractionId":"evt-123","name":"Julien Clerc"}]}
+                """,
+                MediaType.APPLICATION_JSON));
+  }
+
+  // Un jour qui remplit seul une fenêtre de 50 produits ne laisse plus avancer :
+  // la lecture n'est pas complète, aucune absence ne doit en être déduite.
+  @Test
+  void fetchArtiste_fenetrePleineSurUnSeulJour_leveReponseIncompleteAvecLesConcertsRecus() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    attendreAttractionJulienClerc(serveur);
+    final LocalDate jour = AUJOURD_HUI.plusDays(30);
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("date_from=" + AUJOURD_HUI)))
+        .andRespond(withSuccess(fenetrePleine(jour, 1), MediaType.APPLICATION_JSON));
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("date_from=" + jour)))
+        .andRespond(withSuccess(fenetrePleine(jour, 2), MediaType.APPLICATION_JSON));
+    final EventimSource source = new EventimSource(builder.build(), HORLOGE);
+
+    final ReponseIncompleteException incomplete =
+        assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
+
+    assertEquals(100, incomplete.concertsRecus().size());
+    serveur.verify();
+  }
+
+  @Test
+  void fetchArtiste_dixFenetresToutesPleines_leveReponseIncomplete() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    attendreAttractionJulienClerc(serveur);
+    for (int fenetre = 0; fenetre < 10; fenetre++) {
+      serveur
+          .expect(requestTo(org.hamcrest.Matchers.containsString("/products")))
+          .andRespond(
+              withSuccess(
+                  fenetrePleine(AUJOURD_HUI.plusDays(10L * (fenetre + 1)), fenetre),
+                  MediaType.APPLICATION_JSON));
+    }
+    final EventimSource source = new EventimSource(builder.build(), HORLOGE);
+
+    final ReponseIncompleteException incomplete =
+        assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
+
+    assertEquals(500, incomplete.concertsRecus().size());
+    serveur.verify();
+  }
+
   @Test
   void fetchArtiste_reponseValide_retourneConcerts() {
     final RestClient.Builder builder = RestClient.builder();
