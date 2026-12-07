@@ -33,5 +33,7 @@ class JournalAccesSansJetonTest {
     assertNotNull(motif);
     assertFalse(motif.contains("%r"));
     assertFalse(motif.contains("%q"));
+    // Les motifs nommés de Tomcat incluent la requête complète sans écrire « %r ».
+    assertFalse("common".equals(motif) || "combined".equals(motif));
   }
 }

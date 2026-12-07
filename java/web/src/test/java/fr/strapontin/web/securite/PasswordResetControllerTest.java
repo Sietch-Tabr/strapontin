@@ -221,6 +221,7 @@ class PasswordResetControllerTest {
     final var reponse = controller.motDePasseOublie(new ForgotPasswordRequest("alice@test.fr"));
 
     assertEquals(200, reponse.getStatusCode().value());
+    verify(authService).motDePasseOublie("alice@test.fr", "https://strapontin.fr");
   }
 
   @Test

@@ -301,4 +301,22 @@ class AccueilServiceTest {
     verify(jdbc).query(sqlCaptor.capture(), anyMap(), any(RowMapper.class));
     assertTrue(sqlCaptor.getValue().contains("c.date_a_confirmer"));
   }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void accueil_ligneDateAConfirmer_estLueParLeMapper() throws java.sql.SQLException {
+    when(jdbc.query(anyString(), anyMap(), any(RowMapper.class))).thenReturn(List.of());
+    when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(0);
+    final ArgumentCaptor<RowMapper<ConcertAccueil>> mapper =
+        ArgumentCaptor.forClass(RowMapper.class);
+
+    service.accueil("user-1", false, null, false);
+
+    verify(jdbc).query(anyString(), anyMap(), mapper.capture());
+    final java.sql.ResultSet ligne = mock(java.sql.ResultSet.class);
+    when(ligne.getBoolean("date_a_confirmer")).thenReturn(true);
+    assertTrue(mapper.getValue().mapRow(ligne, 0).dateAConfirmer());
+    when(ligne.getBoolean("date_a_confirmer")).thenReturn(false);
+    assertFalse(mapper.getValue().mapRow(ligne, 0).dateAConfirmer());
+  }
 }

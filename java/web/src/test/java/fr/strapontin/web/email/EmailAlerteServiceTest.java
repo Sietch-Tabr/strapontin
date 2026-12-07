@@ -200,6 +200,9 @@ class EmailAlerteServiceTest {
         .envoyer(any(), anyString(), anyString(), anyString(), anyString(), anyString());
 
     assertFalse(service.envoyerNotificationBounce("rejete@exemple.fr"));
+    // Un envoi manqué ne doit pas retarder la prochaine alerte d'une heure.
+    verify(configService, never())
+        .sauvegarderConfig(eq("DERNIERE_ALERTE_BOUNCE_ENVOYEE"), anyString());
   }
 
   @Test
