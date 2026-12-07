@@ -86,7 +86,32 @@ class TotpEnrollmentControllerTest {
   }
 
   @Test
+  void setup_totpDejaActif_retourne409SansGenererDeSecret() {
+    stubPrincipal();
+    when(userController.deuxFacteursActif("user-1")).thenReturn(true);
+
+    final ResponseEntity<Map<String, Object>> rep = controller.setup(session, auth);
+
+    assertEquals(HttpStatus.CONFLICT, rep.getStatusCode());
+    verify(totpService, never()).genererSecret();
+    verify(session, never()).setAttribute(anyString(), org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void confirmer_totpDejaActif_retourne409EtNeRemplacePasLeSecret() {
+    stubPrincipal();
+    when(userController.deuxFacteursActif("user-1")).thenReturn(true);
+
+    final ResponseEntity<Map<String, Object>> rep =
+        controller.confirmer(new TotpChallengeRequest("123456"), session, auth);
+
+    assertEquals(HttpStatus.CONFLICT, rep.getStatusCode());
+    verify(userController, never()).activerTotp(anyString(), anyString());
+  }
+
+  @Test
   void confirmer_sessionExpiree_retourne400() {
+    stubPrincipal();
     when(session.getAttribute(SESSION_TOTP_SETUP)).thenReturn(null);
 
     final ResponseEntity<Map<String, Object>> rep =
@@ -98,6 +123,7 @@ class TotpEnrollmentControllerTest {
 
   @Test
   void confirmer_codeIncorrect_retourne400() {
+    stubPrincipal();
     when(session.getAttribute(SESSION_TOTP_SETUP)).thenReturn("SECRET");
     when(totpService.verifierCode("SECRET", "000000")).thenReturn(false);
 

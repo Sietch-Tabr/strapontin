@@ -87,6 +87,21 @@ class ReauthentificationCompteTest {
   }
 
   @Test
+  void exiger_doubleAuthentificationCodeOublieAChaqueFois_neVerrouillePasLeTitulaire() {
+    when(depot.deuxFacteursActif("u1")).thenReturn(true);
+    when(depot.lireSecretTotp("u1")).thenReturn("SECRET");
+    when(totp.verifierCode("SECRET", "123456")).thenReturn(true);
+
+    for (int i = 0; i < 12; i++) {
+      final ErreurMetier erreur =
+          assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "bon", ""));
+      assertEquals(422, erreur.getStatus());
+    }
+
+    assertDoesNotThrow(() -> reauthentification.exiger(utilisateur, "bon", "123456"));
+  }
+
+  @Test
   void exiger_doubleAuthentificationCodeFaux_leve422() {
     when(depot.deuxFacteursActif("u1")).thenReturn(true);
     when(depot.lireSecretTotp("u1")).thenReturn("SECRET");

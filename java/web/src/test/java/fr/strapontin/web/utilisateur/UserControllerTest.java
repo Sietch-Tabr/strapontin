@@ -70,7 +70,7 @@ class UserControllerTest {
 
   @Test
   void supprimerCompte_adminSeulSurInstance_retourne409() {
-    when(utilisateurRepository.compterAdmins()).thenReturn(1);
+    when(utilisateurRepository.supprimerSaufDernierAdmin("admin-1")).thenReturn(false);
 
     final ResponseEntity<?> rep =
         controller.supprimerCompte(
@@ -79,36 +79,69 @@ class UserControllerTest {
     assertEquals(HttpStatus.CONFLICT, rep.getStatusCode());
     assertNotNull(rep.getBody());
     assertTrue(((Map<?, ?>) rep.getBody()).containsKey("erreur"));
-    verify(utilisateurRepository, never()).supprimer(any());
+    verify(sessionsCompte, never()).supprimerToutes(any());
   }
 
   @Test
   void supprimerCompte_adminAvecAutreAdmin_retourne204() {
-    when(utilisateurRepository.compterAdmins()).thenReturn(2);
+    when(utilisateurRepository.supprimerSaufDernierAdmin("admin-1")).thenReturn(true);
 
     final ResponseEntity<?> rep =
         controller.supprimerCompte(
             new RequeteSuppressionCompte("mdp", null), authPour("admin-1", "admin"), httpRequest);
 
     assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());
-    verify(utilisateurRepository).supprimer("admin-1");
+    verify(utilisateurRepository).supprimerSaufDernierAdmin("admin-1");
   }
 
   @Test
   void supprimerCompte_utilisateurSimple_retourne204() {
+    when(utilisateurRepository.supprimerSaufDernierAdmin("user-1")).thenReturn(true);
+
     final ResponseEntity<?> rep =
         controller.supprimerCompte(
             new RequeteSuppressionCompte("mdp", null), authPour("user-1", "user"), httpRequest);
 
     assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());
-    verify(utilisateurRepository).supprimer("user-1");
+    verify(utilisateurRepository).supprimerSaufDernierAdmin("user-1");
     verify(sessionsCompte).supprimerToutes("login");
-    verify(utilisateurRepository, never()).compterAdmins();
+  }
+
+  @Test
+  void supprimerCompte_reauthentificationRefusee_neSupprimeRien() {
+    final Authentication auth = authPour("user-1", "user");
+    doThrow(new fr.strapontin.web.ErreurMetier("Mot de passe ou code incorrect.", 422))
+        .when(reauthentification)
+        .exiger(any(UtilisateurDetails.class), eq("faux"), isNull());
+
+    assertThrows(
+        fr.strapontin.web.ErreurMetier.class,
+        () ->
+            controller.supprimerCompte(
+                new RequeteSuppressionCompte("faux", null), auth, httpRequest));
+
+    verify(utilisateurRepository, never()).supprimerSaufDernierAdmin(any());
+    verify(sessionsCompte, never()).supprimerToutes(any());
+  }
+
+  @Test
+  void majIdentifiant_reauthentificationRefusee_neChangeRien() {
+    final Authentication auth = authPour("user-1", "user");
+    doThrow(new fr.strapontin.web.ErreurMetier("Mot de passe ou code incorrect.", 422))
+        .when(reauthentification)
+        .exiger(any(UtilisateurDetails.class), eq("faux"), isNull());
+
+    assertThrows(
+        fr.strapontin.web.ErreurMetier.class,
+        () -> controller.majIdentifiant(new RequeteIdentifiant("bob", "faux", null), auth));
+
+    verify(utilisateurRepository, never()).majIdentifiant(anyString(), anyString());
   }
 
   @Test
   void supprimerCompte_apresChangementDIdentifiant_supprimeLesSessionsSousLIdentifiantCourant() {
     when(utilisateurRepository.lireIdentifiant("user-1")).thenReturn("nouveau");
+    when(utilisateurRepository.supprimerSaufDernierAdmin("user-1")).thenReturn(true);
 
     controller.supprimerCompte(
         new RequeteSuppressionCompte("mdp", null), authPour("user-1", "user"), httpRequest);

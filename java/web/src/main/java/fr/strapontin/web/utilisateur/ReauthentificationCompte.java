@@ -64,13 +64,14 @@ public class ReauthentificationCompte {
   public void exiger(
       final UtilisateurDetails utilisateur, final String motDePasse, final String codeTotp) {
     Objects.requireNonNull(utilisateur, "utilisateur");
+    final boolean totpActif = utilisateurRepository.deuxFacteursActif(utilisateur.id());
+    // Un code oublié ne compte pas : aucune vérification n'a eu lieu.
+    exigerCodeSaisi(totpActif, codeTotp);
     // La tentative est comptée avant toute vérification : des requêtes simultanées ne
     // passent pas toutes sous le plafond.
     if (!echecs.autoriser(utilisateur.id())) {
       throw new ErreurMetier("Trop de tentatives : réessayez dans quelques minutes.", 429);
     }
-    final boolean totpActif = utilisateurRepository.deuxFacteursActif(utilisateur.id());
-    exigerCodeSaisi(totpActif, codeTotp);
     // Les deux contrôles sont toujours faits : la réponse ne dit pas lequel est faux.
     final boolean motDePasseValide = motDePasseJuste(utilisateur, motDePasse);
     final boolean codeValide = !totpActif || codeTotpValide(utilisateur.id(), codeTotp);

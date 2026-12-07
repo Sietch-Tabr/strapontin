@@ -33,6 +33,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class TotpEnrollmentController {
 
   private static final String SESSION_TOTP_SETUP = "TOTP_SECRET_SETUP";
+  private static final String MESSAGE_DEJA_ACTIF =
+      "La double authentification est déjà activée. Désactivez-la d'abord.";
   private static final int MAX_ECHECS_DESACTIVATION = 5;
   private static final Duration FENETRE_ECHECS_DESACTIVATION = Duration.ofMinutes(15);
 
@@ -69,12 +71,18 @@ public class TotpEnrollmentController {
    *
    * @param session la session HTTP courante (stocke le secret)
    * @param auth contexte d'authentification
-   * @return {@code {otpUri, totpSecret, qrCodeSvg}}
+   * @return {@code {otpUri, totpSecret, qrCodeSvg}}, ou 409 si la double
+   *     authentification est déjà activée
    */
   @GetMapping("/setup")
   public ResponseEntity<Map<String, Object>> setup(
       final HttpSession session, final Authentication auth) {
     final UtilisateurDetails details = (UtilisateurDetails) auth.getPrincipal();
+    // Remplacer un secret actif sans le code de l'ancien laisserait une session
+    // volée s'approprier le second facteur.
+    if (userController.deuxFacteursActif(details.id())) {
+      return erreur(409, MESSAGE_DEJA_ACTIF);
+    }
     // Réutilise le secret déjà en session tant que l'enrollment n'est pas
     // confirmé : éviter de générer un nouveau secret à chaque appel
     // (rechargement de page), ce qui laisserait des clés périmées dans
@@ -101,13 +109,18 @@ public class TotpEnrollmentController {
    * @param corps corps JSON avec {@code code} (6 chiffres)
    * @param session la session HTTP courante (lit le secret)
    * @param auth contexte d'authentification
-   * @return 200 {@code {succes: true}} ou 400 {@code {erreur: "..."}}
+   * @return 200 {@code {succes: true}}, 400 {@code {erreur: "..."}} ou 409 si la
+   *     double authentification est déjà activée
    */
   @PostMapping("/confirmer")
   public ResponseEntity<Map<String, Object>> confirmer(
       @Valid @RequestBody final TotpChallengeRequest corps,
       final HttpSession session,
       final Authentication auth) {
+    final UtilisateurDetails details = (UtilisateurDetails) auth.getPrincipal();
+    if (userController.deuxFacteursActif(details.id())) {
+      return erreur(409, MESSAGE_DEJA_ACTIF);
+    }
     final String secret = (String) session.getAttribute(SESSION_TOTP_SETUP);
     if (secret == null) {
       return erreur(400, "Session expirée. Recommencez la configuration.");
@@ -117,7 +130,6 @@ public class TotpEnrollmentController {
       return erreur(400, "Code incorrect. Recommencez la configuration.");
     }
 
-    final UtilisateurDetails details = (UtilisateurDetails) auth.getPrincipal();
     userController.activerTotp(details.id(), secret);
     session.removeAttribute(SESSION_TOTP_SETUP);
     logAdminService.logAdmin(

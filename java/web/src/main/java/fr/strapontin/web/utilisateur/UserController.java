@@ -238,11 +238,10 @@ public class UserController {
       final HttpServletRequest httpRequest) {
     final UtilisateurDetails details = utilisateur(auth);
     reauthentification.exiger(details, requete.motDePasse(), requete.codeTotp());
-    if ("admin".equals(details.role()) && utilisateurRepository.compterAdmins() == 1) {
+    final String identifiantSessions = identifiantCourant(details);
+    if (!utilisateurRepository.supprimerSaufDernierAdmin(details.id())) {
       return erreur(409, "Impossible de supprimer le seul compte administrateur de l'instance.");
     }
-    final String identifiantSessions = identifiantCourant(details);
-    utilisateurRepository.supprimer(details.id());
     sessionsCompte.supprimerToutes(identifiantSessions);
     final HttpSession session = httpRequest.getSession(false);
     if (session != null) {

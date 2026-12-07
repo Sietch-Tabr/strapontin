@@ -67,11 +67,12 @@ class UtilisateurRepository {
    */
   /* package-private : accès SQL réservé à UserController (même package). */
   boolean deuxFacteursActif(final String userId) {
-    return Boolean.TRUE.equals(
-        jdbc.queryForObject(
+    // Un compte supprimé entre-temps n'a pas de double authentification.
+    return jdbc.queryForList(
             "SELECT two_factor_enabled FROM users WHERE id = :id",
             Map.of("id", userId),
-            Boolean.class));
+            Boolean.class)
+        .contains(Boolean.TRUE);
   }
 
   /**
@@ -226,28 +227,26 @@ class UtilisateurRepository {
   }
 
   /**
-   * Retourne le nombre total d'administrateurs sur l'instance.
-   *
-   * @return nombre d'utilisateurs ayant le rôle {@code admin}
-   */
-  /* package-private : accès SQL réservé à ParametresService/UserController
-   * (même package). */
-  int compterAdmins() {
-    final Integer nombre =
-        jdbc.queryForObject(
-            "SELECT COUNT(*) FROM users WHERE role = 'admin'", Map.of(), Integer.class);
-    return nombre == null ? 0 : nombre;
-  }
-
-  /**
-   * Supprime un utilisateur (cascade sur toutes ses données).
+   * Supprime un utilisateur (cascade sur toutes ses données), sauf s'il est le
+   * seul administrateur. Les administrateurs sont verrouillés dans la même
+   * instruction : deux suppressions simultanées ne laissent pas l'instance sans
+   * administrateur.
    *
    * @param userId identifiant de l'utilisateur à supprimer
+   * @return {@code true} si le compte a été supprimé
    */
   /* package-private : accès SQL réservé à ParametresService/UserController
    * (même package). */
-  void supprimer(final String userId) {
-    jdbc.update("DELETE FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
+  boolean supprimerSaufDernierAdmin(final String userId) {
+    return jdbc.update(
+            """
+            WITH admins AS (SELECT id FROM users WHERE role = 'admin' FOR UPDATE)
+            DELETE FROM users
+            WHERE id = :userId
+              AND (role <> 'admin' OR (SELECT count(*) FROM admins) > 1)
+            """,
+            Map.of(CLE_USER_ID, userId))
+        > 0;
   }
 
   /**
