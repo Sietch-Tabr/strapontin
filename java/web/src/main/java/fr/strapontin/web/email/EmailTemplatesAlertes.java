@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 final class EmailTemplatesAlertes {
 
   private static final String CHEMIN_ADMIN = "/admin";
-  private static final String LIBELLE_ALLER_ADMINISTRATION = "Aller à l'administration →";
+  private static final String LIBELLE_ALLER_ADMINISTRATION = "Ouvrir l'administration →";
 
   private EmailTemplatesAlertes() {}
 
@@ -37,10 +37,11 @@ final class EmailTemplatesAlertes {
   /* package-private : appelé uniquement par EmailAlerteService (même
    * package). */
   static String alerteBackup(final String horodatage, final String raison, final String baseUrl) {
+    final String quand = DatesAlerte.depuisHorodatageBackup(horodatage);
     final String horodatageHtml =
-        (horodatage != null && !horodatage.isBlank())
-            ? "Démarré le : " + EmailTemplates.e(horodatage)
-            : "Horodatage indisponible.";
+        DatesAlerte.INCONNUE.equals(quand)
+            ? "Date de démarrage indisponible."
+            : "Démarré le " + EmailTemplates.e(quand) + ".";
     final String raisonHtml =
         (raison != null && !raison.isBlank())
             ? """
@@ -151,7 +152,8 @@ final class EmailTemplatesAlertes {
           Adresse concernée : <strong>%s</strong>
         </p>
         <p style="color: %s; font-size: 14px; margin: 0 0 24px">
-          Vérifiez l'adresse email de cet utilisateur depuis la page d'administration.
+          Ouvrez l'administration, onglet Utilisateurs, et corrigez l'adresse de ce compte :
+          tant qu'elle est fausse, il ne reçoit plus aucun email.
         </p>
         <p style="margin-top: 24px">%s</p>
         """
@@ -199,20 +201,21 @@ final class EmailTemplatesAlertes {
   }
 
   /**
-   * Alerte de worker inactif (aucun job depuis plus de 3 heures).
+   * Alerte de worker inactif (aucun job depuis le seuil d'heures indiqué).
    *
    * @param detail description de la dernière activité (jamais null)
+   * @param heures seuil d'inactivité, en heures
    * @param baseUrl l'URL publique de base de l'application
    * @return le HTML de l'alerte worker
    */
   /* package-private : appelé uniquement par EmailAlerteService (même
    * package). */
-  static String alerteWorker(final String detail, final String baseUrl) {
+  static String alerteWorker(final String detail, final int heures, final String baseUrl) {
     final String corps =
         """
         <p style="color: %s; font-size: 14px; margin: 0 0 16px">%s</p>
         <p style="color: %s; font-size: 14px; margin: 0 0 24px">
-          Les fetches Ticketmaster et les notifications n'ont pas été traités depuis plus de 3 heures.
+          La récupération des concerts et l'envoi des notifications sont à l'arrêt depuis plus de %d heures.
         </p>
         <p style="margin-top: 24px">%s</p>
         """
@@ -220,6 +223,7 @@ final class EmailTemplatesAlertes {
                 EmailTemplates.C_TEXTE,
                 EmailTemplates.e(detail),
                 EmailTemplates.C_TEXTE,
+                heures,
                 EmailTemplates.bouton(baseUrl + CHEMIN_ADMIN, LIBELLE_ALLER_ADMINISTRATION));
     return EmailTemplates.enveloppErreur("Worker inactif", corps, baseUrl);
   }
@@ -243,16 +247,19 @@ final class EmailTemplatesAlertes {
     final String corps =
         """
         <p style="color: %s; font-size: 14px; margin: 0 0 8px">
-          Le quota d'envoi Resend approche de sa limite.
+          Le quota d'envoi d'emails approche de sa limite : %s.
         </p>
         <p style="color: %s; font-size: 14px; margin: 0 0 24px">
-          Jour : %d / %d envois. Mois : %d / %d envois. Au-delà, les emails
-          transactionnels et notifications sont bloqués avant tout appel réseau.
+          Jour : %d / %d envois. Mois : %d / %d envois. À 100 %%, tous les emails
+          (digests, invitations, alertes) sont suspendus jusqu'à la remise à zéro du
+          compteur : minuit UTC (1 h ou 2 h à Paris) pour la limite du jour, le
+          1er du mois suivant pour celle du mois. Les notifications push ne sont pas touchées.
         </p>
         <p style="margin-top: 24px">%s</p>
         """
             .formatted(
                 EmailTemplates.C_TEXTE,
+                limiteProche(envoyesJour, limiteJour, envoyesMois, limiteMois),
                 EmailTemplates.C_TEXTE,
                 envoyesJour,
                 limiteJour,
@@ -260,6 +267,17 @@ final class EmailTemplatesAlertes {
                 limiteMois,
                 EmailTemplates.bouton(baseUrl + CHEMIN_ADMIN, LIBELLE_ALLER_ADMINISTRATION));
     return EmailTemplates.enveloppErreur("Quota Resend proche de la limite", corps, baseUrl);
+  }
+
+  // Les deux limites sont nommées quand elles dépassent 80 % toutes les deux.
+  private static String limiteProche(
+      final int envoyesJour, final int limiteJour, final int envoyesMois, final int limiteMois) {
+    final boolean jour = envoyesJour * 5 >= limiteJour * 4;
+    final boolean mois = envoyesMois * 5 >= limiteMois * 4;
+    if (jour && mois) {
+      return "celle du jour et celle du mois";
+    }
+    return mois ? "celle du mois" : "celle du jour";
   }
 
   /**

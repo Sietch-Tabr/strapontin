@@ -4,7 +4,6 @@ description: >
   Déploie sur le LXC dev ou prod les JARs produits et attestés par la CI GitHub pour un commit de main :
   run vert, provenance vérifiée, sauvegardes, livraison des scripts, update.sh, contrôles. Remplace les
   étapes backup et deploy de l'ancienne pipeline.
-disable-model-invocation: true
 ---
 
 Invoqué par l'utilisateur, ce skill vaut demande explicite de déploiement sur la cible nommée (`dev` ou `prod`, `prod` si rien n'est précisé). Chaque étape ne démarre qu'une fois la précédente confirmée. Un échec arrête tout : le signaler et attendre les instructions, sans contourner. Jamais de JAR construit sur le Mac pour la prod ; les tests locaux du dev passent par `/deploy-dev`.

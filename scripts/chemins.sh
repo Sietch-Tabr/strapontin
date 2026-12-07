@@ -44,6 +44,19 @@ lire_env() {
     grep "^$1=" "$ENV_FICHIER" | cut -d'=' -f2- || true
 }
 
+# Configuration curl portant l'en-tête d'un jeton, à passer par « curl -K <(en_tete_jeton "$secret") » :
+# le secret ne figure jamais dans les arguments, lisibles par tout compte via /proc/<pid>/cmdline.
+en_tete_jeton() {
+    # Un guillemet ou un antislash dans le secret ajouterait une directive à la configuration curl.
+    case "$1" in
+        '' | *[!A-Za-z0-9._~+/=-]*)
+            echo "secret absent ou contenant un caractère inattendu : jeton non transmis" >&2
+            return 1
+            ;;
+    esac
+    printf 'header = "Authorization: Bearer %s"\n' "$1"
+}
+
 # Lance une commande du JAR exploitation-controle (livré dans application/ avec les autres JARs) :
 # les scripts de contrôle ne sont que des enveloppes de ce JAR, dont le code de sortie est le leur.
 lancer_controle() {

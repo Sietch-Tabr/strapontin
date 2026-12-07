@@ -5,6 +5,7 @@
 package fr.strapontin.worker.persister;
 
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.core.Normalisation;
 import java.text.Normalizer;
 import java.time.LocalDate;
@@ -44,24 +45,27 @@ public class PersisterConcerts {
   private final ReconciliateurSalles reconciliateurSalles;
   private final ReconciliateurArtistes reconciliateurArtistes;
   private final RepliMappingSalle repliMappingSalle;
+  private final RafraichissementObservationsAbsorbees rafraichissementObservations;
   private PersisterConcerts self;
 
   /**
    * @param db service de persistance SQL
-   * @param reconciliateurSalles service de réconciliation des salles
-   * @param reconciliateurArtistes service de réconciliation des artistes
-   * @param repliMappingSalle repli quand un mapping salle_sources est absent
-   *     ou géographiquement incohérent
+   * @param reconciliateurSalles réconciliation des salles
+   * @param reconciliateurArtistes réconciliation des artistes
+   * @param repliMappingSalle repli d'un mapping salle_sources absent ou incohérent
+   * @param rafraichissementObservations observations absorbées par dédoublonnage
    */
   public PersisterConcerts(
       final PersisteurConcertsDb db,
       final ReconciliateurSalles reconciliateurSalles,
       final ReconciliateurArtistes reconciliateurArtistes,
-      final RepliMappingSalle repliMappingSalle) {
+      final RepliMappingSalle repliMappingSalle,
+      final RafraichissementObservationsAbsorbees rafraichissementObservations) {
     this.db = db;
     this.reconciliateurSalles = reconciliateurSalles;
     this.reconciliateurArtistes = reconciliateurArtistes;
     this.repliMappingSalle = repliMappingSalle;
+    this.rafraichissementObservations = rafraichissementObservations;
   }
 
   /**
@@ -129,25 +133,29 @@ public class PersisterConcerts {
    * salle_norm)} — deux concerts avec heures différentes le même jour sont
    * distincts, sans heure sont fusionnés ; garde la version au meilleur
    * score (diacritiques/casse mixte préférés).
-   * @param liste concerts bruts à dédoublonner
-   * @return liste sans doublons
+   * @param liste concerts issus du dédoublonnage
+   * @return liste sans doublons, les observations absorbées conservées
    */
-  public static List<ConcertBrut> deduplicerParCleConflit(final List<ConcertBrut> liste) {
-    final Map<String, ConcertBrut> parCle = new LinkedHashMap<>();
-    for (final ConcertBrut c : liste) {
+  public static List<ConcertFusionne> deduplicerParCleConflit(final List<ConcertFusionne> liste) {
+    final Map<String, ConcertFusionne> parCle = new LinkedHashMap<>();
+    for (final ConcertFusionne fusionne : liste) {
+      final ConcertBrut concert = fusionne.concert();
       final String cle =
-          Normalisation.normaliserTexte(c.artiste())
+          Normalisation.normaliserTexte(concert.artiste())
               + "|"
-              + c.date()
+              + concert.date()
               + "|"
-              + (c.heure() != null ? c.heure() : "")
+              + (concert.heure() != null ? concert.heure() : "")
               + "|"
-              + Normalisation.normaliserTexte(c.salle());
-      final ConcertBrut existant = parCle.get(cle);
-      if (existant == null
-          || scoreArtisteSalle(c.artiste(), c.salle())
-              > scoreArtisteSalle(existant.artiste(), existant.salle())) {
-        parCle.put(cle, c);
+              + Normalisation.normaliserTexte(concert.salle());
+      final ConcertFusionne existant = parCle.get(cle);
+      if (existant == null) {
+        parCle.put(cle, fusionne);
+      } else if (scoreArtisteSalle(concert.artiste(), concert.salle())
+          > scoreArtisteSalle(existant.concert().artiste(), existant.concert().salle())) {
+        parCle.put(cle, fusionne.avecObservationsDe(existant));
+      } else {
+        parCle.put(cle, existant.avecObservationsDe(fusionne));
       }
     }
     return new ArrayList<>(parCle.values());
@@ -159,7 +167,7 @@ public class PersisterConcerts {
    * salle_id} ; deux noms résolus au même identifiant conflicteraient
    * sinon. Après {@link ReconciliateurSalles#raccrocherSallesParNomNorm}.
    * @param lot valeurs après réconciliation complète des salles
-   * @return lot sans doublons
+   * @return lot sans doublons, les observations absorbées conservées
    */
   public static List<ValeurConcert> deduplicerLotReconcilie(final List<ValeurConcert> lot) {
     final Map<String, ValeurConcert> parCle = new LinkedHashMap<>();
@@ -174,10 +182,13 @@ public class PersisterConcerts {
               + "|"
               + salleId;
       final ValeurConcert existant = parCle.get(cle);
-      if (existant == null
-          || scoreArtisteSalle(v.artiste(), v.salle())
-              > scoreArtisteSalle(existant.artiste(), existant.salle())) {
+      if (existant == null) {
         parCle.put(cle, v);
+      } else if (scoreArtisteSalle(v.artiste(), v.salle())
+          > scoreArtisteSalle(existant.artiste(), existant.salle())) {
+        parCle.put(cle, v.avecObservationsDe(existant));
+      } else {
+        parCle.put(cle, existant.avecObservationsDe(v));
       }
     }
     return new ArrayList<>(parCle.values());
@@ -300,21 +311,21 @@ public class PersisterConcerts {
    */
   // Tâche planifiée : l'erreur est journalisée, le cycle continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public ResultatPersistance persisterConcerts(final List<ConcertBrut> liste) {
+  public ResultatPersistance persisterConcerts(final List<ConcertFusionne> liste) {
     Objects.requireNonNull(liste, "liste");
     if (liste.isEmpty()) {
       return new ResultatPersistance(0, 0);
     }
 
-    final List<ConcertBrut> listeFiltree =
+    final List<ConcertFusionne> listeFiltree =
         filtrerConcertsAPersister(deduplicerParCleConflit(liste));
 
     final int[] totaux = new int[2];
-    final List<ConcertBrut> fichesEnEchec = new ArrayList<>();
+    final List<ConcertFusionne> fichesEnEchec = new ArrayList<>();
     final List<RuntimeException> causes = new ArrayList<>();
 
     for (int debut = 0; debut < listeFiltree.size(); debut += TAILLE_LOT) {
-      final List<ConcertBrut> lot =
+      final List<ConcertFusionne> lot =
           listeFiltree.subList(debut, Math.min(debut + TAILLE_LOT, listeFiltree.size()));
       try {
         cumuler(totaux, self.persisterLotTransactionnel(lot));
@@ -337,7 +348,7 @@ public class PersisterConcerts {
         totaux[1],
         fichesEnEchec.size());
     if (!fichesEnEchec.isEmpty()) {
-      final ConcertBrut premiere = fichesEnEchec.getFirst();
+      final ConcertBrut premiere = fichesEnEchec.getFirst().concert();
       throw new PersistanceIncompleteException(
           resultat,
           fichesEnEchec.size(),
@@ -364,13 +375,14 @@ public class PersisterConcerts {
   // Tâche planifiée : l'erreur est journalisée, le cycle continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private void reprendreFicheParFiche(
-      final List<ConcertBrut> lot,
+      final List<ConcertFusionne> lot,
       final int[] totaux,
-      final List<ConcertBrut> fichesEnEchec,
+      final List<ConcertFusionne> fichesEnEchec,
       final List<RuntimeException> causes) {
-    for (final ConcertBrut fiche : lot) {
+    for (final ConcertFusionne fusionne : lot) {
+      final ConcertBrut fiche = fusionne.concert();
       try {
-        cumuler(totaux, self.persisterLotTransactionnel(List.of(fiche)));
+        cumuler(totaux, self.persisterLotTransactionnel(List.of(fusionne)));
       } catch (RuntimeException e) {
         LOG.error(
             "fiche non persistée source={} artiste={} date={} url={}",
@@ -379,34 +391,35 @@ public class PersisterConcerts {
             fiche.date(),
             fiche.url(),
             e);
-        fichesEnEchec.add(fiche);
+        fichesEnEchec.add(fusionne);
         causes.add(e);
       }
     }
   }
 
-  private List<ConcertBrut> filtrerConcertsAPersister(final List<ConcertBrut> apresDedup) {
+  private List<ConcertFusionne> filtrerConcertsAPersister(final List<ConcertFusionne> apresDedup) {
     final LocalDate aujourdHui = LocalDate.now();
     return apresDedup.stream()
         .filter(
-            c -> {
+            fusionne -> {
+              final ConcertBrut concert = fusionne.concert();
               // Une source peut dater un produit sans séance réelle (billet à validité
               // longue, visite) : un événement déjà passé n'est jamais ingéré.
-              if (estDejaPasse(c, aujourdHui)) {
+              if (estDejaPasse(concert, aujourdHui)) {
                 LOG.info(
                     "concert ignoré — date déjà passée source={} artiste={} date={} url={}",
-                    c.source(),
-                    c.artiste(),
-                    c.date(),
-                    c.url());
+                    concert.source(),
+                    concert.artiste(),
+                    concert.date(),
+                    concert.url());
                 return false;
               }
-              if (Normalisation.normaliserTexte(c.artiste()).isBlank()) {
+              if (Normalisation.normaliserTexte(concert.artiste()).isBlank()) {
                 LOG.warn(
                     "concert rejeté — artiste_norm vide artiste={} date={} salle={}",
-                    c.artiste(),
-                    c.date(),
-                    c.salle());
+                    concert.artiste(),
+                    concert.date(),
+                    concert.salle());
                 return false;
               }
               return true;
@@ -426,13 +439,13 @@ public class PersisterConcerts {
    * Partie transactionnelle et isolée d'un sous-lot de
    * {@link #persisterConcerts} .
    *
-   * @param lot sous-lot de concerts bruts (au plus {@value #TAILLE_LOT} )
+   * @param lot sous-lot de concerts fusionnés (au plus {@value #TAILLE_LOT} )
    * @return résultat du sous-lot
    */
   @Transactional
   /* package-private : requis pour l'auto-invocation via le proxy self
    * (transaction dédiée par lot). */
-  ResultatPersistance persisterLotTransactionnel(final List<ConcertBrut> lot) {
+  ResultatPersistance persisterLotTransactionnel(final List<ConcertFusionne> lot) {
     final List<ValeurConcert> valeursBrutes = lot.stream().map(ValeurConcert::depuis).toList();
 
     List<ValeurConcert> valeurs = resoudreIdentitesSources(valeursBrutes);
@@ -447,6 +460,8 @@ public class PersisterConcerts {
     valeurs = reconciliateurSalles.raccrocherSallesParNomNorm(valeurs);
     valeurs = deduplicerLotReconcilie(valeurs);
 
-    return db.upsertLot(valeurs);
+    final ResultatPersistance resultat = db.upsertLot(valeurs);
+    valeurs.forEach(rafraichissementObservations::rafraichir);
+    return resultat;
   }
 }

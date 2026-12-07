@@ -1,7 +1,7 @@
 <template>
   <section id="logs" class="admin-section">
     <div class="param-bloc">
-      <h3 class="param-libelle">Logs applicatifs</h3>
+      <h3 class="param-libelle">Journaux applicatifs</h3>
       <div class="logs-filtres">
         <div class="logs-filtres-source">
           <label for="filtre-source" class="logs-filtre-libelle texte-note"
@@ -181,7 +181,7 @@ async function charger() {
     const rep = await appelApi("/api/admin/logs");
     if (rep.ok) logs.value = await lireJson(rep);
   } catch (_) {
-    afficherToast("Erreur lors du chargement des logs.", "erreur");
+    afficherToast("Impossible de charger les journaux.", "erreur");
   } finally {
     chargement.value = false;
   }

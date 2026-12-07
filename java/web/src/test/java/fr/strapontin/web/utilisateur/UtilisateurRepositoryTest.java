@@ -90,16 +90,4 @@ class UtilisateurRepositoryTest {
     when(jdbc.queryForList(anyString(), anyMap(), eq(String.class))).thenReturn(List.of());
     assertNull(repository.lireSecretTotp("user-1"));
   }
-
-  @Test
-  void lireEchecsTotp_valeurPresente_retourneLeCompte() {
-    when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(3);
-    assertEquals(3, repository.lireEchecsTotp("user-1"));
-  }
-
-  @Test
-  void lireEchecsTotp_valeurNull_retourneZero() {
-    when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(null);
-    assertEquals(0, repository.lireEchecsTotp("user-1"));
-  }
 }

@@ -6,6 +6,7 @@ package fr.strapontin.worker.fetch;
 
 import fr.strapontin.core.Classement;
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.ResultatRegion;
 import fr.strapontin.sources.SourceConcerts;
@@ -190,7 +191,7 @@ class FetchRegionExecutor {
       }
     }
 
-    final List<ConcertBrut> dedoublonnes = commun.resoudreEtDeduplicer(tous, LOG);
+    final List<ConcertFusionne> dedoublonnes = commun.resoudreEtDeduplicer(tous, LOG);
     LOG.info(
         "fetch:region depts={} bruts={} dédoublonnés={}",
         lotDepts.size(),

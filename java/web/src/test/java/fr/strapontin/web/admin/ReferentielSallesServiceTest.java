@@ -193,6 +193,22 @@ class ReferentielSallesServiceTest {
   }
 
   @Test
+  void modifierPlusieursScenes_salleInconnue_retourneFalseSansJournal() {
+    when(jdbc.update(anyString(), anyMap())).thenReturn(0);
+
+    assertFalse(service.modifierPlusieursScenes(UUID.randomUUID(), true));
+    verify(logAdminService, never()).logAdmin(anyString(), anyString(), anyString(), anyMap());
+  }
+
+  @Test
+  void modifierPlusieursScenes_salleConnue_metAJourEtJournalise() {
+    when(jdbc.update(contains("plusieurs_scenes"), anyMap())).thenReturn(1);
+
+    assertTrue(service.modifierPlusieursScenes(UUID.randomUUID(), true));
+    verify(logAdminService).logAdmin(eq("info"), eq("admin"), anyString(), anyMap());
+  }
+
+  @Test
   void modifierNomAffiche_salleInconnue_retourneFalse() {
     when(jdbc.update(anyString(), anyMap())).thenReturn(0);
 

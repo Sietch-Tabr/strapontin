@@ -37,6 +37,7 @@ public class CompleteurVillesSalles {
   private final NamedParameterJdbcTemplate jdbc;
   private final LogsAdminWorker logsAdminWorker;
   private final AlignementCommuneSalles alignementCommune;
+  private final GeocodageSallesSansPosition geocodage;
 
   /**
    * @param jdbc accès JDBC
@@ -45,10 +46,12 @@ public class CompleteurVillesSalles {
   public CompleteurVillesSalles(
       final NamedParameterJdbcTemplate jdbc,
       final LogsAdminWorker logsAdminWorker,
-      final AlignementCommuneSalles alignementCommune) {
+      final AlignementCommuneSalles alignementCommune,
+      final GeocodageSallesSansPosition geocodage) {
     this.jdbc = jdbc;
     this.logsAdminWorker = logsAdminWorker;
     this.alignementCommune = alignementCommune;
+    this.geocodage = geocodage;
   }
 
   /**
@@ -64,6 +67,7 @@ public class CompleteurVillesSalles {
     final int depuisNoms = renseignerVilleDepuisNomDeLaSalle();
     final int departements = renseignerDepartementDepuisCodePostal();
     final int departementsFiches = renseignerDepartementDesFiches();
+    final int positions = geocodage.geocoder();
     final int communes = alignementCommune.aligner();
     signalerSallesSansVille();
     final int total =
@@ -73,6 +77,7 @@ public class CompleteurVillesSalles {
             + depuisNoms
             + departements
             + departementsFiches
+            + positions
             + communes;
     if (total > 0) {
       LOG.info(

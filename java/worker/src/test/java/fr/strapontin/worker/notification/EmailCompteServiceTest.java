@@ -18,6 +18,9 @@ import com.resend.services.emails.model.CreateEmailOptions;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.quota.GestionQuotaResendWorker;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -79,7 +82,12 @@ class EmailCompteServiceTest {
     final ArgumentCaptor<CreateEmailOptions> options =
         ArgumentCaptor.forClass(CreateEmailOptions.class);
     verify(emailsMock).send(options.capture());
-    assertTrue(options.getValue().getHtml().contains("dans les 15 jours"));
+    final String dateLimite =
+        DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH)
+            .format(LocalDate.now(ZoneId.of("Europe/Paris")).plusDays(15));
+    assertTrue(options.getValue().getHtml().contains("avant le " + dateLimite + " inclus"));
+    assertTrue(options.getValue().getText().contains("avant le " + dateLimite + " inclus"));
+    assertTrue(options.getValue().getText().contains("Me reconnecter : https://strapontin.fr"));
     assertFalse(options.getValue().getHtml().contains("%d"));
   }
 

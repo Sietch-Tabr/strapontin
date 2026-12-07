@@ -46,8 +46,8 @@ public class AlerteMiseAJourService {
     }
     final String sujet =
         reussie
-            ? "Strapontin — version " + version + " installée"
-            : "Strapontin — échec de la mise à jour vers " + version;
+            ? "Strapontin : version " + version + " installée"
+            : "Strapontin : échec de la mise à jour vers " + version;
     final String corps =
         EmailTemplatesAlertes.alerteMiseAJour(reussie, version, message, ctx.get().baseUrl());
     try {

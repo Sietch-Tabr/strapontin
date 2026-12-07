@@ -1,0 +1,148 @@
+/*
+ * Strapontin — concert finder
+ * Copyright (C) 2025-2026 Kwaite
+ */
+package fr.strapontin.worker.notification;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.resend.Resend;
+import com.resend.services.emails.Emails;
+import com.resend.services.emails.model.CreateEmailOptions;
+import fr.strapontin.sources.ticketmaster.TicketmasterSource;
+import fr.strapontin.worker.AbstractWorkerIntegrationTest;
+import fr.strapontin.worker.ConfigServiceWorker;
+import fr.strapontin.worker.LogsAdminWorker;
+import fr.strapontin.worker.persister.RecalculerMatchesService;
+import fr.strapontin.worker.quota.GestionQuotaResendWorker;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Digest réel sur PostgreSQL : l'annulation d'une séance déjà annoncée part dans un seul
+ * message, avec le signalement du dernier appareil retiré, et ne repart pas au cycle suivant.
+ *
+ * @since 3.2.3
+ * @author Kwaite
+ */
+class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrationTest {
+
+  @MockitoBean TicketmasterSource ticketmasterSource;
+
+  @Autowired private NamedParameterJdbcTemplate jdbc;
+  @Autowired private LogsAdminWorker logsAdminWorker;
+  @Autowired private RecalculerMatchesService recalcul;
+
+  private Emails emails;
+  private NotificationDigestService service;
+
+  @BeforeEach
+  void preparer() {
+    jdbc.update("DELETE FROM users", Map.of());
+    jdbc.update("DELETE FROM artistes", Map.of());
+    jdbc.update("DELETE FROM evenements", Map.of());
+    final ConfigServiceWorker config = mock(ConfigServiceWorker.class);
+    when(config.lireConfig("RESEND_API_KEY")).thenReturn(Optional.of("re_test"));
+    when(config.lireConfig("CONTACT_EMAIL")).thenReturn(Optional.of("contact@strapontin.fr"));
+    when(config.lireConfig("PUBLIC_BASE_URL")).thenReturn(Optional.of("https://strapontin.fr"));
+    when(config.lireConfig("VAPID_PUBLIC_KEY")).thenReturn(Optional.empty());
+    when(config.lireConfig("VAPID_PRIVATE_KEY")).thenReturn(Optional.empty());
+    final GestionQuotaResendWorker quota = mock(GestionQuotaResendWorker.class);
+    when(quota.reserverEnvoi()).thenReturn(true);
+    final Resend resend = mock(Resend.class);
+    emails = mock(Emails.class);
+    when(resend.emails()).thenReturn(emails);
+    service =
+        new NotificationDigestService(
+            config,
+            jdbc,
+            new ObjectMapper(),
+            logsAdminWorker,
+            quota,
+            _ -> resend,
+            (_, _, _) -> {
+              throw new IllegalArgumentException("push non configuré en test");
+            });
+  }
+
+  // Un compte qui suit Julien Lieb, séance annoncée puis annulée, dernier appareil push retiré.
+  private void annulationEtCanalPerdu(final String cause) {
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_artistes,"
+            + " dernier_appareil_retire_le, cause_dernier_retrait_appareil)"
+            + " VALUES ('u1', CAST('quotidien' AS frequence_notif), true,"
+            + " now(), :cause)",
+        Map.of("cause", cause));
+    final UUID artisteId =
+        jdbc.queryForObject(
+            "INSERT INTO artistes (nom, nom_norm) VALUES ('Julien Lieb', 'julien lieb')"
+                + " RETURNING id",
+            Map.of(),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)"
+            + " VALUES ('u1', 'Julien Lieb', CAST(:id AS uuid))",
+        Map.of("id", artisteId.toString()));
+    final UUID evenementId =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm, artiste_id)"
+                + " VALUES ('julien lieb', CAST(:date AS date), 'pleyel', CAST(:id AS uuid))"
+                + " RETURNING id",
+            Map.of("date", LocalDate.now().plusMonths(3).toString(), "id", artisteId.toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), CAST('ticketmaster' AS source_concert),"
+            + " 'Julien Lieb', 'pleyel')",
+        Map.of("id", evenementId.toString()));
+    recalcul.recalculerMatches(null);
+    jdbc.update(
+        "UPDATE user_matches SET notification_envoyee_le = now(), annonce_envoyee = true",
+        Map.of());
+    jdbc.update("UPDATE evenements SET statut = 'cancelled'", Map.of());
+    recalcul.recalculerMatches(null);
+  }
+
+  @Test
+  void executerDigest_annulationEtCanalPerdu_unSeulMessageEtNeRepartPas() throws Exception {
+    annulationEtCanalPerdu("abonnement expiré");
+
+    service.executerDigest("quotidien");
+
+    final ArgumentCaptor<CreateEmailOptions> options =
+        ArgumentCaptor.forClass(CreateEmailOptions.class);
+    verify(emails, times(1)).send(options.capture());
+    assertEquals("Annulation d'un concert de vos artistes", options.getValue().getSubject());
+    assertTrue(options.getValue().getHtml().contains("Votre compte"));
+    assertTrue(options.getValue().getHtml().contains("abonnement expiré"));
+    assertNotNull(
+        jdbc.queryForObject(
+            "SELECT avertissement_canal_perdu_le FROM user_config WHERE user_id = 'u1'",
+            Map.of(),
+            java.sql.Timestamp.class));
+    assertEquals(
+        "cancelled",
+        jdbc.queryForObject("SELECT statut_notifie FROM user_matches", Map.of(), String.class));
+
+    service.executerDigest("quotidien");
+
+    verify(emails, times(1)).send(any(CreateEmailOptions.class));
+  }
+}

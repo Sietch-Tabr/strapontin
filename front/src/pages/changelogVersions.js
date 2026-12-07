@@ -4,6 +4,54 @@
 // tableau : aucune conversion manuelle n'est nécessaire.
 export const versionsChangelog = [
   {
+    entete: "v 3.2.3 — 6 décembre 2026",
+    categories: [
+      {
+        categorie: "Concerts et salles",
+        items: [
+          "Un pass valable plusieurs jours est affiché « Date à confirmer » tant que la séance n'est pas connue, au lieu d'une fausse date ; il disparaît dès qu'un billet d'un jour du même artiste existe.",
+          "Une annulation probable est annoncée « à confirmer » plutôt que comme certaine, et les annulations passent avant les nouveautés dans vos messages.",
+          "Une même séance reprise par plusieurs billetteries ne crée plus qu'une fiche, et un artiste fusionné garde ses fiches vivantes.",
+          "Les salles sans position sont placées sur la carte par géocodage, et les salles situées hors de France sont retirées.",
+          "Les règles des sites de salles (pages autorisées, jokers, délai demandé entre deux lectures) sont respectées dans leur totalité.",
+        ],
+      },
+      {
+        categorie: "Notifications et e-mails",
+        items: [
+          "Vous recevez un seul message par cycle : annulations d'abord, puis nouveaux concerts, puis les informations sur votre compte.",
+          "Le sujet de l'e-mail et le titre de la notification disent l'essentiel : « Artiste en concert à Salle, Ville » ou « Artiste et 2 autres concerts viennent d'être annoncés ». Chaque concert indique s'il vient d'un artiste ou d'une salle que vous suivez.",
+          "Le texte brut des e-mails de compte reprend le contenu et le lien du bouton. La relance d'inactivité donne la date limite de connexion, l'alerte de nouvelle connexion donne la date et l'heure, et l'alerte d'échecs donne le nombre de tentatives et la plage horaire.",
+          "Les boutons des e-mails sont tous des verbes (« Gérer mes notifications »), le pied de page est le même partout, et les sujets ne commencent plus par « Strapontin ».",
+          "L'e-mail d'incident qui exige un nouveau mot de passe explique la marche à suivre et propose un bouton « Mot de passe oublié ».",
+          "La notification d'une nouvelle version s'intitule « Strapontin v3.2.3 » et dit quoi faire.",
+        ],
+      },
+      {
+        categorie: "Application",
+        items: [
+          "Chaque page a son titre dans l'onglet du navigateur (« Mes spectacles · Strapontin »), et l'accueil, « Mes spectacles », « Invitations » portent le même nom partout.",
+          "Une erreur dit toujours ce qui n'a pas pu être fait (« Impossible d'enregistrer vos départements. ») et, si la cause est le réseau, vous demande de vérifier votre connexion et de réessayer.",
+          "La double authentification porte un seul nom, sans « TOTP » ni « à deux facteurs », et un signalement se confirme toujours par « Votre signalement a été transmis. ».",
+          "Changer d'identifiant ou d'adresse e-mail, ou supprimer votre compte, demande votre mot de passe, et le code de votre application d'authentification si la double authentification est activée.",
+          "Une session se ferme au plus tard 90 jours après la connexion, un accès sans connexion n'ouvre plus de session, et 10 appareils au plus restent connectés ensemble ; renommer ou supprimer un compte met à jour ses sessions.",
+          "Des essais de connexion ratés depuis une adresse ne bloquent plus le titulaire du compte depuis la sienne, et les corps de requête, les réponses des sites externes et les saisies sont bornés.",
+          "Une page hors limites ou un fichier de préférences invalide reçoit une réponse claire au lieu d'une erreur, et les liens de billetterie ne s'ouvrent qu'en http ou https.",
+        ],
+      },
+      {
+        categorie: "Administration",
+        items: [
+          "L'onglet « Logs » devient « Journaux » et l'entrée de menu « Admin » devient « Administration ».",
+          "Les alertes de sauvegarde et de worker inactif donnent des dates lisibles à l'heure de Paris ; celles de quota et de rebond disent quoi faire.",
+          "Une case « plusieurs scènes » sur la fiche d'une salle évite de fusionner des concerts simultanés de scènes différentes.",
+          "Les journaux du système sont conservés 90 jours, ceux de connexion de la base sont activés, le journal d'accès porte l'adresse réelle des visiteurs, et un événement Resend rejoué ne déclenche plus une seconde alerte.",
+          "Les outils de test refusent la production, et les journaux n'enregistrent plus ni jeton, ni saisie libre non bornée.",
+        ],
+      },
+    ],
+  },
+  {
     entete: "v 3.2.2 — 29 novembre 2026",
     categories: [
       {

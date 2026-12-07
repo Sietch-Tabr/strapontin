@@ -6,6 +6,7 @@ package fr.strapontin.worker.fetch;
 
 import fr.strapontin.core.Classement;
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.core.CorrespondanceArtiste;
 import fr.strapontin.core.Dedoublonner;
 import fr.strapontin.core.Normalisation;
@@ -325,12 +326,13 @@ public class WorkerFetchCommun {
   }
 
   /* package-private : appelé par les exécuteurs de fetch (même package). */
-  List<ConcertBrut> resoudreEtDeduplicer(final List<ConcertBrut> concerts, final Logger log) {
-    final List<ConcertBrut> dedoublonnes = Dedoublonner.dedoublonner(concerts);
+  List<ConcertFusionne> resoudreEtDeduplicer(final List<ConcertBrut> concerts, final Logger log) {
+    final List<ConcertFusionne> dedoublonnes = Dedoublonner.dedoublonner(concerts);
 
     final Map<String, String> tableauResolution = new LinkedHashMap<>();
     final List<String> noms =
         dedoublonnes.stream()
+            .map(ConcertFusionne::concert)
             .filter(WorkerFetchCommun::estEligibleResolutionDeezer)
             .map(ConcertBrut::artiste)
             .distinct()
@@ -343,34 +345,22 @@ public class WorkerFetchCommun {
     }
 
     return dedoublonnes.stream()
-        .map(
-            c -> {
-              if (!estEligibleResolutionDeezer(c)) {
-                return c;
-              }
-              final String nomResolu = tableauResolution.getOrDefault(c.artiste(), c.artiste());
-              if (nomResolu.equals(c.artiste())) {
-                return c;
-              }
-              return ConcertBrut.nouveau()
-                  .artiste(nomResolu)
-                  .date(c.date())
-                  .heure(c.heure())
-                  .salle(c.salle())
-                  .ville(c.ville())
-                  .dept(c.dept())
-                  .url(c.url())
-                  .source(c.source())
-                  .classification(c.classification())
-                  .genre(c.genre())
-                  .statut(c.statut())
-                  .presaleDebut(c.presaleDebut())
-                  .presaleNom(c.presaleNom())
-                  .salleSourceId(c.salleSourceId())
-                  .artisteSourceId(c.artisteSourceId())
-                  .construire();
-            })
+        .map(fusionne -> avecNomResolu(fusionne, tableauResolution))
         .toList();
+  }
+
+  private static ConcertFusionne avecNomResolu(
+      final ConcertFusionne fusionne, final Map<String, String> tableauResolution) {
+    final ConcertBrut concert = fusionne.concert();
+    if (!estEligibleResolutionDeezer(concert)) {
+      return fusionne;
+    }
+    final String nomResolu = tableauResolution.getOrDefault(concert.artiste(), concert.artiste());
+    if (nomResolu.equals(concert.artiste())) {
+      return fusionne;
+    }
+    return new ConcertFusionne(
+        concert.copier().artiste(nomResolu).construire(), fusionne.observationsAbsorbees());
   }
 
   /* package-private : appelé par les exécuteurs de fetch (même package). */

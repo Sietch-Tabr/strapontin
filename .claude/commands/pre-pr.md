@@ -15,8 +15,8 @@ Home.md, Manuel-utilisateur.md, Préférences-export-import.md, Administration.m
 Spécifications.md, Limitations.md, Glossaire.md, ADR.md, Architecture.md,
 Sources-de-données.md, Schéma-de-base-de-données.md, Routes.md, Design-et-navigation.md,
 Authentification.md, Sécurité.md, Notifications-email.md, Notifications-push.md,
-Déploiement.md, Exploitation.md, Développement-local.md. Roadmap.md : une section par
-version, reprise de `front/src/pages/changelogVersions.js`.
+Déploiement.md, Exploitation.md, Développement-local.md. Roadmap.md : seulement les
+tickets du jalon à venir (l'historique est dans `front/src/pages/changelogVersions.js`).
 
 Pour chaque page concernée : comparer avec l'implémentation réelle, proposer les mises à jour, attendre validation, éditer.
 
@@ -50,7 +50,7 @@ Bloquant : même analyse OSV que l'étape `analyse-dependances` de la pipeline d
 scripts/verifier-doc.sh
 ```
 
-Compare le wiki, `CLAUDE.md` et le changelog au code : liens du wiki, routes, tables du schéma, versions annoncées, entrée de la Roadmap pour chaque version publiée et pour la version en cours, entrée du changelog utilisateur. Tout `[ERREUR]` est corrigé avant la PR (le wiki est un dépôt séparé : ce contrôle ne peut pas tourner en pipeline, il passe donc ici à chaque jalon).
+Compare le wiki, `CLAUDE.md` et le changelog au code : liens du wiki, routes, tables du schéma, versions annoncées, Roadmap limitée aux tickets à venir, entrée du changelog utilisateur pour la version en cours. Tout `[ERREUR]` est corrigé avant la PR (le wiki est un dépôt séparé : ce contrôle ne peut pas tourner en pipeline, il passe donc ici à chaque jalon).
 
 ## 8. Commit documentation
 
@@ -67,7 +67,7 @@ Le fichier contient `Closes #N` (mot-clé répété devant chaque ticket : `Clos
 - Toujours inclure `Closes #N` dans le corps (pas seulement le titre) ; le mot-clé n'agit que sur une PR qui vise la branche par défaut.
 - Base : ne pas spécifier `--base` (branche par défaut du dépôt).
 - Étiquettes : `bug` ou `enhancement`.
-- La CI ne tourne que sur `main` : rejouer ici les commandes des jobs `tests-java`, `analyse-statique`, `front` et `dependances` avant la PR.
+- La CI ne tourne que sur `main` : rejouer ici les commandes des jobs `tests-java`, `analyse-statique`, `front`, `dependances` et `secrets` (le `docker run` gitleaks de `.github/workflows/ci.yml`, qui bloque `construction`) avant la PR.
 
 ## 10. Suite
 

@@ -5,8 +5,8 @@ import { test, expect, type Page } from "@playwright/test";
 // et naviguent dans l'application déjà chargée, ce qui exerce la couche de données gardées
 // (localStorage) dans les cinq navigateurs, WebKit compris.
 
-// Le lien s'appelle « Mes spectacles » sur ordinateur et « Spectacles » dans la barre mobile.
-const LIEN_SPECTACLES = /^(Mes )?spectacles$/i;
+// Le lien s'appelle « Mes spectacles » sur ordinateur comme dans la barre mobile.
+const LIEN_SPECTACLES = /^Mes spectacles$/i;
 const PREFIXE_CACHE = "strapontin:cache:";
 
 async function attendreFinDeChargement(page: Page) {

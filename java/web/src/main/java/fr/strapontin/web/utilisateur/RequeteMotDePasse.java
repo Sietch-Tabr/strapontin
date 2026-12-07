@@ -16,5 +16,8 @@ import jakarta.validation.constraints.Size;
 public record RequeteMotDePasse(
     @NotBlank(message = "Tous les champs sont obligatoires.") String motDePasseActuel,
     @NotBlank(message = "Tous les champs sont obligatoires.")
-        @Size(min = 12, message = "Le nouveau mot de passe doit contenir au moins 12 caractères.")
+        @Size(
+            min = 12,
+            max = 200,
+            message = "Le nouveau mot de passe doit contenir de 12 à 200 caractères.")
         String motDePasseNouveau) {}

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.worker.fetch;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -18,6 +19,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
+import fr.strapontin.core.PositionLieu;
 import fr.strapontin.sources.ResultatRegion;
 import fr.strapontin.sources.SourceConcerts;
 import fr.strapontin.sources.enrichissement.ResolveurNomCanonique;
@@ -383,12 +386,56 @@ class WorkerFetchServiceTest {
 
     verify(resolveur, never()).resoudreNomCanonique(eq("artiste"), eq("Fabrice Eboue"));
     verify(resolveur).resoudreNomCanonique("artiste", "Indila");
-    final org.mockito.ArgumentCaptor<List<ConcertBrut>> captor =
+    final org.mockito.ArgumentCaptor<List<ConcertFusionne>> captor =
         org.mockito.ArgumentCaptor.captor();
     verify(persisterConcerts).persisterConcerts(captor.capture());
-    final List<ConcertBrut> persistes = captor.getValue();
-    assertTrue(persistes.stream().anyMatch(c -> "Fabrice Eboue".equals(c.artiste())));
-    assertTrue(persistes.stream().anyMatch(c -> "Indila Officiel".equals(c.artiste())));
+    final List<ConcertFusionne> persistes = captor.getValue();
+    assertTrue(persistes.stream().anyMatch(c -> "Fabrice Eboue".equals(c.concert().artiste())));
+    assertTrue(persistes.stream().anyMatch(c -> "Indila Officiel".equals(c.concert().artiste())));
+  }
+
+  // Renommer l'artiste ne doit effacer aucune autre information du concert : invités, sous-genre,
+  // position et statut de vente restent ceux de la source.
+  @Test
+  void executerFetchSalle_nomResoluParDeezer_conserveLesAutresChampsDuConcert() {
+    when(gestionQuotaTM.verifier("fetch:salle")).thenReturn(true);
+    when(tm.accepteIdentifiantSalle("tm:venue-42")).thenReturn(true);
+    final PositionLieu position = new PositionLieu(48.85, 2.35, "75001");
+    final ConcertBrut concert =
+        ConcertBrut.nouveau()
+            .artiste("Indila")
+            .date("2026-09-02")
+            .heure("20:00")
+            .salle("Salle")
+            .ville("Paris")
+            .dept("75")
+            .url("http://y")
+            .source("ticketmaster")
+            .classification("music")
+            .genre("pop")
+            .sousGenre("variete")
+            .statut("presale")
+            .position(position)
+            .artistesInvites(List.of("Slimane"))
+            .construire();
+    when(tm.fetchSalle("tm:venue-42", null)).thenReturn(List.of(concert));
+    when(resolveur.resoudreNomCanonique("artiste", "Indila"))
+        .thenReturn(
+            new ResolveurNomCanonique.ResultatResolution(
+                "Indila Officiel", ResolveurNomCanonique.SourceResolution.DEEZER));
+    when(persisterConcerts.persisterConcerts(any())).thenReturn(new ResultatPersistance(0, 0));
+
+    fetchService.executerFetchSalle("tm:venue-42");
+
+    final org.mockito.ArgumentCaptor<List<ConcertFusionne>> captor =
+        org.mockito.ArgumentCaptor.captor();
+    verify(persisterConcerts).persisterConcerts(captor.capture());
+    final ConcertBrut persiste = captor.getValue().getFirst().concert();
+    assertEquals("Indila Officiel", persiste.artiste());
+    assertEquals(List.of("Slimane"), persiste.artistesInvites());
+    assertEquals("variete", persiste.sousGenre());
+    assertEquals("presale", persiste.statut());
+    assertEquals(position, persiste.position());
   }
 
   // "divers" (spectacles non musicaux type Holiday On Ice) et "sports" ne correspondent
@@ -489,10 +536,11 @@ class WorkerFetchServiceTest {
 
     fetchService.executerFetchSalle("tm:venue-42");
 
-    final org.mockito.ArgumentCaptor<List<ConcertBrut>> captor =
+    final org.mockito.ArgumentCaptor<List<ConcertFusionne>> captor =
         org.mockito.ArgumentCaptor.captor();
     verify(persisterConcerts).persisterConcerts(captor.capture());
-    assertTrue(captor.getValue().stream().allMatch(c -> "Nino Arial".equals(c.artiste())));
+    assertTrue(
+        captor.getValue().stream().allMatch(c -> "Nino Arial".equals(c.concert().artiste())));
   }
 
   // Un nom_affiche connu cosmétiquement identique (casse/espace) au candidat Deezer ne doit pas
@@ -526,10 +574,10 @@ class WorkerFetchServiceTest {
 
     fetchService.executerFetchSalle("tm:venue-42");
 
-    final org.mockito.ArgumentCaptor<List<ConcertBrut>> captor =
+    final org.mockito.ArgumentCaptor<List<ConcertFusionne>> captor =
         org.mockito.ArgumentCaptor.captor();
     verify(persisterConcerts).persisterConcerts(captor.capture());
-    assertTrue(captor.getValue().stream().allMatch(c -> "Stromae".equals(c.artiste())));
+    assertTrue(captor.getValue().stream().allMatch(c -> "Stromae".equals(c.concert().artiste())));
   }
 
   @Test

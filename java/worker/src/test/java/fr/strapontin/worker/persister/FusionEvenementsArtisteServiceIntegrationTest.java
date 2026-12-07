@@ -724,6 +724,53 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
     assertFalse(existe(ev));
   }
 
+  // Théâtre à plusieurs scènes déclaré par l'administrateur : deux intitulés sans ressemblance au
+  // même créneau sont deux spectacles, même sans autre créneau double dans la salle.
+  @Test
+  void fusionnerMemeCreneauDeuxSources_salleDeclareeAPlusieursScenes_neFusionnePas() {
+    final UUID gymnase = creerSalle("Theatre du Gymnase");
+    jdbc.update(
+        "UPDATE salles SET plusieurs_scenes = true WHERE id = CAST(:id AS uuid)",
+        Map.of("id", gymnase.toString()));
+    final UUID tm = evenementSource(gymnase, "le fantome de lopera", "ticketmaster");
+    final UUID ev = evenementSource(gymnase, "christmas cheer", "eventim");
+
+    assertEquals(0, fusionSeancesDeuxSources.fusionnerMemeCreneauDeuxSources());
+    assertTrue(existe(tm));
+    assertTrue(existe(ev));
+  }
+
+  // Vitaa et Slimane : Ticketmaster annonce Vitaa, Eventim a une fiche Slimane que le plateau de
+  // Vitaa nomme.
+  @Test
+  void fusionnerCoTetesDAffiche_plateauNommeLAutreFiche_fusionne() {
+    final UUID dome = creerSalle("Le Dome");
+    final UUID vitaa = evenementSource(dome, "vitaa", "ticketmaster");
+    final UUID slimane = evenementSource(dome, "slimane", "eventim");
+    jdbc.update(
+        "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom)"
+            + " VALUES (CAST(:id AS uuid), 'slimane', 'Slimane')",
+        Map.of("id", vitaa.toString()));
+
+    assertEquals(1, fusionSeancesDeuxSources.fusionnerCoTetesDAffiche());
+    assertTrue(existe(vitaa));
+    assertFalse(existe(slimane));
+  }
+
+  @Test
+  void fusionnerCoTetesDAffiche_plateauSansLAutreArtiste_neFusionnePas() {
+    final UUID dome = creerSalle("Le Dome");
+    final UUID vitaa = evenementSource(dome, "vitaa", "ticketmaster");
+    final UUID autre = evenementSource(dome, "autre artiste", "eventim");
+    jdbc.update(
+        "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom)"
+            + " VALUES (CAST(:id AS uuid), 'slimane', 'Slimane')",
+        Map.of("id", vitaa.toString()));
+
+    assertEquals(0, fusionSeancesDeuxSources.fusionnerCoTetesDAffiche());
+    assertTrue(existe(autre));
+  }
+
   // Église de la Madeleine : le même programme sous deux intitulés Eventim au même instant.
   @Test
   void fusionnerVariantesDeTitreEventim_deuxIntitulesDuMemeProgramme_fusionne() {
@@ -992,6 +1039,109 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
     assertEquals(1, fusionProduitsEventim.fusionnerProduitsRepublies());
     assertFalse(existe(ancienne));
     assertTrue(existe(nouvelle));
+  }
+
+  private void avecAbsences(final UUID id, final int absences) {
+    jdbc.update(
+        "UPDATE evenements SET absences_consecutives = :n WHERE id = CAST(:id AS uuid)",
+        Map.of("n", absences, "id", id.toString()));
+  }
+
+  private UUID ficheEventim(final String titre, final String heure, final String identifiant) {
+    return ficheAvecObservations(
+        salle,
+        titre,
+        heure,
+        new String[] {"eventim", "https://www.eventim.fr/event/x-" + identifiant + "/", "1"});
+  }
+
+  // Baiser Salé : le produit de 20:00 est remplacé par un autre identifiant à 22:00.
+  @Test
+  void fusionnerRepublicationsAutreIdentifiant_memeArtisteAutreHeure_ancienneRejointLaVivante() {
+    final UUID ancienne = ficheEventim("baiser sale", "20:00", "22302131");
+    avecAbsences(ancienne, 5);
+    final UUID vivante = ficheEventim("baiser sale", "22:00", "22302132");
+
+    assertEquals(1, fusionProduitsEventim.fusionnerRepublicationsAutreIdentifiant());
+    assertFalse(existe(ancienne));
+    assertTrue(existe(vivante));
+  }
+
+  @Test
+  void fusionnerRepublicationsAutreIdentifiant_titreVarianteDuMemeProgramme_fusionne() {
+    final UUID ancienne =
+        ficheEventim("les 4 saisons de vivaldi ave maria celebres adagios", "20:00", "22000001");
+    avecAbsences(ancienne, 5);
+    final UUID vivante =
+        ficheEventim("extraits ave maria les 4 saisons de vivaldi", "21:00", "22000002");
+
+    assertEquals(1, fusionProduitsEventim.fusionnerRepublicationsAutreIdentifiant());
+    assertFalse(existe(ancienne));
+    assertTrue(existe(vivante));
+  }
+
+  // Théâtre à plusieurs spectacles par jour : deux titres sans rapport restent deux séances.
+  @Test
+  void fusionnerRepublicationsAutreIdentifiant_spectaclesSansRapport_neFusionnePas() {
+    final UUID ancienne = ficheEventim("le bourgeois gentilhomme", "20:00", "22000003");
+    avecAbsences(ancienne, 5);
+    final UUID autre = ficheEventim("cyrano de bergerac", "21:00", "22000004");
+
+    assertEquals(0, fusionProduitsEventim.fusionnerRepublicationsAutreIdentifiant());
+    assertTrue(existe(ancienne));
+    assertTrue(existe(autre));
+  }
+
+  // Deux séances vivantes du même artiste le même jour : laquelle remplace l'ancienne ?
+  @Test
+  void fusionnerRepublicationsAutreIdentifiant_deuxVivantesCandidates_neFusionnePas() {
+    final UUID ancienne = ficheEventim("menopause", "17:00", "22000005");
+    avecAbsences(ancienne, 5);
+    ficheEventim("menopause", "16:30", "22000006");
+    ficheEventim("menopause", "19:30", "22000007");
+
+    assertEquals(0, fusionProduitsEventim.fusionnerRepublicationsAutreIdentifiant());
+    assertTrue(existe(ancienne));
+  }
+
+  @Test
+  void fusionnerRepublicationsAutreIdentifiant_ancienneFicheMaintenue_neFusionnePas() {
+    final UUID ancienne = ficheEventim("baiser sale", "20:00", "22000008");
+    avecAbsences(ancienne, 5);
+    jdbc.update(
+        "UPDATE evenements SET maintenu_le = now() WHERE id = CAST(:id AS uuid)",
+        Map.of("id", ancienne.toString()));
+    ficheEventim("baiser sale", "22:00", "22000009");
+
+    assertEquals(0, fusionProduitsEventim.fusionnerRepublicationsAutreIdentifiant());
+    assertTrue(existe(ancienne));
+  }
+
+  @Test
+  void
+      fusionnerRepublicationsAutreIdentifiant_ancienneFicheEntretenueParTicketmaster_neFusionnePas() {
+    final UUID ancienne =
+        ficheAvecObservations(
+            salle,
+            "baiser sale",
+            "20:00",
+            new String[] {"eventim", "https://www.eventim.fr/event/x-22000010/", "1"},
+            new String[] {"ticketmaster", "https://tm/idmanif/42", "1"});
+    avecAbsences(ancienne, 5);
+    ficheEventim("baiser sale", "22:00", "22000011");
+
+    assertEquals(0, fusionProduitsEventim.fusionnerRepublicationsAutreIdentifiant());
+    assertTrue(existe(ancienne));
+  }
+
+  @Test
+  void fusionnerRepublicationsAutreIdentifiant_ancienneFichePeuAbsente_neFusionnePas() {
+    final UUID ancienne = ficheEventim("baiser sale", "20:00", "22000012");
+    avecAbsences(ancienne, FusionEvenementsArtisteService.SEUIL_ABSENCES_FICHE_PERIMEE - 1);
+    ficheEventim("baiser sale", "22:00", "22000013");
+
+    assertEquals(0, fusionProduitsEventim.fusionnerRepublicationsAutreIdentifiant());
+    assertTrue(existe(ancienne));
   }
 
   // Brooke Combe : le produit de Supersonic Records disparaît, un autre paraît à La Bellevilloise.

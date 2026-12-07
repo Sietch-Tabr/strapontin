@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # rotation-secrets.sh — régénère un ou plusieurs secrets du fichier d'environnement

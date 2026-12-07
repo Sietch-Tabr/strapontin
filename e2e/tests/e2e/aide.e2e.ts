@@ -88,7 +88,7 @@ test.describe("Scénario: aide — contenu et formulaire de signalement", () => 
     await page.locator("#form-signalement button[type='submit']").click();
 
     await expect(
-      dialog.locator(".alerte-succes", { hasText: "Signalement envoyé" }),
+      dialog.locator(".alerte-succes", { hasText: "Votre signalement a été transmis" }),
     ).toBeVisible({ timeout: 2000 });
     // Le dialog doit rester ouvert le temps que l'alerte soit visible (délai de fermeture #821),
     // puis se fermer de lui-même.

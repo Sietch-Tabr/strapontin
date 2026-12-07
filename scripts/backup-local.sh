@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # backup-local.sh — dump PostgreSQL compressé à la volée + .env, en local (voir backup.sh)

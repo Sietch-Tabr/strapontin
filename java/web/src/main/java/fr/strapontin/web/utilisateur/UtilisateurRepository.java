@@ -190,23 +190,6 @@ class UtilisateurRepository {
   }
 
   /**
-   * Retourne le nombre d'échecs TOTP consécutifs de l'utilisateur.
-   *
-   * @param userId identifiant de l'utilisateur
-   * @return nombre d'échecs, ou 0 si l'utilisateur n'existe pas
-   */
-  /* package-private : accès SQL réservé à ParametresService/UserController
-   * (même package). */
-  int lireEchecsTotp(final String userId) {
-    final Integer echecs =
-        jdbc.queryForObject(
-            "SELECT totp_failure_count FROM users WHERE id = :id",
-            Map.of("id", userId),
-            Integer.class);
-    return echecs == null ? 0 : echecs;
-  }
-
-  /**
    * Désactive le TOTP (efface le secret).
    *
    * @param userId identifiant de l'utilisateur

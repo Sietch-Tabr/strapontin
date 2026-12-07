@@ -50,4 +50,12 @@ public class ReponseIncompleteException extends RuntimeException {
   public LocalDate couvertJusquau() {
     return couverture;
   }
+
+  /**
+   * @param jours nombre de jours à couvrir à partir d'aujourd'hui
+   * @return {@code true} si la couverture connue atteint au moins ce nombre de jours
+   */
+  public boolean couvreAuMoins(final int jours) {
+    return couverture != null && !couverture.isBefore(LocalDate.now().plusDays(jours));
+  }
 }

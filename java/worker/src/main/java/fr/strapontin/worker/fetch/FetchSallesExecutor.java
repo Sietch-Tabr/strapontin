@@ -5,6 +5,7 @@
 package fr.strapontin.worker.fetch;
 
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.SourceConcerts;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
@@ -34,10 +35,23 @@ class FetchSallesExecutor {
 
   private static final Logger LOG = LoggerFactory.getLogger(FetchSallesExecutor.class);
   private static final int TAILLE_LOT_SALLES = 20;
+  private static final int JOURS_COUVERTURE_SUFFISANTE = 30;
 
   // Délais avant de réinterroger un lieu (justification : worker/CLAUDE.md).
   private static final int JOURS_AVANT_RAFRAICHISSEMENT_TICKETMASTER = 7;
   private static final int JOURS_AVANT_RAFRAICHISSEMENT_EVENTIM = 3;
+
+  // Fiche à venir d'une salle dont le département est suivi par un utilisateur.
+  private static final String FICHE_A_VENIR_D_UN_DEPARTEMENT_SUIVI =
+      "e.salle_id = ss.salle_id AND e.date >= CURRENT_DATE"
+          + " AND EXISTS (SELECT 1 FROM user_config uc WHERE e.dept = ANY(uc.departements))";
+
+  // Un lieu jamais interrogé seul n'a que les séances du code postal, tronqué
+  // à 50 produits : aucune de ses fiches n'est jamais « non revue ».
+  private static final String LIEU_EVENTIM_JAMAIS_INTERROGE =
+      "ss.dernier_fetch_le IS NULL AND EXISTS (SELECT 1 FROM evenements e WHERE "
+          + FICHE_A_VENIR_D_UN_DEPARTEMENT_SUIVI
+          + ")";
 
   // Salle d'un département suivi dont une fiche à venir n'a plus été revue
   // depuis plusieurs jours : le fetch de région borne catégories et date (6
@@ -51,6 +65,8 @@ class FetchSallesExecutor {
           + fichePasRevueDepuis(JOURS_AVANT_RAFRAICHISSEMENT_TICKETMASTER)
           + ") OR (ss.source = 'eventim' AND "
           + fichePasRevueDepuis(JOURS_AVANT_RAFRAICHISSEMENT_EVENTIM)
+          + ") OR (ss.source = 'eventim' AND "
+          + LIEU_EVENTIM_JAMAIS_INTERROGE
           + "))";
 
   private final List<SourceConcerts> sources;
@@ -62,9 +78,8 @@ class FetchSallesExecutor {
   private static String fichePasRevueDepuis(final int jours) {
     return "(ss.dernier_fetch_le IS NULL OR ss.dernier_fetch_le < now() - interval '"
         + jours
-        + " days') AND EXISTS (SELECT 1 FROM evenements e"
-        + " WHERE e.salle_id = ss.salle_id AND e.date >= CURRENT_DATE"
-        + " AND EXISTS (SELECT 1 FROM user_config uc WHERE e.dept = ANY(uc.departements))"
+        + " days') AND EXISTS (SELECT 1 FROM evenements e WHERE "
+        + FICHE_A_VENIR_D_UN_DEPARTEMENT_SUIVI
         + " AND NOT EXISTS (SELECT 1 FROM observations o"
         + " WHERE o.evenement_id = e.id"
         + " AND o.updated_at > now() - interval '"
@@ -105,6 +120,15 @@ class FetchSallesExecutor {
     return joignable;
   }
 
+  // Un mois couvert suffit à l'absence : en deçà, la perte est à signaler.
+  private static void journaliserReponseIncomplete(final ReponseIncompleteException incomplete) {
+    if (incomplete.couvreAuMoins(JOURS_COUVERTURE_SUFFISANTE)) {
+      LOG.info("{} : réponse incomplète, couverture suffisante", incomplete.getMessage());
+    } else {
+      LOG.warn("{} : réponse incomplète", incomplete.getMessage());
+    }
+  }
+
   // false seulement sur panne réseau transitoire (retentée).
   // Tâche planifiée : l'erreur est journalisée, le cycle continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
@@ -125,7 +149,7 @@ class FetchSallesExecutor {
     } catch (ReponseIncompleteException incomplete) {
       // Concerts reçus gardés ; au-delà de la couverture connue, un concert
       // non reçu n'est pas absent (ni compté dans le suivi de santé).
-      LOG.warn("{} : réponse incomplète", incomplete.getMessage());
+      journaliserReponseIncomplete(incomplete);
       destination.addAll(incomplete.concertsRecus());
       if (incomplete.couvertJusquau() != null) {
         horizons.put(source.nom(), incomplete.couvertJusquau());
@@ -158,7 +182,7 @@ class FetchSallesExecutor {
     }
     commun.sauvegarderQuota();
 
-    final List<ConcertBrut> dedoublonnes = commun.resoudreEtDeduplicer(concerts, LOG);
+    final List<ConcertFusionne> dedoublonnes = commun.resoudreEtDeduplicer(concerts, LOG);
     LOG.info(
         "fetch:salle identifiants={} bruts={} dédoublonnés={}",
         identifiantsStr,
@@ -371,7 +395,7 @@ class FetchSallesExecutor {
       }
     }
 
-    final List<ConcertBrut> dedoublonnes = commun.resoudreEtDeduplicer(tous, LOG);
+    final List<ConcertFusionne> dedoublonnes = commun.resoudreEtDeduplicer(tous, LOG);
     LOG.info(
         "fetch:salles:all salles={} bruts={} dédoublonnés={}",
         lotSalles.size(),

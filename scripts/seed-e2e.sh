@@ -3,6 +3,19 @@ set -euo pipefail
 
 HOST="${1:?Usage: seed-e2e.sh root@<host>}"
 
+# Les comptes de test ont des mots de passe publics (dépôt) : jamais sur la production, refusée
+# par son adresse puis par le profil réellement actif sur la cible.
+case "$HOST" in
+    *192.168.20.79* | *kwaite.fr*)
+        echo "ERREUR : $HOST est la production, le seed des comptes E2E y est refusé." >&2
+        exit 1
+        ;;
+esac
+if ! ssh "$HOST" "grep -q '^SPRING_PROFILES_ACTIVE=dev\$' /etc/opt/strapontin/strapontin.env"; then
+    echo "ERREUR : $HOST n'est pas un environnement de profil dev, seed refusé." >&2
+    exit 1
+fi
+
 E2E_ADMIN_ID='e2e00000-0000-0000-0000-00000000adm1'
 E2E_USER_ID='e2e00000-0000-0000-0000-00000000usr1'
 E2E_INVITE_ID='e2e00000-0000-0000-0000-000000001nv1'

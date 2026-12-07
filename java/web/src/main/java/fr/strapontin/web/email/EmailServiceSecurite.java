@@ -5,6 +5,7 @@
 package fr.strapontin.web.email;
 
 import fr.strapontin.core.EmpreinteJournal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -58,12 +59,7 @@ public class EmailServiceSecurite {
 
     try {
       emailSender.envoyer(
-          ctx.get(),
-          email,
-          ctx.get().expediteur(),
-          "Votre compte Strapontin a été verrouillé",
-          corps,
-          texte);
+          ctx.get(), email, ctx.get().expediteur(), "Votre compte a été verrouillé", corps, texte);
       LOG.info(
           "Email verrouillage compte envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
@@ -90,21 +86,24 @@ public class EmailServiceSecurite {
       return;
     }
 
+    final String quand = EmailTemplatesSecurite.quand(Instant.now());
     final String corps =
-        EmailTemplatesSecurite.alerteNouvelAppareil(nomAppareil, userAgent, ctx.get().baseUrl());
+        EmailTemplatesSecurite.alerteNouvelAppareil(
+            nomAppareil, userAgent, quand, ctx.get().baseUrl());
 
     final String texte =
         """
         Nouvelle connexion détectée
 
         Une connexion depuis un appareil jamais vu a été détectée sur votre compte
-        Strapontin (%s). Si c'est vous, ignorez cet email. Sinon, changez immédiatement
-        votre mot de passe depuis vos paramètres.
+        Strapontin (%s), le %s. Si c'est vous, ignorez cet email. Sinon, changez
+        immédiatement votre mot de passe depuis vos paramètres.
 
         Détail : %s
         """
             .formatted(
                 nomAppareil,
+                quand,
                 userAgent == null || userAgent.isBlank() ? "User-Agent absent" : userAgent);
 
     try {
@@ -112,7 +111,7 @@ public class EmailServiceSecurite {
           ctx.get(),
           email,
           ctx.get().expediteur(),
-          "Nouvelle connexion sur votre compte Strapontin",
+          "Nouvelle connexion sur votre compte",
           corps,
           texte);
       LOG.info(
@@ -130,33 +129,39 @@ public class EmailServiceSecurite {
    * été détectés sur son compte.
    *
    * @param email l'adresse de l'utilisateur concerné
+   * @param tentatives nombre d'échecs ayant déclenché l'alerte
+   * @param minutes durée de la fenêtre dans laquelle ils se sont produits
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerAlerteEchecsConnexion(final String email) {
+  public void envoyerAlerteEchecsConnexion(
+      final String email, final int tentatives, final int minutes) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — alerte échecs de connexion non envoyée");
       return;
     }
 
-    final String corps = EmailTemplatesSecurite.alerteEchecsConnexion(ctx.get().baseUrl());
+    final String plage = EmailTemplatesSecurite.plage(Instant.now(), minutes);
+    final String corps =
+        EmailTemplatesSecurite.alerteEchecsConnexion(tentatives, plage, ctx.get().baseUrl());
 
     final String texte =
         """
         Plusieurs échecs de connexion détectés
 
-        Plusieurs tentatives de connexion infructueuses ont été détectées sur votre
-        compte Strapontin. Si ce n'est pas vous, changez votre mot de passe depuis vos
+        %d tentatives de connexion infructueuses ont été détectées sur votre compte
+        Strapontin, %s. Si ce n'est pas vous, changez votre mot de passe depuis vos
         paramètres et activez la double authentification si ce n'est pas déjà fait.
-        """;
+        """
+            .formatted(tentatives, plage);
 
     try {
       emailSender.envoyer(
           ctx.get(),
           email,
           ctx.get().expediteur(),
-          "Échecs de connexion répétés sur votre compte Strapontin",
+          "Échecs de connexion répétés sur votre compte",
           corps,
           texte);
       LOG.info(
@@ -201,11 +206,20 @@ public class EmailServiceSecurite {
     final String corps =
         EmailTemplatesSecurite.communicationIncident(
             titre, message, changementMdpForce, ctx.get().baseUrl());
+    final String texte =
+        changementMdpForce
+            ? message
+                + "\n\n"
+                + EmailTemplatesSecurite.CONSIGNE_MOT_DE_PASSE_FORCE
+                + "\n"
+                + ctx.get().baseUrl()
+                + "/forgot-password"
+            : message;
     int envoyes = 0;
     for (final String destinataire : destinataires) {
       try {
         if (emailSender.envoyer(
-            ctx.get(), destinataire, ctx.get().expediteur(), titre, corps, message)) {
+            ctx.get(), destinataire, ctx.get().expediteur(), titre, corps, texte)) {
           envoyes++;
         }
       } catch (Exception e) {

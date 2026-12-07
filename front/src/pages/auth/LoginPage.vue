@@ -131,7 +131,7 @@ async function soumettre() {
     }
   } catch (_) {
     erreurSoumission.value =
-      "Impossible de se connecter. Vérifiez votre connexion.";
+      "Impossible de se connecter. Vérifiez votre connexion et réessayez.";
   } finally {
     chargement.value = false;
   }

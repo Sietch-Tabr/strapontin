@@ -96,6 +96,29 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     assertEquals(List.of("salle_multi_departements", "salle_suivie_contaminee"), actifs());
   }
 
+  private void sessionAnonyme(final int numero) {
+    final String id = String.format("%036d", numero);
+    jdbc.update(
+        "INSERT INTO spring_session (primary_id, session_id, creation_time, last_access_time,"
+            + " max_inactive_interval, expiry_time)"
+            + " VALUES (:id, :id, 1, 1, 2592000, (extract(epoch FROM now()) * 1000) + 100000000)",
+        Map.of("id", id));
+  }
+
+  @Test
+  void verifier_sessionsAnonymesAuDessusDuSeuil_signaleEtRefermeEnDessous() {
+    for (int i = 1; i <= 501; i++) {
+      sessionAnonyme(i);
+    }
+
+    controle.verifier();
+    assertEquals(List.of("sessions_anonymes_nombreuses"), actifs());
+
+    jdbc.update("DELETE FROM spring_session", Map.of());
+    controle.verifier();
+    assertEquals(List.of(), actifs());
+  }
+
   private UUID evenementHeure(final UUID salle, final String artiste, final String heure) {
     return jdbc.queryForObject(
         "INSERT INTO evenements (artiste_norm, date, heure, salle_norm, salle_id, dept)"
@@ -428,6 +451,40 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     controle.verifier();
 
     assertEquals(List.of(), actifs());
+  }
+
+  // Gymnase, Théâtre Libre : un seul créneau double suffit quand l'administrateur a déclaré la
+  // salle à plusieurs scènes.
+  @Test
+  void verifier_salleDeclareeAPlusieursScenesSpectaclesDifferents_neSignaleRien() {
+    final UUID salle = creerSalle();
+    declarerPlusieursScenes(salle);
+    evenementAvecSource(salle, "le fantome de lopera", "19:00", "eventim");
+    evenementAvecSource(salle, "christmas cheer", "19:00", "eventim");
+
+    controle.verifier();
+
+    assertEquals(List.of(), actifs());
+  }
+
+  // Mélo d'Amélie, Baiser Salé : un vrai conflit reste signalé dans une salle déclarée.
+  @Test
+  void verifier_salleDeclareeAPlusieursScenesVariantesDuMemeProgramme_signale() {
+    final UUID salle = creerSalle();
+    declarerPlusieursScenes(salle);
+    evenementAvecSource(
+        salle, "les 4 saisons de vivaldi ave maria celebres adagios", "20:00", "eventim");
+    evenementAvecSource(salle, "extraits ave maria les 4 saisons de vivaldi", "20:00", "eventim");
+
+    controle.verifier();
+
+    assertEquals(List.of("creneau_double_meme_source"), actifs());
+  }
+
+  private void declarerPlusieursScenes(final UUID salle) {
+    jdbc.update(
+        "UPDATE salles SET plusieurs_scenes = true WHERE id = CAST(:id AS uuid)",
+        Map.of("id", salle.toString()));
   }
 
   // L'église de la Madeleine : deux programmes Eventim pour un seul concert du soir.
@@ -836,6 +893,83 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     assertEquals(List.of("salle_fiches_en_absence"), actifs());
 
     jdbc.update("UPDATE evenements SET absences_consecutives = 0", Map.of());
+    controle.verifier();
+    assertEquals(List.of(), actifs());
+  }
+
+  // Deux fiches d'une salle pour un même artiste, à des jours voisins, avec une observation
+  // Eventim et un plateau de `invites` artistes commun.
+  private UUID soireeDeFestival(final UUID salle, final int jour, final int invites) {
+    final UUID id =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm, salle_id, dept)"
+                + " VALUES ('ultra vomit', CURRENT_DATE + :jour, 'parc', CAST(:salle AS uuid), '85')"
+                + " RETURNING id",
+            Map.of("jour", jour, "salle", salle.toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, url, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), 'eventim', :url, 'Ultra Vomit', 'Parc')",
+        Map.of("id", id.toString(), "url", "https://eventim.example/" + id));
+    for (int i = 0; i < invites; i++) {
+      jdbc.update(
+          "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom)"
+              + " VALUES (CAST(:id AS uuid), :nom, :nom)",
+          Map.of("id", id.toString(), "nom", "invite " + i));
+    }
+    return id;
+  }
+
+  @Test
+  void verifier_memePlateauDeuxJoursVoisins_signaleLaFichePlusRecentePuisSeReferme() {
+    final UUID salle = creerSalle();
+    soireeDeFestival(salle, 30, 6);
+    final UUID recente = soireeDeFestival(salle, 31, 6);
+    jdbc.update(
+        "UPDATE evenements SET first_seen = now() + interval '1 hour' WHERE id = CAST(:id AS uuid)",
+        Map.of("id", recente.toString()));
+
+    controle.verifier();
+
+    assertEquals(List.of("plateau_identique_jours_voisins"), actifs());
+    assertEquals(
+        recente,
+        jdbc.queryForObject(
+            "SELECT entite_id FROM signalements_matching WHERE resolu_le IS NULL",
+            Map.of(),
+            UUID.class));
+
+    jdbc.update("UPDATE evenements SET date_a_confirmer = true", Map.of());
+    controle.verifier();
+    assertEquals(List.of(), actifs());
+  }
+
+  @Test
+  void verifier_plateauCourtOuJoursEloignes_neSignaleRien() {
+    final UUID salle = creerSalle();
+    soireeDeFestival(salle, 30, 3);
+    soireeDeFestival(salle, 31, 3);
+    soireeDeFestival(salle, 60, 6);
+
+    controle.verifier();
+
+    assertEquals(List.of(), actifs());
+  }
+
+  @Test
+  void verifier_salleSansPositionDejaEssayee_signaleEtSeRefermeUneFoisPositionnee() {
+    final UUID salle = creerSalle();
+    evenement(salle, "artiste a", "75");
+    jdbc.update("UPDATE salles SET latitude = NULL, longitude = NULL", Map.of());
+
+    controle.verifier();
+    assertEquals(List.of(), actifs());
+
+    jdbc.update("UPDATE salles SET position_cherchee_le = now()", Map.of());
+    controle.verifier();
+    assertEquals(List.of("salle_sans_position"), actifs());
+
+    jdbc.update("UPDATE salles SET latitude = 48.85, longitude = 2.35", Map.of());
     controle.verifier();
     assertEquals(List.of(), actifs());
   }

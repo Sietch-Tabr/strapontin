@@ -4,9 +4,12 @@
  */
 package fr.strapontin.worker.persister;
 
+import static fr.strapontin.worker.ConcertsFusionnes.seuls;
 import static org.junit.jupiter.api.Assertions.*;
 
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
+import fr.strapontin.core.ObservationFusionnee;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -293,7 +296,7 @@ class PersisterConcertsTest {
         List.of(
             concert("Mika", "2098-06-01", "Accor Arena"),
             concert("Mika", "2098-06-01", "Accor Arena"));
-    assertEquals(1, PersisterConcerts.deduplicerParCleConflit(liste).size());
+    assertEquals(1, PersisterConcerts.deduplicerParCleConflit(seuls(liste)).size());
   }
 
   @Test
@@ -302,9 +305,9 @@ class PersisterConcertsTest {
         List.of(
             concert("MIKA", "2098-06-01", "Accor Arena", "ticketmaster"),
             concert("Mika", "2098-06-01", "Accor Arena", "eventim"));
-    final List<ConcertBrut> resultat = PersisterConcerts.deduplicerParCleConflit(liste);
+    final List<ConcertFusionne> resultat = PersisterConcerts.deduplicerParCleConflit(seuls(liste));
     assertEquals(1, resultat.size());
-    assertEquals("Mika", resultat.get(0).artiste());
+    assertEquals("Mika", resultat.get(0).concert().artiste());
   }
 
   @Test
@@ -313,9 +316,9 @@ class PersisterConcertsTest {
         List.of(
             concert("Amel Bent", "2098-05-10", "Zenith de Dijon", "ticketmaster"),
             concert("Amel Bent", "2098-05-10", "Zénith de Dijon", "eventim"));
-    final List<ConcertBrut> resultat = PersisterConcerts.deduplicerParCleConflit(liste);
+    final List<ConcertFusionne> resultat = PersisterConcerts.deduplicerParCleConflit(seuls(liste));
     assertEquals(1, resultat.size());
-    assertEquals("Zénith de Dijon", resultat.get(0).salle());
+    assertEquals("Zénith de Dijon", resultat.get(0).concert().salle());
   }
 
   @Test
@@ -326,9 +329,31 @@ class PersisterConcertsTest {
         List.of(
             concert("Artiste", "2098-09-10", "Elysée Montmartre", "eventim"),
             concert("Artiste", "2098-09-10", "Elysee Montmartre", "ticketmaster"));
-    final List<ConcertBrut> resultat = PersisterConcerts.deduplicerParCleConflit(liste);
+    final List<ConcertFusionne> resultat = PersisterConcerts.deduplicerParCleConflit(seuls(liste));
     assertEquals(1, resultat.size());
-    assertEquals("Elysée Montmartre", resultat.get(0).salle());
+    assertEquals("Elysée Montmartre", resultat.get(0).concert().salle());
+  }
+
+  // Que la fiche écartée soit la première ou la seconde, ses observations absorbées restent.
+  @Test
+  void deduplicerParCleConflit_ficheEcartee_gardeSesObservationsAbsorbees() {
+    final ObservationFusionnee premiere = new ObservationFusionnee("eventim", "https://e/1", null);
+    final ObservationFusionnee seconde = new ObservationFusionnee("eventim", "https://e/2", null);
+    final ConcertFusionne sansAccent =
+        new ConcertFusionne(
+            concert("Artiste", "2098-09-10", "Elysee Montmartre", "ticketmaster"),
+            List.of(premiere));
+    final ConcertFusionne avecAccent =
+        new ConcertFusionne(
+            concert("Artiste", "2098-09-10", "Elysée Montmartre", "ticketmaster"),
+            List.of(seconde));
+
+    final List<ConcertFusionne> resultat =
+        PersisterConcerts.deduplicerParCleConflit(List.of(sansAccent, avecAccent));
+
+    assertEquals(1, resultat.size());
+    assertEquals("Elysée Montmartre", resultat.get(0).concert().salle());
+    assertEquals(List.of(seconde, premiere), resultat.get(0).observationsAbsorbees());
   }
 
   @Test
@@ -337,7 +362,7 @@ class PersisterConcertsTest {
         List.of(
             concert("Mika", "2098-06-01", "Accor Arena"),
             concert("Mika", "2098-06-02", "Accor Arena"));
-    assertEquals(2, PersisterConcerts.deduplicerParCleConflit(liste).size());
+    assertEquals(2, PersisterConcerts.deduplicerParCleConflit(seuls(liste)).size());
   }
 
   @Test
@@ -346,12 +371,12 @@ class PersisterConcertsTest {
         List.of(
             concert("Mika", "2098-06-01", "Accor Arena"),
             concert("Coldplay", "2098-06-01", "Accor Arena"));
-    assertEquals(2, PersisterConcerts.deduplicerParCleConflit(liste).size());
+    assertEquals(2, PersisterConcerts.deduplicerParCleConflit(seuls(liste)).size());
   }
 
   @Test
   void deduplicerParCleConflit_listeVide_retourneVide() {
-    assertEquals(0, PersisterConcerts.deduplicerParCleConflit(List.of()).size());
+    assertEquals(0, PersisterConcerts.deduplicerParCleConflit(seuls(List.of())).size());
   }
 
   // --- resoudreChaines (via construireRemplacementsIntraLot) ---
@@ -360,6 +385,41 @@ class PersisterConcertsTest {
   // sur trois variantes de salle en cascade : A ≈ B ≈ C → toutes doivent avoir la même clé.
 
   // --- deduplicerLotReconcilie ---
+
+  private static ValeurConcert avecAbsorbee(final ValeurConcert v, final ObservationFusionnee o) {
+    return new ValeurConcert(
+        new ConcertFusionne(v.brut(), List.of(o)),
+        v.artisteNorm(),
+        v.date(),
+        v.heure(),
+        v.salleNorm(),
+        v.salleId(),
+        v.artisteId());
+  }
+
+  // Que la valeur écartée soit la première ou la seconde, ses observations absorbées restent.
+  @Test
+  void deduplicerLotReconcilie_valeurEcartee_gardeSesObservationsAbsorbees() {
+    final ObservationFusionnee premiere = new ObservationFusionnee("eventim", "https://e/1", null);
+    final ObservationFusionnee seconde = new ObservationFusionnee("eventim", "https://e/2", null);
+    final ValeurConcert sansAccent =
+        avecAbsorbee(
+            valeur("artiste", "2098-09-10", "elysee", "Artiste", "Elysee Montmartre"), premiere);
+    final ValeurConcert avecAccent =
+        avecAbsorbee(
+            valeur("artiste", "2098-09-10", "elysee", "Artiste", "Elysée Montmartre"), seconde);
+
+    for (final List<ValeurConcert> lot :
+        List.of(List.of(sansAccent, avecAccent), List.of(avecAccent, sansAccent))) {
+      final List<ValeurConcert> resultat = PersisterConcerts.deduplicerLotReconcilie(lot);
+
+      assertEquals(1, resultat.size());
+      assertEquals("Elysée Montmartre", resultat.get(0).salle());
+      assertEquals(
+          java.util.Set.of(premiere, seconde),
+          new java.util.HashSet<>(resultat.get(0).observationsAbsorbees()));
+    }
+  }
 
   @Test
   void deduplicerLotReconcilie_listeVide_retourneVide() {

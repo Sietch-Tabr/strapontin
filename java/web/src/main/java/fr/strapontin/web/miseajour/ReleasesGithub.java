@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.miseajour;
 
+import fr.strapontin.core.LectureBornee;
 import fr.strapontin.exploitation.FichierRelease;
 import fr.strapontin.exploitation.Version;
 import java.time.Clock;
@@ -26,6 +27,7 @@ import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -114,8 +116,19 @@ public class ReleasesGithub {
               .uri("https://api.github.com/repos/" + depot + "/releases?per_page=20")
               .header("Accept", "application/vnd.github+json")
               .header("User-Agent", "strapontin-web")
-              .retrieve()
-              .body(String.class);
+              .exchange(
+                  (_, resp) -> {
+                    if (resp.getStatusCode().isError()) {
+                      throw new RestClientResponseException(
+                          "Réponse GitHub en erreur",
+                          resp.getStatusCode(),
+                          resp.getStatusText(),
+                          resp.getHeaders(),
+                          null,
+                          null);
+                    }
+                    return LectureBornee.texte(resp.getBody(), LectureBornee.MAX_JSON);
+                  });
       final List<Version> lues = lire(mapper.readTree(json));
       cache.set(new Cache(horloge.instant(), lues));
       return lues;

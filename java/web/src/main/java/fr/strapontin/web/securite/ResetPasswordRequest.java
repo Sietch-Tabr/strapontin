@@ -16,8 +16,13 @@ import jakarta.validation.constraints.Size;
  * @author Kwaite
  */
 public record ResetPasswordRequest(
-    @NotBlank(message = "Token et mot de passe requis.") String token,
     @NotBlank(message = "Token et mot de passe requis.")
-        @Size(min = 12, message = "Le mot de passe doit contenir au moins 12 caractères.")
+        @Size(max = 200, message = "Lien invalide.")
+        String token,
+    @NotBlank(message = "Token et mot de passe requis.")
+        @Size(
+            min = 12,
+            max = 200,
+            message = "Le mot de passe doit contenir de 12 à 200 caractères.")
         String motDePasse,
-    String identifiant) {}
+    @Size(max = 100, message = "Identifiant invalide.") String identifiant) {}

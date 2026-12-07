@@ -39,6 +39,7 @@ public class ParametresRestController {
 
   private final ParametresService parametresService;
   private final ConfigService configService;
+  private final ReauthentificationCompte reauthentification;
   // Le destinataire peut être un tiers : la limite par adresse protège sa boîte
   // quel que soit le compte.
   private final LimiteurDebit changementsParCompte =
@@ -54,9 +55,13 @@ public class ParametresRestController {
   /**
    * @param parametresService service métier des paramètres
    * @param configService service de configuration pour lire PUBLIC_BASE_URL
+   * @param reauthentification ré-authentification avant le changement
    */
   public ParametresRestController(
-      final ParametresService parametresService, final ConfigService configService) {
+      final ParametresService parametresService,
+      final ConfigService configService,
+      final ReauthentificationCompte reauthentification) {
+    this.reauthentification = reauthentification;
     this.parametresService = parametresService;
     this.configService = configService;
   }
@@ -84,6 +89,7 @@ public class ParametresRestController {
   public ResponseEntity<Map<String, Object>> emailChange(
       @Valid @RequestBody final RequeteEmailChange corps, final Authentication auth) {
     final UtilisateurDetails details = utilisateur(auth);
+    reauthentification.exiger(details, corps.motDePasse(), corps.codeTotp());
     final String emailNorm = corps.email().strip().toLowerCase(Locale.ROOT);
     if (emailNorm.equalsIgnoreCase(details.email())) {
       return erreur(400, "Cette adresse est déjà votre adresse email actuelle.");

@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-entete">
-      <h1>Mes prochains concerts</h1>
+      <h1>Accueil</h1>
     </div>
 
     <EtatChargement v-if="chargement" />
@@ -158,8 +158,8 @@
               </div>
               <div class="concert-actions">
                 <a
-                  v-if="concert.url"
-                  :href="concert.url"
+                  v-if="urlHttp(concert.url)"
+                  :href="urlHttp(concert.url)"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="bouton bouton-secondaire bouton-petit"
@@ -211,6 +211,7 @@ import {
   nextTick,
 } from "vue";
 import EtatChargement from "../components/EtatChargement.vue";
+import { urlHttp } from "../utils/liens.js";
 import DialogueConfirmation from "../components/DialogueConfirmation.vue";
 import { useRoute, useRouter } from "vue-router";
 import { formaterAvecHeure } from "../composables/useDates.js";

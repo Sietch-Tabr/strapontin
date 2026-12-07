@@ -10,6 +10,8 @@ import { ouvrirSection } from "./helpers/sections.js";
 
 const BASE_URL = process.env["E2E_BASE_URL"] ?? "http://192.168.20.78:8080";
 const E2E_USER_IDENTIFIANT = "e2euser";
+const E2E_USER_MOT_DE_PASSE =
+  process.env["E2E_USER_MOT_DE_PASSE"] ?? "e2e-user-2026";
 
 test.describe("Scénario: paramètres — nom des appareils", () => {
   test("compte_appareilsConnectes_nommeLAppareilEnClair", async ({ page }) => {
@@ -679,7 +681,7 @@ test.describe("Scénario: API compte — identifiant", () => {
     });
     try {
       await ctx.patch("/api/user/identifiant", {
-        data: { identifiant: E2E_USER_IDENTIFIANT },
+        data: { identifiant: E2E_USER_IDENTIFIANT, motDePasse: E2E_USER_MOT_DE_PASSE },
       });
     } finally {
       await ctx.dispose();
@@ -688,7 +690,7 @@ test.describe("Scénario: API compte — identifiant", () => {
 
   test("api_identifiant_trop_court_retourne_400", async ({ request }) => {
     const rep = await request.patch("/api/user/identifiant", {
-      data: { identifiant: "ab" },
+      data: { identifiant: "ab", motDePasse: E2E_USER_MOT_DE_PASSE },
     });
     expect(rep.status()).toBe(400);
     const corps = await rep.json();
@@ -699,7 +701,7 @@ test.describe("Scénario: API compte — identifiant", () => {
     request,
   }) => {
     const rep = await request.patch("/api/user/identifiant", {
-      data: { identifiant: "kwaite@test" },
+      data: { identifiant: "kwaite@test", motDePasse: E2E_USER_MOT_DE_PASSE },
     });
     expect(rep.status()).toBe(400);
     const corps = await rep.json();
@@ -714,14 +716,14 @@ test.describe("Scénario: API compte — identifiant", () => {
     const identTmp = `e2etmp${Date.now()}`.slice(0, 20);
     try {
       const rep = await request.patch("/api/user/identifiant", {
-        data: { identifiant: identTmp },
+        data: { identifiant: identTmp, motDePasse: E2E_USER_MOT_DE_PASSE },
       });
       expect(rep.ok()).toBeTruthy();
       const corps = await rep.json();
       expect(corps).toHaveProperty("succes");
     } finally {
       await request.patch("/api/user/identifiant", {
-        data: { identifiant: "e2euser" },
+        data: { identifiant: "e2euser", motDePasse: E2E_USER_MOT_DE_PASSE },
       });
     }
   });
@@ -735,14 +737,14 @@ test.describe("Scénario: API compte — identifiant", () => {
     const identTmp = `e2e.tmp-${Date.now()}`.slice(0, 30);
     try {
       const rep = await request.patch("/api/user/identifiant", {
-        data: { identifiant: identTmp },
+        data: { identifiant: identTmp, motDePasse: E2E_USER_MOT_DE_PASSE },
       });
       expect(rep.ok()).toBeTruthy();
       const corps = await rep.json();
       expect(corps).toHaveProperty("succes");
     } finally {
       await request.patch("/api/user/identifiant", {
-        data: { identifiant: "e2euser" },
+        data: { identifiant: "e2euser", motDePasse: E2E_USER_MOT_DE_PASSE },
       });
     }
   });
@@ -1049,6 +1051,13 @@ test.describe("Scénario: champ identifiant — pattern HTML", () => {
         .locator("form", { has: page.locator("input#identifiant") })
         .locator("button[type='submit']")
         .click();
+      const dialogue = page.locator("dialog[open]");
+      await dialogue
+        .getByLabel("Mot de passe actuel")
+        .fill(E2E_USER_MOT_DE_PASSE);
+      await dialogue
+        .getByRole("button", { name: "Changer l'identifiant" })
+        .click();
       await expect(
         page
           .locator(".alerte-succes")
@@ -1056,7 +1065,7 @@ test.describe("Scénario: champ identifiant — pattern HTML", () => {
       ).toBeVisible({ timeout: 5000 });
     } finally {
       await page.request.patch("/api/user/identifiant", {
-        data: { identifiant: "e2euser" },
+        data: { identifiant: "e2euser", motDePasse: E2E_USER_MOT_DE_PASSE },
       });
     }
   });
@@ -1074,5 +1083,39 @@ test.describe("Scénario: page TOTP enrollment", () => {
     await page.goto("/parametres/totp");
     await page.locator("a[href='/parametres#compte']").click();
     await expect(page).toHaveURL(/\/parametres/);
+  });
+});
+
+test.describe("Scénario: ré-authentification avant une action sur le compte", () => {
+  test("api_identifiant_sansMotDePasse_retourne400", async ({ request }) => {
+    const rep = await request.patch("/api/user/identifiant", {
+      data: { identifiant: "e2etmpsansmdp" },
+    });
+    expect(rep.status()).toBe(400);
+  });
+
+  test("api_identifiant_mauvaisMotDePasse_retourne422SansChangement", async ({
+    request,
+  }) => {
+    const rep = await request.patch("/api/user/identifiant", {
+      data: { identifiant: "e2etmpfaux", motDePasse: "pas-le-bon-mdp-123" },
+    });
+    expect(rep.status()).toBe(422);
+    const profil = await (await request.get("/api/user/profile")).json();
+    expect(profil.identifiant).toBe(E2E_USER_IDENTIFIANT);
+  });
+
+  test("api_suppressionCompte_sansMotDePasse_retourne400", async ({
+    request,
+  }) => {
+    const rep = await request.delete("/api/user", { data: {} });
+    expect(rep.status()).toBe(400);
+  });
+
+  test("api_emailChange_mauvaisMotDePasse_retourne422", async ({ request }) => {
+    const rep = await request.post("/api/parametres/email-change", {
+      data: { email: "e2e-nouveau@example.org", motDePasse: "pas-le-bon-123" },
+    });
+    expect(rep.status()).toBe(422);
   });
 });

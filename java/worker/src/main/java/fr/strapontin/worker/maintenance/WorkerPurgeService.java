@@ -19,7 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -44,9 +44,8 @@ public class WorkerPurgeService {
   // doit pas rester affiché indéfiniment sans jamais évoluer. ×10 correspond à
   // environ 5 jours de silence continu (cron ~11 cycles/jour), largement
   // au-delà de toute panne transitoire de source déjà observée.
-  /* package-private : visibilité élargie pour WorkerPurgeServiceTest (même
-   * package). */
-  static final int SEUIL_PURGE_ABSENCES = WorkerFetchCommun.SEUIL_ABSENCES_CONSECUTIVES * 10;
+  /** Absences consécutives avant la proposition de suppression d'une séance. */
+  public static final int SEUIL_PURGE_ABSENCES = WorkerFetchCommun.SEUIL_ABSENCES_CONSECUTIVES * 10;
 
   // Un concert sans salle_id ni artiste_id n'est jamais retouché par aucun job
   // de fetch (tous scopés par artiste suivi, salle suivie ou département suivi)
@@ -199,6 +198,8 @@ public class WorkerPurgeService {
                       SELECT 1 FROM concerts WHERE salle_id = salles.id AND date >= CURRENT_DATE)
                     AND NOT EXISTS (
                       SELECT 1 FROM user_salles WHERE salle_id = salles.id)
+                    AND NOT EXISTS (
+                      SELECT 1 FROM salles sous_salle WHERE sous_salle.salle_parent_id = salles.id)
                   """,
                   Map.of(),
                   (rs, _) -> rs.getObject("id", UUID.class));
@@ -216,10 +217,11 @@ public class WorkerPurgeService {
               jdbc.update("DELETE FROM salles WHERE id = CAST(:id AS uuid)", Map.of("id", id));
               lieuxSupprimes.addAll(lieux);
               supprimes++;
-            } catch (DuplicateKeyException e) {
+            } catch (DataIntegrityViolationException e) {
+              // Une salle bloquée ne doit pas empêcher la purge des candidates suivantes.
               LOG.warn(
-                  "purger:salles suppression bloquée salleId={} — probable doublon TM/Eventim"
-                      + " jamais fusionné",
+                  "purger:salles suppression bloquée salleId={} — doublon TM/Eventim jamais"
+                      + " fusionné ou contrainte de clé étrangère",
                   id);
             }
           }

@@ -72,6 +72,21 @@ final class InvitesEventim {
   }
 
   /**
+   * Artiste principal d'un titre qui annonce plusieurs noms, pour un produit
+   * trouvé sans recherche d'artiste : le premier annoncé.
+   * @param titre titre du produit
+   * @param attractions attractions du produit
+   * @param artisteParDefaut artiste tiré du titre quand il n'annonce qu'un nom
+   * @return le premier nom annoncé (deux noms ou plus), sinon l'artiste par défaut
+   */
+  /* package-private : appelé par MapeurProduitEventim (même package). */
+  static String principalDuTitre(
+      final String titre, final Object attractions, final String artisteParDefaut) {
+    final List<String> noms = nomsAnnoncesParLeTitre(titre, attractions);
+    return noms.size() >= 2 ? noms.get(0) : artisteParDefaut;
+  }
+
+  /**
    * @param titre titre du produit Eventim
    * @param attractions attractions du produit, peut être null
    * @param artistePrincipal artiste retenu pour le concert

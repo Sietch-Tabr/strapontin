@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-entete">
-      <h1>Configurer l'authentification à deux facteurs</h1>
+      <h1>Configurer la double authentification</h1>
     </div>
 
     <EtatChargement v-if="chargement" />
@@ -23,7 +23,7 @@
             v-if="qrCodeSvg"
             class="totp-qr"
             :src="svgDataUri"
-            alt="QR code TOTP"
+            alt="QR code de la double authentification"
           />
 
           <details class="totp-manuel">
@@ -124,7 +124,7 @@ async function chargerSetup() {
   try {
     const rep = await appelApi("/api/totp/setup");
     if (!rep.ok) {
-      erreurChargement.value = "Impossible de charger la configuration TOTP.";
+      erreurChargement.value = "Impossible de charger la configuration de la double authentification.";
       return;
     }
     const donnees = await lireJson(rep);
@@ -132,7 +132,7 @@ async function chargerSetup() {
     totpSecret.value = donnees.totpSecret ?? "";
     qrCodeSvg.value = donnees.qrCodeSvg ?? "";
   } catch (_) {
-    erreurChargement.value = "Erreur lors du chargement.";
+    erreurChargement.value = "Impossible de charger la configuration de la double authentification.";
   } finally {
     chargement.value = false;
   }
@@ -152,7 +152,7 @@ async function confirmer() {
     });
     const corps = await lireJson(rep);
     if (rep.ok) {
-      afficherToast("Authentification à deux facteurs activée.", "succes");
+      afficherToast("Double authentification activée.", "succes");
       router.push("/parametres#compte");
     } else if (corps.erreur?.includes("Session expirée")) {
       // Regénère un nouveau secret
@@ -165,7 +165,7 @@ async function confirmer() {
       codeRef.value?.focus();
     }
   } catch (_) {
-    erreurCode.value = "Erreur lors de la confirmation.";
+    erreurCode.value = "Impossible de confirmer le code.";
   } finally {
     enCours.value = false;
   }

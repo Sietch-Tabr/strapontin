@@ -553,7 +553,7 @@ async function charger() {
       chargerSuppressions();
     }
   } catch (_) {
-    afficherToast("Erreur lors du chargement de la configuration.", "erreur");
+    afficherToast("Impossible de charger la configuration.", "erreur");
   } finally {
     chargement.value = false;
   }
@@ -567,13 +567,13 @@ async function chargerWebhooks() {
       evenementsWebhook.value = await lireJson(rep);
     } else {
       afficherToast(
-        "Erreur lors du chargement des événements webhook.",
+        "Impossible de charger les événements webhook.",
         "erreur",
       );
     }
   } catch (_) {
     afficherToast(
-      "Erreur réseau lors du chargement des événements webhook.",
+      "Impossible de charger les événements webhook. Vérifiez votre connexion et réessayez.",
       "erreur",
     );
   } finally {
@@ -595,7 +595,7 @@ async function rejouerEvenementWebhook(id) {
       afficherToast(corps.erreur || "Rejeu impossible.", "erreur");
     }
   } catch (_) {
-    afficherToast("Erreur réseau lors du rejeu.", "erreur");
+    afficherToast("Impossible de rejouer l'événement. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     rejeuEnCours.value = null;
   }
@@ -615,7 +615,7 @@ async function rotationSecretWebhook() {
       afficherToast(corps.erreur || "Rotation impossible.", "erreur");
     }
   } catch (_) {
-    afficherToast("Erreur réseau lors de la rotation.", "erreur");
+    afficherToast("Impossible de renouveler le secret de signature. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     rotationEnCours.value = false;
   }
@@ -632,10 +632,10 @@ async function ouvrirTentatives(eventId) {
     if (rep.ok) {
       tentatives.value = await lireJson(rep);
     } else {
-      afficherToast("Erreur lors du chargement des tentatives.", "erreur");
+      afficherToast("Impossible de charger les tentatives.", "erreur");
     }
   } catch (_) {
-    afficherToast("Erreur réseau lors du chargement des tentatives.", "erreur");
+    afficherToast("Impossible de charger les tentatives. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     chargementTentatives.value = false;
   }
@@ -648,11 +648,11 @@ async function chargerSuppressions() {
     if (rep.ok) {
       suppressions.value = await lireJson(rep);
     } else {
-      afficherToast("Erreur lors du chargement des suppressions.", "erreur");
+      afficherToast("Impossible de charger les suppressions.", "erreur");
     }
   } catch (_) {
     afficherToast(
-      "Erreur réseau lors du chargement des suppressions.",
+      "Impossible de charger les suppressions. Vérifiez votre connexion et réessayez.",
       "erreur",
     );
   } finally {
@@ -671,7 +671,7 @@ async function testerTm() {
     if (!rep.ok) afficherToast("Clé Ticketmaster invalide.", "erreur");
   } catch (_) {
     etatTm.value = "invalide";
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de tester la clé Ticketmaster. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     testTmEnCours.value = false;
   }
@@ -694,7 +694,7 @@ async function testerEmail() {
     }
   } catch (_) {
     etatEmail.value = "erreur";
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible d'envoyer l'email de test. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     testEmailEnCours.value = false;
   }
@@ -716,10 +716,10 @@ async function sauvegarderConfig(cle, event) {
       const repConfig = await appelApi("/api/admin/config");
       if (repConfig.ok) configs.value = await lireJson(repConfig);
     } else {
-      afficherToast(corps.erreur || "Erreur.", "erreur");
+      afficherToast(corps.erreur || "Impossible d'enregistrer la configuration.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau lors de la sauvegarde.", "erreur");
+    afficherToast("Impossible d'enregistrer la configuration. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -757,10 +757,10 @@ async function confirmerVapid() {
       const repConfig = await appelApi("/api/admin/config");
       if (repConfig.ok) configs.value = await lireJson(repConfig);
     } else {
-      afficherToast(corps.erreur || "Erreur lors de la génération.", "erreur");
+      afficherToast(corps.erreur || "Impossible de générer les clés.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau lors de la génération.", "erreur");
+    afficherToast("Impossible de générer les clés. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 

@@ -18,4 +18,8 @@ public record RequeteEmailChange(
     @NotBlank(message = "L'adresse email est requise.")
         @Email(message = "Format d'email invalide.")
         @Size(max = 254, message = "Format d'email invalide.")
-        String email) {}
+        String email,
+    @NotBlank(message = "Le mot de passe est obligatoire.")
+        @Size(max = 200, message = "Mot de passe trop long.")
+        String motDePasse,
+    @Size(max = 20, message = "Code trop long.") String codeTotp) {}

@@ -45,7 +45,11 @@ class PasswordResetControllerTest {
     logAdminService = mock(LogAdminService.class);
     controller =
         new PasswordResetController(
-            authenticationManager, authService, configService, logAdminService);
+            authenticationManager,
+            authService,
+            configService,
+            logAdminService,
+            mock(SessionsCompte.class));
   }
 
   // --- reinitialiserMotDePasse ---

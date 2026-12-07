@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import fr.strapontin.core.LectureBornee;
 import fr.strapontin.sources.http.ConstantesSources;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -103,5 +104,18 @@ class ClientSiteSalleTest {
         .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
     assertThrows(HttpClientErrorException.class, () -> client.lire("https://exemple.fr/agenda"));
+  }
+
+  @Test
+  void lire_pageDemesuree_estRefuseeAvantDEtreLueEnEntier() {
+    final ClientSiteSalle client = client();
+    serveur
+        .expect(requestTo("https://exemple.fr/robots.txt"))
+        .andRespond(withSuccess("User-agent: *\nDisallow:\n", MediaType.TEXT_PLAIN));
+    serveur
+        .expect(requestTo("https://exemple.fr/agenda"))
+        .andRespond(withSuccess("x".repeat(LectureBornee.MAX_PAGE + 1), MediaType.TEXT_HTML));
+
+    assertThrows(IllegalStateException.class, () -> client.lire("https://exemple.fr/agenda"));
   }
 }

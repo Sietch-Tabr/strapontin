@@ -6,6 +6,7 @@ package fr.strapontin.web.securite;
 
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.utilisateur.UserController;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -68,10 +69,18 @@ public class TotpChallengeService {
     final String identifiant = challenge.identifiant();
     final String code = challenge.code();
     final String ip = challenge.ip();
-    final int echecsCourants = userController.lireEchecsTotp(userId);
-    if (echecsCourants >= MAX_ECHECS_TOTP) {
+    // Tentative comptée avant la vérification, en une instruction : des
+    // requêtes simultanées ne dépassent pas le seuil d'essais.
+    final List<Integer> reservation =
+        jdbc.queryForList(
+            "UPDATE users SET totp_failure_count = totp_failure_count + 1"
+                + " WHERE id = :id AND totp_failure_count < :max RETURNING totp_failure_count",
+            Map.of("id", userId, "max", MAX_ECHECS_TOTP),
+            Integer.class);
+    if (reservation.isEmpty()) {
       return ResultatTotp.dejaVerrouille();
     }
+    final int nouveauxEchecs = reservation.get(0);
 
     final String secret = userController.lireSecretTotp(userId);
     if (totpService.verifierCode(secret, code)) {
@@ -84,10 +93,6 @@ public class TotpChallengeService {
       return ResultatTotp.succes();
     }
 
-    final int nouveauxEchecs = echecsCourants + 1;
-    jdbc.update(
-        "UPDATE users SET totp_failure_count = totp_failure_count + 1 WHERE id = :id",
-        Map.of("id", userId));
     logAdminService.logAdmin(
         "warn",
         "auth",

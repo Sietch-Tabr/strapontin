@@ -159,14 +159,14 @@ async function charger() {
       total.value = data.total ?? 0;
     } else {
       afficherToast(
-        "Erreur lors du chargement des concerts à confirmer.",
+        "Impossible de charger les concerts à confirmer.",
         "erreur",
       );
     }
   } catch (e) {
     if (e.name !== "AbortError") {
       afficherToast(
-        "Erreur réseau lors du chargement des concerts à confirmer.",
+        "Impossible de charger les concerts à confirmer. Vérifiez votre connexion et réessayez.",
         "erreur",
       );
     }
@@ -196,10 +196,10 @@ async function annuler(concert) {
       );
       await charger();
     } else {
-      afficherToast("Erreur lors de l'annulation.", "erreur");
+      afficherToast("Impossible de conserver ce concert.", "erreur");
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+    if (e.name !== "AbortError") afficherToast("Impossible de conserver ce concert. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -221,10 +221,10 @@ async function confirmerSuppression() {
       afficherToast("Concert supprimé.", "succes");
       await charger();
     } else {
-      afficherToast("Erreur lors de la suppression.", "erreur");
+      afficherToast("Impossible de supprimer ce concert.", "erreur");
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+    if (e.name !== "AbortError") afficherToast("Impossible de supprimer ce concert. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     enCoursSuppression.value = false;
   }

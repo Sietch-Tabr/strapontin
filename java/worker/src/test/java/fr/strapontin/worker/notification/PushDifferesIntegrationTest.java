@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -95,7 +96,8 @@ class PushDifferesIntegrationTest extends AbstractWorkerIntegrationTest {
             id.toString(),
             "groupe nuit",
             "ARTISTE",
-            "onsale");
+            "onsale",
+            false);
   }
 
   private void abonner() {
@@ -173,5 +175,46 @@ class PushDifferesIntegrationTest extends AbstractWorkerIntegrationTest {
     assertTrue(pris);
     assertEquals(0, retenus());
     verify(pushService).envoyer(any(), any(), any(), any());
+  }
+
+  // La retenue ne garde que l'identifiant : la nature du message se relit à 7 h dans la fiche.
+  @Test
+  void envoyerDifferes_annulationRetenue_partSousUnTitreDAnnulation() throws Exception {
+    abonner();
+    jdbc.update("UPDATE evenements SET statut = 'cancelled'", Map.of());
+    service(NUIT).envoyerPush("u-nuit", List.of(concert));
+
+    service(SEPT_HEURES).envoyerDifferes();
+
+    final ArgumentCaptor<String> charge = ArgumentCaptor.forClass(String.class);
+    verify(pushService).envoyer(any(), any(), any(), charge.capture());
+    assertTrue(charge.getValue().contains("Annulation : Groupe Nuit"));
+  }
+
+  // Un seul push par compte : annulation en tête, titre qui compte les deux natures.
+  @Test
+  void envoyerPush_annulationEtAnnonce_unSeulPushAnnulationEnTete() throws Exception {
+    abonner();
+    final NotificationDigestService.ConcertNotif annulation =
+        new NotificationDigestService.ConcertNotif(
+            "Autre Groupe",
+            "2026-11-20",
+            "Salle",
+            "Paris",
+            "https://x/2",
+            concert.concertId(),
+            "autre groupe",
+            "ARTISTE",
+            "cancelled",
+            false);
+
+    service(Instant.parse("2026-10-17T12:00:00Z"))
+        .envoyerPush("u-nuit", List.of(concert, annulation));
+
+    final ArgumentCaptor<String> charge = ArgumentCaptor.forClass(String.class);
+    verify(pushService).envoyer(any(), any(), any(), charge.capture());
+    assertTrue(charge.getValue().contains("1 annulation et 1 nouveau concert"));
+    assertTrue(
+        charge.getValue().indexOf("Autre Groupe") < charge.getValue().indexOf("Groupe Nuit"));
   }
 }

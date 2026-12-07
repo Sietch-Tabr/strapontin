@@ -43,6 +43,7 @@ public class PasswordResetController {
   private final AuthService authService;
   private final ConfigService configService;
   private final LogAdminService logAdminService;
+  private final SessionsCompte sessionsCompte;
   // Clé = adresse saisie, qu'elle corresponde ou non à un compte : le refus ne
   // révèle rien.
   private final LimiteurDebit demandesParAdresse =
@@ -58,7 +59,9 @@ public class PasswordResetController {
       final AuthenticationManager authenticationManager,
       final AuthService authService,
       final ConfigService configService,
-      final LogAdminService logAdminService) {
+      final LogAdminService logAdminService,
+      final SessionsCompte sessionsCompte) {
+    this.sessionsCompte = sessionsCompte;
     this.authenticationManager = authenticationManager;
     this.authService = authService;
     this.configService = configService;
@@ -74,7 +77,7 @@ public class PasswordResetController {
    */
   @PostMapping("/api/auth/forgot-password")
   public ResponseEntity<Map<String, Object>> motDePasseOublie(
-      @RequestBody final ForgotPasswordRequest req) {
+      @Valid @RequestBody final ForgotPasswordRequest req) {
     if (req.email() != null && !req.email().isBlank()) {
       resoudreBaseUrl()
           .ifPresentOrElse(
@@ -134,6 +137,7 @@ public class PasswordResetController {
           EtablisseurSession.ouvrir(
                   auth, httpRequest, "Principal inattendu après activation invitation")
               .details();
+      sessionsCompte.limiter(details.identifiant());
       LOG.debug(
           "Activation compte invitation, connexion : identifiantHash={}",
           EmpreinteJournal.empreinteDe(details.identifiant()));

@@ -16,7 +16,7 @@ Pattern 3-couches : `XxxController` (HTTP) → `XxxService` (`@Transactional`) �
 
 **okhttp/Resend (KMP), Jackson 3 uniquement** : pièges de dépendances dans [`sources…/sources/CLAUDE.md`](java/sources/src/main/java/fr/strapontin/sources/CLAUDE.md) (revérifier `dependency:tree` à chaque montée de Resend).
 
-Historique jalon par jalon : [wiki Roadmap](https://github.com/Sietch-Tabr/strapontin/wiki/Roadmap). Détails par domaine : [wiki Architecture](https://github.com/Sietch-Tabr/strapontin/wiki/Architecture), [wiki Sources-de-données](https://github.com/Sietch-Tabr/strapontin/wiki/Sources-de-données), [wiki Sécurité](https://github.com/Sietch-Tabr/strapontin/wiki/Sécurité).
+Workflow de contribution (tickets, branches, CI locale, dépendances, documentation) : [wiki Contribuer](https://github.com/Sietch-Tabr/strapontin/wiki/Contribuer). Historique des versions : page `/changelog` de l'application et releases GitHub ; à venir : [wiki Roadmap](https://github.com/Sietch-Tabr/strapontin/wiki/Roadmap). Détails par domaine : [wiki Architecture](https://github.com/Sietch-Tabr/strapontin/wiki/Architecture), [wiki Sources-de-données](https://github.com/Sietch-Tabr/strapontin/wiki/Sources-de-données), [wiki Sécurité](https://github.com/Sietch-Tabr/strapontin/wiki/Sécurité).
 
 ## Stack technique
 
@@ -105,7 +105,7 @@ Invite-only, TOTP 2FA optionnel, Spring Security session-based. Détail complet 
 
 ## Dédoublonnage inter-sources
 
-Deux passes : exacte sur `(artiste_norm, date, ville_norm)`, puis floue. Résolution UUID-first (`salle_sources`/`artiste_sources`) avant toute réconciliation floue ; un seul algorithme flou par entité (`core.CorrespondanceSalle`/`core.CorrespondanceArtiste`), partagé `sources`/`web`/`worker`. Point unique de résolution avant écriture : `PersisteurConcertsDb.resoudreOuCreerEvenement`. La résolution de salle filtre toujours par département ; tout rapprochement par position ne se fie qu'à une position fiable.
+Trois passes (`core.Dedoublonner`) : exacte sur `(artiste_norm, date, heure, ville_norm)`, floue à date et ville identiques, puis repli sur `(date, salle_norm)`. Résolution UUID-first (`salle_sources`/`artiste_sources`) avant toute réconciliation floue ; un seul algorithme flou par entité (`core.CorrespondanceSalle`/`core.CorrespondanceArtiste`), partagé `sources`/`web`/`worker`. Point unique de résolution avant écriture : `PersisteurConcertsDb.resoudreOuCreerEvenement`. La résolution de salle filtre toujours par département ; tout rapprochement par position ne se fie qu'à une position fiable.
 
 Ordre de traitement, garde-fous et incidents : [`worker…/persister/CLAUDE.md`](java/worker/src/main/java/fr/strapontin/worker/persister/CLAUDE.md). Seuils : [`core…/core/CLAUDE.md`](java/core/src/main/java/fr/strapontin/core/CLAUDE.md). Justification des seuils : [wiki Sources-de-données](https://github.com/Sietch-Tabr/strapontin/wiki/Sources-de-donn%C3%A9es).
 
@@ -130,7 +130,7 @@ Seul l'outillage partagé de `.claude/` est versionné (liste blanche dans `.git
 - `/test` : Tests Java (4 modules) + Vitest + analyse statique + E2E Playwright, résumé chiffré par suite
 - `/pre-pr` : Wiki + CLAUDE.md + changelog + README + commit docs + `gh pr create`
 - `/suivi-fiabilite` : Check delta 360° du suivi de fiabilité prod — santé/jobs/données/tickets, état dans la mémoire personnelle (prérequis locaux listés dans le skill)
-- `/jalon` : Jalon de bout en bout (déclenché par `"Tickets du jalon X.Y.Z à implémenter :"` ou `/jalon X.Y.Z`) : tickets, check-deps, analyse validée, code par groupes commités, tests, dev, 12 jobs, console, revue, doc, PR
+- `/jalon` : Jalon de bout en bout (déclenché par `"Tickets du jalon X.Y.Z à implémenter :"` ou `/jalon X.Y.Z`) : tickets, check-deps, analyse validée, code par groupes commités, tests, dev, 13 jobs, console, revue, doc, PR
 - `check-deps` : Mises à jour Maven/npm/stack infra + changelogs — appelé par `/jalon` (mises à jour sûres appliquées au jalon) ; résumé + proposition de ticket en invocation ad-hoc
 - `/check-pipeline` : Statut et journaux de la dernière exécution de la CI sur `main`, via `gh run` (aucun jeton à passer)
 - `/ticket` : Création de ticket : doublon recherché, constat/analyse/attendu sans solution, étiquette et jalon vérifiés côté serveur

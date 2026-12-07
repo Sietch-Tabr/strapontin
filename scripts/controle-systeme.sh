@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # controle-systeme.sh — contrôle quotidien du système du LXC (timer strapontin-controle-systeme) :
-# réglages PostgreSQL, accès réseau (sshd, fail2ban, nftables) et retard des mises à jour du
+# réglages PostgreSQL, accès réseau (sshd, fail2ban, nftables), rétention des journaux et retard des mises à jour du
 # système, de PostgreSQL et de Java. Un écart est signalé à l'application (endpoint interne du
 # contrôle d'intégrité), qui le journalise en erreur et alerte l'administrateur ; sans écart,
 # rien n'est envoyé.
@@ -47,9 +47,27 @@ controler_retard() {
     fi
 }
 
+# Sauvegardes du NAS : dossier de l'environnement en 700 et fichiers en 600 (le partage ne les
+# protège pas lui-même). Un partage non monté est un dossier vide : rien à contrôler.
+controler_droits_sauvegardes() {
+    local env dossier ouverts
+    env="$(lire_env SPRING_PROFILES_ACTIVE)"
+    dossier="$SAUVEGARDES_NAS/$env"
+    [ -n "$env" ] && [ -d "$dossier" ] || return 0
+    if [ -n "$(find "$dossier" -maxdepth 0 ! -perm 700)" ]; then
+        ajouter_ecarts "sauvegardes NAS : $dossier n'est pas en 700"
+    fi
+    ouverts="$(find "$SAUVEGARDES_NAS" "$dossier" -maxdepth 1 -type f -name "strapontin-${env}_*" ! -perm 600 | wc -l | tr -d ' ')"
+    if [ "$ouverts" -ne 0 ]; then
+        ajouter_ecarts "sauvegardes NAS : $ouverts fichier(s) de $env lisibles par d'autres comptes"
+    fi
+}
+
 controler "réglages PostgreSQL" bash "$EXPLOITATION/reglages-postgresql.sh" verifier
 controler "accès réseau" bash "$EXPLOITATION/durcissement-acces.sh" verifier
+controler "rétention des journaux" bash "$EXPLOITATION/retention-journaux.sh" verifier
 controler_retard
+controler_droits_sauvegardes
 
 if [ -z "$detail" ]; then
     echo "[controle-systeme] aucun écart"
@@ -64,7 +82,7 @@ if [ -z "$secret" ]; then
     exit 1
 fi
 curl -sf --max-time 20 -X POST \
-    -H "Authorization: Bearer $secret" \
+    -K <(en_tete_jeton "$secret") \
     --data-urlencode "statut=ecart_systeme" \
     --data-urlencode "detail=$detail" \
     "http://127.0.0.1:$PORT_WEB/api/interne/integrite-statut" > /dev/null \

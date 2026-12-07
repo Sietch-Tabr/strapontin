@@ -132,7 +132,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "stromae",
             "ARTISTE",
-            null);
+            null,
+            false);
 
     final String payload = invoquerPayloadPush(List.of(concert), "https://strapontin.exemple.fr");
 
@@ -156,7 +157,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "stromae",
             "ARTISTE",
-            null);
+            null,
+            false);
     final var c2 =
         new NotificationDigestService.ConcertNotif(
             "Aya Nakamura",
@@ -167,12 +169,14 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "aya nakamura",
             "ARTISTE",
-            null);
+            null,
+            false);
 
     final String payload = invoquerPayloadPush(List.of(c1, c2), "https://strapontin.exemple.fr");
 
     assertTrue(
-        payload.contains("2 nouveaux concerts"), "Le titre doit indiquer le nombre de concerts");
+        payload.contains("Stromae et 1 autre concert viennent d'être annoncés"),
+        "Le titre doit nommer le premier artiste et le nombre des autres concerts");
   }
 
   @Test
@@ -188,7 +192,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "stromae",
             "ARTISTE",
-            "presale");
+            "presale",
+            false);
     final var enVente =
         new NotificationDigestService.ConcertNotif(
             "Aya Nakamura",
@@ -199,16 +204,17 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "aya nakamura",
             "ARTISTE",
-            "onsale");
+            "onsale",
+            false);
 
     final String payload =
         invoquerPayloadPush(List.of(enPrevente, enVente), "https://strapontin.exemple.fr");
 
     assertTrue(
-        payload.contains("Stromae · mardi 15 septembre 2026 · Prévente"),
+        payload.contains("Stromae · mardi 15 septembre 2026 · Olympia, Paris · Prévente"),
         "La ligne du concert en prévente doit mentionner Prévente");
     assertFalse(
-        payload.contains("Aya Nakamura · jeudi 1 octobre 2026 · Prévente"),
+        payload.contains("Aya Nakamura · jeudi 1 octobre 2026 · Accor Arena, Paris · Prévente"),
         "La ligne du concert déjà en vente ne doit pas mentionner Prévente");
   }
 
@@ -224,7 +230,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "stromae",
             "ARTISTE",
-            null);
+            null,
+            false);
     final var c2 =
         new NotificationDigestService.ConcertNotif(
             "Stromae",
@@ -235,7 +242,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "stromae",
             "ARTISTE",
-            null);
+            null,
+            false);
     final var c3 =
         new NotificationDigestService.ConcertNotif(
             "Aya Nakamura",
@@ -246,7 +254,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "aya nakamura",
             "ARTISTE",
-            null);
+            null,
+            false);
 
     final String payload =
         invoquerPayloadPush(List.of(c1, c2, c3), "https://strapontin.exemple.fr");
@@ -267,7 +276,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "divers",
             "SALLE",
-            null);
+            null,
+            false);
 
     final String payload = invoquerPayloadPush(List.of(concert), "https://strapontin.exemple.fr");
 
@@ -292,7 +302,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "stromae",
             "ARTISTE",
-            null);
+            null,
+            false);
 
     final String payload = invoquerPayloadPush(List.of(concert), "https://strapontin.exemple.fr");
 
@@ -317,7 +328,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "indochine",
             "ARTISTE",
-            null);
+            null,
+            false);
 
     final String html =
         invoquerCorpsEmail("1 nouveau concert", List.of(concert), "https://strapontin.exemple.fr");
@@ -326,6 +338,66 @@ class NotificationDigestServiceTest {
     assertTrue(html.contains("Indochine"), "L'email doit contenir l'artiste");
     assertTrue(html.contains("Zénith Paris"), "L'email doit contenir la salle");
     assertTrue(html.contains("https://example.com"), "L'email doit contenir le lien billet");
+  }
+
+  @Test
+  void construireCorpsEmail_sujetAvecBalise_estEchappeDansLeTitreEtLEntete() throws Exception {
+    final String sujet = "<script>alert(1)</script> & Cie en concert à Paris";
+    final var concert =
+        new NotificationDigestService.ConcertNotif(
+            "Cie",
+            "2026-08-20",
+            "Zénith Paris",
+            "Paris",
+            "https://example.com",
+            UUID.randomUUID().toString(),
+            "cie",
+            "ARTISTE",
+            null,
+            false);
+
+    final String html =
+        invoquerCorpsEmail(sujet, List.of(concert), "https://strapontin.exemple.fr");
+
+    assertFalse(html.contains("<script>"), "Le sujet ne doit jamais ouvrir une balise");
+    assertTrue(html.contains("&lt;script&gt;alert(1)&lt;/script&gt; &amp; Cie"));
+  }
+
+  private static NotificationDigestService.ConcertNotif concertPass(final String statut) {
+    return new NotificationDigestService.ConcertNotif(
+        "Kyo",
+        "2098-05-15",
+        "Parc de la Villette",
+        "Paris",
+        "https://example.com",
+        UUID.randomUUID().toString(),
+        "kyo",
+        "ARTISTE",
+        statut,
+        true);
+  }
+
+  @Test
+  void etiquette_dateAConfirmerSansStatut_ditLePass() {
+    assertEquals(
+        CompositionMessage.ETIQUETTE_DATE_A_CONFIRMER,
+        CompositionMessage.etiquette(concertPass(null)));
+  }
+
+  @Test
+  void etiquette_dateAConfirmerEtPrevente_reunitLesDeux() {
+    assertEquals(
+        "Prévente · " + CompositionMessage.ETIQUETTE_DATE_A_CONFIRMER,
+        CompositionMessage.etiquette(concertPass("presale")));
+  }
+
+  @Test
+  void construireCorpsEmail_dateAConfirmer_signaleLePass() throws Exception {
+    final String html =
+        invoquerCorpsEmail(
+            "1 nouveau concert", List.of(concertPass(null)), "https://strapontin.exemple.fr");
+
+    assertTrue(html.contains(CompositionMessage.ETIQUETTE_DATE_A_CONFIRMER));
   }
 
   @Test
@@ -340,7 +412,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "daft punk",
             "ARTISTE",
-            null);
+            null,
+            false);
     final var c2 =
         new NotificationDigestService.ConcertNotif(
             "Téléphone",
@@ -351,7 +424,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "telephone",
             "ARTISTE",
-            null);
+            null,
+            false);
 
     final String html =
         invoquerCorpsEmail("2 nouveaux concerts", List.of(c1, c2), "https://strapontin.exemple.fr");
@@ -374,7 +448,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "daft punk",
             "ARTISTE",
-            null);
+            null,
+            false);
     final var c2 =
         new NotificationDigestService.ConcertNotif(
             "Daft Punk",
@@ -385,7 +460,8 @@ class NotificationDigestServiceTest {
             UUID.randomUUID().toString(),
             "daft punk",
             "ARTISTE",
-            null);
+            null,
+            false);
 
     final String html =
         invoquerCorpsEmail("2 nouveaux concerts", List.of(c1, c2), "https://strapontin.exemple.fr");
@@ -531,6 +607,115 @@ class NotificationDigestServiceTest {
         .update(contains("notification_envoyee_le"), any(SqlParameterSource.class));
   }
 
+  private CreateEmailOptions emailEnvoyePourStatuts(final String... statuts) throws Exception {
+    final List<Map<String, Object>> lignes = new java.util.ArrayList<>();
+    for (final String statut : statuts) {
+      final Map<String, Object> ligne = ligneTest("u1");
+      ligne.put("statut", statut);
+      lignes.add(ligne);
+    }
+    return emailEnvoye(lignes);
+  }
+
+  private CreateEmailOptions emailEnvoye(final List<Map<String, Object>> lignes) throws Exception {
+    when(jdbc.queryForList(contains("FROM user_matches"), anyMap())).thenReturn(lignes);
+    when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.of("re_test123"));
+    when(configService.lireConfig("CONTACT_EMAIL"))
+        .thenReturn(Optional.of("contact@strapontin.fr"));
+    when(configService.lireConfig("PUBLIC_BASE_URL"))
+        .thenReturn(Optional.of("https://strapontin.fr"));
+    when(configService.lireConfig("VAPID_PUBLIC_KEY")).thenReturn(Optional.empty());
+    when(configService.lireConfig("VAPID_PRIVATE_KEY")).thenReturn(Optional.empty());
+    when(jdbc.update(anyString(), any(SqlParameterSource.class))).thenReturn(1);
+    final Resend resendMock = mock(Resend.class);
+    final Emails emailsMock = mock(Emails.class);
+    when(resendMock.emails()).thenReturn(emailsMock);
+    final NotificationDigestService serviceAvecFabriques =
+        new NotificationDigestService(
+            configService,
+            jdbc,
+            new ObjectMapper(),
+            logsAdminWorker,
+            gestionQuotaResendWorker,
+            _ -> resendMock,
+            (_, _, _) -> {
+              throw new IllegalArgumentException("VAPID non configuré en test");
+            });
+
+    serviceAvecFabriques.executerDigest("quotidien");
+
+    final org.mockito.ArgumentCaptor<CreateEmailOptions> options =
+        org.mockito.ArgumentCaptor.forClass(CreateEmailOptions.class);
+    verify(emailsMock).send(options.capture());
+    return options.getValue();
+  }
+
+  // Une annulation seule part dans un message qui ne parle que d'annulation.
+  @Test
+  void executerDigest_annulationConfirmee_envoieUnMessageDedie() throws Exception {
+    final CreateEmailOptions options = emailEnvoyePourStatuts("cancelled");
+
+    assertEquals("Annulation d'un concert de vos artistes", options.getSubject());
+    assertTrue(options.getHtml().contains("Annulé"));
+  }
+
+  // Annulation et nouveau concert du même cycle : un seul message, annulations en premier.
+  @Test
+  void executerDigest_annulationEtNouveauConcert_unSeulMessageEnDeuxSections() throws Exception {
+    final CreateEmailOptions options = emailEnvoyePourStatuts(null, "cancelled");
+
+    assertEquals("1 annulation et 1 nouveau concert", options.getSubject());
+    final String html = options.getHtml();
+    assertTrue(html.indexOf("Annulations") < html.indexOf("Nouveaux concerts"));
+    assertTrue(html.contains("Annulé"));
+  }
+
+  // Le signalement du dernier appareil retiré rejoint le digest du même cycle, une seule fois.
+  @Test
+  void executerDigest_canalPushPerdu_leSignalementRejointLeDigest() throws Exception {
+    final Map<String, Object> ligne = ligneTest("u1");
+    ligne.put("canal_perdu", true);
+    ligne.put("cause_canal_perdu", "abonnement expiré");
+
+    final CreateEmailOptions options = emailEnvoye(List.of(ligne));
+
+    assertTrue(options.getHtml().contains("Votre compte"));
+    assertTrue(options.getHtml().contains("abonnement expiré"));
+    verify(jdbc).update(contains("avertissement_canal_perdu_le"), any(SqlParameterSource.class));
+  }
+
+  // Le signalement n'est marqué qu'une fois l'e-mail parti : sinon il ne serait jamais redit.
+  @Test
+  void executerDigest_canalPushPerduEmailNonParti_neMarquePasLeSignalement() {
+    final Map<String, Object> ligne = ligneTest("u1");
+    ligne.put("canal_perdu", true);
+    when(jdbc.queryForList(contains("FROM user_matches"), anyMap())).thenReturn(List.of(ligne));
+    when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.of("re_test123"));
+    when(configService.lireConfig("VAPID_PUBLIC_KEY")).thenReturn(Optional.empty());
+    when(configService.lireConfig("VAPID_PRIVATE_KEY")).thenReturn(Optional.empty());
+    when(gestionQuotaResendWorker.reserverEnvoi()).thenReturn(false);
+
+    service.executerDigest("quotidien");
+
+    verify(jdbc, never())
+        .update(contains("avertissement_canal_perdu_le"), any(SqlParameterSource.class));
+  }
+
+  @Test
+  void executerDigest_canalPushEnOrdre_neContientAucuneSectionCompte() throws Exception {
+    final CreateEmailOptions options = emailEnvoye(List.of(ligneTest("u1")));
+
+    assertFalse(options.getHtml().contains("Votre compte"));
+  }
+
+  @Test
+  void executerDigest_annulationIncertaine_leMessageDemandeConfirmation() throws Exception {
+    final CreateEmailOptions options = emailEnvoyePourStatuts("cancelled_incertain");
+
+    assertEquals("Annulation d'un concert de vos artistes : à confirmer", options.getSubject());
+    assertTrue(options.getHtml().contains("Annulation probable"));
+  }
+
   @Test
   void executerDigest_pushEnvoyeAvecSucces_marqueLeConcertNotifie() throws Exception {
     when(jdbc.queryForList(contains("FROM user_matches"), anyMap()))
@@ -545,7 +730,8 @@ class NotificationDigestServiceTest {
         "p256dh",
         "BPKi4XnOYaPYQWcKZsUfMxTQZV0JyJA-zx65BGYqeHJ8KDlO2AL5lhoFUCXC1iFMUlTzt_sgos9GiYMxFEgCDQE");
     abonnement.put("auth", "RZIK8q0lRcIbLO9VyII_4Q");
-    when(jdbc.queryForList(contains("push_abonnements"), anyMap())).thenReturn(List.of(abonnement));
+    when(jdbc.queryForList(contains("SELECT id, endpoint"), anyMap()))
+        .thenReturn(List.of(abonnement));
     when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.empty());
     when(configService.lireConfig("VAPID_PUBLIC_KEY")).thenReturn(Optional.of("cle-publique"));
     when(configService.lireConfig("VAPID_PRIVATE_KEY")).thenReturn(Optional.of("cle-privee"));
@@ -595,7 +781,7 @@ class NotificationDigestServiceTest {
         "BPKi4XnOYaPYQWcKZsUfMxTQZV0JyJA-zx65BGYqeHJ8KDlO2AL5lhoFUCXC1iFMUlTzt_sgos9GiYMxFEgCDQE");
     abonnement.put("auth", "RZIK8q0lRcIbLO9VyII_4Q");
     lenient()
-        .when(jdbc.queryForList(contains("push_abonnements"), anyMap()))
+        .when(jdbc.queryForList(contains("SELECT id, endpoint"), anyMap()))
         .thenReturn(List.of(abonnement));
     lenient()
         .when(configService.lireConfig("PUBLIC_BASE_URL"))
@@ -660,18 +846,18 @@ class NotificationDigestServiceTest {
       final List<NotificationDigestService.ConcertNotif> concerts,
       final String baseUrl)
       throws Exception {
-    final Method m =
-        EmailDigestTemplate.class.getDeclaredMethod(
-            "construireCorpsEmail", String.class, List.class, String.class);
-    m.setAccessible(true);
-    return (String) m.invoke(null, sujet, concerts, baseUrl);
+    return EmailDigestTemplate.construireCorpsEmail(sujet, concerts, baseUrl, null);
   }
 
   @Test
   void etiquetteStatut_statutNotable_retourneLeLibelle() {
-    assertEquals("Prévente", NotificationDigestService.etiquetteStatut("presale"));
-    assertEquals("Date reportée", NotificationDigestService.etiquetteStatut("rescheduled"));
-    assertEquals("", NotificationDigestService.etiquetteStatut("onsale"));
-    assertEquals("", NotificationDigestService.etiquetteStatut(null));
+    assertEquals("Prévente", CompositionMessage.etiquetteStatut("presale"));
+    assertEquals("Date reportée", CompositionMessage.etiquetteStatut("rescheduled"));
+    assertEquals("Annulé", CompositionMessage.etiquetteStatut("cancelled"));
+    assertEquals(
+        "Annulation probable, à confirmer",
+        CompositionMessage.etiquetteStatut("cancelled_incertain"));
+    assertEquals("", CompositionMessage.etiquetteStatut("onsale"));
+    assertEquals("", CompositionMessage.etiquetteStatut(null));
   }
 }

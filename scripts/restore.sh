@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # restore.sh — restaure la base strapontin depuis une sauvegarde

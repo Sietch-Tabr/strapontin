@@ -5,6 +5,7 @@
 package fr.strapontin.worker.persister;
 
 import fr.strapontin.core.Hommage;
+import fr.strapontin.core.Normalisation;
 import java.sql.Date;
 import java.sql.Time;
 import java.time.LocalDate;
@@ -113,6 +114,11 @@ class ResolveurArtisteParUrl {
     if (Hommage.estHommage(concert.artisteNorm()) != Hommage.estHommage(artisteNormExistant)) {
       return concert;
     }
+    // Un co-tête d'affiche nommé par le plateau n'est pas l'artiste du concert :
+    // l'entrant garde son identité, la fusion nocturne rejoint les fiches.
+    if (plateauNomme(concert, artisteNormExistant)) {
+      return concert;
+    }
     LOG.debug(
         "url doublon résolu entrant={} existant={} url={}",
         concert.artisteNorm(),
@@ -121,5 +127,10 @@ class ResolveurArtisteParUrl {
     final UUID artisteIdFinal =
         concert.artisteId() != null ? concert.artisteId() : artisteIdExistant;
     return concert.avecArtisteNormEtId(artisteNormExistant, artisteIdFinal);
+  }
+
+  private static boolean plateauNomme(final ValeurConcert concert, final String artisteNorm) {
+    return concert.brut().artistesInvites().stream()
+        .anyMatch(nom -> Normalisation.normaliserTexte(nom).equals(artisteNorm));
   }
 }

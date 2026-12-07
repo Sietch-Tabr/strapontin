@@ -4,6 +4,8 @@
  */
 package fr.strapontin.web;
 
+import fr.strapontin.core.LectureBornee;
+import java.io.IOException;
 import java.util.Objects;
 import org.slf4j.Logger;
 import org.springframework.web.client.RestClient;
@@ -55,4 +57,20 @@ public final class WorkerTriggerUtils {
    * sur les codes non-2xx (contrairement à {@code retrieve()} par défaut).
    */
   public record ReponseHttp(int statut, String corps) {}
+
+  /**
+   * Lit une réponse d'API externe sans lever d'exception sur son statut, le
+   * corps étant plafonné à {@link LectureBornee#MAX_JSON}.
+   * @param reponse réponse reçue
+   * @return le statut et le corps lu
+   * @throws IOException si la lecture échoue
+   */
+  public static ReponseHttp lireBornee(
+      final RestClient.RequestHeadersSpec.ConvertibleClientHttpResponse reponse)
+      throws IOException {
+    Objects.requireNonNull(reponse, "reponse");
+    return new ReponseHttp(
+        reponse.getStatusCode().value(),
+        LectureBornee.texte(reponse.getBody(), LectureBornee.MAX_JSON));
+  }
 }

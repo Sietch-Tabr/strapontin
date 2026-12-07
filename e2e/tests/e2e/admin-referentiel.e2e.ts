@@ -304,6 +304,87 @@ test.describe("Scénario: admin — onglet Référentiel (salles et artistes)", 
   });
 });
 
+test.describe("Scénario: admin — salle à plusieurs scènes", () => {
+  test("admin_salle_plusieursScenes_cocher_enregistreLaCase", async ({
+    page,
+    isMobile,
+  }) => {
+    const suffixe = Date.now();
+    const nom = `Cormoran${suffixe}`;
+    const ctx = await creerContexteAdmin();
+    try {
+      const idSalle = await creerSalleReferentiel(ctx, nom);
+      await page.goto("/admin");
+      await ouvrirReferentiel(page, "Salles", isMobile);
+      await rechercherDansLeReferentiel(
+        page,
+        "salles",
+        "Rechercher une salle",
+        String(suffixe),
+      );
+      const ligne = page.locator("section#salles table tbody tr", {
+        hasText: nom,
+      });
+      await ligne.getByRole("button", { name: "Éditer" }).click();
+      const dialog = page.locator(
+        "dialog[aria-labelledby='titre-edition-referentiel']",
+      );
+      await expect(dialog).toBeVisible({ timeout: 3000 });
+      const case_ = dialog.getByLabel("Salle à plusieurs scènes");
+      await expect(case_).not.toBeChecked();
+      await case_.check();
+      await dialog.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(dialog).not.toBeVisible({ timeout: 5000 });
+
+      const rep = await ctx.get(
+        `/api/admin/salles?nom=${encodeURIComponent(nom)}`,
+      );
+      const salle = (
+        (await rep.json()).salles as {
+          id: string;
+          plusieursScenes: boolean;
+        }[]
+      ).find((x) => x.id === idSalle);
+      expect(salle?.plusieursScenes).toBe(true);
+    } finally {
+      await ctx.dispose();
+    }
+  });
+
+  test("admin_artiste_dialogueEdition_neProposePasPlusieursScenes", async ({
+    page,
+    isMobile,
+  }) => {
+    const suffixe = Date.now();
+    const nom = `Zzmangouste${suffixe}`;
+    const ctx = await creerContexteAdmin();
+    try {
+      await creerArtisteReferentiel(ctx, nom);
+      await page.goto("/admin");
+      await ouvrirReferentiel(page, "Artistes", isMobile);
+      await rechercherDansLeReferentiel(
+        page,
+        "artistes",
+        "Rechercher un artiste",
+        String(suffixe),
+      );
+      await page
+        .locator("section#artistes table tbody tr", { hasText: nom })
+        .getByRole("button", { name: "Éditer" })
+        .click();
+      const dialog = page.locator(
+        "dialog[aria-labelledby='titre-edition-referentiel']",
+      );
+      await expect(dialog).toBeVisible({ timeout: 3000 });
+      await expect(dialog.getByLabel("Salle à plusieurs scènes")).toHaveCount(
+        0,
+      );
+    } finally {
+      await ctx.dispose();
+    }
+  });
+});
+
 test.describe("Scénario: admin — dialogues du référentiel par l'interface", () => {
   for (const entite of ["salles", "artistes"] as const) {
     const singulier = entite === "salles" ? "salle" : "artiste";
@@ -357,7 +438,7 @@ test.describe("Scénario: admin — dialogues du référentiel par l'interface",
         await expect(
           page
             .locator(".alerte-succes")
-            .filter({ hasText: "Nom affiché mis à jour" }),
+            .filter({ hasText: "Modifications enregistrées" }),
         ).toBeVisible({ timeout: 5000 });
         await expect(dialog).not.toBeVisible();
         await expect(

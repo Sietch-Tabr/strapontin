@@ -78,8 +78,7 @@ public class ReauthentificationAdmin {
       final UtilisateurDetails admin, final String motDePasse, final String codeTotp) {
     Objects.requireNonNull(admin, "admin");
     if (!totpActif(admin)) {
-      throw new ErreurMetier(
-          "Activez d'abord l'authentification à deux facteurs de votre compte.", 422);
+      throw new ErreurMetier("Activez d'abord la double authentification de votre compte.", 422);
     }
     if (echecs.estEpuise(admin.id())) {
       throw new ErreurMetier("Trop de tentatives : réessayez dans quelques minutes.", 429);

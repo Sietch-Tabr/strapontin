@@ -40,7 +40,14 @@ export function useReferentielAdmin({
     ouvrir: ouvrirDialogEdition,
     fermer: fermerEdition,
   } = useDialog();
-  const edition = reactive({ id: null, nomAffiche: "", nomOriginal: "" });
+  // plusieursScenes : null pour un artiste (sans objet), booléen pour une salle.
+  const edition = reactive({
+    id: null,
+    nomAffiche: "",
+    nomOriginal: "",
+    plusieursScenes: null,
+    plusieursScenesInitial: null,
+  });
   const enCoursEdition = ref(false);
 
   const {
@@ -89,7 +96,7 @@ export function useReferentielAdmin({
     } catch (e) {
       if (e.name === "AbortError") return;
       afficherToast(
-        `Erreur lors du chargement du référentiel ${libellePluriel}.`,
+        `Impossible de charger le référentiel ${libellePluriel}.`,
         "erreur",
       );
     } finally {
@@ -140,6 +147,9 @@ export function useReferentielAdmin({
     edition.id = item.id;
     edition.nomAffiche = item.nomAffiche ?? "";
     edition.nomOriginal = item.nom;
+    edition.plusieursScenesInitial =
+      endpoint === "salles" ? Boolean(item.plusieursScenes) : null;
+    edition.plusieursScenes = edition.plusieursScenesInitial;
     ouvrirDialogEdition();
   }
 
@@ -153,18 +163,33 @@ export function useReferentielAdmin({
         body: JSON.stringify({ nomAffiche: edition.nomAffiche || null }),
         signal: controleur.signal,
       });
-      if (rep.ok) {
+      if (rep.ok && (await sauvegarderPlusieursScenes())) {
         fermerEdition();
-        afficherToast("Nom affiché mis à jour.", "succes");
+        afficherToast("Modifications enregistrées.", "succes");
         await charger();
       } else {
-        afficherToast("Erreur lors de la mise à jour.", "erreur");
+        afficherToast("Impossible de mettre à jour la fiche.", "erreur");
       }
     } catch (e) {
-      if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+      if (e.name !== "AbortError") afficherToast("Impossible d'enregistrer le nom. Vérifiez votre connexion et réessayez.", "erreur");
     } finally {
       enCoursEdition.value = false;
     }
+  }
+
+  // Salles seulement : l'indicateur n'est envoyé que s'il a changé.
+  async function sauvegarderPlusieursScenes() {
+    if (edition.plusieursScenes === edition.plusieursScenesInitial) return true;
+    const rep = await appelApi(
+      `/api/admin/${endpoint}/${edition.id}/plusieurs-scenes`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plusieursScenes: edition.plusieursScenes }),
+        signal: controleur.signal,
+      },
+    );
+    return rep.ok;
   }
 
   async function reinitialiserEnrichissement(item) {
@@ -183,10 +208,10 @@ export function useReferentielAdmin({
         );
         await charger();
       } else {
-        afficherToast("Erreur lors de la réinitialisation.", "erreur");
+        afficherToast("Impossible de réinitialiser l'enrichissement.", "erreur");
       }
     } catch (e) {
-      if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+      if (e.name !== "AbortError") afficherToast("Impossible de réinitialiser l'enrichissement. Vérifiez votre connexion et réessayez.", "erreur");
     }
   }
 
@@ -218,10 +243,10 @@ export function useReferentielAdmin({
         await charger();
       } else {
         const data = await lireJson(rep);
-        afficherToast(data.erreur || "Erreur lors de la fusion.", "erreur");
+        afficherToast(data.erreur || "Impossible de fusionner les fiches.", "erreur");
       }
     } catch (e) {
-      if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+      if (e.name !== "AbortError") afficherToast("Impossible de fusionner les fiches. Vérifiez votre connexion et réessayez.", "erreur");
     } finally {
       enCoursFusion.value = false;
     }

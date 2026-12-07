@@ -27,21 +27,21 @@ class RequeteEmailChangeValidationTest {
   @Test
   void email_formatValide_estValide() {
     final Set<ConstraintViolation<RequeteEmailChange>> violations =
-        VALIDATOR.validate(new RequeteEmailChange("bob@test.fr"));
+        VALIDATOR.validate(new RequeteEmailChange("bob@test.fr", "mdp", null));
     assertTrue(violations.isEmpty());
   }
 
   @Test
   void email_null_estRejete() {
     final Set<ConstraintViolation<RequeteEmailChange>> violations =
-        VALIDATOR.validate(new RequeteEmailChange(null));
+        VALIDATOR.validate(new RequeteEmailChange(null, "mdp", null));
     assertFalse(violations.isEmpty());
   }
 
   @Test
   void email_formatInvalide_estRejete() {
     final Set<ConstraintViolation<RequeteEmailChange>> violations =
-        VALIDATOR.validate(new RequeteEmailChange("pas-un-email"));
+        VALIDATOR.validate(new RequeteEmailChange("pas-un-email", "mdp", null));
     assertFalse(violations.isEmpty());
   }
 
@@ -49,7 +49,14 @@ class RequeteEmailChangeValidationTest {
   void email_tropLong_estRejete() {
     final String local = "a".repeat(250);
     final Set<ConstraintViolation<RequeteEmailChange>> violations =
-        VALIDATOR.validate(new RequeteEmailChange(local + "@test.fr"));
+        VALIDATOR.validate(new RequeteEmailChange(local + "@test.fr", "mdp", null));
+    assertFalse(violations.isEmpty());
+  }
+
+  @Test
+  void motDePasse_absent_estRejete() {
+    final Set<ConstraintViolation<RequeteEmailChange>> violations =
+        VALIDATOR.validate(new RequeteEmailChange("bob@test.fr", " ", null));
     assertFalse(violations.isEmpty());
   }
 }

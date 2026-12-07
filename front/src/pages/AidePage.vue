@@ -207,8 +207,8 @@
             <p>
               Le code source est disponible sur
               <a
-                v-if="config && config.urlProjet"
-                :href="config.urlProjet"
+                v-if="config && urlHttp(config.urlProjet)"
+                :href="urlHttp(config.urlProjet)"
                 target="_blank"
                 rel="noopener noreferrer"
                 >GitHub</a
@@ -245,11 +245,11 @@
                 Aucun moyen de contact configuré actuellement.
               </p>
             </div>
-            <div v-if="config && config.signalLien">
+            <div v-if="config && urlHttp(config.signalLien)">
               <p class="param-aide">
                 Rejoignez la communauté sur
                 <a
-                  :href="config.signalLien"
+                  :href="urlHttp(config.signalLien)"
                   target="_blank"
                   rel="noopener noreferrer"
                   >Signal</a
@@ -289,7 +289,7 @@
       </div>
 
       <div v-if="succesSignalement" class="alerte alerte-succes" role="alert">
-        Signalement envoyé. Merci !
+        Votre signalement a été transmis.
       </div>
       <div v-if="erreurSignalement" class="alerte alerte-erreur" role="alert">
         {{ erreurSignalement }}
@@ -347,6 +347,7 @@
 
 <script setup>
 import { appelApi, lireJson } from "../utils/api.js";
+import { urlHttp } from "../utils/liens.js";
 defineOptions({ name: "AidePage" });
 
 import { ref, shallowRef, onMounted } from "vue";
@@ -394,12 +395,12 @@ async function envoyerSignalement() {
     }
     if (!rep.ok) {
       const data = await lireJson(rep);
-      erreurSignalement.value = data.erreur || "Une erreur est survenue.";
+      erreurSignalement.value = data.erreur || "Impossible d'envoyer votre signalement.";
       return;
     }
     succesSignalement.value = true;
     messageSignalement.value = "";
-    afficherToast("Signalement envoyé. Merci !", "succes");
+    afficherToast("Votre signalement a été transmis.", "succes");
     // fermer immédiatement empêchait Vue de jamais peindre l'alerte de succès (v-if
     // succesSignalement) — le dialog disparaissait avant le prochain repaint. Le délai laisse le
     // message visible un instant avant fermeture.

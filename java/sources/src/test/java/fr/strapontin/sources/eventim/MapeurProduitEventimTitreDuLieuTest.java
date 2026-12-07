@@ -72,4 +72,32 @@ class MapeurProduitEventimTitreDuLieuTest {
 
     assertEquals("Vivaldi", concert.artiste());
   }
+
+  // Un produit trouvé par lieu ou par région, sans recherche d'artiste, garde le premier nom
+  // annoncé comme principal et les suivants comme invités.
+  @Test
+  void mapper_titreAPlusieursNomsSansRechercheArtiste_prendLePremierNomCommePrincipal() {
+    final ConcertBrut concert =
+        MapeurProduitEventim.mapper(
+            produit(
+                "Vitaa & Slimane - Versus Tour II",
+                "Le Dôme",
+                List.of(Map.of("name", "Slimane"), Map.of("name", "Vitaa"))),
+            null,
+            null);
+
+    assertEquals("Vitaa", concert.artiste());
+    assertEquals(List.of("Slimane"), concert.artistesInvites());
+  }
+
+  @Test
+  void mapper_titreANomUniqueSansRechercheArtiste_gardeLeTitre() {
+    final ConcertBrut concert =
+        MapeurProduitEventim.mapper(
+            produit("Slimane - Tournée", "Le Dôme", List.of(Map.of("name", "Slimane"))),
+            null,
+            null);
+
+    assertEquals("Slimane", concert.artiste());
+  }
 }

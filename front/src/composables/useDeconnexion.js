@@ -17,7 +17,7 @@ export function useDeconnexion() {
       purgerCacheHorsLigne();
       window.location.href = "/login";
     } catch (_) {
-      afficherToast("Erreur réseau lors de la déconnexion.", "erreur");
+      afficherToast("Impossible de vous déconnecter. Vérifiez votre connexion et réessayez.", "erreur");
     }
   }
 

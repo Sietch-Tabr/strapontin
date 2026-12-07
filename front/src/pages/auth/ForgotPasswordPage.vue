@@ -78,7 +78,7 @@ async function soumettre() {
     });
     succes.value = true;
   } catch (_) {
-    erreur.value = "Impossible de continuer. Vérifiez votre connexion.";
+    erreur.value = "Impossible de continuer. Vérifiez votre connexion et réessayez.";
   } finally {
     chargement.value = false;
   }

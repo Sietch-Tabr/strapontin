@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # aide-check.sh — contrôle d'intégrité quotidien (AIDE) des fichiers déployés (#976)

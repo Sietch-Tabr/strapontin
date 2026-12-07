@@ -5,7 +5,6 @@
 package fr.strapontin.web.email;
 
 import fr.strapontin.core.UtilitairesChaine;
-import java.util.List;
 
 /**
  * Génération des corps HTML de tous les emails transactionnels
@@ -90,7 +89,7 @@ final class EmailTemplates {
     final String corps =
         """
         <p style="color: %s; margin: 0 0 24px">
-          La double authentification (2FA) de votre compte a été réinitialisée par un
+          La double authentification de votre compte a été réinitialisée par un
           administrateur. Vous pouvez vous reconnecter sans code, puis la reconfigurer
           depuis vos paramètres.
         </p>
@@ -101,7 +100,9 @@ final class EmailTemplates {
         </p>
         """
             .formatted(
-                C_TEXTE, bouton(baseUrl + "/parametres/totp", "Reconfigurer la 2FA →"), C_MUTE);
+                C_TEXTE,
+                bouton(baseUrl + "/parametres/totp", "Reconfigurer la double authentification →"),
+                C_MUTE);
     return envelopper("Votre double authentification a été réinitialisée", corps, baseUrl);
   }
 
@@ -159,56 +160,6 @@ final class EmailTemplates {
   }
 
   /**
-   * Digest de nouveaux concerts.
-   *
-   * @param sujet le sujet de l'email (aussi utilisé comme titre H2)
-   * @param lignes la liste des concerts à afficher
-   * @param baseUrl l'URL publique de base de l'application
-   * @return le HTML du digest
-   */
-  /* package-private : appelé par EmailService(Admin) (même package). */
-  static String digestConcerts(
-      final String sujet, final List<LigneConcert> lignes, final String baseUrl) {
-    final StringBuilder lignesHtml = new StringBuilder();
-    String artistePrecedent = null;
-    for (final LigneConcert c : lignes) {
-      final String urlBillets =
-          c.url() != null
-              ? " — <a href=\"%s\" style=\"color: %s; font-size: 13px\">Billets →</a>"
-                  .formatted(e(c.url()), C_NOIR)
-              : "";
-      // Rupture visuelle plus marquée qu'entre deux concerts d'un même artiste
-      // — sans elle, un digest couvrant plusieurs artistes se lit comme une
-      // liste continue.
-      final String stylecel =
-          artistePrecedent != null && !artistePrecedent.equals(c.artiste())
-              ? "padding: 16px 0 10px; border-top: 2px solid #ddd; vertical-align: top"
-              : "padding: 10px 0; border-bottom: 1px solid #f0f0f0; vertical-align: top";
-      lignesHtml.append(
-          """
-          <tr>
-            <td style="%s">
-              <div style="font-weight: 600; color: %s; font-size: 14px">%s</div>
-              <div style="color: #666; font-size: 13px; margin-top: 2px"><span>%s</span>%s</div>
-              <div style="color: #999; font-size: 12px; margin-top: 2px">%s</div>
-            </td>
-          </tr>
-          """
-              .formatted(
-                  stylecel, C_NOIR, e(c.artiste()), e(c.dateFormatee()), urlBillets, e(c.lieu())));
-      artistePrecedent = c.artiste();
-    }
-    final String corps =
-        """
-        <p style="color: %s; font-size: 14px; margin: 0 0 24px">Voici les nouveaux concerts ajoutés :</p>
-        <table style="border-collapse: collapse; width: 100%%">%s</table>
-        <p style="margin-top: 24px">%s</p>
-        """
-            .formatted(C_TEXTE, lignesHtml, bouton(baseUrl + "/", "Voir mes spectacles →"));
-    return envelopper(sujet, corps, baseUrl);
-  }
-
-  /**
    * Notification de suppression de compte par un administrateur.
    *
    * @param baseUrl l'URL publique de base de l'application
@@ -223,11 +174,11 @@ final class EmailTemplates {
           Vos données ont été effacées.
         </p>
         <p style="color: %s; font-size: 13px; margin: 0">
-          Si vous pensez qu'il s'agit d'une erreur, contactez l'administrateur.
+          Si vous pensez qu'il s'agit d'une erreur, répondez à cet email.
         </p>
         """
             .formatted(C_TEXTE, C_MUTE);
-    return envelopper("Votre compte Strapontin a été supprimé", corps, baseUrl);
+    return envelopper("Votre compte a été supprimé", corps, baseUrl);
   }
 
   /**
@@ -324,8 +275,8 @@ final class EmailTemplates {
         </p>
         %s
         """
-            .formatted(C_TEXTE, bouton(baseUrl + "/admin", "Accéder à l'administration →"));
-    return envelopper("Vous êtes maintenant administrateur Strapontin", corps, baseUrl);
+            .formatted(C_TEXTE, bouton(baseUrl + "/admin", "Ouvrir l'administration →"));
+    return envelopper("Vous êtes maintenant administrateur", corps, baseUrl);
   }
 
   /**

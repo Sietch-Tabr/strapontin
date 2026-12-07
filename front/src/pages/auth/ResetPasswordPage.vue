@@ -152,7 +152,7 @@ async function soumettre() {
       data.erreur ??
       "Lien invalide ou expiré. Recommencez depuis le formulaire.";
   } catch (_) {
-    erreur.value = "Impossible de continuer. Vérifiez votre connexion.";
+    erreur.value = "Impossible de continuer. Vérifiez votre connexion et réessayez.";
   } finally {
     chargement.value = false;
   }

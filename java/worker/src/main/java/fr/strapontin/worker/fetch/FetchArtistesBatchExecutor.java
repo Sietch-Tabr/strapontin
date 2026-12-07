@@ -5,6 +5,7 @@
 package fr.strapontin.worker.fetch;
 
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.SourceAvecFetchLot;
 import fr.strapontin.sources.SourceConcerts;
@@ -215,7 +216,7 @@ class FetchArtistesBatchExecutor {
     final List<ConcertBrut> tous = new ArrayList<>(concertsTM);
     tous.addAll(concertsAutresSources);
 
-    final List<ConcertBrut> dedoublonnes = commun.resoudreEtDeduplicer(tous, LOG);
+    final List<ConcertFusionne> dedoublonnes = commun.resoudreEtDeduplicer(tous, LOG);
     LOG.info(
         "fetch:artistes:batch lot={} bruts={} dédoublonnés={}",
         lot.size(),

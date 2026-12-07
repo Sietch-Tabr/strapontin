@@ -4,6 +4,11 @@
  */
 package fr.strapontin.web.email;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
 /**
  * Corps HTML des alertes de sécurité envoyées à l'utilisateur lui-même
  * — extrait d'{@link EmailTemplates} (helpers partagés).
@@ -11,6 +16,17 @@ package fr.strapontin.web.email;
  * @author Kwaite
  */
 final class EmailTemplatesSecurite {
+
+  /* package-private : repris dans le texte brut de l'email d'incident. */
+  static final String CONSIGNE_MOT_DE_PASSE_FORCE =
+      "Par précaution, toutes vos sessions ont été fermées. Pour vous reconnecter, définissez un"
+          + " nouveau mot de passe avec « Mot de passe oublié » : un lien vous est envoyé par email.";
+
+  private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
+  private static final DateTimeFormatter JOUR_HEURE =
+      DateTimeFormatter.ofPattern("d MMMM yyyy 'à' HH 'h' mm", Locale.FRENCH).withZone(PARIS);
+  private static final DateTimeFormatter HEURE =
+      DateTimeFormatter.ofPattern("HH 'h' mm", Locale.FRENCH).withZone(PARIS);
 
   private EmailTemplatesSecurite() {}
 
@@ -37,20 +53,40 @@ final class EmailTemplatesSecurite {
   }
 
   /**
+   * @param instant moment à décrire
+   * @return la date et l'heure de Paris, lisibles dans un e-mail
+   */
+  /* package-private : appelé par EmailServiceSecurite (même package). */
+  static String quand(final Instant instant) {
+    return JOUR_HEURE.format(instant);
+  }
+
+  /**
+   * @param fin fin de la plage
+   * @param minutes durée de la plage
+   * @return la plage horaire de Paris, par exemple « entre 14 h 05 et 14 h 20 »
+   */
+  /* package-private : appelé par EmailServiceSecurite (même package). */
+  static String plage(final Instant fin, final int minutes) {
+    return "entre " + HEURE.format(fin.minusSeconds(minutes * 60L)) + " et " + HEURE.format(fin);
+  }
+
+  /**
    * Alerte de connexion depuis un appareil jamais vu.
    *
    * @param userAgent l'en-tête {@code User-Agent} du nouvel appareil
+   * @param quand date et heure de la connexion, déjà formatées
    * @param baseUrl l'URL publique de base de l'application
    * @return le HTML de l'email d'alerte
    */
   /* package-private : appelé par EmailServiceSecurite (même package). */
   static String alerteNouvelAppareil(
-      final String nomAppareil, final String userAgent, final String baseUrl) {
+      final String nomAppareil, final String userAgent, final String quand, final String baseUrl) {
     final String brut = userAgent == null || userAgent.isBlank() ? "User-Agent absent" : userAgent;
     final String corps =
         """
         <p style="color: %s; margin: 0 0 24px">
-          Une connexion depuis un appareil jamais vu a été détectée sur votre compte :
+          Une connexion depuis un appareil jamais vu a été détectée sur votre compte, le %s :
         </p>
         <p style="color: %s; font-size: 16px; font-weight: bold; margin: 0 0 4px">%s</p>
         <p style="color: %s; font-size: 11px; font-family: monospace; margin: 0 0 24px">%s</p>
@@ -61,6 +97,7 @@ final class EmailTemplatesSecurite {
         """
             .formatted(
                 EmailTemplates.C_TEXTE,
+                EmailTemplates.e(quand),
                 EmailTemplates.C_TEXTE,
                 EmailTemplates.e(nomAppareil),
                 EmailTemplates.C_MUTE,
@@ -72,23 +109,26 @@ final class EmailTemplatesSecurite {
   /**
    * Alerte d'échecs de connexion consécutifs sur un compte.
    *
+   * @param tentatives nombre d'échecs ayant déclenché l'alerte
+   * @param plage plage horaire des échecs, déjà formatée
    * @param baseUrl l'URL publique de base de l'application
    * @return le HTML de l'email d'alerte
    */
   /* package-private : appelé par EmailServiceSecurite (même package). */
-  static String alerteEchecsConnexion(final String baseUrl) {
+  static String alerteEchecsConnexion(
+      final int tentatives, final String plage, final String baseUrl) {
     final String corps =
         """
         <p style="color: %s; margin: 0 0 24px">
-          Plusieurs tentatives de connexion infructueuses ont été détectées récemment sur
-          votre compte.
+          %d tentatives de connexion infructueuses ont été détectées sur votre compte, %s.
         </p>
         <p style="color: %s; font-size: 13px; margin-top: 24px">
           Si ce n'est pas vous, changez votre mot de passe depuis vos paramètres et activez
           la double authentification si ce n'est pas déjà fait.
         </p>
         """
-            .formatted(EmailTemplates.C_TEXTE, EmailTemplates.C_MUTE);
+            .formatted(
+                EmailTemplates.C_TEXTE, tentatives, EmailTemplates.e(plage), EmailTemplates.C_MUTE);
     return EmailTemplates.envelopper("Échecs de connexion répétés", corps, baseUrl);
   }
 
@@ -106,21 +146,26 @@ final class EmailTemplatesSecurite {
       final String message,
       final boolean changementMdpForce,
       final String baseUrl) {
-    final String consigne =
+    final String consigne = changementMdpForce ? CONSIGNE_MOT_DE_PASSE_FORCE : "";
+    final String bouton =
         changementMdpForce
-            ? "Par précaution, un nouveau mot de passe vous sera demandé à votre prochaine"
-                + " connexion."
+            ? "<p style=\"margin-top: 24px\">"
+                + EmailTemplates.bouton(
+                    baseUrl + "/forgot-password", "Définir un nouveau mot de passe →")
+                + "</p>"
             : "";
     final String corps =
         """
         <p style="color: %s; margin: 0 0 24px; white-space: pre-line">%s</p>
         <p style="color: %s; font-size: 13px; margin-top: 24px">%s</p>
+        %s
         """
             .formatted(
                 EmailTemplates.C_TEXTE,
                 EmailTemplates.e(message),
                 EmailTemplates.C_MUTE,
-                EmailTemplates.e(consigne));
+                EmailTemplates.e(consigne),
+                bouton);
     return EmailTemplates.envelopper(titre, corps, baseUrl);
   }
 

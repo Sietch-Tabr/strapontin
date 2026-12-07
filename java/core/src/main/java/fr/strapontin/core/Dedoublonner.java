@@ -36,9 +36,6 @@ public final class Dedoublonner {
 
   private Dedoublonner() {}
 
-  private record ConcertEnrichi(
-      ConcertBrut concert, String artisteNorm, String villeNorm, String salleNorm) {}
-
   private static ConcertEnrichi enrichir(final ConcertBrut concert) {
     final String salleNorm = Normalisation.normaliserTexte(concert.salle());
     // Ville absente : repli sur salleNorm plutôt qu'une chaîne vide partagée
@@ -48,7 +45,7 @@ public final class Dedoublonner {
     final String villeNorm =
         concert.ville() != null ? Normalisation.normaliserVille(concert.ville()) : salleNorm;
     return new ConcertEnrichi(
-        concert, Normalisation.normaliserTexte(concert.artiste()), villeNorm, salleNorm);
+        concert, Normalisation.normaliserTexte(concert.artiste()), villeNorm, salleNorm, List.of());
   }
 
   /**
@@ -56,14 +53,16 @@ public final class Dedoublonner {
    * égalité exacte, similarité floue de l'artiste à date/ville
    * identiques, puis repli sur la salle (ville divergente).
    * @param concerts les concerts bruts, éventuellement en double
-   * @return les concerts dédoublonnés, doublons fusionnés
+   * @return les concerts dédoublonnés, doublons fusionnés, avec les observations
+   *     des doublons absorbés
    */
-  public static List<ConcertBrut> dedoublonner(final List<ConcertBrut> concerts) {
+  public static List<ConcertFusionne> dedoublonner(final List<ConcertBrut> concerts) {
     Objects.requireNonNull(concerts, "concerts");
     if (concerts.isEmpty()) {
       return List.of();
     }
-    final List<ConcertEnrichi> enrichis = concerts.stream().map(Dedoublonner::enrichir).toList();
+    final List<ConcertEnrichi> enrichis =
+        PassMultiJours.sansPassRedondants(concerts).stream().map(Dedoublonner::enrichir).toList();
     final List<ConcertEnrichi> apresPasseExacte = passeExacte(enrichis);
     final List<ConcertEnrichi> apresPasseFuzzy = passeFuzzyDateVille(apresPasseExacte);
     return passeFallbackDateSalle(apresPasseFuzzy);
@@ -104,22 +103,24 @@ public final class Dedoublonner {
 
   // Fallback : (date, salle_norm) pour les grandes salles avec villes
   // divergentes entre sources.
-  private static List<ConcertBrut> passeFallbackDateSalle(
+  private static List<ConcertFusionne> passeFallbackDateSalle(
       final List<ConcertEnrichi> apresPasseFuzzy) {
     final Map<String, List<ConcertEnrichi>> groupes = new LinkedHashMap<>();
     for (final ConcertEnrichi c : apresPasseFuzzy) {
       final String cle = c.concert().date() + "|" + c.salleNorm();
       groupes.computeIfAbsent(cle, _ -> new ArrayList<>()).add(c);
     }
-    final List<ConcertBrut> resultat = new ArrayList<>();
+    final List<ConcertEnrichi> resultat = new ArrayList<>();
     for (final List<ConcertEnrichi> groupe : groupes.values()) {
       if (groupe.size() <= TAILLE_GROUPE_SANS_DOUBLON) {
-        resultat.add(groupe.get(0).concert());
+        resultat.add(groupe.get(0));
       } else {
-        grouperParSimilarite(groupe).forEach(c -> resultat.add(c.concert()));
+        resultat.addAll(grouperParSimilarite(groupe));
       }
     }
-    return resultat;
+    return resultat.stream()
+        .map(c -> new ConcertFusionne(c.concert(), c.observationsAbsorbees()))
+        .toList();
   }
 
   private static List<ConcertEnrichi> grouperParSimilarite(final List<ConcertEnrichi> groupe) {
@@ -226,9 +227,17 @@ public final class Dedoublonner {
 
     final ConcertBrut cb = gagnant.concert();
     final ConcertBrut fusionne =
-        cb.copier().artiste(meilleurArtiste).salle(meilleureSalle).construire();
+        cb.copier()
+            .artiste(meilleurArtiste)
+            .salle(meilleureSalle)
+            .artistesInvites(PublicationsReunies.plateauReuni(meilleurArtiste, concerts))
+            .construire();
     return new ConcertEnrichi(
-        fusionne, gagnant.artisteNorm(), gagnant.villeNorm(), gagnant.salleNorm());
+        fusionne,
+        gagnant.artisteNorm(),
+        gagnant.villeNorm(),
+        gagnant.salleNorm(),
+        PublicationsReunies.observationsAbsorbees(gagnant, concerts));
   }
 
   private static int scoreNomRiche(final String nom) {

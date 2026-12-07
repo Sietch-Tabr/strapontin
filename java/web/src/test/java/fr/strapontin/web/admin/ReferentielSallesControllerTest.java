@@ -6,6 +6,7 @@ package fr.strapontin.web.admin;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -81,6 +82,37 @@ class ReferentielSallesControllerTest {
 
     assertEquals(400, reponse.getStatusCode().value());
     verify(service, never()).lister(any());
+  }
+
+  @Test
+  void modifierPlusieursScenes_uuidInvalide_retourne400() {
+    final ResponseEntity<Map<String, Object>> reponse =
+        controller.modifierPlusieursScenes("pas-un-uuid", new RequetePlusieursScenes(true));
+
+    assertEquals(400, reponse.getStatusCode().value());
+    verify(service, never()).modifierPlusieursScenes(any(), anyBoolean());
+  }
+
+  @Test
+  void modifierPlusieursScenes_salleInconnue_retourne404() {
+    final UUID id = UUID.randomUUID();
+    when(service.modifierPlusieursScenes(id, true)).thenReturn(false);
+
+    final ResponseEntity<Map<String, Object>> reponse =
+        controller.modifierPlusieursScenes(id.toString(), new RequetePlusieursScenes(true));
+
+    assertEquals(404, reponse.getStatusCode().value());
+  }
+
+  @Test
+  void modifierPlusieursScenes_nominal_retourne200() {
+    final UUID id = UUID.randomUUID();
+    when(service.modifierPlusieursScenes(id, true)).thenReturn(true);
+
+    final ResponseEntity<Map<String, Object>> reponse =
+        controller.modifierPlusieursScenes(id.toString(), new RequetePlusieursScenes(true));
+
+    assertEquals(200, reponse.getStatusCode().value());
   }
 
   @Test

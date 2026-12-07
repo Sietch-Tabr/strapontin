@@ -88,8 +88,11 @@ final class ProduitsDeLArtiste {
   // « Suzane - Les Rendez-vous Soniques #17 » : festival nommé après l'artiste.
   private static String festivalNommantLArtiste(final String titre, final String recherche) {
     final String partie = MapeurProduitEventim.extraireNomArtiste(titre);
+    final String partieNormalisee = Normalisation.normaliserTexte(partie);
+    // « Artiste - Titre » avec l'artiste seul est son spectacle, pas un festival.
     if (partie.length() >= titre.length()
-        || !(" " + Normalisation.normaliserTexte(partie) + " ").contains(" " + recherche + " ")) {
+        || partieNormalisee.equals(recherche)
+        || !(" " + partieNormalisee + " ").contains(" " + recherche + " ")) {
       return null;
     }
     final String suite =

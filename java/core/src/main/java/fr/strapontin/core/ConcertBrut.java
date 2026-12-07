@@ -150,6 +150,20 @@ public record ConcertBrut(
     return vente.presaleNom();
   }
 
+  /**
+   * @return dernier jour couvert si la fiche vient d'un pass, sinon null
+   */
+  public String finDePass() {
+    return vente.finDePass();
+  }
+
+  /**
+   * @return vrai si la date est le premier jour d'un pass de plusieurs jours
+   */
+  public boolean dateAConfirmer() {
+    return vente.finDePass() != null;
+  }
+
   /** Construction d'un {@link ConcertBrut} par champs nommés. */
   public static final class Constructeur {
 
@@ -323,7 +337,9 @@ public record ConcertBrut(
      * @return ce constructeur
      */
     public Constructeur statut(final String valeur) {
-      this.infosVente = new InfosVente(valeur, infosVente.presaleDebut(), infosVente.presaleNom());
+      this.infosVente =
+          new InfosVente(
+              valeur, infosVente.presaleDebut(), infosVente.presaleNom(), infosVente.finDePass());
       return this;
     }
 
@@ -332,7 +348,9 @@ public record ConcertBrut(
      * @return ce constructeur
      */
     public Constructeur presaleDebut(final String valeur) {
-      this.infosVente = new InfosVente(infosVente.statut(), valeur, infosVente.presaleNom());
+      this.infosVente =
+          new InfosVente(
+              infosVente.statut(), valeur, infosVente.presaleNom(), infosVente.finDePass());
       return this;
     }
 
@@ -341,7 +359,20 @@ public record ConcertBrut(
      * @return ce constructeur
      */
     public Constructeur presaleNom(final String valeur) {
-      this.infosVente = new InfosVente(infosVente.statut(), infosVente.presaleDebut(), valeur);
+      this.infosVente =
+          new InfosVente(
+              infosVente.statut(), infosVente.presaleDebut(), valeur, infosVente.finDePass());
+      return this;
+    }
+
+    /**
+     * @param valeur dernier jour couvert par un pass de plusieurs jours (date ISO)
+     * @return ce constructeur
+     */
+    public Constructeur finDePass(final String valeur) {
+      this.infosVente =
+          new InfosVente(
+              infosVente.statut(), infosVente.presaleDebut(), infosVente.presaleNom(), valeur);
       return this;
     }
 

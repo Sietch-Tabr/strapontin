@@ -147,6 +147,12 @@
                   title="Ce concert n'a plus été retrouvé lors des dernières vérifications automatiques — à confirmer avant de se déplacer."
                   >À vérifier</span
                 >
+                <span
+                  v-if="concert.dateAConfirmer"
+                  class="badge badge-a-verifier"
+                  title="Ce concert fait partie d'un pass de plusieurs jours : l'artiste joue l'un des jours, la date affichée est celle du premier."
+                  >Date à confirmer</span
+                >
               </td>
               <CelluleDateConcert :date="concert.date" :heure="concert.heure" />
               <CelluleOuConcert :salle="concert.salle" :ville="concert.ville" />

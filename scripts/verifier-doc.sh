@@ -160,21 +160,10 @@ for nom, valeur in attendus.items():
             ecarts.append(f"Architecture.md cite {nom} {cite}, le dépôt est en {valeur}")
 rapport("versions annoncées (CLAUDE.md, Architecture) comme celles du dépôt", sorted(set(ecarts)))
 
-# 5. Roadmap : une entrée par version publiée, et par la version en cours
-etiquettes = subprocess.check_output(["git", "-C", racine, "tag"], text=True).split()
-roadmap = texte_wiki.get("Roadmap", "")
-versions_roadmap = set(re.findall(r"^### (\d+\.\d+\.\d+)", roadmap, re.M))
+# 5. Version en cours (la Roadmap ne garde que les tickets à venir)
 revision = re.search(r"<revision>([^<]+)", pom)
-attendues = {t[1:] for t in etiquettes if re.fullmatch(r"v\d+\.\d+\.\d+", t)}
-# Une pré-version d'essai (suffixe) n'a ni entrée de Roadmap ni entrée de changelog.
+# Une pré-version d'essai (suffixe) n'a pas d'entrée de changelog.
 version_finale = revision and "-" not in revision.group(1)
-if version_finale:
-    attendues.add(revision.group(1))
-absentes = sorted(
-    (v for v in attendues if v not in versions_roadmap),
-    key=lambda v: [int(x) for x in v.split(".")],
-)
-rapport("versions publiées et en cours présentes dans la Roadmap", [f"{v} (aucune entrée « ### {v} »)" for v in absentes])
 
 # 6. Changelog utilisateur de la version en cours
 changelog = lire(f"{racine}/front/src/pages/changelogVersions.js")

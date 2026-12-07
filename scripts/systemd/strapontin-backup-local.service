@@ -6,3 +6,9 @@ After=network.target postgresql.service
 Type=oneshot
 User=root
 ExecStart=/opt/strapontin/exploitation/backup-local.sh
+# Écrit seulement dans les sauvegardes locales ; aucun privilège de plus.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/opt/strapontin
+PrivateTmp=yes
+ProtectHome=yes

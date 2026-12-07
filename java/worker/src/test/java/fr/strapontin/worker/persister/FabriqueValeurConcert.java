@@ -5,6 +5,7 @@
 package fr.strapontin.worker.persister;
 
 import fr.strapontin.core.ConcertBrut;
+import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.core.PositionLieu;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -99,6 +100,11 @@ final class FabriqueValeurConcert {
     return this;
   }
 
+  FabriqueValeurConcert invites(final java.util.List<String> valeur) {
+    brut.artistesInvites(valeur);
+    return this;
+  }
+
   FabriqueValeurConcert statut(final String valeur) {
     brut.statut(valeur);
     return this;
@@ -142,9 +148,10 @@ final class FabriqueValeurConcert {
   ValeurConcert construire() {
     final ConcertBrut concert =
         brut.date(date.toString()).heure(heure != null ? heure.toString() : null).construire();
-    final ValeurConcert initiale = ValeurConcert.depuis(concert);
+    final ConcertFusionne fusionne = ConcertFusionne.seul(concert);
+    final ValeurConcert initiale = ValeurConcert.depuis(fusionne);
     return new ValeurConcert(
-        concert,
+        fusionne,
         artisteNorm != null ? artisteNorm : initiale.artisteNorm(),
         date,
         heure,

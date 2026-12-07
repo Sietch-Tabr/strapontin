@@ -91,7 +91,8 @@ class NotificationPushDigestServiceTest {
             "c1",
             "mika",
             null,
-            "onsale"));
+            "onsale",
+            false));
   }
 
   private static ClientWebPush pushServiceRetournant(final int statutHttp, final String corps)

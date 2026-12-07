@@ -5,6 +5,7 @@
 package fr.strapontin.web.securite;
 
 import fr.strapontin.core.EmpreinteJournal;
+import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import jakarta.servlet.http.Cookie;
@@ -12,7 +13,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -42,21 +42,11 @@ public class AuthController {
   private static final Logger LOG = LoggerFactory.getLogger(AuthController.class);
   private static final String CLE_ERREUR = "erreur";
 
-  private static final int MAX_ECHECS_PAR_COMPTE = 10;
-  private static final Duration FENETRE_ECHECS_COMPTE = Duration.ofMinutes(15);
-
   private final AuthenticationManager authenticationManager;
   private final TotpChallengeService totpChallengeService;
   private final LogAdminService logAdminService;
-  // Seuls les mauvais mots de passe comptent, quelle que soit l'IP : l'IP seule
-  // laisse passer des essais répartis sur plusieurs adresses contre un même
-  // compte.
-  private final LimiteurDebit echecsParCompte =
-      new LimiteurDebit(
-          MAX_ECHECS_PAR_COMPTE,
-          FENETRE_ECHECS_COMPTE,
-          FENETRE_ECHECS_COMPTE.plusMinutes(5),
-          10_000);
+  private final SessionsCompte sessionsCompte;
+  private final VerrouillageConnexion verrouillage = new VerrouillageConnexion();
 
   /**
    * @param authenticationManager gestionnaire d'authentification Spring
@@ -64,11 +54,14 @@ public class AuthController {
    * @param totpChallengeService vérification du challenge TOTP (code + compteur
    *     d'échecs)
    * @param logAdminService journalisation du verrouillage temporaire d'un compte
+   * @param sessionsCompte plafond de sessions simultanées par compte
    */
   public AuthController(
       final AuthenticationManager authenticationManager,
       final TotpChallengeService totpChallengeService,
-      final LogAdminService logAdminService) {
+      final LogAdminService logAdminService,
+      final SessionsCompte sessionsCompte) {
+    this.sessionsCompte = sessionsCompte;
     this.authenticationManager = authenticationManager;
     this.totpChallengeService = totpChallengeService;
     this.logAdminService = logAdminService;
@@ -85,8 +78,11 @@ public class AuthController {
   public ResponseEntity<UtilisateurDto> login(
       @Valid @RequestBody final LoginRequest req, final HttpServletRequest httpRequest) {
 
-    final String cleCompte = req.identifiant().strip().toLowerCase(Locale.ROOT);
-    if (echecsParCompte.estEpuise(cleCompte)) {
+    final String identifiantNorm = req.identifiant().strip().toLowerCase(Locale.ROOT);
+    final String adresse = httpRequest.getRemoteAddr();
+    // Saisie libre : jamais écrite telle quelle dans le journal.
+    final String identifiantJournal = SaisieJournal.neutraliser(identifiantNorm, 100);
+    if (verrouillage.estVerrouille(identifiantNorm, adresse)) {
       throw new ErreurMetier(
           "Trop de tentatives. Réessayez dans quelques minutes.",
           HttpStatus.TOO_MANY_REQUESTS.value());
@@ -99,20 +95,21 @@ public class AuthController {
     try {
       auth = authenticationManager.authenticate(tokenNonAuthentifie);
     } catch (BadCredentialsException e) {
-      if (echecsParCompte.enregistrer(cleCompte)) {
+      if (verrouillage.enregistrerEchec(identifiantNorm, adresse)) {
         logAdminService.logAdmin(
             "warn",
             "auth",
-            "Compte verrouillé temporairement après échecs répétés : " + cleCompte,
-            Map.of("identifiant", cleCompte));
+            "Connexion verrouillée temporairement après échecs répétés : " + identifiantJournal,
+            Map.of("identifiant", identifiantJournal, "ip", String.valueOf(adresse)));
       }
       throw e;
     }
-    echecsParCompte.oublier(cleCompte);
+    verrouillage.effacer(identifiantNorm, adresse);
 
     final EtablisseurSession.SessionOuverte sessionOuverte =
         EtablisseurSession.ouvrir(auth, httpRequest, "Principal inattendu après authentification");
     final UtilisateurDetails details = sessionOuverte.details();
+    sessionsCompte.limiter(details.identifiant());
     final boolean totpRequis = details.twoFactorActif();
     if (totpRequis) {
       sessionOuverte

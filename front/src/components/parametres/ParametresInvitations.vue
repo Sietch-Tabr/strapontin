@@ -1,6 +1,6 @@
 <template>
   <section id="inviter" class="parametres-section">
-    <h2 class="lecteur-ecran">Inviter</h2>
+    <h2 class="lecteur-ecran">Invitations</h2>
 
     <EtatChargement v-if="chargement" />
     <template v-else>
@@ -152,7 +152,7 @@ async function appeler(url, options, messageSucces, messageReseau) {
     if (rep.ok) {
       afficherToast(messageSucces, "succes");
     } else {
-      afficherToast(corps?.erreur || "Une erreur est survenue.", "erreur");
+      afficherToast(corps?.erreur || "Impossible de traiter l'invitation.", "erreur");
     }
     await charger();
     return rep.ok;
@@ -173,7 +173,7 @@ async function inviter() {
       body: JSON.stringify({ email: email.value }),
     },
     "Invitation envoyée.",
-    "Erreur réseau lors de l'envoi de l'invitation.",
+    "Impossible d'envoyer l'invitation. Vérifiez votre connexion et réessayez.",
   );
   if (reussi) email.value = "";
   envoiEnCours.value = false;
@@ -184,7 +184,7 @@ function renvoyer(invitation) {
     `/api/invitations/${invitation.id}/renvoyer`,
     { method: "POST" },
     "Invitation renvoyée.",
-    "Erreur réseau lors du renvoi.",
+    "Impossible de renvoyer l'invitation. Vérifiez votre connexion et réessayez.",
   );
 }
 
@@ -193,7 +193,7 @@ function annuler(invitation) {
     `/api/invitations/${invitation.id}`,
     { method: "DELETE" },
     "Invitation annulée.",
-    "Erreur réseau lors de l'annulation.",
+    "Impossible d'annuler l'invitation. Vérifiez votre connexion et réessayez.",
   );
 }
 

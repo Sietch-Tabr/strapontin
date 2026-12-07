@@ -2,7 +2,7 @@
 name: Vérification dépendances
 description: >
   Vérifie les mises à jour disponibles pour les dépendances Maven (java/pom.xml,
-  4 modules), npm (front/package.json) et la stack infra (PostgreSQL, Java/Temurin,
+  7 modules), npm (front/package.json) et la stack infra (PostgreSQL, Java/Temurin,
   Node, template LXC dans provision.sh et .github/workflows), analyse les changelogs pour
   repérer breaking changes et nouveautés exploitables.
 when_to_use: >
@@ -62,7 +62,7 @@ Pour chaque ligne remontée aux étapes 2-4 : WebFetch/WebSearch vers le changel
 
 Repérer aussi, même sur une mise à jour sûre, les **nouveautés/optimisations** potentiellement pertinentes pour ce projet (même démarche que les revues historiques de `flyway` 13 ou `resend-java` déjà faites manuellement) — chacune devient un point de décision explicite (cf. étape 8), jamais une simple mention noyée dans le rapport qui n'engage à rien.
 
-⚠️ **Ne jamais grouper plusieurs bumps de dépendances dans un seul commit sans que chacune ait individuellement traversé cette étape** — un message `"chore: bump X, Y, Z"` en une ligne masque l'oubli de cette analyse pour une dépendance particulière (déjà arrivé : `resend-java` 4.23.0→4.24.0 groupé avec 3 autres dépendances le 11/09/2026, `feat(webhooks): add signing secret rotation endpoint` jamais repéré ni remonté, cf. `feedback_dependances_versions_changelogs`).
+⚠️ **Ne jamais grouper plusieurs bumps de dépendances dans un seul commit sans que chacune ait individuellement traversé cette étape** — un message `"chore: bump X, Y, Z"` en une ligne masque l'oubli de cette analyse pour une dépendance particulière (déjà arrivé : `resend-java` 4.23.0→4.24.0 groupé avec 3 autres dépendances le 11/09/2026, `feat(webhooks): add signing secret rotation endpoint` jamais repéré ni remonté(wiki, page Contribuer)).
 
 ## 6. Vétusté et CVE (chaque dépendance pinnée, pas seulement celles avec une mise à jour disponible)
 
@@ -85,11 +85,10 @@ L'étape 5 n'analyse que le _delta_ entre la version épinglée et la dernière 
 
 ## 8. Application (mode jalon uniquement)
 
-- Bumper les propriétés/versions concernées. **Ne jamais toucher `<revision>`** (version applicative du pom parent) — décision utilisateur explicite requise, cf. mémoire `feedback_dependances_versions_changelogs`.
+- Bumper les propriétés/versions concernées. **Ne jamais toucher `<revision>`** (version applicative du pom parent) — décision utilisateur explicite requise (wiki, page Contribuer).
 - Recompiler/tester avant de considérer la mise à jour intégrée :
   ```bash
-  mvn -pl core,sources,web test
-  mvn -pl worker test -am
+  mvn -f java/pom.xml clean test -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am
   cd front && npm run test:unit
   ```
   Une mise à jour de `e2e/` (Playwright) commence par `cd e2e && npx playwright install chromium firefox webkit` : chaque version embarque ses propres navigateurs, et leur absence se présente comme un run entier en échec (`browserType.launch: Executable doesn't exist`, 1 281 échecs constatés pour la 1.65.0). Elle se valide ensuite par la suite E2E complète, 5 navigateurs, un run unique à zéro échec et zéro instable.
@@ -98,7 +97,7 @@ L'étape 5 n'analyse que le _delta_ entre la version épinglée et la dernière 
 
 ## 9. Rapport (mode hors-jalon)
 
-Résumé structuré par dépendance : version actuelle → disponible, résumé du changelog, sûr/à risque, nouveauté notable. Si quelque chose mérite un suivi, proposer un ticket — **constat/analyse uniquement, jamais de piste d'implémentation** (cf. mémoire `feedback_tickets`). Aucune modification de fichier sans validation explicite de l'utilisateur.
+Résumé structuré par dépendance : version actuelle → disponible, résumé du changelog, sûr/à risque, nouveauté notable. Si quelque chose mérite un suivi, proposer un ticket — **constat/analyse uniquement, jamais de piste d'implémentation** ((wiki, page Contribuer)). Aucune modification de fichier sans validation explicite de l'utilisateur.
 
 ## 9 bis. Dette déclarée des avertissements front
 
@@ -119,4 +118,4 @@ Résumé structuré par dépendance : version actuelle → disponible, résumé 
 - Appliquer une mise à jour majeure/breaking sans avoir posé la question de décision dans le tour où elle est identifiée.
 - Rétrograder ou remplacer une dépendance vétuste par une alternative de son propre chef.
 - Mentionner une nouveauté/optimisation dans le rapport sans la poser comme point de décision explicite (étape 8) — une mention seule se perd et n'est jamais suivie d'effet.
-- Grouper plusieurs bumps de dépendances dans un seul commit sans que chacune ait individuellement traversé l'étape 5 (changelog) — cf. `feedback_dependances_versions_changelogs`.
+- Grouper plusieurs bumps de dépendances dans un seul commit sans que chacune ait individuellement traversé l'étape 5 (changelog) (voir wiki, page Contribuer).

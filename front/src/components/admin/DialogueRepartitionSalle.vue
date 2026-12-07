@@ -204,10 +204,10 @@ async function ouvrir(cible) {
     libelles.value = rep.ok ? await lireJson(rep) : [];
     lieux.value = repLieux.ok ? await lireJson(repLieux) : [];
     if (!rep.ok || !repLieux.ok) {
-      afficherToast("Erreur lors du chargement des lieux.", "erreur");
+      afficherToast("Impossible de charger les lieux.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de charger les lieux. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     chargement.value = false;
   }
@@ -236,7 +236,7 @@ async function rechercherSalles() {
       );
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+    if (e.name !== "AbortError") afficherToast("Impossible de rechercher des salles. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -270,12 +270,12 @@ async function confirmer() {
     } else {
       const erreur = await lireJson(rep);
       afficherToast(
-        erreur?.erreur ?? "Erreur lors de la répartition.",
+        erreur?.erreur ?? "Impossible de répartir les concerts.",
         "erreur",
       );
     }
   } catch {
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de répartir les concerts. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     enCours.value = false;
   }

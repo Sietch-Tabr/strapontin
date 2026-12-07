@@ -13,6 +13,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import fr.strapontin.core.ConcertBrut;
 import fr.strapontin.core.QuotaTM;
 import fr.strapontin.sources.ReponseIncompleteException;
@@ -28,6 +32,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -354,6 +359,43 @@ class WorkerFetchServiceIntegrationTest extends AbstractWorkerIntegrationTest {
             Integer.class));
   }
 
+  private List<ILoggingEvent> evenementsFetchSallesAvecCouverture(final LocalDate couvert) {
+    insererUser("u1");
+    final UUID salleSuivie = insererSalleAvecSourceTm("salle-couverte", "venue-couverte");
+    insererUserSalle("u1", salleSuivie);
+    when(ticketmasterSource.accepteIdentifiantSalle(startsWith("tm:"))).thenReturn(true);
+    when(ticketmasterSource.fetchSalle(startsWith("tm:"), any()))
+        .thenThrow(new ReponseIncompleteException("tronquee", List.of(), couvert));
+    final Logger logger = (Logger) LoggerFactory.getLogger(FetchSallesExecutor.class);
+    final ListAppender<ILoggingEvent> evenements = new ListAppender<>();
+    evenements.start();
+    logger.addAppender(evenements);
+    try {
+      fetchService.executerFetchSallesAll();
+    } finally {
+      logger.detachAppender(evenements);
+    }
+    return evenements.list.stream()
+        .filter(e -> e.getFormattedMessage().contains("réponse incomplète"))
+        .toList();
+  }
+
+  @Test
+  void executerFetchSallesAll_couvertureDUnMoisOuPlus_journaliseEnInformation() {
+    final List<ILoggingEvent> evenements =
+        evenementsFetchSallesAvecCouverture(LocalDate.now().plusDays(45));
+
+    assertEquals(1, evenements.size());
+    assertEquals(Level.INFO, evenements.get(0).getLevel());
+  }
+
+  @Test
+  void executerFetchSallesAll_couvertureCourteOuInconnue_journaliseEnAvertissement() {
+    assertEquals(
+        Level.WARN,
+        evenementsFetchSallesAvecCouverture(LocalDate.now().plusDays(5)).get(0).getLevel());
+  }
+
   @Test
   void executerFetchArtistesBatch_reponseIncomplete_neCompteAucuneAbsence() {
     insererUser("u1");
@@ -594,11 +636,31 @@ class WorkerFetchServiceIntegrationTest extends AbstractWorkerIntegrationTest {
     final UUID salle = insererSalleAvecSourceTm("recente", "venue-recente");
     insererSourceEventim(salle, "internal:recente", "Salle récente");
     insererFicheDeSalle(salle, "75", 2);
+    jdbc.update(
+        "UPDATE salle_sources SET dernier_fetch_le = now() WHERE salle_id = CAST(:id AS uuid)",
+        Map.of("id", salle.toString()));
     when(eventimSource.accepteIdentifiantSalle(startsWith("eventim:"))).thenReturn(true);
 
     fetchService.executerFetchSallesAll();
 
     verify(eventimSource, never()).fetchSalle(startsWith("eventim:"), any());
+  }
+
+  // Palais des Glaces : le code postal tronqué à 50 produits n'en livre qu'une partie, toutes
+  // revues récemment ; le lieu jamais interrogé seul l'est quand même une première fois.
+  @Test
+  void executerFetchSallesAll_lieuEventimJamaisInterrogeAvecFichesRecentes_interrogeLeLieu() {
+    insererUser("u1");
+    insererUserConfigDept("u1", "75");
+    final UUID salle = insererSalleAvecSourceTm("palais-des-glaces", "venue-pdg");
+    insererSourceEventim(salle, "internal:palais des glaces", "Palais des Glaces");
+    insererFicheDeSalle(salle, "75", 0);
+    when(eventimSource.accepteIdentifiantSalle(startsWith("eventim:"))).thenReturn(true);
+    when(eventimSource.fetchSalle(startsWith("eventim:"), any())).thenReturn(List.of());
+
+    fetchService.executerFetchSallesAll();
+
+    verify(eventimSource).fetchSalle("eventim:internal:palais des glaces", "Palais des Glaces");
   }
 
   // La recherche par département n'interroge Eventim que pour deux catégories : un produit qui

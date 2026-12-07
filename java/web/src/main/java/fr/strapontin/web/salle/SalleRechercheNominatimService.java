@@ -7,6 +7,7 @@ package fr.strapontin.web.salle;
 import fr.strapontin.core.CadenceurAppels;
 import fr.strapontin.core.CadenceurAppelsPartage;
 import fr.strapontin.core.JsonExterne;
+import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.sources.enrichissement.ClientNominatim;
 import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.sources.http.TypesJson;
@@ -121,17 +122,18 @@ class SalleRechercheNominatimService {
               .get()
               .uri(gabarit, terme)
               .header("User-Agent", identite.userAgent())
-              .exchange(
-                  (_, resp) ->
-                      new WorkerTriggerUtils.ReponseHttp(
-                          resp.getStatusCode().value(), resp.bodyTo(String.class)));
+              .exchange((_, resp) -> WorkerTriggerUtils.lireBornee(resp));
       if (reponse.statut() != HttpStatus.OK.value()) {
-        LOG.warn("Nominatim erreur HTTP {} pour '{}'", reponse.statut(), terme);
+        LOG.warn(
+            "Nominatim erreur HTTP {} pour '{}'",
+            reponse.statut(),
+            SaisieJournal.neutraliser(terme, 100));
         return List.of();
       }
       return parseNominatimResultats(reponse.corps());
     } catch (Exception e) {
-      LOG.warn("Nominatim recherche salle échouée pour '{}'", terme, e);
+      LOG.warn(
+          "Nominatim recherche salle échouée pour '{}'", SaisieJournal.neutraliser(terme, 100), e);
       return List.of();
     }
   }

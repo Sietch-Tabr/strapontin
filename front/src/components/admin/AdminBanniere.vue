@@ -103,7 +103,7 @@ async function chargerBanniereActive() {
     const texte = rep.ok ? await rep.text() : "";
     banniereActive.value = parseJsonOuNull(texte);
   } catch {
-    afficherToast("Erreur réseau lors du chargement de la bannière.", "erreur");
+    afficherToast("Impossible de charger la bannière. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -122,10 +122,10 @@ async function publierBanniere() {
       await chargerBanniereActive();
       await chargerBanniere();
     } else {
-      afficherToast(corps.erreur || "Erreur lors de la publication.", "erreur");
+      afficherToast(corps.erreur || "Impossible de publier la bannière.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau lors de la publication.", "erreur");
+    afficherToast("Impossible de publier la bannière. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -138,10 +138,10 @@ async function effacerBanniere() {
       await chargerBanniereActive();
       await chargerBanniere();
     } else {
-      afficherToast(corps.erreur || "Erreur lors de l'effacement.", "erreur");
+      afficherToast(corps.erreur || "Impossible d'effacer la bannière.", "erreur");
     }
   } catch {
-    afficherToast("Erreur réseau lors de l'effacement.", "erreur");
+    afficherToast("Impossible d'effacer la bannière. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 

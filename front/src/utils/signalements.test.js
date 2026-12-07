@@ -99,6 +99,16 @@ describe("actionsSignalement", () => {
     ).toEqual(["supprimerConcert", "resoudre"]);
   });
 
+  it("propose la suppression d'une soirée au plateau identique à celle d'un jour voisin", () => {
+    expect(
+      actionsSignalement({
+        categorie: "nouveau",
+        type: "plateau_identique_jours_voisins",
+        entite: { type: "evenement", id: "4", nom: "Ultra Vomit · 27/03/2027" },
+      }),
+    ).toEqual(["supprimerConcert", "resoudre"]);
+  });
+
   it("propose répartition, faux positif et fiche pour une contamination", () => {
     expect(
       actionsSignalement({

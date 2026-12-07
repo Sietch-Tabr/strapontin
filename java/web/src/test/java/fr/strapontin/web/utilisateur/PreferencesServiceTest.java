@@ -5,6 +5,7 @@
 package fr.strapontin.web.utilisateur;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.artiste.ArtisteService;
 import fr.strapontin.web.salle.SalleService;
@@ -57,6 +59,41 @@ class PreferencesServiceTest {
         new PreferencesService(
             jdbc, new ObjectMapper(), restClient, logAdminService, artisteService, salleService);
     when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(0);
+  }
+
+  private ExportComplet exportAvecConfig(
+      final String frequence, final String theme, final List<String> departements) {
+    return new ExportComplet(
+        1,
+        "2026-12-06",
+        null,
+        null,
+        new ConfigExport(departements, true, frequence, false, false, false, false, theme));
+  }
+
+  @Test
+  void importer_frequenceInconnue_leve400SansEcrireEnBase() {
+    final ExportComplet export = exportAvecConfig("toutes_les_minutes", "auto", List.of("75"));
+
+    final ErreurMetier erreur =
+        assertThrows(ErreurMetier.class, () -> service.importer("u1", export, true, true));
+
+    assertEquals(400, erreur.getStatus());
+    verify(jdbc, never()).update(anyString(), anyMap());
+  }
+
+  @Test
+  void importer_themeInconnu_leve400() {
+    final ExportComplet export = exportAvecConfig("jamais", "fluo", List.of("75"));
+
+    assertThrows(ErreurMetier.class, () -> service.importer("u1", export, false, true));
+  }
+
+  @Test
+  void importer_departementInvalide_leve400MemeSansImporterLaConfig() {
+    final ExportComplet export = exportAvecConfig("jamais", "auto", List.of("75", "abc"));
+
+    assertThrows(ErreurMetier.class, () -> service.importer("u1", export, false, false));
   }
 
   // importer un artiste dont le nom est un doublon flou d'un artiste déjà suivi

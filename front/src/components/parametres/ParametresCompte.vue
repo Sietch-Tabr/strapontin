@@ -8,7 +8,7 @@
         <h3 class="param-libelle">Profil</h3>
         <form
           class="form-vertical form-compact"
-          @submit.prevent="sauvegarderProfil"
+          @submit.prevent="demanderProfil"
         >
           <div class="form-groupe">
             <label for="email">Email</label>
@@ -33,7 +33,7 @@
         <h3 class="param-libelle">Identifiant de connexion</h3>
         <form
           class="form-vertical form-compact"
-          @submit.prevent="sauvegarderIdentifiant"
+          @submit.prevent="demanderIdentifiant"
         >
           <div class="form-groupe">
             <label for="identifiant">Identifiant</label>
@@ -56,9 +56,11 @@
       </div>
 
       <div class="param-bloc">
-        <h3 class="param-libelle">Authentification à deux facteurs (TOTP)</h3>
+        <h3 class="param-libelle">Double authentification</h3>
         <div v-if="deuxFacteursActif">
-          <p class="param-aide">TOTP activé sur votre compte.</p>
+          <p class="param-aide">
+            La double authentification est activée sur votre compte.
+          </p>
           <form
             class="form-vertical form-compact"
             @submit.prevent="desactiverTotp"
@@ -78,12 +80,12 @@
                 required
               />
               <p id="aide-totp-desact" class="form-aide">
-                Pour désactiver le TOTP, saisissez le code à 6 chiffres affiché
-                par votre application d'authentification.
+                Pour désactiver la double authentification, saisissez le code à
+                6 chiffres affiché par votre application d'authentification.
               </p>
             </div>
             <button type="submit" class="bouton bouton-danger bouton-petit">
-              Désactiver le TOTP
+              Désactiver la double authentification
             </button>
           </form>
         </div>
@@ -96,7 +98,7 @@
             to="/parametres/totp"
             class="bouton bouton-secondaire bouton-petit"
           >
-            Configurer le TOTP
+            Configurer la double authentification
           </RouterLink>
         </div>
       </div>
@@ -189,6 +191,13 @@
         </ul>
       </div>
     </template>
+    <DialogueIdentite
+      ref="dialogueIdentiteRef"
+      :titre="texteOperation.titre"
+      :explication="texteOperation.explication"
+      :libelle-action="texteOperation.action"
+      :action="confirmerOperation"
+    />
   </section>
 </template>
 
@@ -204,11 +213,12 @@ import {
 } from "../../utils/identifiant.js";
 defineOptions({ name: "ParametresCompte" });
 
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useToasts } from "../../composables/useToasts.js";
 import { sessionRef } from "../../composables/useSession.js";
 import EtatChargement from "../EtatChargement.vue";
+import DialogueIdentite from "./DialogueIdentite.vue";
 
 const router = useRouter();
 const { afficherToast } = useToasts();
@@ -255,11 +265,14 @@ async function revoquerAppareil(appareilId) {
       );
       afficherToast("Appareil révoqué.", "succes");
     } else {
-      afficherToast("Erreur lors de la révocation.", "erreur");
+      afficherToast("Impossible de révoquer l'appareil.", "erreur");
     }
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur réseau lors de la révocation.", "erreur");
+    afficherToast(
+      "Impossible de révoquer l'appareil. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
@@ -276,61 +289,99 @@ async function charger() {
     }
   } catch (e) {
     if (e.name !== "AbortError")
-      afficherToast("Erreur lors du chargement du profil.", "erreur");
+      afficherToast("Impossible de charger le profil.", "erreur");
   } finally {
     chargement.value = false;
   }
 }
 
-async function sauvegarderProfil() {
+const dialogueIdentiteRef = ref(null);
+const operation = ref("identifiant");
+const TEXTES_OPERATION = {
+  email: {
+    titre: "Confirmer le changement d'adresse",
+    explication:
+      "Confirmez votre mot de passe pour recevoir le lien de confirmation à la nouvelle adresse.",
+    action: "Changer l'adresse",
+  },
+  identifiant: {
+    titre: "Confirmer le changement d'identifiant",
+    explication: "Confirmez votre mot de passe pour changer votre identifiant.",
+    action: "Changer l'identifiant",
+  },
+};
+const texteOperation = computed(() => TEXTES_OPERATION[operation.value]);
+
+function demanderProfil() {
   const emailActuel = profil.value?.email ?? "";
   const emailChange =
     email.value && email.value.toLowerCase() !== emailActuel.toLowerCase();
   if (!emailChange) return;
+  operation.value = "email";
+  dialogueIdentiteRef.value?.ouvrir();
+}
 
+function demanderIdentifiant() {
+  operation.value = "identifiant";
+  dialogueIdentiteRef.value?.ouvrir();
+}
+
+// Rend le message à afficher dans le dialogue, ou "" si l'opération a abouti.
+function confirmerOperation(motDePasse, codeTotp) {
+  return operation.value === "email"
+    ? changerEmail(motDePasse, codeTotp)
+    : changerIdentifiant(motDePasse, codeTotp);
+}
+
+async function changerEmail(motDePasse, codeTotp) {
   try {
     const rep = await appelApi("/api/parametres/email-change", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email.value }),
+      body: JSON.stringify({
+        email: email.value,
+        motDePasse,
+        codeTotp: codeTotp || null,
+      }),
       signal: controleur.signal,
     });
     const corps = await lireJson(rep);
-    if (rep.ok) {
-      afficherToast(
-        "Un email de confirmation a été envoyé à " + email.value + ".",
-        "avertissement",
-      );
-      if (profil.value) profil.value.pendingEmail = email.value;
-    } else {
-      afficherToast(
-        corps.erreur || "Erreur lors du changement d'email.",
-        "erreur",
-      );
+    if (!rep.ok) {
+      return corps.erreur || "Impossible de changer votre adresse email.";
     }
+    afficherToast(
+      "Un email de confirmation a été envoyé à " + email.value + ".",
+      "avertissement",
+    );
+    if (profil.value) profil.value.pendingEmail = email.value;
+    return "";
   } catch (e) {
-    if (e.name === "AbortError") return;
-    afficherToast("Erreur réseau lors du changement d'email.", "erreur");
+    if (e.name === "AbortError") return "";
+    return "Impossible de changer votre adresse email. Vérifiez votre connexion et réessayez.";
   }
 }
 
-async function sauvegarderIdentifiant() {
+async function changerIdentifiant(motDePasse, codeTotp) {
   try {
     const rep = await appelApi("/api/user/identifiant", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ identifiant: identifiant.value }),
+      body: JSON.stringify({
+        identifiant: identifiant.value,
+        motDePasse,
+        codeTotp: codeTotp || null,
+      }),
       signal: controleur.signal,
     });
     const corps = await lireJson(rep);
-    if (rep.ok) {
-      afficherToast("Identifiant modifié.", "succes");
-    } else {
-      afficherToast(corps.erreur || "Erreur.", "erreur");
+    if (!rep.ok) {
+      return corps.erreur || "Impossible de modifier votre identifiant.";
     }
+    afficherToast("Identifiant modifié.", "succes");
+    return "";
   } catch (e) {
-    if (e.name === "AbortError") return;
-    afficherToast("Erreur réseau lors de la modification.", "erreur");
+    if (e.name === "AbortError") return "";
+    return "Impossible de modifier votre identifiant. Vérifiez votre connexion et réessayez.";
   }
 }
 
@@ -346,13 +397,20 @@ async function desactiverTotp() {
     if (rep.ok) {
       deuxFacteursActif.value = false;
       totpDesactCode.value = "";
-      afficherToast("Authentification à deux facteurs désactivée.", "succes");
+      afficherToast("Double authentification désactivée.", "succes");
     } else {
-      afficherToast(corps.erreur || "Code TOTP incorrect.", "erreur");
+      afficherToast(
+        corps.erreur ||
+          "Code incorrect. Vérifiez le code affiché par votre application.",
+        "erreur",
+      );
     }
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur réseau lors de la désactivation.", "erreur");
+    afficherToast(
+      "Impossible de désactiver la double authentification. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
@@ -376,14 +434,14 @@ async function changerMotDePasse() {
     } else {
       const corps = await lireJson(rep);
       afficherToast(
-        corps.erreur || "Erreur lors du changement de mot de passe.",
+        corps.erreur || "Impossible de changer votre mot de passe.",
         "erreur",
       );
     }
   } catch (e) {
     if (e.name === "AbortError") return;
     afficherToast(
-      "Erreur réseau lors du changement de mot de passe.",
+      "Impossible de changer votre mot de passe. Vérifiez votre connexion et réessayez.",
       "erreur",
     );
   }

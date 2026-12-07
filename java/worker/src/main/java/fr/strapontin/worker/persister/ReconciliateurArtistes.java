@@ -41,10 +41,12 @@ public class ReconciliateurArtistes {
 
   /**
    * @param jdbc template JDBC injecté par Spring
+   * @param fusion fusion de deux fiches d'une même séance
    */
-  public ReconciliateurArtistes(final NamedParameterJdbcTemplate jdbc) {
+  public ReconciliateurArtistes(
+      final NamedParameterJdbcTemplate jdbc, final FusionEvenementsArtisteService fusion) {
     this.jdbc = jdbc;
-    this.correcteurArtisteParUrl = new CorrecteurArtisteParUrl(jdbc);
+    this.correcteurArtisteParUrl = new CorrecteurArtisteParUrl(jdbc, fusion);
     this.resolveurArtisteParNomNorm = new ResolveurArtisteParNomNorm(jdbc);
   }
 

@@ -195,7 +195,8 @@ final class WikidataSalleDecouverte {
       return Optional.empty();
     }
     final Map<String, Object> data = client.executer(construireRequeteDecouverte(candidats));
-    if (data == null) {
+    // Requête en échec (déjà comptée au bilan) : pas de candidat à écarter.
+    if (data.isEmpty()) {
       return Optional.empty();
     }
 

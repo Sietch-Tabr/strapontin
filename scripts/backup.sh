@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # backup.sh — dump PostgreSQL compressé à la volée vers le NAS, et copie du .env à côté

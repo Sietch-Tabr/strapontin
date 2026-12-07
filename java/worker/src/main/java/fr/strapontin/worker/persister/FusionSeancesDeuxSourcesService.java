@@ -5,6 +5,7 @@
 package fr.strapontin.worker.persister;
 
 import fr.strapontin.core.TitresDeSpectacle;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -138,6 +139,52 @@ public class FusionSeancesDeuxSourcesService {
     return fusions;
   }
 
+  /**
+   * Un spectacle à deux têtes d'affiche publié par une billetterie sous l'un
+   * des noms et par l'autre sous les deux (Vitaa et Slimane) : au même créneau
+   * d'une salle, la fiche d'un artiste que le plateau de l'autre nomme rejoint
+   * cette fiche. Seuls événements de leur salle au créneau, fiches vivantes,
+   * salle fiable. À appeler après les contrôles.
+   * @return nombre de fusions effectuées
+   */
+  public int fusionnerCoTetesDAffiche() {
+    final List<Map<String, Object>> paires =
+        jdbc.queryForList(
+            """
+            WITH creneaux AS (
+              SELECT salle_id, date, heure FROM evenements
+              WHERE date >= CURRENT_DATE AND salle_id IS NOT NULL AND heure IS NOT NULL
+                AND statut IS DISTINCT FROM 'cancelled'
+              GROUP BY salle_id, date, heure HAVING count(*) = 2)
+            SELECT cible.id AS cible, source.id AS source
+            FROM creneaux c
+            JOIN salles s ON s.id = c.salle_id
+            JOIN evenements cible ON cible.salle_id = c.salle_id AND cible.date = c.date
+                                 AND cible.heure = c.heure
+            JOIN evenements source ON source.salle_id = c.salle_id AND source.date = c.date
+                                  AND source.heure = c.heure AND source.id <> cible.id
+            WHERE cible.statut IS DISTINCT FROM 'cancelled'
+              AND source.statut IS DISTINCT FROM 'cancelled'
+              AND cible.absences_consecutives < :seuil
+              AND source.maintenu_le IS NULL
+              AND EXISTS (SELECT 1 FROM evenement_artistes p
+                          WHERE p.evenement_id = cible.id AND p.artiste_norm = source.artiste_norm)
+              AND NOT EXISTS (SELECT 1 FROM evenement_artistes p
+                              WHERE p.evenement_id = source.id
+                                AND p.artiste_norm = cible.artiste_norm)
+              AND\
+            """
+                + SalleFiable.condition("s"),
+            Map.of("seuil", FusionEvenementsArtisteService.SEUIL_ABSENCES_FICHE_PERIMEE));
+    for (final Map<String, Object> paire : paires) {
+      fusionEvenements.fusionnerDansFicheVivante(
+          (UUID) paire.get("cible"),
+          (UUID) paire.get("source"),
+          "co-tête d'affiche du même créneau");
+    }
+    return paires.size();
+  }
+
   // Décompte en Java : en SQL (fonction de fenêtre), bien plus lent sur la prod.
   private Set<UUID> sallesAPlusieursScenes() {
     final List<UUID> creneauxDoubles =
@@ -150,13 +197,22 @@ public class FusionSeancesDeuxSourcesService {
             """,
             Map.of(),
             (rs, _) -> rs.getObject("salle_id", UUID.class));
-    return creneauxDoubles.stream()
-        .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
-        .entrySet()
-        .stream()
-        .filter(e -> e.getValue() >= SEUIL_CRENEAUX_SALLE_MULTIPLE)
-        .map(Map.Entry::getKey)
-        .collect(Collectors.toSet());
+    final Set<UUID> salles =
+        creneauxDoubles.stream()
+            .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
+            .entrySet()
+            .stream()
+            .filter(e -> e.getValue() >= SEUIL_CRENEAUX_SALLE_MULTIPLE)
+            .map(Map.Entry::getKey)
+            .collect(Collectors.toCollection(HashSet::new));
+    // Les salles déclarées à plusieurs scènes par l'administrateur comptent
+    // d'office.
+    salles.addAll(
+        jdbc.query(
+            "SELECT id FROM salles WHERE plusieurs_scenes",
+            Map.of(),
+            (rs, _) -> rs.getObject("id", UUID.class)));
+    return salles;
   }
 
   /**

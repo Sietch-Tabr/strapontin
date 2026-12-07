@@ -93,7 +93,7 @@ async function soumettre() {
     code.value = "";
     champCode.value?.focus();
   } catch (_) {
-    erreur.value = "Impossible de vérifier le code. Vérifiez votre connexion.";
+    erreur.value = "Impossible de vérifier le code. Vérifiez votre connexion et réessayez.";
   } finally {
     chargement.value = false;
   }

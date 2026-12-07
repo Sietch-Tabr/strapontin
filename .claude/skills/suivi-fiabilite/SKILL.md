@@ -8,9 +8,9 @@ Audit continu démarré le 2026-07-06 : chaque exécution compare l'état actuel
 
 **Prérequis locaux, non versionnés** (le skill ne fonctionne pas sans eux) :
 
-- `.claude/scripts/acces.local.sh` : accès aux conteneurs prod/dev/CI et à leur hôte, à créer depuis `.claude/scripts/acces.exemple.sh`.
+- `.claude/scripts/acces.local.sh` : accès aux conteneurs prod/dev et à leur hôte, à créer depuis `.claude/scripts/acces.exemple.sh`.
 - `~/.claude/projects/<projet>/memory/project_suivi_fiabilite_prod.md` : état du suivi (historique des checks, bugs en cours), dans la mémoire personnelle Claude Code du projet (`<projet>` = chemin absolu du dépôt, `/` remplacés par `-`). Créé au premier check s'il n'existe pas.
-- Scripts versionnés du dossier `scripts/` : `run_check.py` (sections 5/7), `run_rotation.py` (section 9), `verifier_rotation.py` (vérification Wikidata/Deezer des lots), `comparer_tm_lot.py` (volet TM de la section 8), `lot_rotation.py` (module partagé).
+- Scripts versionnés du dossier `scripts/` : `run_check.py` (sections 5/7), `run_rotation.py` (section 9), `verifier_rotation.py` (vérification Wikidata/Deezer des lots), `comparer_tm_lot.py` (volet TM de la section 8), `eventim_produits.py` (existence d'un produit Eventim, section 5), `lot_rotation.py` (module partagé).
 - `scripts/decrypt_config.py` : déchiffrement ponctuel d'une clé `app_config`, fichier local.
 - `snapshots/` et `scripts/curseurs_rotation.json` : résultats et état d'exécution des checks, propres à chaque poste (données de prod, jamais versionnées).
 
@@ -30,6 +30,11 @@ Audit continu démarré le 2026-07-06 : chaque exécution compare l'état actuel
 - « Déjà documenté » dans la mémoire n'est pas une preuve : la documentation peut être une classification erronée jamais revérifiée, ou un statut « corrigé » jamais appliqué en prod. Revérifier l'état réel (base, logs, code) tant qu'aucun correctif n'est déployé et vérifié.
 - **Complémentaire à la priorité n°1, sur la population générale (pas seulement les anomalies déjà signalées)** : couverture rotative par curseur persisté (section 9) sur les tables entières (salles, artistes, concerts), garantissant 100% de couverture sur un nombre borné de checks, en plus d'un tirage aléatoire indépendant à chaque check — le temps n'est pas une contrainte.
 - **Un résumé `WebFetch` d'une entité Wikidata peut halluciner l'identité d'un Q-ID cité en passant** (Arkéa Arena le 07/08, Summum le 14/08) : toute affirmation « P131 = X (QNNN) » se recroise en interrogeant QNNN lui-même (`Special:EntityData/QNNN.json`).
+
+## Déclenchement et nature de la session
+
+- Chaque `date` (commande seule, sans autre consigne) lance ce skill en entier : borne basse = dernier check, toutes les sections, jamais un contrôle ciblé ni un « point rapide ». Un hook `UserPromptSubmit` (`.claude/hooks/declencher-suivi-fiabilite.sh`) protège `date` tapé en prompt, pas `!date` (bloc `bash-input`, aucun événement de hook) : sur `!date`, lancer le skill sans attendre.
+- Cette session est une analyse : jamais de code, ni exploration ni plan de code. Déroulé par défaut : diagnostic, cause établie, réparabilité confirmée, correction SQL si elle est sûre (jamais une réparation qui masque le symptôme), sinon ticket.
 
 ## 1. Lire l'état avant tout
 
@@ -76,7 +81,7 @@ Distinct de la section 2 (logs applicatifs `strapontin-web`/`strapontin-worker` 
   ```
   .claude/scripts/acces.local.sh hote exec "uptime; free -h"
   ```
-  Comparer la charge à la fourchette habituelle (~0.2-0.5 documentée dans l'historique). Un écart identifié se creuse jusqu'au process en cause (`ps aux --sort=-%cpu | head`) avant de conclure quoi que ce soit — jamais deviner une cause par corrélation (cf. précédent du 14/07 : pic de charge causé par des process `ollama`, découvert par inspection directe, pas par supposition). Un reboot de l'hôte se corrèle avec les logs des conteneurs (patch noyau de maintenance = bénin, cf. 19/07 ; coupure imprévue = à investiguer).
+  Comparer la charge à la fourchette habituelle (~0.2-0.5 documentée dans l'historique). Un écart identifié se creuse jusqu'au process en cause (`ps aux --sort=-%cpu | head`) avant de conclure quoi que ce soit — jamais deviner une cause par corrélation (cf. précédent du 14/07 : pic de charge causé par des process `ollama`, découvert par inspection directe, pas par supposition). Un reboot de l'hôte se corrèle avec les logs des conteneurs (patch noyau de maintenance = bénin, cf. 19/07 ; coupure imprévue = à investiguer). Périmètre (30/11/2026) : relever les warnings de l'hôte et passer, sans enquêter sur sa configuration (postfix, notifications Proxmox), hors du périmètre de ce suivi.
 
 ## 4. Cadence des jobs Quartz
 

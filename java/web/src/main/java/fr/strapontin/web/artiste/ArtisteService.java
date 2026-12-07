@@ -9,6 +9,7 @@ import fr.strapontin.core.CorrespondanceSalle;
 import fr.strapontin.core.FiltreArtiste;
 import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.sources.http.ConstantesSources;
 import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.sources.http.TypesJson;
@@ -116,6 +117,9 @@ public class ArtisteService {
 
       final List<SuggestionArtiste> resultatsSuggestions =
           enBase.stream()
+              // Un hommage ne se suit pas (refusé à l'ajout) et ne doit pas suffire à
+              // dispenser la recherche externe.
+              .filter(a -> !FiltreArtiste.estTribute(a))
               .filter(a -> !nomsSuivisNorm.contains(ArtisteServiceParsing.compacter(a)))
               .map(a -> new SuggestionArtiste(a, "base"))
               .collect(Collectors.toCollection(ArrayList::new));
@@ -325,17 +329,17 @@ public class ArtisteService {
               .get()
               .uri(gabarit, terme)
               .header("User-Agent", identite.userAgent())
-              .exchange(
-                  (_, resp) ->
-                      new WorkerTriggerUtils.ReponseHttp(
-                          resp.getStatusCode().value(), resp.bodyTo(String.class)));
+              .exchange((_, resp) -> WorkerTriggerUtils.lireBornee(resp));
       if (reponse.statut() != HttpStatus.OK.value()) {
-        LOG.warn("Wikidata Search erreur HTTP {} pour '{}'", reponse.statut(), terme);
+        LOG.warn(
+            "Wikidata Search erreur HTTP {} pour '{}'",
+            reponse.statut(),
+            SaisieJournal.neutraliser(terme, 100));
         return List.of();
       }
       return parseWikidataResultats(reponse.corps());
     } catch (Exception e) {
-      LOG.warn("Wikidata Search échouée pour '{}'", terme, e);
+      LOG.warn("Wikidata Search échouée pour '{}'", SaisieJournal.neutraliser(terme, 100), e);
       return List.of();
     }
   }
@@ -362,10 +366,7 @@ public class ArtisteService {
               .get()
               .uri(gabarit, wikidataId)
               .header("User-Agent", identite.userAgent())
-              .exchange(
-                  (_, resp) ->
-                      new WorkerTriggerUtils.ReponseHttp(
-                          resp.getStatusCode().value(), resp.bodyTo(String.class)));
+              .exchange((_, resp) -> WorkerTriggerUtils.lireBornee(resp));
       if (reponse.statut() != HttpStatus.OK.value()) {
         return null;
       }
@@ -416,17 +417,18 @@ public class ArtisteService {
           restClient
               .get()
               .uri(gabarit, terme)
-              .exchange(
-                  (_, resp) ->
-                      new WorkerTriggerUtils.ReponseHttp(
-                          resp.getStatusCode().value(), resp.bodyTo(String.class)));
+              .exchange((_, resp) -> WorkerTriggerUtils.lireBornee(resp));
       if (reponse.statut() != HttpStatus.OK.value()) {
-        LOG.warn("Deezer erreur HTTP {} pour '{}'", reponse.statut(), terme);
+        LOG.warn(
+            "Deezer erreur HTTP {} pour '{}'",
+            reponse.statut(),
+            SaisieJournal.neutraliser(terme, 100));
         return List.of();
       }
       return parseDeezerResultats(reponse.corps());
     } catch (Exception e) {
-      LOG.warn("Deezer recherche artiste échouée pour '{}'", terme, e);
+      LOG.warn(
+          "Deezer recherche artiste échouée pour '{}'", SaisieJournal.neutraliser(terme, 100), e);
       return List.of();
     }
   }

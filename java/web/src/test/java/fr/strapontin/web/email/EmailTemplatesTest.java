@@ -86,81 +86,20 @@ class EmailTemplatesTest {
     assertThat(html).doesNotContain("<b>injection</b>");
   }
 
-  // ---- digestConcerts() ----
-
-  @Test
-  void digestConcerts_afficheTousConcerts() {
-    final var lignes =
-        List.of(
-            new LigneConcert("Daft Punk", "samedi 1 mars 2025", "AccorHotels Arena", null),
-            new LigneConcert("Téléphone", "dimanche 2 mars 2025", "Zénith Paris", null));
-    final String html =
-        EmailTemplates.digestConcerts("2 nouveaux concerts", lignes, "https://app.fr");
-    assertThat(html).contains("Daft Punk");
-    assertThat(html).contains("Téléphone");
-    assertThat(html).contains("samedi 1 mars 2025");
-    assertThat(html).contains("AccorHotels Arena");
-    assertThat(html).contains("2 nouveaux concerts");
-    assertThat(html).contains("Voir mes spectacles");
-  }
-
-  @Test
-  void digestConcerts_concertAvecUrl_afficheLienBillets() {
-    final var lignes =
-        List.of(
-            new LigneConcert("Stromae", "lundi 3 mars 2025", "Bercy", "https://billets.fr/123"));
-    final String html =
-        EmailTemplates.digestConcerts("1 nouveau concert", lignes, "https://app.fr");
-    assertThat(html).contains("Billets →");
-    assertThat(html).contains("href=\"https://billets.fr/123\"");
-  }
-
-  @Test
-  void digestConcerts_concertSansUrl_nAffichePasLienBillets() {
-    final var lignes =
-        List.of(new LigneConcert("Indochine", "mardi 4 mars 2025", "Stade de France", null));
-    final String html =
-        EmailTemplates.digestConcerts("1 nouveau concert", lignes, "https://app.fr");
-    assertThat(html).doesNotContain("Billets →");
-  }
-
-  @Test
-  void digestConcerts_changementArtiste_ajouteRuptureVisuelle() {
-    final var lignes =
-        List.of(
-            new LigneConcert("Daft Punk", "samedi 1 mars 2025", "AccorHotels Arena", null),
-            new LigneConcert("Daft Punk", "dimanche 2 mars 2025", "Bercy", null),
-            new LigneConcert("Téléphone", "lundi 3 mars 2025", "Zénith Paris", null));
-    final String html =
-        EmailTemplates.digestConcerts("3 nouveaux concerts", lignes, "https://app.fr");
-    assertThat(html).containsOnlyOnce("border-top: 2px solid #ddd");
-  }
-
-  @Test
-  void digestConcerts_memeArtiste_neContientAucuneRuptureVisuelle() {
-    final var lignes =
-        List.of(
-            new LigneConcert("Daft Punk", "samedi 1 mars 2025", "AccorHotels Arena", null),
-            new LigneConcert("Daft Punk", "dimanche 2 mars 2025", "Bercy", null));
-    final String html =
-        EmailTemplates.digestConcerts("2 nouveaux concerts", lignes, "https://app.fr");
-    assertThat(html).doesNotContain("border-top: 2px solid #ddd");
-  }
-
   // ---- alerteBackup() ----
 
   @Test
   void alerteBackup_avecHorodatage_afficheLaDate() {
     final String html = EmailTemplatesAlertes.alerteBackup("20260605_020000", "", "https://app.fr");
-    assertThat(html).contains("Démarré le : 20260605_020000");
-    assertThat(html).doesNotContain("Horodatage indisponible");
+    assertThat(html).contains("Démarré le 5 juin 2026 à 02 h 00.");
+    assertThat(html).doesNotContain("indisponible");
     assertThat(html).contains("color: #c00");
   }
 
   @Test
   void alerteBackup_sansHorodatage_afficheFallback() {
     final String html = EmailTemplatesAlertes.alerteBackup("", null, "https://app.fr");
-    assertThat(html).contains("Horodatage indisponible");
+    assertThat(html).contains("Date de démarrage indisponible");
   }
 
   @Test
@@ -216,8 +155,9 @@ class EmailTemplatesTest {
   void alerteWorker_contientDetailEtCta() {
     final String html =
         EmailTemplatesAlertes.alerteWorker(
-            "Dernier job complété : 2026-06-05T00:00:00Z.", "https://app.fr");
-    assertThat(html).contains("Dernier job complété");
+            "Dernière tâche terminée le 5 juin 2026 à 02 h 00.", 3, "https://app.fr");
+    assertThat(html).contains("Dernière tâche terminée");
+    assertThat(html).contains("depuis plus de 3 heures");
     assertThat(html).contains("l&#39;administration");
     assertThat(html).contains("color: #c00");
   }
@@ -340,7 +280,7 @@ class EmailTemplatesTest {
         .contains("color: #c00");
     assertThat(EmailTemplatesAlertes.alerteBounce("x@y.fr", "https://app.fr"))
         .contains("color: #c00");
-    assertThat(EmailTemplatesAlertes.alerteWorker("detail", "https://app.fr"))
+    assertThat(EmailTemplatesAlertes.alerteWorker("detail", 3, "https://app.fr"))
         .contains("color: #c00");
   }
 
@@ -352,5 +292,46 @@ class EmailTemplatesTest {
         .contains("color: #111");
     assertThat(EmailTemplates.confirmationEmail("https://confirm", "https://app.fr"))
         .contains("color: #111");
+  }
+
+  @Test
+  void alerteBounce_nommeLOngletEtLAction() {
+    assertThat(EmailTemplatesAlertes.alerteBounce("x@y.fr", "https://app.fr"))
+        .contains("onglet Utilisateurs")
+        .contains("corrigez l'adresse");
+  }
+
+  @Test
+  void alerteQuotaResend_nommeLaLimiteCeQuiEstSuspenduEtLEcheance() {
+    final String html =
+        EmailTemplatesAlertes.alerteQuotaResend(85, 100, 200, 3000, "https://app.fr");
+
+    assertThat(html).contains("celle du jour");
+    assertThat(html).contains("tous les emails");
+    assertThat(html).contains("minuit UTC");
+    assertThat(html).contains("1er du mois suivant");
+  }
+
+  @Test
+  void alerteQuotaResend_limiteDuMois_nommeLeMois() {
+    assertThat(EmailTemplatesAlertes.alerteQuotaResend(10, 100, 2500, 3000, "https://app.fr"))
+        .contains("celle du mois");
+  }
+
+  @Test
+  void communicationIncident_motDePasseForce_expliqueEtPorteLeBouton() {
+    final String html =
+        EmailTemplatesSecurite.communicationIncident("Titre", "Message", true, "https://app.fr");
+
+    assertThat(html).contains("toutes vos sessions ont été fermées");
+    assertThat(html).contains("href=\"https://app.fr/forgot-password\"");
+  }
+
+  @Test
+  void communicationIncident_sansMotDePasseForce_neContientNiConsigneNiBouton() {
+    final String html =
+        EmailTemplatesSecurite.communicationIncident("Titre", "Message", false, "https://app.fr");
+
+    assertThat(html).doesNotContain("forgot-password").doesNotContain("sessions ont été fermées");
   }
 }

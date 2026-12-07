@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.AbstractWorkerIntegrationTest;
+import fr.strapontin.worker.maintenance.WorkerPurgeService;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -153,6 +154,107 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
             Map.of("userId", userId),
             Long.class);
     return count != null ? count : 0L;
+  }
+
+  // Un utilisateur qui suit « Julien Lieb » au Pleyel ; son match est marqué lu, annoncé ou non.
+  private void matchSuivi(final boolean annonce) {
+    insererUser("u1");
+    final UUID artisteId = insererArtiste("u1", "julien lieb", "Julien Lieb");
+    insererConcert("Julien Lieb", "julien lieb", DATE_FUTURE, "pleyel", artisteId, null);
+    service.recalculerMatches(null);
+    marquerNotifie("u1", annonce);
+  }
+
+  private void marquerNotifie(final String userId, final boolean annonce) {
+    jdbc.update(
+        "UPDATE user_matches SET notification_envoyee_le = now(), annonce_envoyee = :annonce,"
+            + " vu_le = CASE WHEN :annonce THEN NULL ELSE now() END WHERE user_id = :userId",
+        Map.of("userId", userId, "annonce", annonce));
+  }
+
+  private void modifierSeance(final String ensembleSql) {
+    jdbc.update("UPDATE evenements SET " + ensembleSql, Map.of());
+  }
+
+  private boolean enAttenteDeNotification(final String userId) {
+    return Boolean.TRUE.equals(
+        jdbc.queryForObject(
+            "SELECT bool_and(notification_envoyee_le IS NULL) FROM user_matches"
+                + " WHERE user_id = :userId",
+            Map.of("userId", userId),
+            Boolean.class));
+  }
+
+  @Test
+  void recalculerMatches_seanceAnnonceeDevenueAnnulee_repasseAuDigest() {
+    matchSuivi(true);
+    modifierSeance("statut = 'cancelled'");
+
+    service.recalculerMatches(null);
+
+    assertTrue(enAttenteDeNotification("u1"));
+  }
+
+  @Test
+  void recalculerMatches_annulationDejaAnnoncee_neRepasseQuUneFois() {
+    matchSuivi(true);
+    modifierSeance("statut = 'cancelled'");
+    jdbc.update("UPDATE user_matches SET statut_notifie = 'cancelled'", Map.of());
+
+    service.recalculerMatches(null);
+
+    assertFalse(enAttenteDeNotification("u1"));
+  }
+
+  // Un match jamais annoncé (séance indisponible dès sa création) ne reçoit pas d'annulation.
+  @Test
+  void recalculerMatches_matchMarqueLuEnSilence_neRepasseJamaisAuDigest() {
+    matchSuivi(false);
+    modifierSeance("statut = 'cancelled'");
+
+    service.recalculerMatches(null);
+
+    assertFalse(enAttenteDeNotification("u1"));
+  }
+
+  // Séance disparue des billetteries et proposée à la suppression : annonce avec réserve.
+  @Test
+  void recalculerMatches_seanceProposeeALaSuppressionApresLeSeuil_repasseAuDigest() {
+    matchSuivi(true);
+    modifierSeance(
+        "suppression_suggeree_le = now(), absences_consecutives = "
+            + WorkerPurgeService.SEUIL_PURGE_ABSENCES);
+
+    service.recalculerMatches(null);
+
+    assertTrue(enAttenteDeNotification("u1"));
+  }
+
+  // La proposition de suppression d'une fiche hors périmètre ne dit rien d'une annulation.
+  @Test
+  void recalculerMatches_suggestionSansAbsences_neRepassePasAuDigest() {
+    matchSuivi(true);
+    modifierSeance("suppression_suggeree_le = now()");
+
+    service.recalculerMatches(null);
+
+    assertFalse(enAttenteDeNotification("u1"));
+  }
+
+  // Un suivi de salle seul n'est jamais prévenu du retrait d'une séance.
+  @Test
+  void recalculerMatches_suiviDeSalleSeul_neRecoitPasLAnnulation() {
+    insererUser("u1");
+    final UUID salleId = insererSalle("pleyel");
+    insererUserSalle("u1", salleId);
+    insererConcert("Julien Lieb", "julien lieb", DATE_FUTURE, "pleyel", null, salleId);
+    service.recalculerMatches(null);
+    marquerNotifie("u1", true);
+    modifierSeance("statut = 'cancelled'");
+
+    service.recalculerMatches(null);
+
+    assertFalse(enAttenteDeNotification("u1"));
   }
 
   @Test

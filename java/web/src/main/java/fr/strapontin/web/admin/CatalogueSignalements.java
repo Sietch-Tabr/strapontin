@@ -134,6 +134,12 @@ public final class CatalogueSignalements {
             + " ville. L'enrichissement nocturne ne l'a pas trouvée : renseigner la commune depuis"
             + " le référentiel des salles ; le signalement se referme seul.");
     ajouter(
+        "salle_sans_position",
+        "Salle sans position",
+        "Cette salle a des concerts à venir mais aucune position, et le géocodage nocturne ne l'a"
+            + " pas trouvée : aucun rapprochement ni contrôle géographique ne la couvre. Renseigner"
+            + " sa position depuis le référentiel des salles ; le signalement se referme seul.");
+    ajouter(
         "fiches_figees",
         "Fiches à venir sans mise à jour",
         "Des fiches à venir du périmètre des utilisateurs n'ont été revues par aucun fetch depuis"
@@ -165,6 +171,11 @@ public final class CatalogueSignalements {
         "Sessions sans appareil",
         "Des sessions connectées n'ont pas d'appareil enregistré, invisibles dans la gestion des"
             + " appareils.");
+    ajouter(
+        "sessions_anonymes_nombreuses",
+        "Sessions anonymes nombreuses",
+        "Des accès non authentifiés laissent des sessions en base : un contrôle de la"
+            + " configuration de sécurité a sauté.");
     ajouter(
         "comptes_incoherents",
         "Comptes incohérents",
@@ -202,6 +213,13 @@ public final class CatalogueSignalements {
         "Annulation vue par une seule billetterie",
         "Une séance à venir est annulée par une billetterie alors qu'une autre la présente encore"
             + " : vérifier sur le site de la salle.");
+    ajouter(
+        "plateau_identique_jours_voisins",
+        "Même plateau sur deux jours voisins",
+        "Deux fiches du même artiste dans la même salle, à des jours voisins, portent la même"
+            + " distribution : un billet \"un jour\" de festival donne le programme complet."
+            + " Vérifier le programme officiel puis supprimer la fiche du jour où l'artiste ne joue"
+            + " pas.");
     ajouter(
         "envois_push_en_panne",
         "Envois push en panne",

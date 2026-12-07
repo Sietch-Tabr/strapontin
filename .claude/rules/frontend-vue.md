@@ -57,3 +57,7 @@ L'aspect (couleurs, ombres, icônes, tailles de police, espacements, rayons) ne 
 - Toute classe d'une feuille partagée doit être utilisée (classes construites par concaténation et noms de `<Transition>` reconnus) : une règle orpheline est supprimée.
 
 - **Quitter une page avec saisie non enregistrée** : `onBeforeRouteLeave` (vue-router) + `DialogueConfirmation.choisir({ titre, message, action, secondaire, annuler })`, qui rend `"action"`, `"secondaire"` ou `"annuler"` (`demander` reste le raccourci booléen) ; `beforeunload` couvre la fermeture de l'onglet. Modèle : `ParametresNotifications.vue` (`modifie` compare le formulaire aux dernières préférences enregistrées).
+
+## Page hors ligne iOS
+
+La page hors ligne est un HTML inliné dans `front/src/sw.js` (réponse générée : pas de CSP, pas de CSS externe, jamais périmée) ; le thème est lu depuis le cookie `theme` de `request.headers`. Avant de coder une correction PWA iOS : iPhone en USB et Safari DevTools, car les hypothèses sur iOS sont souvent fausses. Diagnostics utiles : `localStorage.getItem("strapontin-theme")`, `document.cookie`, `document.styleSheets.length`, `getComputedStyle(document.documentElement).getPropertyValue('--bg')`, `caches.keys()`, désinscription du service worker.

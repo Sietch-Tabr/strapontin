@@ -24,6 +24,16 @@
           Laisser vide pour revenir à l'enrichissement automatique.
         </p>
       </div>
+      <div v-if="plusieursScenes !== null" class="form-groupe form-checkboxes">
+        <label>
+          <input v-model="plusieursScenes" type="checkbox" />
+          Salle à plusieurs scènes
+        </label>
+        <p class="param-aide">
+          Deux spectacles au même créneau y sont normaux : ils ne sont plus
+          signalés comme doublons.
+        </p>
+      </div>
       <div class="dialog-pied">
         <button
           type="submit"
@@ -58,6 +68,11 @@ defineProps({
   enCours: { type: Boolean, default: false },
 });
 const nomAffiche = defineModel("nomAffiche", { type: String, default: "" });
+// Salles seulement : null masque la case (artistes).
+const plusieursScenes = defineModel("plusieursScenes", {
+  type: Boolean,
+  default: null,
+});
 const emit = defineEmits(["sauvegarder", "fermer"]);
 
 const dialogRef = ref(null);

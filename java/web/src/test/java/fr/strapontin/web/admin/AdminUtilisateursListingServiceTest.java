@@ -5,13 +5,16 @@
 package fr.strapontin.web.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import fr.strapontin.web.ErreurMetier;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.HashMap;
@@ -67,6 +70,15 @@ class AdminUtilisateursListingServiceTest {
 
   // page au-delà du total (offset trop grand) : aucune ligne ne porte total_filtre, un second
   // aller-retour COUNT reste nécessaire pour ne pas afficher un total à zéro trompeur.
+  @Test
+  void lister_pageHorsBornes_leve400SansInterrogerLaBase() {
+    final ErreurMetier erreur =
+        assertThrows(ErreurMetier.class, () -> service.lister(Integer.MAX_VALUE));
+
+    assertEquals(400, erreur.getStatus());
+    verifyNoInteractions(jdbc);
+  }
+
   @Test
   void lister_pageAuDelaDuTotal_retombeSurUnCountSepare() {
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());

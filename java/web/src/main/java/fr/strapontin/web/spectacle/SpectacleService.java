@@ -227,7 +227,7 @@ public class SpectacleService {
     return """
         SELECT c.id, COALESCE(a.nom, c.artiste) AS artiste, c.date::text, c.heure::text,
                c.salle, c.ville, c.url, c.classification, c.first_seen, c.statut, um.vu_le,
-               c.presale_debut, c.presale_nom, c.absence_detectee_le
+               c.presale_debut, c.presale_nom, c.absence_detectee_le, c.date_a_confirmer
         FROM user_matches um
         INNER JOIN concerts c ON um.concert_id = c.id
         LEFT JOIN artistes a ON a.id = c.artiste_id
@@ -352,7 +352,8 @@ public class SpectacleService {
         rs.getTimestamp("vu_le") == null,
         presaleDebut,
         rs.getString("presale_nom"),
-        rs.getTimestamp("absence_detectee_le") != null);
+        rs.getTimestamp("absence_detectee_le") != null,
+        rs.getBoolean("date_a_confirmer"));
   }
 
   /**

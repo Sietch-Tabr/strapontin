@@ -6,13 +6,16 @@ package fr.strapontin.worker.sante;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import fr.strapontin.sources.enrichissement.ClientNominatim;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.AbstractWorkerIntegrationTest;
 import fr.strapontin.worker.LogsAdminWorker;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,7 +52,15 @@ class CompleteurVillesSallesIntegrationTest extends AbstractWorkerIntegrationTes
             jdbc,
             logsAdminWorker,
             new AlignementCommuneSalles(
-                jdbc, mock(ClientNominatim.class), logsAdminWorker, signalements));
+                jdbc, mock(ClientNominatim.class), logsAdminWorker, signalements),
+            new GeocodageSallesSansPosition(jdbc, nominatimSansResultat(), logsAdminWorker));
+  }
+
+  private static ClientNominatim nominatimSansResultat() {
+    final ClientNominatim nominatim = mock(ClientNominatim.class);
+    when(nominatim.rechercherLieux(any(), any()))
+        .thenReturn(new ClientNominatim.ResultatRecherche(List.of(), true));
+    return nominatim;
   }
 
   private UUID salle(final String nom, final String ville, final String dept) {

@@ -207,7 +207,7 @@ async function charger() {
     if (jobsEnCours.value.length > 0) demarrerPolling();
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Erreur lors du chargement du tableau de bord.", "erreur");
+    afficherToast("Impossible de charger le tableau de bord.", "erreur");
   } finally {
     chargement.value = false;
   }
@@ -235,7 +235,7 @@ async function relancerFetches() {
   } catch (e) {
     if (e.name === "AbortError") return;
     relancerEnCours.value = false;
-    afficherToast("Erreur réseau.", "erreur");
+    afficherToast("Impossible de relancer la récupération. Vérifiez votre connexion et réessayez.", "erreur");
   }
 }
 
@@ -257,7 +257,7 @@ async function relancerJob(typeJob) {
       );
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Erreur réseau.", "erreur");
+    if (e.name !== "AbortError") afficherToast("Impossible de relancer la tâche. Vérifiez votre connexion et réessayez.", "erreur");
   } finally {
     relanceJobEnCours[typeJob] = false;
   }

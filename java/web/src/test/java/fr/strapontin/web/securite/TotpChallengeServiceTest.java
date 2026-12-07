@@ -10,6 +10,7 @@ import static org.mockito.Mockito.*;
 
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.utilisateur.UserController;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -37,9 +38,14 @@ class TotpChallengeServiceTest {
     service = new TotpChallengeService(jdbc, userController, totpService, logAdminService);
   }
 
+  private void reserver(final List<Integer> compteurs) {
+    when(jdbc.queryForList(contains("RETURNING totp_failure_count"), anyMap(), eq(Integer.class)))
+        .thenReturn(compteurs);
+  }
+
   @Test
   void verifier_codeCorrect_retourneSuccesEtRemetCompteurAZero() {
-    when(userController.lireEchecsTotp("u1")).thenReturn(0);
+    reserver(List.of(1));
     when(userController.lireSecretTotp("u1")).thenReturn("SECRETBASE32");
     when(totpService.verifierCode("SECRETBASE32", "123456")).thenReturn(true);
 
@@ -54,7 +60,7 @@ class TotpChallengeServiceTest {
 
   @Test
   void verifier_codeIncorrect_retourneEchecAvecEssaisRestants() {
-    when(userController.lireEchecsTotp("u1")).thenReturn(0);
+    reserver(List.of(1));
     when(userController.lireSecretTotp("u1")).thenReturn("SECRETBASE32");
     when(totpService.verifierCode("SECRETBASE32", "000000")).thenReturn(false);
 
@@ -64,14 +70,13 @@ class TotpChallengeServiceTest {
 
     assertEquals(ResultatTotp.Statut.ECHEC, resultat.statut());
     assertEquals(4, resultat.essaisRestants());
-    verify(jdbc).update(contains("totp_failure_count + 1"), anyMap());
     verify(logAdminService).logAdmin(eq("warn"), eq("auth"), anyString(), anyMap());
   }
 
   @Test
   void verifier_dernierEchecAvantSeuil_retourneVerrouilleMaintenant() {
     // 4 échecs déjà enregistrés → le 5e déclenche le verrouillage
-    when(userController.lireEchecsTotp("u1")).thenReturn(4);
+    reserver(List.of(5));
     when(userController.lireSecretTotp("u1")).thenReturn("SECRETBASE32");
     when(totpService.verifierCode("SECRETBASE32", "000000")).thenReturn(false);
 
@@ -85,7 +90,7 @@ class TotpChallengeServiceTest {
   @Test
   void verifier_compteurDejaAuSeuil_retourneDejaVerrouilleSansVerifierLeCode() {
     // Compte déjà verrouillé en base (≥ MAX_ECHECS_TOTP) — aucun code ne doit être vérifié
-    when(userController.lireEchecsTotp("u1")).thenReturn(5);
+    reserver(List.of());
 
     final ResultatTotp resultat =
         service.verifier(

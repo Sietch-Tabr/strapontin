@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import fr.strapontin.web.admin.LogAdminService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,6 +55,36 @@ class ClientControllerTest {
 
     assertEquals(201, reponse.getStatusCode().value());
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), anyMap());
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void signalerErreur_messageEtAgentAvecRetourALaLigne_sontNeutralises() {
+    when(request.getHeader("User-Agent")).thenReturn("agent\r\nINFO faux");
+    final Map<String, Object> corps = new HashMap<>();
+    corps.put("message", "erreur\nINFO faux");
+
+    controller.signalerErreur(corps, null, request);
+
+    final ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
+    final ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
+    verify(logAdminService).logAdmin(anyString(), anyString(), message.capture(), meta.capture());
+    assertEquals("[js-error] erreur INFO faux", message.getValue());
+    assertEquals("agent  INFO faux", meta.getValue().get("userAgent"));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void signalerErreur_urlAvecJeton_neConserveQueLeChemin() {
+    final Map<String, Object> corps = new HashMap<>();
+    corps.put("message", "erreur JS");
+    corps.put("url", "https://strapontin.kwaite.fr/reset-password?token=secret123#haut");
+
+    controller.signalerErreur(corps, null, request);
+
+    final ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
+    verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), meta.capture());
+    assertEquals("https://strapontin.kwaite.fr/reset-password", meta.getValue().get("url"));
   }
 
   @Test

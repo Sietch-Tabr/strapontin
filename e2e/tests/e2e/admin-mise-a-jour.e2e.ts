@@ -98,7 +98,7 @@ test.describe("Scénario: mise à jour depuis l'administration", () => {
       });
       expect(rep.status()).toBe(422);
       expect((await rep.json()).erreur).toContain(
-        "authentification à deux facteurs",
+        "double authentification",
       );
     });
 

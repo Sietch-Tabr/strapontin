@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 set -euo pipefail
 
 # analyse-statique.sh — l'analyse statique bloquante de la pipeline, en local : Checkstyle, PMD et

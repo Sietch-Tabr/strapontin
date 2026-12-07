@@ -58,17 +58,21 @@ class AlerteActiviteUtilisateurServiceTest {
     when(jdbc.queryForList(anyString(), anyMap()))
         .thenReturn(List.of(Map.of("email", "alice@test.fr")));
 
-    service.notifierEchecsConnexionRepetes("alice");
+    service.notifierEchecsConnexionRepetes("alice", 5, 15);
 
-    verify(emailServiceSecurite).envoyerAlerteEchecsConnexion("alice@test.fr");
+    verify(emailServiceSecurite).envoyerAlerteEchecsConnexion("alice@test.fr", 5, 15);
   }
 
   @Test
   void notifierEchecsConnexionRepetes_identifiantInconnu_neFaitRien() {
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
 
-    service.notifierEchecsConnexionRepetes("inconnu");
+    service.notifierEchecsConnexionRepetes("inconnu", 5, 15);
 
-    verify(emailServiceSecurite, never()).envoyerAlerteEchecsConnexion(anyString());
+    verify(emailServiceSecurite, never())
+        .envoyerAlerteEchecsConnexion(
+            anyString(),
+            org.mockito.ArgumentMatchers.anyInt(),
+            org.mockito.ArgumentMatchers.anyInt());
   }
 }

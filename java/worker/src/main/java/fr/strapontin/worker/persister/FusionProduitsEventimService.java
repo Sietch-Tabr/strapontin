@@ -6,7 +6,10 @@ package fr.strapontin.worker.persister;
 
 import fr.strapontin.core.ProduitEventim;
 import fr.strapontin.core.ReglesCommunes;
+import fr.strapontin.core.TitresDeSpectacle;
 import fr.strapontin.worker.LogsAdminWorker;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,8 +26,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class FusionProduitsEventimService {
 
-  // Écart d'heure maximal entre deux fiches d'un produit : au-delà, deux séances.
   private static final long VIVANT_UNIQUE = 1;
+  // Écart d'heure maximal entre deux fiches d'un produit : au-delà, deux séances.
   private static final String CLE_ECART_SECONDES = "ecartSecondes";
 
   private final NamedParameterJdbcTemplate jdbc;
@@ -61,16 +64,17 @@ public class FusionProduitsEventimService {
                 + " WHERE o.source = 'eventim' AND e.date >= CURRENT_DATE"
                 + " AND e.salle_id IS NOT NULL AND "
                 + produit
-                + " IS NOT NULL)"
-                + " SELECT a.id AS evt_a, b.id AS evt_b FROM p a JOIN p b"
-                + " ON b.produit = a.produit AND b.date = a.date AND b.salle_id = a.salle_id"
-                + " AND a.id < b.id"
+                + " IS NOT NULL),"
+                + " c AS (SELECT produit, date, salle_id FROM p"
+                + " GROUP BY produit, date, salle_id HAVING count(*) = 2)"
+                + " SELECT a.id AS evt_a, b.id AS evt_b FROM p a"
+                + " JOIN c ON c.produit = a.produit AND c.date = a.date AND c.salle_id = a.salle_id"
+                + " JOIN p b ON b.produit = a.produit AND b.date = a.date"
+                + " AND b.salle_id = a.salle_id AND a.id < b.id"
                 + " WHERE (a.heure IS NULL OR b.heure IS NULL"
                 + " OR abs(extract(epoch FROM (a.heure - b.heure))) <= :ecartSecondes)"
                 + " AND (a.artiste_id IS NULL OR b.artiste_id IS NULL"
-                + " OR a.artiste_id = b.artiste_id)"
-                + " AND (SELECT count(*) FROM p x WHERE x.produit = a.produit"
-                + " AND x.date = a.date AND x.salle_id = a.salle_id) = 2",
+                + " OR a.artiste_id = b.artiste_id)",
             Map.of(CLE_ECART_SECONDES, ReglesCommunes.ECART_MAX_HEURE_SECONDES));
     int fusions = 0;
     for (final Map<String, Object> paire : paires) {
@@ -184,6 +188,58 @@ public class FusionProduitsEventimService {
           (UUID) ligne.get("perime"),
           "produit Eventim republié dans une autre salle");
       fusions++;
+    }
+    return fusions;
+  }
+
+  /**
+   * Séance republiée par Eventim sous un autre identifiant : l'ancienne fiche,
+   * absente depuis le seuil et non maintenue, rejoint l'unique fiche vivante de
+   * même salle fiable et même jour, au même artiste ou titre variante. Avec
+   * plusieurs candidates, les fiches restent telles quelles.
+   * @return nombre de fiches rattachées
+   */
+  public int fusionnerRepublicationsAutreIdentifiant() {
+    final List<Map<String, Object>> candidates =
+        jdbc.queryForList(
+            """
+            SELECT p.id AS perime, v.id AS vivant, p.artiste_norm AS titre_perime,
+                   v.artiste_norm AS titre_vivant,
+                   (v.artiste_norm = p.artiste_norm
+                    OR (v.artiste_id IS NOT NULL AND v.artiste_id = p.artiste_id)) AS meme_artiste
+            FROM evenements p
+            JOIN salles s ON s.id = p.salle_id
+            JOIN evenements v ON v.id <> p.id AND v.salle_id = p.salle_id AND v.date = p.date
+             AND v.absences_consecutives = 0
+            WHERE p.date >= CURRENT_DATE AND p.absences_consecutives >= :seuil
+              AND p.maintenu_le IS NULL
+              AND EXISTS (SELECT 1 FROM observations t
+                          WHERE t.evenement_id = p.id AND t.source = 'eventim')
+              AND NOT EXISTS (SELECT 1 FROM observations t
+                              WHERE t.evenement_id = p.id AND t.source <> 'eventim')
+              AND EXISTS (SELECT 1 FROM observations t
+                          WHERE t.evenement_id = v.id AND t.source = 'eventim')
+              AND\
+            """
+                + SalleFiable.condition("s"),
+            Map.of("seuil", FusionEvenementsArtisteService.SEUIL_ABSENCES_FICHE_PERIMEE));
+    final Map<UUID, List<UUID>> vivantesParPerimee = new LinkedHashMap<>();
+    for (final Map<String, Object> ligne : candidates) {
+      if (Boolean.TRUE.equals(ligne.get("meme_artiste"))
+          || TitresDeSpectacle.sontVariantes(
+              (String) ligne.get("titre_perime"), (String) ligne.get("titre_vivant"))) {
+        vivantesParPerimee
+            .computeIfAbsent((UUID) ligne.get("perime"), _ -> new ArrayList<>())
+            .add((UUID) ligne.get("vivant"));
+      }
+    }
+    int fusions = 0;
+    for (final Map.Entry<UUID, List<UUID>> entree : vivantesParPerimee.entrySet()) {
+      if (entree.getValue().size() == VIVANT_UNIQUE) {
+        fusionEvenements.fusionnerDansFicheVivante(
+            entree.getValue().getFirst(), entree.getKey(), "produit Eventim republié");
+        fusions++;
+      }
     }
     return fusions;
   }

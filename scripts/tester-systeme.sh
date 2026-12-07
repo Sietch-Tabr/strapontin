@@ -23,6 +23,7 @@ cat > "$FAUX/psql" <<'FAUX_PSQL'
 sql="$*"
 case "$sql" in
     *pg_settings*) echo "${FAUX_SOURCE}|${FAUX_PENDING}" ;;
+    *dblink*) echo "${FAUX_DBLINK:-0}" ;;
     *pg_extension*) echo "${FAUX_EXTENSION}" ;;
     *shared_preload_libraries*) echo "pg_stat_statements" ;;
 esac
@@ -37,6 +38,9 @@ verifier reglages
 FAUX_SOURCE="/etc/postgresql/19/main/postgresql.conf" refuser reglages
 FAUX_PENDING=t refuser reglages
 FAUX_EXTENSION=0 refuser reglages
+# dblink, inutilisée, est un écart ; appliquer la retire.
+FAUX_DBLINK=1 refuser reglages
+verifier grep -q 'DROP EXTENSION IF EXISTS dblink' "$RACINE/reglages-postgresql.sh"
 verifier bash -c "grep -q \"shared_preload_libraries = 'pg_stat_statements'\" '$RACINE/reglages-postgresql.sh'"
 # Aucun paramètre de requête n'est journalisé.
 verifier bash -c "grep -q '^log_parameter_max_length = 0' '$RACINE/reglages-postgresql.sh'"
@@ -54,6 +58,21 @@ version_lue() {
         bash "$RACINE/reglages-postgresql.sh" verifier
 }
 verifier version_lue
+
+# --- retention-journaux.sh -----------------------------------------------------------------------
+retention() {
+    JOURNALD_CONF="$TMP/journald.conf" SANS_RECHARGEMENT=1 bash "$RACINE/retention-journaux.sh" "$@"
+}
+refuser retention verifier
+verifier retention appliquer
+verifier retention verifier
+verifier bash -c "grep -q '^MaxRetentionSec=90day' '$TMP/journald.conf'"
+printf '[Journal]\nSystemMaxUse=100M\n' > "$TMP/journald.conf"
+refuser retention verifier
+verifier retention appliquer
+verifier retention verifier
+# Les journaux de connexion de PostgreSQL font partie des réglages posés et contrôlés.
+verifier bash -c "grep -q '^log_disconnections = on' '$RACINE/reglages-postgresql.sh'"
 
 # --- durcissement-acces.sh verifier ------------------------------------------------------------
 cat > "$FAUX/sshd" <<'FAUX_SSHD'
@@ -89,6 +108,7 @@ mkdir -p "$LIVRAISON"
 cp "$RACINE/chemins.sh" "$RACINE/controle-systeme.sh" "$LIVRAISON/"
 printf '#!/bin/bash\nexit 0\n' > "$LIVRAISON/reglages-postgresql.sh"
 printf '#!/bin/bash\nexit 0\n' > "$LIVRAISON/durcissement-acces.sh"
+printf '#!/bin/bash\nexit 0\n' > "$LIVRAISON/retention-journaux.sh"
 cat > "$FAUX/apt-get" <<'FAUX_APT'
 #!/bin/bash
 i=0
@@ -96,10 +116,14 @@ while [ "$i" -lt "${FAUX_PAQUETS:-0}" ]; do i=$((i + 1)); echo "Inst paquet$i [1
 FAUX_APT
 cat > "$FAUX/curl" <<'FAUX_CURL'
 #!/bin/bash
+echo "$*" >> "$FAUX_ARGV"
 echo "$*" >> "$FAUX_APPELS"
+while [ $# -gt 0 ]; do [ "$1" != "-K" ] || cat "$2" >> "$FAUX_APPELS"; shift; done
 FAUX_CURL
 chmod +x "$FAUX/apt-get" "$FAUX/curl"
 export FAUX_APPELS="$TMP/appels.txt"
+export FAUX_ARGV="$TMP/arguments.txt"
+: > "$FAUX_ARGV"
 export ETAT_RETARD="$TMP/retard"
 controle() { bash "$LIVRAISON/controle-systeme.sh"; }
 
@@ -114,6 +138,34 @@ echo "$(( $(date +%s) - 20 * 86400 ))" > "$ETAT_RETARD"
 FAUX_PAQUETS=3 verifier controle
 verifier grep -q 'statut=ecart_systeme' "$FAUX_APPELS"
 verifier grep -q 'Authorization: Bearer secret-de-test' "$FAUX_APPELS"
+# Le secret n'est jamais un argument de curl.
+refuser grep -q 'secret-de-test' "$FAUX_ARGV"
+# Sauvegardes du NAS : dossier 700 et fichiers 600 sans écart, un fichier ouvert ou un dossier
+# ouvert est signalé.
+export SAUVEGARDES_NAS="$TMP/nas"
+mkdir -p "$SAUVEGARDES_NAS/dev"
+chmod 700 "$SAUVEGARDES_NAS/dev"
+: > "$SAUVEGARDES_NAS/dev/strapontin-dev_20261201_000000.sql.gz"
+chmod 600 "$SAUVEGARDES_NAS/dev/strapontin-dev_20261201_000000.sql.gz"
+: > "$FAUX_APPELS"; rm -f "$ETAT_RETARD"
+FAUX_PAQUETS=0 verifier controle
+verifier test ! -s "$FAUX_APPELS"
+chmod 644 "$SAUVEGARDES_NAS/dev/strapontin-dev_20261201_000000.sql.gz"
+FAUX_PAQUETS=0 verifier controle
+verifier grep -q '1 fichier(s) de dev lisibles' "$FAUX_APPELS"
+chmod 600 "$SAUVEGARDES_NAS/dev/strapontin-dev_20261201_000000.sql.gz"
+: > "$SAUVEGARDES_NAS/strapontin-dev_20261001_000000.sql.gz"
+chmod 777 "$SAUVEGARDES_NAS/strapontin-dev_20261001_000000.sql.gz"
+: > "$FAUX_APPELS"
+FAUX_PAQUETS=0 verifier controle
+verifier grep -q '1 fichier(s) de dev lisibles' "$FAUX_APPELS"
+rm "$SAUVEGARDES_NAS/strapontin-dev_20261001_000000.sql.gz"
+chmod 777 "$SAUVEGARDES_NAS/dev"
+: > "$FAUX_APPELS"
+FAUX_PAQUETS=0 verifier controle
+verifier grep -q "n'est pas en 700" "$FAUX_APPELS"
+chmod 700 "$SAUVEGARDES_NAS/dev"
+: > "$FAUX_APPELS"
 # Plus rien en attente : le compteur d'ancienneté est remis à zéro.
 FAUX_PAQUETS=0 verifier controle
 verifier test ! -f "$ETAT_RETARD"
@@ -124,8 +176,36 @@ verifier controle
 verifier grep -q 'statut=ecart_systeme' "$FAUX_APPELS"
 verifier grep -q 'jit' "$FAUX_APPELS"
 
+# --- seed-e2e.sh : la production est refusée avant tout appel distant ------------------------------
+printf '#!/bin/bash\necho "$*" >> "$FAUX_APPELS_SSH"\ncat > /dev/null\ncase "$*" in *"grep -q"*) [ -z "${FAUX_PROFIL_NON_DEV:-}" ] || exit 1 ;; esac\nexit 0\n' > "$FAUX/ssh"
+chmod +x "$FAUX/ssh"
+export FAUX_APPELS_SSH="$TMP/appels-ssh.txt"
+: > "$FAUX_APPELS_SSH"
+refuser bash "$RACINE/seed-e2e.sh" root@192.168.20.79
+refuser bash "$RACINE/seed-e2e.sh" root@strapontin.kwaite.fr
+verifier test ! -s "$FAUX_APPELS_SSH"
+verifier bash "$RACINE/seed-e2e.sh" root@192.168.20.78
+# Une cible dont le profil actif n'est pas « dev » est refusée, quel que soit son nom : seule la
+# lecture du profil est faite, aucune commande d'écriture n'est envoyée.
+: > "$FAUX_APPELS_SSH"
+FAUX_PROFIL_NON_DEV=1 refuser bash "$RACINE/seed-e2e.sh" root@alias-inconnu
+verifier test "$(wc -l < "$FAUX_APPELS_SSH" | tr -d ' ')" = 1
+
+# --- restore-test.sh : la copie de la prod démarre sans réseau --------------------------------------
+verifier grep -q 'ip=manual,link_down=1' "$RACINE/restore-test.sh"
+verifier grep -q "pct config .* | grep -q '^net0:.\*link_down=1'" "$RACINE/restore-test.sh"
+
+# --- en_tete_jeton : un secret ne peut pas ajouter de directive à la configuration curl ---------
+jeton() { bash -c '. "$0/chemins.sh"; en_tete_jeton "$1"' "$RACINE" "$1" 2> /dev/null; }
+verifier jeton 'abc123.DEF-_~+/='
+refuser jeton 'abc" url = "http://pirate'
+refuser jeton 'abc\'
+refuser jeton ''
+
+refuser grep -q 'ip=dhcp' "$RACINE/restore-test.sh"
+
 # --- Syntaxe de tous les scripts livrés --------------------------------------------------------
-for script in reglages-postgresql.sh durcissement-acces.sh controle-systeme.sh migrer-postgresql.sh \
+for script in seed-e2e.sh reglages-postgresql.sh durcissement-acces.sh retention-journaux.sh controle-systeme.sh migrer-postgresql.sh \
     planifier-mise-a-jour-systeme.sh provision.sh update.sh; do
     verifier bash -n "$RACINE/$script"
 done

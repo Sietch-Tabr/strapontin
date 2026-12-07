@@ -26,20 +26,15 @@ class MatchesNonNotifiesLoader {
       SELECT um.user_id, u.email, CAST(c.id AS text) AS concert_id,
              COALESCE(a.nom, c.artiste) AS artiste,
              CAST(c.date AS text) AS date, c.salle, c.ville, c.url, c.artiste_norm,
-             c.statut,
+             %1$s AS statut, c.date_a_confirmer,
              uc.notif_artistes, uc.notif_salles,
              uc.notif_artistes_push, uc.notif_salles_push,
              uc.frequence_notifications::text AS frequence_notifications,
-             CASE
-               WHEN EXISTS (
-                 SELECT 1 FROM user_artistes ua
-                 WHERE ua.user_id = um.user_id
-                   AND (c.artiste_id = ua.artiste_id OR EXISTS (SELECT 1 FROM evenement_artistes ea WHERE ea.evenement_id = c.id AND ea.artiste_id = ua.artiste_id))
-               ) THEN 'ARTISTE'
-               ELSE 'SALLE'
-             END AS source
+             (%3$s) AS canal_perdu, uc.cause_dernier_retrait_appareil AS cause_canal_perdu,
+             CASE WHEN %2$s THEN 'ARTISTE' ELSE 'SALLE' END AS source
       FROM user_matches um
       JOIN concerts    c  ON c.id      = um.concert_id
+      JOIN evenements  ev ON ev.id     = c.id
       LEFT JOIN artistes a ON a.id = c.artiste_id
       JOIN users       u  ON u.id      = um.user_id
       JOIN user_config uc ON uc.user_id = um.user_id
@@ -47,11 +42,7 @@ class MatchesNonNotifiesLoader {
         AND um.masque_le  IS NULL
         AND uc.frequence_notifications = CAST(:frequence AS frequence_notif)
         AND (
-          ((uc.notif_artistes = true OR uc.notif_artistes_push = true) AND EXISTS (
-            SELECT 1 FROM user_artistes ua
-            WHERE ua.user_id = um.user_id
-              AND (c.artiste_id = ua.artiste_id OR EXISTS (SELECT 1 FROM evenement_artistes ea WHERE ea.evenement_id = c.id AND ea.artiste_id = ua.artiste_id))
-          ))
+          ((uc.notif_artistes = true OR uc.notif_artistes_push = true) AND %2$s)
           OR
           ((uc.notif_salles = true OR uc.notif_salles_push = true) AND EXISTS (
             SELECT 1 FROM user_salles us
@@ -60,7 +51,11 @@ class MatchesNonNotifiesLoader {
           ))
         )
       ORDER BY um.user_id, c.date
-      """;
+      """
+          .formatted(
+              StatutNotification.SQL_STATUT_ANNONCE,
+              SuiviArtisteSql.SUIT_L_ARTISTE,
+              SignalementCanalPerdu.A_SIGNALER_SQL);
 
   private final NamedParameterJdbcTemplate jdbc;
 
@@ -87,7 +82,7 @@ class MatchesNonNotifiesLoader {
   /**
    * @param frequence {@code "temps_reel"}, {@code "quotidien"} ou
    *     {@code "hebdomadaire"}
-   * @return les matches non notifiés, groupés par utilisateur
+   * @return les matches non notifiés, annulations comprises, groupés par utilisateur
    */
   /* package-private : appelé par NotificationDigestService (même package). */
   MatchesGroupes charger(final String frequence) {
@@ -112,7 +107,9 @@ class MatchesNonNotifiesLoader {
               Boolean.TRUE.equals(ligne.get("notif_salles")),
               Boolean.TRUE.equals(ligne.get("notif_artistes_push")),
               Boolean.TRUE.equals(ligne.get("notif_salles_push")),
-              (String) ligne.get("frequence_notifications")));
+              (String) ligne.get("frequence_notifications"),
+              Boolean.TRUE.equals(ligne.get("canal_perdu")),
+              (String) ligne.get("cause_canal_perdu")));
       parUtilisateur
           .computeIfAbsent(userId, _ -> new ArrayList<>())
           .add(
@@ -125,7 +122,8 @@ class MatchesNonNotifiesLoader {
                   (String) ligne.get("concert_id"),
                   (String) ligne.get("artiste_norm"),
                   (String) ligne.get("source"),
-                  (String) ligne.get("statut")));
+                  (String) ligne.get("statut"),
+                  Boolean.TRUE.equals(ligne.get("date_a_confirmer"))));
     }
     return new MatchesGroupes(emailsUtilisateurs, configsUtilisateurs, parUtilisateur);
   }
@@ -135,12 +133,14 @@ class MatchesNonNotifiesLoader {
     return jdbc.update(
         """
         UPDATE user_matches um
-        SET notification_envoyee_le = :maintenant, statut_notifie = c.statut
-        FROM concerts c
+        SET notification_envoyee_le = :maintenant, annonce_envoyee = true,
+            statut_notifie = %s
+        FROM concerts c JOIN evenements ev ON ev.id = c.id
         WHERE c.id = um.concert_id
           AND um.user_id = :userId
           AND um.concert_id IN (:concertIds)
-        """,
+        """
+            .formatted(StatutNotification.SQL_STATUT_ANNONCE),
         new MapSqlParameterSource()
             .addValue("userId", userId)
             // pgjdbc n'infère pas le type SQL d'un java.time.Instant nu en

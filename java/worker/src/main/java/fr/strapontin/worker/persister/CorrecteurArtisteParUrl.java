@@ -8,6 +8,7 @@ import fr.strapontin.core.CorrespondanceArtiste;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -24,11 +25,14 @@ final class CorrecteurArtisteParUrl {
   private static final Logger LOG = LoggerFactory.getLogger(CorrecteurArtisteParUrl.class);
 
   private final NamedParameterJdbcTemplate jdbc;
+  private final FusionEvenementsArtisteService fusion;
 
   /* package-private : instancié uniquement par ReconciliateurArtistes (même
    * package). */
-  CorrecteurArtisteParUrl(final NamedParameterJdbcTemplate jdbc) {
+  CorrecteurArtisteParUrl(
+      final NamedParameterJdbcTemplate jdbc, final FusionEvenementsArtisteService fusion) {
     this.jdbc = jdbc;
+    this.fusion = fusion;
   }
 
   /**
@@ -92,12 +96,7 @@ final class CorrecteurArtisteParUrl {
     // concernée (observations.artiste_brut) vivent désormais sur deux tables
     // distinctes (#1192) — les deux doivent être corrigés, la seconde ne
     // portant que sur l'observation partageant cette url.
-    final int nbCorrigees =
-        jdbc.update(
-            "UPDATE evenements SET artiste_norm = :nouvelArtisteNorm, updated_at = now()"
-                + " WHERE id = (SELECT evenement_id FROM observations WHERE url = :url LIMIT 1)"
-                + " AND artiste_norm != :nouvelArtisteNorm",
-            params);
+    final int nbCorrigees = renommerOuFusionner(params);
     jdbc.update(
         "UPDATE observations SET artiste_brut = :nouvelArtiste, updated_at = now()"
             + " WHERE url = :url",
@@ -109,5 +108,34 @@ final class CorrecteurArtisteParUrl {
           concert.artisteNorm(),
           nbCorrigees);
     }
+  }
+
+  // Une fiche du même créneau porte déjà le nom corrigé : renommer rompt
+  // l'unicité, les deux fiches n'en font qu'une.
+  private int renommerOuFusionner(final MapSqlParameterSource params) {
+    final List<Map<String, Object>> collisions =
+        jdbc.queryForList(
+            """
+            SELECT x.id AS existante, e.id AS courante
+            FROM evenements e
+            JOIN evenements x ON x.id <> e.id AND x.artiste_norm = :nouvelArtisteNorm
+             AND x.date = e.date AND x.heure IS NOT DISTINCT FROM e.heure
+             AND x.salle_id IS NOT DISTINCT FROM e.salle_id
+            WHERE e.id = (SELECT evenement_id FROM observations WHERE url = :url LIMIT 1)
+            LIMIT 1
+            """,
+            params);
+    if (!collisions.isEmpty()) {
+      fusion.fusionnerDansFicheVivante(
+          (UUID) collisions.get(0).get("existante"),
+          (UUID) collisions.get(0).get("courante"),
+          "même séance sous l'artiste principal");
+      return 1;
+    }
+    return jdbc.update(
+        "UPDATE evenements SET artiste_norm = :nouvelArtisteNorm, updated_at = now()"
+            + " WHERE id = (SELECT evenement_id FROM observations WHERE url = :url LIMIT 1)"
+            + " AND artiste_norm != :nouvelArtisteNorm",
+        params);
   }
 }
