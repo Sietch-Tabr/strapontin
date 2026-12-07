@@ -126,6 +126,23 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
         "Q3354551", wikidataId, "Le wikidata_id déjà connu doit être préservé après fusion");
   }
 
+  @Test
+  void fusionner_sourcePlusieursScenes_reporteLIndicateurSurLaCible() {
+    final UUID grandTheatre = creerSalle("Opera Limoges", "87", null, LAT, LON);
+    final UUID operaLimoges = creerSalle("Opera de Limoges", "87", "Q3354551", LAT, LON);
+    jdbc.update(
+        "UPDATE salles SET plusieurs_scenes = true WHERE id = CAST(:id AS uuid)",
+        Map.of("id", grandTheatre.toString()));
+    creerConcert("laurent voulzy", "20:30", "87", grandTheatre);
+    creerConcert("laurent voulzy", "20:30", "87", operaLimoges);
+
+    fusionSallesClePortee.fusionner();
+
+    assertEquals(
+        Boolean.TRUE,
+        jdbc.queryForObject("SELECT plusieurs_scenes FROM salles", Map.of(), Boolean.class));
+  }
+
   private void poserVille(final UUID salleId, final String ville) {
     jdbc.update(
         "UPDATE salles SET ville = :ville WHERE id = CAST(:id AS uuid)",
