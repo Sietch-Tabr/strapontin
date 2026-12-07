@@ -201,7 +201,7 @@ final class EmailTemplatesAlertes {
   }
 
   /**
-   * Alerte de worker inactif (aucun job depuis plus de 3 heures).
+   * Alerte de worker inactif (aucun job depuis le seuil d'heures indiqué).
    *
    * @param detail description de la dernière activité (jamais null)
    * @param heures seuil d'inactivité, en heures

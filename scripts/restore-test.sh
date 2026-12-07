@@ -54,6 +54,8 @@ pct set "${LXC_TEMP_ID}" --protection 0
 # Les contrôles de santé passent par localhost, sans réseau.
 echo "[restore-test] Réseau : MAC neuve, interface débranchée (aucun trafic sortant, aucun conflit avec la prod)..."
 pct set "${LXC_TEMP_ID}" --net0 name=eth0,bridge=vmbr0,tag=20,ip=manual,link_down=1
+pct config "${LXC_TEMP_ID}" | grep -q '^net0:.*link_down=1' \
+    || { echo "[restore-test] ERREUR : interface non débranchée, démarrage refusé" >&2; exit 1; }
 
 echo "[restore-test] Démarrage LXC ${LXC_TEMP_ID}..."
 pct start "${LXC_TEMP_ID}"

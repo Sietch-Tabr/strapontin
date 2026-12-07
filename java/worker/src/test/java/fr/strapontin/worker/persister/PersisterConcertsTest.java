@@ -386,6 +386,41 @@ class PersisterConcertsTest {
 
   // --- deduplicerLotReconcilie ---
 
+  private static ValeurConcert avecAbsorbee(final ValeurConcert v, final ObservationFusionnee o) {
+    return new ValeurConcert(
+        new ConcertFusionne(v.brut(), List.of(o)),
+        v.artisteNorm(),
+        v.date(),
+        v.heure(),
+        v.salleNorm(),
+        v.salleId(),
+        v.artisteId());
+  }
+
+  // Que la valeur écartée soit la première ou la seconde, ses observations absorbées restent.
+  @Test
+  void deduplicerLotReconcilie_valeurEcartee_gardeSesObservationsAbsorbees() {
+    final ObservationFusionnee premiere = new ObservationFusionnee("eventim", "https://e/1", null);
+    final ObservationFusionnee seconde = new ObservationFusionnee("eventim", "https://e/2", null);
+    final ValeurConcert sansAccent =
+        avecAbsorbee(
+            valeur("artiste", "2098-09-10", "elysee", "Artiste", "Elysee Montmartre"), premiere);
+    final ValeurConcert avecAccent =
+        avecAbsorbee(
+            valeur("artiste", "2098-09-10", "elysee", "Artiste", "Elysée Montmartre"), seconde);
+
+    for (final List<ValeurConcert> lot :
+        List.of(List.of(sansAccent, avecAccent), List.of(avecAccent, sansAccent))) {
+      final List<ValeurConcert> resultat = PersisterConcerts.deduplicerLotReconcilie(lot);
+
+      assertEquals(1, resultat.size());
+      assertEquals("Elysée Montmartre", resultat.get(0).salle());
+      assertEquals(
+          java.util.Set.of(premiere, seconde),
+          new java.util.HashSet<>(resultat.get(0).observationsAbsorbees()));
+    }
+  }
+
   @Test
   void deduplicerLotReconcilie_listeVide_retourneVide() {
     assertEquals(0, PersisterConcerts.deduplicerLotReconcilie(List.of()).size());

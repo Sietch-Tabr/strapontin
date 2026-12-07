@@ -152,7 +152,7 @@
               <td data-label="Genre" :class="{ 'cel-vide': !concert.genre }">
                 {{ concert.genre }}
               </td>
-              <td data-label="" :class="{ 'cel-vide': !concert.url }">
+              <td data-label="" :class="{ 'cel-vide': !urlHttp(concert.url) }">
                 <LienBilletsConcert :url="concert.url" />
               </td>
             </tr>
@@ -178,6 +178,7 @@ import CelluleDateConcert from "../components/concert/CelluleDateConcert.vue";
 import CelluleOuConcert from "../components/concert/CelluleOuConcert.vue";
 import LienBilletsConcert from "../components/concert/LienBilletsConcert.vue";
 import { appelApi } from "../utils/api.js";
+import { urlHttp } from "../utils/liens.js";
 import { useDepartementsSansConcert } from "../composables/useDepartementsSansConcert.js";
 defineOptions({ name: "DecouvertePage" });
 

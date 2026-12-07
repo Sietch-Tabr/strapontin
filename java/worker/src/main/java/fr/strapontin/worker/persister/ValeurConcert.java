@@ -51,6 +51,22 @@ public record ValeurConcert(
   }
 
   /**
+   * @param autre valeur écartée au profit de celle-ci
+   * @return cette valeur, avec en plus les observations que l'autre avait absorbées
+   */
+  public ValeurConcert avecObservationsDe(final ValeurConcert autre) {
+    Objects.requireNonNull(autre, "autre");
+    return new ValeurConcert(
+        fusionne.avecObservationsDe(autre.fusionne),
+        artisteNorm,
+        date,
+        heure,
+        salleNorm,
+        salleId,
+        artisteId);
+  }
+
+  /**
    * @param fusionne concert issu du dédoublonnage
    * @return les valeurs initiales du concert, avant toute résolution
    */

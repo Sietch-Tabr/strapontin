@@ -193,6 +193,15 @@ verifier test "$(wc -l < "$FAUX_APPELS_SSH" | tr -d ' ')" = 1
 
 # --- restore-test.sh : la copie de la prod démarre sans réseau --------------------------------------
 verifier grep -q 'ip=manual,link_down=1' "$RACINE/restore-test.sh"
+verifier grep -q "pct config .* | grep -q '^net0:.\*link_down=1'" "$RACINE/restore-test.sh"
+
+# --- en_tete_jeton : un secret ne peut pas ajouter de directive à la configuration curl ---------
+jeton() { bash -c '. "$0/chemins.sh"; en_tete_jeton "$1"' "$RACINE" "$1" 2> /dev/null; }
+verifier jeton 'abc123.DEF-_~+/='
+refuser jeton 'abc" url = "http://pirate'
+refuser jeton 'abc\'
+refuser jeton ''
+
 refuser grep -q 'ip=dhcp' "$RACINE/restore-test.sh"
 
 # --- Syntaxe de tous les scripts livrés --------------------------------------------------------

@@ -31,7 +31,9 @@ final class PublicationsReunies {
       if (brut.url() != null && !memePublication(gagnant.concert(), brut)) {
         ajouter(absorbees, new ObservationFusionnee(brut.source(), brut.url(), brut.statut()));
       }
-      membre.observationsAbsorbees().forEach(deja -> ajouter(absorbees, deja));
+      membre.observationsAbsorbees().stream()
+          .filter(deja -> !memePublication(gagnant.concert(), deja))
+          .forEach(deja -> ajouter(absorbees, deja));
     }
     return List.copyOf(absorbees.values());
   }
@@ -60,6 +62,11 @@ final class PublicationsReunies {
   }
 
   private static boolean memePublication(final ConcertBrut gagnant, final ConcertBrut autre) {
+    return gagnant.source().equals(autre.source()) && Objects.equals(gagnant.url(), autre.url());
+  }
+
+  private static boolean memePublication(
+      final ConcertBrut gagnant, final ObservationFusionnee autre) {
     return gagnant.source().equals(autre.source()) && Objects.equals(gagnant.url(), autre.url());
   }
 }

@@ -167,7 +167,7 @@ public class PersisterConcerts {
    * salle_id} ; deux noms résolus au même identifiant conflicteraient
    * sinon. Après {@link ReconciliateurSalles#raccrocherSallesParNomNorm}.
    * @param lot valeurs après réconciliation complète des salles
-   * @return lot sans doublons
+   * @return lot sans doublons, les observations absorbées conservées
    */
   public static List<ValeurConcert> deduplicerLotReconcilie(final List<ValeurConcert> lot) {
     final Map<String, ValeurConcert> parCle = new LinkedHashMap<>();
@@ -182,10 +182,13 @@ public class PersisterConcerts {
               + "|"
               + salleId;
       final ValeurConcert existant = parCle.get(cle);
-      if (existant == null
-          || scoreArtisteSalle(v.artiste(), v.salle())
-              > scoreArtisteSalle(existant.artiste(), existant.salle())) {
+      if (existant == null) {
         parCle.put(cle, v);
+      } else if (scoreArtisteSalle(v.artiste(), v.salle())
+          > scoreArtisteSalle(existant.artiste(), existant.salle())) {
+        parCle.put(cle, v.avecObservationsDe(existant));
+      } else {
+        parCle.put(cle, existant.avecObservationsDe(v));
       }
     }
     return new ArrayList<>(parCle.values());

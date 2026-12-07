@@ -207,8 +207,8 @@
             <p>
               Le code source est disponible sur
               <a
-                v-if="config && config.urlProjet"
-                :href="config.urlProjet"
+                v-if="config && urlHttp(config.urlProjet)"
+                :href="urlHttp(config.urlProjet)"
                 target="_blank"
                 rel="noopener noreferrer"
                 >GitHub</a
@@ -245,11 +245,11 @@
                 Aucun moyen de contact configuré actuellement.
               </p>
             </div>
-            <div v-if="config && config.signalLien">
+            <div v-if="config && urlHttp(config.signalLien)">
               <p class="param-aide">
                 Rejoignez la communauté sur
                 <a
-                  :href="config.signalLien"
+                  :href="urlHttp(config.signalLien)"
                   target="_blank"
                   rel="noopener noreferrer"
                   >Signal</a
@@ -347,6 +347,7 @@
 
 <script setup>
 import { appelApi, lireJson } from "../utils/api.js";
+import { urlHttp } from "../utils/liens.js";
 defineOptions({ name: "AidePage" });
 
 import { ref, shallowRef, onMounted } from "vue";

@@ -169,7 +169,7 @@ public class EmailServiceAdmin {
         Votre accès administrateur Strapontin sera supprimé le %s.
         Si vous pensez qu'il s'agit d'une erreur, contactez un autre administrateur.
         """
-            .formatted(dateEffective);
+            .formatted(dateEffective, dateEffective);
 
     try {
       emailSender.envoyer(
