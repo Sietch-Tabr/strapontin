@@ -1,16 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
-# retention-journaux.sh — conservation des journaux du système du LXC : une seule définition
-# (journald_attendu), appliquée puis contrôlée. Les journaux de connexion de PostgreSQL sont
-# posés par reglages-postgresql.sh, la rotation des journaux de PostgreSQL (10 semaines) et de
-# wtmpdb par logrotate.
-# Usage (root, sur le LXC) :
-#   retention-journaux.sh appliquer   écrit la configuration de journald et le recharge
-#   retention-journaux.sh verifier    code 1 si la configuration en place diffère de l'attendue
-#
-# Pourquoi : à 100 Mo, journald ne remontait qu'à quelques jours, trop peu pour enquêter sur une
-# connexion ou une intrusion ; sshd et sudo y journalisent chaque tentative.
+# retention-journaux.sh — rétention de journald (1 Go, 90 jours) : définie une fois, appliquée puis
+# contrôlée ; à 100 Mo, il ne remontait qu'à quelques jours.
+# Usage (root, sur le LXC) : retention-journaux.sh appliquer | verifier (code 1 si écart)
 
 JOURNALD_CONF="${JOURNALD_CONF:-/etc/systemd/journald.conf.d/strapontin.conf}"
 

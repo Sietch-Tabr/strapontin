@@ -119,10 +119,8 @@ final class ControleInvariantsComplementaires {
             "sessions_anonymes_nombreuses", TYPE_ENTITE_GLOBAL, sessionsAnonymesNombreuses());
   }
 
-  // Salle à concerts à venir que le géocodage n'a pas située : aucun
-  // rapprochement ni contrôle géographique ne l'atteint.
-  // Un accès non authentifié ne crée pas de session : leur nombre ne croît que si ce
-  // garde-fou saute.
+  // Un accès non authentifié ne crée pas de session : leur nombre ne croît
+  // que si ce garde-fou saute.
   private Map<UUID, Map<String, Object>> sessionsAnonymesNombreuses() {
     final Integer nombre =
         jdbc.queryForObject(
@@ -136,6 +134,8 @@ final class ControleInvariantsComplementaires {
         : Map.of();
   }
 
+  // Salle à concerts à venir que le géocodage n'a pas située : aucun
+  // rapprochement ni contrôle géographique ne l'atteint.
   private Map<UUID, Map<String, Object>> sallesSansPosition() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
@@ -157,16 +157,15 @@ final class ControleInvariantsComplementaires {
     return anomalies;
   }
 
-  // Un billet « un jour » qui porte la distribution complète d'un festival donne
-  // une fiche à chaque jour : une seule date est réelle, aucune source ne dit
-  // laquelle. Le plus récent des deux est signalé.
+  // Un billet « un jour » à la distribution complète d'un festival donne une
+  // fiche par jour, une seule date est réelle : la plus récente est signalée.
   private Map<UUID, Map<String, Object>> plateauxIdentiques() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
         """
         SELECT CASE WHEN e1.first_seen >= e2.first_seen THEN e1.id ELSE e2.id END AS recent,
                CASE WHEN e1.first_seen >= e2.first_seen THEN e2.id ELSE e1.id END AS jumeau,
-               e1.artiste_norm, e1.date::text AS date_a, e2.date::text AS date_b,
+               e1.artiste_norm, CAST(e1.date AS text) AS date_a, CAST(e2.date AS text) AS date_b,
                coalesce(s.nom, '?') AS salle,
                (SELECT count(*) FROM evenement_artistes a1
                  JOIN evenement_artistes a2 ON a2.artiste_norm = a1.artiste_norm
@@ -423,7 +422,7 @@ final class ControleInvariantsComplementaires {
                    CASE WHEN e1.first_seen >= e2.first_seen THEN e2.id ELSE e1.id END AS jumeau,
                    e1.salle_id AS salle_id, e1.artiste_norm AS titre_a,
                    e2.artiste_norm AS titre_b, s.nom AS salle,
-                   e1.date::text AS date, e1.heure::text AS heure,
+                   CAST(e1.date AS text) AS date, CAST(e1.heure AS text) AS heure,
                    s.plusieurs_scenes AS plusieurs_scenes
             FROM ev e1
             JOIN ev e2 ON e2.salle_id = e1.salle_id AND e2.date = e1.date AND e2.heure = e1.heure

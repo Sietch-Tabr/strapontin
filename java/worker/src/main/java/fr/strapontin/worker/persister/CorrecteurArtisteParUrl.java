@@ -110,9 +110,8 @@ final class CorrecteurArtisteParUrl {
     }
   }
 
-  // Une fiche du même créneau porte déjà le nom corrigé (la séance publiée sous
-  // son second artiste, avant la règle du principal) : renommer rompt l'unicité,
-  // les deux fiches n'en font qu'une.
+  // Une fiche du même créneau porte déjà le nom corrigé : renommer rompt
+  // l'unicité, les deux fiches n'en font qu'une.
   private int renommerOuFusionner(final MapSqlParameterSource params) {
     final List<Map<String, Object>> collisions =
         jdbc.queryForList(

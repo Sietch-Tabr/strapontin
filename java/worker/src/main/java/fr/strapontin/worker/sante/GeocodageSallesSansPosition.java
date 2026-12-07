@@ -132,9 +132,8 @@ public class GeocodageSallesSansPosition {
     return Issue.INTROUVABLE;
   }
 
-  // estDoublonSalle attend des noms normalisés ; le nom publié garde « théâtre » que
-  // la fiche OSM omet : l'un contenu dans l'autre sans espaces désigne le même lieu.
-  // Une rue de même nom n'est pas la salle.
+  // Le nom publié garde « théâtre » que la fiche OSM omet : l'un contenu dans
+  // l'autre sans espaces désigne le même lieu, pas une rue de même nom.
   private static boolean memeLieu(final String nomSalle, final String nomOsm) {
     final String salle = Normalisation.normaliserTexte(nomSalle);
     final String osm = Normalisation.normaliserTexte(nomOsm);
