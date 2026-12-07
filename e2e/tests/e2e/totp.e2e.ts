@@ -92,7 +92,7 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       expect(setup.status()).toBe(200);
       secret = (await setup.json()).totpSecret;
       const confirm = await page.request.post("/api/totp/confirmer", {
-        data: { code: calculerCode(secret) },
+        data: { code: calculerCode(secret), motDePasse: MDP },
       });
       expect(confirm.status()).toBe(200);
 
@@ -164,7 +164,7 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       const setup = await page.request.get("/api/totp/setup");
       secret = (await setup.json()).totpSecret;
       const confirm = await page.request.post("/api/totp/confirmer", {
-        data: { code: calculerCode(secret) },
+        data: { code: calculerCode(secret), motDePasse: MDP },
       });
       expect(confirm.status()).toBe(200);
 
@@ -270,7 +270,7 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       expect(setup.status()).toBe(200);
       const secret = (await setup.json()).totpSecret as string;
       const confirmation = await page.request.post("/api/totp/confirmer", {
-        data: { code: calculerCode(secret) },
+        data: { code: calculerCode(secret), motDePasse: MDP },
       });
       expect(confirmation.status()).toBe(200);
       // Le code de confirmation est consommé : la désactivation attend la fenêtre suivante.

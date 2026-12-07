@@ -417,7 +417,7 @@ test.describe("Scénario: API paramètres — stats et TOTP", () => {
   test("api_totp_confirmer_code_invalide_retourne_400", async ({ request }) => {
     await request.get("/api/totp/setup");
     const rep = await request.post("/api/totp/confirmer", {
-      data: { code: "000000" },
+      data: { code: "000000", motDePasse: E2E_USER_MOT_DE_PASSE },
     });
     expect(rep.status()).toBe(400);
     const corps = await rep.json();

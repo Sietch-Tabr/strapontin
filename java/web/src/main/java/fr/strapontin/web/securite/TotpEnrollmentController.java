@@ -7,6 +7,7 @@ package fr.strapontin.web.securite;
 import static fr.strapontin.web.ControllerUtils.erreur;
 
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.utilisateur.ReauthentificationCompte;
 import fr.strapontin.web.utilisateur.UserController;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -41,6 +42,7 @@ public class TotpEnrollmentController {
   private final TotpService totpService;
   private final UserController userController;
   private final LogAdminService logAdminService;
+  private final ReauthentificationCompte reauthentification;
   // Une session déjà ouverte (volée, par exemple) ne doit pas pouvoir deviner le
   // code TOTP.
   private final LimiteurDebit echecsDesactivation =
@@ -55,11 +57,14 @@ public class TotpEnrollmentController {
    * @param userController contrôleur utilisateur (activation/désactivation
    *     TOTP)
    * @param logAdminService journal d'administration
+   * @param reauthentification contrôle du mot de passe à l'activation
    */
   public TotpEnrollmentController(
       final TotpService totpService,
       final UserController userController,
-      final LogAdminService logAdminService) {
+      final LogAdminService logAdminService,
+      final ReauthentificationCompte reauthentification) {
+    this.reauthentification = reauthentification;
     this.totpService = totpService;
     this.userController = userController;
     this.logAdminService = logAdminService;
@@ -101,15 +106,17 @@ public class TotpEnrollmentController {
   }
 
   /**
-   * Confirme l'enrollment TOTP en vérifiant le premier code saisi.
-   * @param corps corps JSON avec {@code code} (6 chiffres)
+   * Confirme l'enrollment TOTP en vérifiant le mot de passe puis le premier code
+   * saisi.
+   * @param corps corps JSON avec {@code code} (6 chiffres) et {@code motDePasse}
    * @param session session HTTP courante (lit le secret)
    * @param auth contexte d'authentification
-   * @return 200, 400 si le code est faux, 409 si déjà activée
+   * @return 200, 400 si le code est faux, 409 si déjà activée, 422 ou 429 si le
+   *     mot de passe est refusé
    */
   @PostMapping("/confirmer")
   public ResponseEntity<Map<String, Object>> confirmer(
-      @Valid @RequestBody final TotpChallengeRequest corps,
+      @Valid @RequestBody final TotpActivationRequest corps,
       final HttpSession session,
       final Authentication auth) {
     final UtilisateurDetails details = (UtilisateurDetails) auth.getPrincipal();
@@ -121,6 +128,8 @@ public class TotpEnrollmentController {
       return erreur(400, "Session expirée. Recommencez la configuration.");
     }
 
+    // Le compte n'a pas encore de second facteur : seul le mot de passe est exigé.
+    reauthentification.exiger(details, corps.motDePasse(), null);
     if (!totpService.verifierCode(secret, corps.code())) {
       return erreur(400, "Code incorrect. Recommencez la configuration.");
     }

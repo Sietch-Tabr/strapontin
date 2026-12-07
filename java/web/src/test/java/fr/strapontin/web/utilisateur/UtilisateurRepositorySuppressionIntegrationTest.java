@@ -123,6 +123,28 @@ class UtilisateurRepositorySuppressionIntegrationTest extends AbstractWebIntegra
   }
 
   @Test
+  void supprimerSaufDernierAdmin_autreAdminEnRevocationDifferee_refuseLaSuppression() {
+    jdbc.update(
+        "UPDATE users SET revocation_admin_le = now() + interval '1 day' WHERE id = :id",
+        Map.of("id", ID_ADMIN_B));
+
+    assertFalse(repository.supprimerSaufDernierAdmin(ID_ADMIN_A));
+
+    assertTrue(existe(ID_ADMIN_A));
+  }
+
+  @Test
+  void supprimerSaufDernierAdmin_adminEnRevocationDifferee_peutEtreSupprimeSiUnAutreRestera() {
+    jdbc.update(
+        "UPDATE users SET revocation_admin_le = now() + interval '1 day' WHERE id = :id",
+        Map.of("id", ID_ADMIN_B));
+
+    assertTrue(repository.supprimerSaufDernierAdmin(ID_ADMIN_B));
+
+    assertTrue(existe(ID_ADMIN_A));
+  }
+
+  @Test
   void supprimerSaufDernierAdmin_deuxAppelsDuDepotEnMemeTemps_enConserventUnSeul()
       throws Exception {
     final ExecutorService deux = Executors.newFixedThreadPool(2);

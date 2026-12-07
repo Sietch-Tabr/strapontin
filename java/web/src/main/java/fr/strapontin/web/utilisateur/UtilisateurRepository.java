@@ -238,10 +238,12 @@ class UtilisateurRepository {
   boolean supprimerSaufDernierAdmin(final String userId) {
     return jdbc.update(
             """
-            WITH admins AS (SELECT id FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE)
+            WITH admins AS (
+              SELECT id, revocation_admin_le FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE)
             DELETE FROM users
             WHERE id = :userId
-              AND (role <> 'admin' OR (SELECT count(*) FROM admins) > 1)
+              AND (role <> 'admin' OR EXISTS (
+                SELECT 1 FROM admins WHERE id <> :userId AND revocation_admin_le IS NULL))
             """,
             Map.of(CLE_USER_ID, userId))
         > 0;
