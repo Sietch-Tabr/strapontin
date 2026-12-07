@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
@@ -95,13 +96,22 @@ class NotificationEmailDigestService {
               .build();
       resend.emails().send(options);
       LOG.info("Digest email envoyé : userId={} ({} concert(s))", userId, nb);
-      if (signalement != null) {
-        signalementCanalPerdu.marquerSignale(userId);
-      }
-      return true;
     } catch (Exception e) {
       LOG.error("Échec envoi digest email : userId={}", userId, e);
       return false;
+    }
+    if (signalement != null) {
+      marquerSignale(userId);
+    }
+    return true;
+  }
+
+  // Le message est parti : un échec d'écriture ne doit pas le faire renvoyer au cycle suivant.
+  private void marquerSignale(final String userId) {
+    try {
+      signalementCanalPerdu.marquerSignale(userId);
+    } catch (DataAccessException e) {
+      LOG.error("Signalement du canal perdu non enregistré : userId={}", userId, e);
     }
   }
 }

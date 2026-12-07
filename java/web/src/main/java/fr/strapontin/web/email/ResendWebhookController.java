@@ -111,15 +111,15 @@ public class ResendWebhookController {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
-    // Déjà reçu : acquitté sans retraitement ; un échec de traitement oublie
-    // l'événement pour qu'un rejeu soit pris en compte.
+    // Déjà traité : acquitté sans retraitement. L'événement n'est enregistré qu'après un
+    // traitement abouti : un arrêt ou un échec ne le perd pas, son rejeu est pris en compte.
     final boolean dedoublonnable = svixId != null && !svixId.isBlank();
-    if (dedoublonnable && !evenementsRecus.marquerRecu(svixId)) {
+    if (dedoublonnable && evenementsRecus.dejaTraite(svixId)) {
       LOG.info("Webhook Resend déjà traité, ignoré");
       return ResponseEntity.ok().build();
     }
-    if (!traiterEvenement(corpsRaw, svixId) && dedoublonnable) {
-      evenementsRecus.oublier(svixId);
+    if (traiterEvenement(corpsRaw, svixId) && dedoublonnable) {
+      evenementsRecus.marquerTraite(svixId);
     }
     return ResponseEntity.ok().build();
   }
@@ -146,10 +146,10 @@ public class ResendWebhookController {
       // au moins autant qu'un bounce.
       if (EVENEMENT_BOUNCE.equals(type)) {
         traiterIncidentEmail("Bounce", "bounce email reçu", emailDestinataire, svixId);
-        emailAlerteService.envoyerNotificationBounce(emailDestinataire);
+        return emailAlerteService.envoyerNotificationBounce(emailDestinataire);
       } else if (EVENEMENT_PLAINTE_SPAM.equals(type)) {
         traiterIncidentEmail("Plainte spam", "plainte spam email reçue", emailDestinataire, svixId);
-        emailAlerteService.envoyerNotificationPlainteSpam(emailDestinataire);
+        return emailAlerteService.envoyerNotificationPlainteSpam(emailDestinataire);
       } else if (EVENEMENT_SUPPRESSION_AJOUTEE.equals(type)
           || EVENEMENT_SUPPRESSION_RETIREE.equals(type)) {
         traiterEvenementSuppression(type, racine.path("data").path("email").asString("<inconnu>"));

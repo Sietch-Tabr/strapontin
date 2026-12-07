@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import fr.strapontin.core.CompteurEnvoisResend;
 import fr.strapontin.web.config.ConfigService;
 import java.time.Instant;
+import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -187,5 +188,28 @@ class EmailAlerteServiceTest {
         service.envoyerAlerteQuotaResend("admin@exemple.fr", COMPTEUR_SEUIL_JOUR);
 
     assertFalse(resultat);
+  }
+
+  @Test
+  void envoyerNotificationBounce_envoiEnEchec_retourneFaux() {
+    when(emailSender.obtenirContexte())
+        .thenReturn(Optional.of(new EmailSender.ContexteEmail(null, "noreply@exemple.fr", "")));
+    when(configService.lireConfig("DERNIERE_ALERTE_BOUNCE_ENVOYEE")).thenReturn(Optional.empty());
+    when(emailSender.obtenirDestinataireAlerte()).thenReturn(Optional.of("admin@exemple.fr"));
+    doThrow(new IllegalStateException("panne"))
+        .when(emailSender)
+        .envoyer(any(), anyString(), anyString(), anyString(), anyString(), anyString());
+
+    assertFalse(service.envoyerNotificationBounce("rejete@exemple.fr"));
+  }
+
+  @Test
+  void envoyerNotificationBounce_alerteRecente_retourneVrai() {
+    when(emailSender.obtenirContexte())
+        .thenReturn(Optional.of(new EmailSender.ContexteEmail(null, "noreply@exemple.fr", "")));
+    when(configService.lireConfig("DERNIERE_ALERTE_BOUNCE_ENVOYEE"))
+        .thenReturn(Optional.of(Instant.now().toString()));
+
+    assertTrue(service.envoyerNotificationBounce("rejete@exemple.fr"));
   }
 }

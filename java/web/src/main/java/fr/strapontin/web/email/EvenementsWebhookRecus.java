@@ -28,27 +28,31 @@ public class EvenementsWebhookRecus {
   }
 
   /**
-   * Mémorise un événement et purge les plus anciens (plus de 7 jours).
+   * Indique si l'événement a déjà été traité jusqu'au bout.
    * @param svixId identifiant Svix de l'événement
-   * @return vrai si l'événement est nouveau, faux s'il a déjà été reçu
+   * @return vrai si le traitement de cet événement est déjà enregistré
    */
-  public boolean marquerRecu(final String svixId) {
+  public boolean dejaTraite(final String svixId) {
     Objects.requireNonNull(svixId, "svixId");
-    jdbc.update(
-        "DELETE FROM webhooks_resend_recus WHERE recu_le < now() - interval '7 days'", Map.of());
-    return jdbc.update(
-            "INSERT INTO webhooks_resend_recus (svix_id) VALUES (:id) ON CONFLICT DO NOTHING",
-            Map.of("id", svixId))
-        == 1;
+    return Boolean.TRUE.equals(
+        jdbc.queryForObject(
+            "SELECT EXISTS (SELECT 1 FROM webhooks_resend_recus WHERE svix_id = :id)",
+            Map.of("id", svixId),
+            Boolean.class));
   }
 
   /**
-   * Oublie un événement dont le traitement a échoué, pour qu'un rejeu soit
-   * traité.
+   * Enregistre un événement traité jusqu'au bout et purge les plus anciens
+   * (plus de 7 jours). Un événement dont le traitement a échoué n'est pas
+   * enregistré : son rejeu est traité.
    * @param svixId identifiant Svix de l'événement
    */
-  public void oublier(final String svixId) {
+  public void marquerTraite(final String svixId) {
     Objects.requireNonNull(svixId, "svixId");
-    jdbc.update("DELETE FROM webhooks_resend_recus WHERE svix_id = :id", Map.of("id", svixId));
+    jdbc.update(
+        "DELETE FROM webhooks_resend_recus WHERE recu_le < now() - interval '7 days'", Map.of());
+    jdbc.update(
+        "INSERT INTO webhooks_resend_recus (svix_id) VALUES (:id) ON CONFLICT DO NOTHING",
+        Map.of("id", svixId));
   }
 }

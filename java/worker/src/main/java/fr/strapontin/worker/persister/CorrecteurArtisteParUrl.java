@@ -58,9 +58,10 @@ final class CorrecteurArtisteParUrl {
     final List<String> urls = candidats.stream().map(ValeurConcert::url).distinct().toList();
     final List<Map<String, Object>> existants =
         jdbc.queryForList(
-            "SELECT DISTINCT o.url AS url, e.artiste_norm AS artiste_norm"
+            "SELECT o.url AS url, MIN(e.artiste_norm) AS artiste_norm"
                 + " FROM observations o JOIN evenements e ON e.id = o.evenement_id"
-                + " WHERE o.url IN (:urls)",
+                + " WHERE o.url IN (:urls)"
+                + " GROUP BY o.url HAVING COUNT(DISTINCT o.evenement_id) = 1",
             Map.of("urls", urls));
 
     final Map<String, String> artisteNormParUrl = new HashMap<>();
@@ -82,10 +83,8 @@ final class CorrecteurArtisteParUrl {
   }
 
   // Filtre par url plutôt que par (artiste_norm, date, salle_norm) comme
-  // ReconciliateurArtistes.corrigerArtisteExistantEnBase — deux fiches
-  // partageant la même url désignent nécessairement le même événement réel,
-  // quels que soient l'ancien nom corrompu et sa date/salle éventuellement
-  // elles-mêmes faussées par le même mauvais rapprochement.
+  // ReconciliateurArtistes.corrigerArtisteExistantEnBase, mais seulement pour une url
+  // qui ne désigne qu'une fiche : un pass ou une production en rassemble plusieurs.
   private void corrigerArtisteParUrl(final ValeurConcert concert) {
     final MapSqlParameterSource params =
         new MapSqlParameterSource()

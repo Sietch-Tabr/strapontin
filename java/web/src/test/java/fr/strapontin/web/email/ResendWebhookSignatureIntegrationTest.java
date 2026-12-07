@@ -65,6 +65,7 @@ class ResendWebhookSignatureIntegrationTest extends AbstractWebIntegrationTest {
     final ConfigService config = mock(ConfigService.class);
     when(config.lireConfig("RESEND_WEBHOOK_SECRET")).thenReturn(Optional.of(SECRET));
     alertes = mock(EmailAlerteService.class);
+    when(alertes.envoyerNotificationBounce("destinataire@test.fr")).thenReturn(true);
     controller =
         new ResendWebhookController(
             config,
@@ -119,5 +120,25 @@ class ResendWebhookSignatureIntegrationTest extends AbstractWebIntegrationTest {
     controller.recevoirEvenement("msg_b", horodatage, signer("msg_b", horodatage, CORPS), CORPS);
 
     verify(alertes, times(2)).envoyerNotificationBounce("destinataire@test.fr");
+  }
+
+  @Test
+  void recevoirEvenement_envoiDeLAlerteEnEchec_n_enregistrePasLEvenementEtLeRejeuEstTraite()
+      throws Exception {
+    when(alertes.envoyerNotificationBounce("destinataire@test.fr")).thenReturn(false, true);
+    final String horodatage = String.valueOf(Instant.now().getEpochSecond());
+    final String signature = signer("msg_3", horodatage, CORPS);
+
+    controller.recevoirEvenement("msg_3", horodatage, signature, CORPS);
+    final int apresEchec =
+        jdbc.queryForObject("SELECT count(*) FROM webhooks_resend_recus", Map.of(), Integer.class);
+    controller.recevoirEvenement("msg_3", horodatage, signature, CORPS);
+    controller.recevoirEvenement("msg_3", horodatage, signature, CORPS);
+
+    assertEquals(0, apresEchec);
+    verify(alertes, times(2)).envoyerNotificationBounce("destinataire@test.fr");
+    assertEquals(
+        1,
+        jdbc.queryForObject("SELECT count(*) FROM webhooks_resend_recus", Map.of(), Integer.class));
   }
 }
