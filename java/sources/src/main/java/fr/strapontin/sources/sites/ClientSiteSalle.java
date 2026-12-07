@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.HttpClientErrorException;
@@ -44,6 +45,7 @@ public class ClientSiteSalle {
   private final Map<String, RobotsTxt> robotsParHote = new HashMap<>();
   private boolean premiereRequete = true;
   private Duration delaiActif;
+  private final Consumer<Duration> pause;
 
   /** Client de production : délai de deux secondes entre deux requêtes. */
   public ClientSiteSalle() {
@@ -63,6 +65,15 @@ public class ClientSiteSalle {
    */
   /* package-private : injection de test (même package). */
   ClientSiteSalle(final RestClient restClient, final Duration delaiEntreRequetes) {
+    this(restClient, delaiEntreRequetes, ClientSiteSalle::dormir);
+  }
+
+  /* package-private : pause substituable par les tests (même package). */
+  ClientSiteSalle(
+      final RestClient restClient,
+      final Duration delaiEntreRequetes,
+      final Consumer<Duration> pause) {
+    this.pause = Objects.requireNonNull(pause, "pause");
     this.restClient = Objects.requireNonNull(restClient, "restClient");
     this.delaiEntreRequetes = Objects.requireNonNull(delaiEntreRequetes, "delaiEntreRequetes");
     this.delaiActif = delaiEntreRequetes;
@@ -135,8 +146,12 @@ public class ClientSiteSalle {
       premiereRequete = false;
       return;
     }
+    pause.accept(delaiActif);
+  }
+
+  private static void dormir(final Duration duree) {
     try {
-      Thread.sleep(delaiActif);
+      Thread.sleep(duree);
     } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
       throw new IllegalStateException("lecture interrompue");
