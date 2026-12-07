@@ -54,6 +54,10 @@ APP_USER="strapontin"
 DB_NAME="strapontin"
 JAVA_VERSION="27"
 PG_VERSION="19"
+# Empreintes des clés de dépôt APT : adoptium.net/installation/gpg-verification, et clé
+# ACCC4CF8 de apt.postgresql.org (empreinte lue sur la clé téléchargée, identifiant court officiel).
+EMPREINTE_CLE_ADOPTIUM="3B04D753C9050D9A5D343F39843C48A565F8F04B"
+EMPREINTE_CLE_POSTGRESQL="B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8"
 NAS_MOUNT_PATH="/mnt/synology/backup/Strapontin"
 
 echo "=== Provisionnement LXC $VMID ($HOSTNAME) — stack Java v2.0.0 ==="
@@ -229,6 +233,9 @@ pct exec "$VMID" -- bash -c "
     export LC_ALL=C LANG=C DEBIAN_FRONTEND=noninteractive
     wget -qO /usr/share/keyrings/adoptium.asc \
         https://packages.adoptium.net/artifactory/api/gpg/key/public
+    gpg --show-keys --with-colons /usr/share/keyrings/adoptium.asc \
+        | awk -F: '\$1==\"fpr\" {print \$10}' | grep -qx $EMPREINTE_CLE_ADOPTIUM \
+        || { echo \"Empreinte inattendue pour la clé Adoptium : installation refusée\" >&2; exit 1; }
     CODENAME=\$(lsb_release -cs)
     echo \"deb [signed-by=/usr/share/keyrings/adoptium.asc] https://packages.adoptium.net/artifactory/deb \${CODENAME} main\" \
         > /etc/apt/sources.list.d/adoptium.list
@@ -245,8 +252,12 @@ echo "[6] Installation PostgreSQL $PG_VERSION..."
 pct exec "$VMID" -- bash -c "
     export LC_ALL=C LANG=C DEBIAN_FRONTEND=noninteractive
     CODENAME=\$(lsb_release -cs)
-    curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
-        | gpg --dearmor -o /usr/share/keyrings/postgresql.gpg
+    curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc > /tmp/postgresql.asc
+    gpg --show-keys --with-colons /tmp/postgresql.asc \
+        | awk -F: '\$1==\"fpr\" {print \$10}' | grep -qx $EMPREINTE_CLE_POSTGRESQL \
+        || { echo \"Empreinte inattendue pour la clé PostgreSQL : installation refusée\" >&2; exit 1; }
+    gpg --dearmor -o /usr/share/keyrings/postgresql.gpg < /tmp/postgresql.asc
+    rm -f /tmp/postgresql.asc
     echo \"deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt \${CODENAME}-pgdg main\" \
         > /etc/apt/sources.list.d/pgdg.list
     apt-get update -qq
@@ -255,10 +266,11 @@ pct exec "$VMID" -- bash -c "
 "
 
 echo "[6] Création de la base $DB_NAME + extensions..."
+pct exec "$VMID" -- bash -c "systemctl start postgresql; sleep 2"
+# Le mot de passe passe par l'entrée standard, jamais en argument d'un processus.
+printf "CREATE USER %s WITH PASSWORD '%s';\n" "$APP_USER" "$DB_PASSWORD" \
+    | pct exec "$VMID" -- su - postgres -c "psql -q 2>/dev/null" || true
 pct exec "$VMID" -- bash -c "
-    systemctl start postgresql
-    sleep 2
-    su - postgres -c \"psql -c \\\"CREATE USER $APP_USER WITH PASSWORD '$DB_PASSWORD';\\\" 2>/dev/null || true\"
     su - postgres -c \"psql -c \\\"CREATE DATABASE $DB_NAME OWNER $APP_USER;\\\" 2>/dev/null || true\"
     su - postgres -c \"psql -d $DB_NAME -c 'CREATE EXTENSION IF NOT EXISTS unaccent;'\"
     su - postgres -c \"psql -d $DB_NAME -c '\dx'\"
@@ -309,18 +321,16 @@ pct exec "$VMID" -- bash -c "
 "
 
 echo "[7] Fichier d'environnement $ENV_FILE..."
-pct exec "$VMID" -- bash -c "umask 077; cat > $ENV_FILE << 'ENVFILE'
-SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/$DB_NAME
-SPRING_DATASOURCE_USERNAME=$APP_USER
-SPRING_DATASOURCE_PASSWORD=$DB_PASSWORD
-APP_CONFIG_SECRET=$APP_CONFIG_SECRET
-BACKUP_INTERNAL_SECRET=$BACKUP_INTERNAL_SECRET
-INTEGRITY_INTERNAL_SECRET=$INTEGRITY_INTERNAL_SECRET
-SPRING_PROFILES_ACTIVE=$PROFIL
-ENVFILE
-chown root:root $ENV_FILE
-chmod 600 $ENV_FILE
-"
+# Les secrets passent par l'entrée standard, jamais en argument d'un processus.
+printf '%s\n' \
+    "SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/$DB_NAME" \
+    "SPRING_DATASOURCE_USERNAME=$APP_USER" \
+    "SPRING_DATASOURCE_PASSWORD=$DB_PASSWORD" \
+    "APP_CONFIG_SECRET=$APP_CONFIG_SECRET" \
+    "BACKUP_INTERNAL_SECRET=$BACKUP_INTERNAL_SECRET" \
+    "INTEGRITY_INTERNAL_SECRET=$INTEGRITY_INTERNAL_SECRET" \
+    "SPRING_PROFILES_ACTIVE=$PROFIL" \
+    | pct exec "$VMID" -- bash -c "umask 077; cat > $ENV_FILE; chown root:root $ENV_FILE; chmod 600 $ENV_FILE"
 
 echo "[7] Mise à jour depuis l'administration (dossiers, secret, minuterie)..."
 pct exec "$VMID" -- bash "$APP_DIR/exploitation/preparer-mise-a-jour.sh"
