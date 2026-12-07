@@ -44,7 +44,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/user")
 public class UserController {
 
-  private static final int MAX_ECHECS_MOT_DE_PASSE = 5;
+  /* package-private : lu par les tests (même package). */
+  static final int MAX_ECHECS_MOT_DE_PASSE = 5;
   private static final Duration FENETRE_ECHECS_MOT_DE_PASSE = Duration.ofMinutes(15);
 
   private final UtilisateurRepository utilisateurRepository;

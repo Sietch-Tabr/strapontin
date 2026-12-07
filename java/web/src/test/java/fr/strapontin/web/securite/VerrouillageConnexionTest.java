@@ -9,16 +9,36 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Tests du verrouillage de connexion par couple identifiant et adresse. */
+/**
+ * Tests du verrouillage de connexion par couple identifiant et adresse.
+ *
+ * @since 3.2.3
+ * @author Kwaite
+ */
 class VerrouillageConnexionTest {
-
-  private static final int ESSAIS = 10;
 
   private static void epuiser(
       final VerrouillageConnexion verrouillage, final String identifiant, final String adresse) {
-    for (int i = 0; i < ESSAIS; i++) {
+    echouer(verrouillage, identifiant, adresse, VerrouillageConnexion.MAX_ECHECS);
+  }
+
+  private static void echouer(
+      final VerrouillageConnexion verrouillage,
+      final String identifiant,
+      final String adresse,
+      final int nombre) {
+    for (int i = 0; i < nombre; i++) {
       verrouillage.enregistrerEchec(identifiant, adresse);
     }
+  }
+
+  @Test
+  void estVerrouille_unEchecDeMoinsQueLeSeuil_neVerrouillePas() {
+    final VerrouillageConnexion verrouillage = new VerrouillageConnexion();
+
+    echouer(verrouillage, "alice", "192.0.2.10", VerrouillageConnexion.MAX_ECHECS - 1);
+
+    assertFalse(verrouillage.estVerrouille("alice", "192.0.2.10"));
   }
 
   @Test

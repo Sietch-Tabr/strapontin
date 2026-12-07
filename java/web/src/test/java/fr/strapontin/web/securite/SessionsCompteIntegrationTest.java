@@ -17,8 +17,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Renommage, suppression et plafond des sessions d'un compte, sur la vraie
- * table de Spring Session.
+ * Suppression et plafond des sessions d'un compte, sur la vraie table de
+ * Spring Session.
+ *
  * @since 3.2.3
  * @author Kwaite
  */
@@ -49,8 +50,16 @@ class SessionsCompteIntegrationTest extends AbstractWebIntegrationTest {
     jdbc.update(
         "INSERT INTO SPRING_SESSION (PRIMARY_ID, SESSION_ID, CREATION_TIME, LAST_ACCESS_TIME,"
             + " MAX_INACTIVE_INTERVAL, EXPIRY_TIME, PRINCIPAL_NAME)"
-            + " VALUES (:id, :id, :creation, :creation, 2592000, :creation + 2592000000, :compte)",
-        Map.of("id", id, "creation", creation, "compte", compte));
+            + " VALUES (:id, :id, :creation, :creation, 2592000, :expiration, :compte)",
+        Map.of(
+            "id",
+            id,
+            "creation",
+            creation,
+            "expiration",
+            System.currentTimeMillis() + 2_592_000_000L,
+            "compte",
+            compte));
   }
 
   private int nombre(final String compte) {
@@ -74,7 +83,8 @@ class SessionsCompteIntegrationTest extends AbstractWebIntegrationTest {
 
   @Test
   void limiter_laisseUnePlaceALaSessionEnCoursDOuverture() {
-    for (int i = 1; i <= 13; i++) {
+    final int total = SessionsCompte.MAX_SESSIONS + 3;
+    for (int i = 1; i <= total; i++) {
       session("alice", i * 1000L);
     }
     session("bob", 500);
@@ -83,7 +93,7 @@ class SessionsCompteIntegrationTest extends AbstractWebIntegrationTest {
 
     assertEquals(SessionsCompte.MAX_SESSIONS - 1, nombre("alice"));
     assertEquals(
-        5000L,
+        (total - (SessionsCompte.MAX_SESSIONS - 1) + 1) * 1000L,
         jdbc.queryForObject(
             "SELECT min(CREATION_TIME) FROM SPRING_SESSION WHERE PRINCIPAL_NAME = 'alice'",
             Map.of(),

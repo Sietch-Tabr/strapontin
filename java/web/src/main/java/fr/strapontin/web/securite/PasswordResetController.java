@@ -42,7 +42,8 @@ public class PasswordResetController {
 
   private static final Logger LOG = LoggerFactory.getLogger(PasswordResetController.class);
 
-  private static final int MAX_DEMANDES_PAR_ADRESSE = 3;
+  /* package-private : lu par les tests (même package). */
+  static final int MAX_DEMANDES_PAR_ADRESSE = 3;
 
   private final AuthenticationManager authenticationManager;
   private final AuthService authService;

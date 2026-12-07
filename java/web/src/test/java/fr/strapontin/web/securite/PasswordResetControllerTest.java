@@ -13,7 +13,10 @@ import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -174,7 +177,7 @@ class PasswordResetControllerTest {
   void motDePasseOublieEndpoint_envoiHorsRequete_reponseAvantLEnvoi() {
     when(configService.lireConfig("PUBLIC_BASE_URL"))
         .thenReturn(Optional.of("https://strapontin.fr"));
-    final java.util.List<Runnable> enAttente = new java.util.ArrayList<>();
+    final List<Runnable> enAttente = new ArrayList<>();
     final var controleur =
         new PasswordResetController(
             authenticationManager,
@@ -195,7 +198,7 @@ class PasswordResetControllerTest {
 
   @Test
   void arreterEnvoi_executeurDuControleur_estArrete() {
-    final java.util.concurrent.ExecutorService executeur = Executors.newSingleThreadExecutor();
+    final ExecutorService executeur = Executors.newSingleThreadExecutor();
     final var controleur =
         new PasswordResetController(
             authenticationManager,
@@ -225,24 +228,26 @@ class PasswordResetControllerTest {
   }
 
   @Test
-  void motDePasseOublieEndpoint_quatriemeDemandePourLaMemeAdresse_estIgnoreeSansLeLaisserVoir() {
+  void
+      motDePasseOublieEndpoint_demandeAuDelaDuQuotaPourLaMemeAdresse_estIgnoreeSansLeLaisserVoir() {
     when(configService.lireConfig("PUBLIC_BASE_URL"))
         .thenReturn(Optional.of("https://strapontin.fr"));
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i <= PasswordResetController.MAX_DEMANDES_PAR_ADRESSE; i++) {
       final var reponse = controller.motDePasseOublie(new ForgotPasswordRequest("Alice@Test.fr"));
       assertEquals(200, reponse.getStatusCode().value());
       assertEquals(Boolean.TRUE, reponse.getBody().get("succes"));
     }
 
-    verify(authService, times(3)).motDePasseOublie("alice@test.fr", "https://strapontin.fr");
+    verify(authService, times(PasswordResetController.MAX_DEMANDES_PAR_ADRESSE))
+        .motDePasseOublie("alice@test.fr", "https://strapontin.fr");
   }
 
   @Test
   void motDePasseOublieEndpoint_adressesDifferentes_quotasIndependants() {
     when(configService.lireConfig("PUBLIC_BASE_URL"))
         .thenReturn(Optional.of("https://strapontin.fr"));
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < PasswordResetController.MAX_DEMANDES_PAR_ADRESSE; i++) {
       controller.motDePasseOublie(new ForgotPasswordRequest("alice@test.fr"));
     }
 
@@ -251,10 +256,8 @@ class PasswordResetControllerTest {
     verify(authService).motDePasseOublie("bob@test.fr", "https://strapontin.fr");
   }
 
-  // PUBLIC_BASE_URL absente : ne doit jamais retomber sur le header Host de la requête entrante
-  // (Host Header Injection) — le lien de réinitialisation ne doit tout simplement pas être
-  // envoyé, avec une alerte logs_admin plutôt qu'un lien potentiellement redirigé vers un domaine
-  // contrôlé par un attaquant.
+  // Sans PUBLIC_BASE_URL, jamais de repli sur le header Host (injection) : aucun lien
+  // n'est envoyé, une alerte logs_admin est écrite.
   @Test
   void motDePasseOublieEndpoint_baseUrlNonConfiguree_neDelegueRienEtAlerte() {
     when(configService.lireConfig("PUBLIC_BASE_URL")).thenReturn(Optional.empty());

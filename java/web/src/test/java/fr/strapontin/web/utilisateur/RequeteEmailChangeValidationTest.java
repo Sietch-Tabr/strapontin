@@ -10,11 +10,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -25,8 +27,13 @@ import org.junit.jupiter.api.Test;
  */
 class RequeteEmailChangeValidationTest {
 
-  private static final Validator VALIDATOR =
-      Validation.buildDefaultValidatorFactory().getValidator();
+  private static final ValidatorFactory FABRIQUE = Validation.buildDefaultValidatorFactory();
+  private static final Validator VALIDATOR = FABRIQUE.getValidator();
+
+  @AfterAll
+  static void fermerFabrique() {
+    FABRIQUE.close();
+  }
 
   @Test
   void email_formatValide_estValide() {

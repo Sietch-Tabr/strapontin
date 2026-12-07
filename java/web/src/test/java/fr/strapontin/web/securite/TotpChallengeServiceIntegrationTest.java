@@ -29,6 +29,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 /**
  * Le compteur d'échecs TOTP sur la vraie base : des tentatives simultanées ne
  * dépassent jamais le seuil.
+ *
  * @since 3.2.3
  * @author Kwaite
  */
@@ -48,7 +49,7 @@ class TotpChallengeServiceIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void verifier_vingtCodesFauxSimultanes_neVerifieQueCinqCodes() throws Exception {
+  void verifier_codesFauxSimultanes_neVerifientQueLeNombreMaximalDeCodes() throws Exception {
     jdbc.update(
         "INSERT INTO users (id, email, role, display_username) VALUES"
             + " ('totp-simultane', 'totp-simultane@test.fr', 'user', 'totp')",
@@ -61,7 +62,7 @@ class TotpChallengeServiceIntegrationTest extends AbstractWebIntegrationTest {
         new TotpChallengeService(jdbc, userController, totpService, mock(LogAdminService.class));
 
     // Un pool dédié et un départ commun : le pool partagé pourrait exécuter les appels en série.
-    final int appelsSimultanes = 20;
+    final int appelsSimultanes = 4 * TotpChallengeService.MAX_ECHECS_TOTP;
     final ExecutorService pool = Executors.newFixedThreadPool(appelsSimultanes);
     final CountDownLatch depart = new CountDownLatch(1);
     final List<Future<ResultatTotp>> appels = new ArrayList<>();
@@ -88,9 +89,9 @@ class TotpChallengeServiceIntegrationTest extends AbstractWebIntegrationTest {
       pool.shutdownNow();
     }
 
-    assertEquals(5, verifies);
+    assertEquals(TotpChallengeService.MAX_ECHECS_TOTP, verifies);
     assertEquals(
-        5,
+        TotpChallengeService.MAX_ECHECS_TOTP,
         jdbc.queryForObject(
             "SELECT totp_failure_count FROM users WHERE id = 'totp-simultane'",
             Map.of(),

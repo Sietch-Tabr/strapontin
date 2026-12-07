@@ -17,7 +17,8 @@ import java.util.Objects;
  */
 final class VerrouillageConnexion {
 
-  private static final int MAX_ECHECS = 10;
+  /* package-private : lu par les tests (même package). */
+  static final int MAX_ECHECS = 10;
   private static final Duration FENETRE = Duration.ofMinutes(15);
 
   private final LimiteurDebit echecs =

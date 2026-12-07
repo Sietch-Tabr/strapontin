@@ -26,7 +26,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class ReauthentificationCompte {
 
-  private static final int MAX_ECHECS = 5;
+  /* package-private : lu par les tests (même package). */
+  static final int MAX_ECHECS = 5;
   private static final Duration FENETRE = Duration.ofMinutes(15);
 
   private final PasswordEncoder passwordEncoder;

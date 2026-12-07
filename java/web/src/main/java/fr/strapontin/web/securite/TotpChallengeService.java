@@ -21,7 +21,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class TotpChallengeService {
 
-  private static final int MAX_ECHECS_TOTP = 5;
+  /* package-private : lu par les tests (même package). */
+  static final int MAX_ECHECS_TOTP = 5;
 
   private final NamedParameterJdbcTemplate jdbc;
   private final UserController userController;

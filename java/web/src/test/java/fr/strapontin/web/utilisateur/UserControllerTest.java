@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.*;
 
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.securite.SessionsCompte;
 import fr.strapontin.web.securite.UtilisateurDetails;
@@ -111,12 +112,12 @@ class UserControllerTest {
   @Test
   void supprimerCompte_reauthentificationRefusee_neSupprimeRien() {
     final Authentication auth = authPour("user-1", "user");
-    doThrow(new fr.strapontin.web.ErreurMetier("Mot de passe ou code incorrect.", 422))
+    doThrow(new ErreurMetier("Mot de passe ou code incorrect.", 422))
         .when(reauthentification)
         .exiger(any(UtilisateurDetails.class), eq("faux"), isNull());
 
     assertThrows(
-        fr.strapontin.web.ErreurMetier.class,
+        ErreurMetier.class,
         () ->
             controller.supprimerCompte(
                 new RequeteSuppressionCompte("faux", null), auth, httpRequest));
@@ -128,12 +129,12 @@ class UserControllerTest {
   @Test
   void majIdentifiant_reauthentificationRefusee_neChangeRien() {
     final Authentication auth = authPour("user-1", "user");
-    doThrow(new fr.strapontin.web.ErreurMetier("Mot de passe ou code incorrect.", 422))
+    doThrow(new ErreurMetier("Mot de passe ou code incorrect.", 422))
         .when(reauthentification)
         .exiger(any(UtilisateurDetails.class), eq("faux"), isNull());
 
     assertThrows(
-        fr.strapontin.web.ErreurMetier.class,
+        ErreurMetier.class,
         () -> controller.majIdentifiant(new RequeteIdentifiant("bob", "faux", null), auth));
 
     verify(utilisateurRepository, never()).majIdentifiant(anyString(), anyString());
@@ -188,9 +189,8 @@ class UserControllerTest {
     verify(sessionRepository).deleteById("id-b");
   }
 
-  // régression — un second contrôle manuel plus strict que la validation Bean
-  // rejetait à tort les identifiants contenant un point ou un tiret, pourtant autorisés par
-  // RequeteIdentifiant.
+  // Un point ou un tiret est autorisé par RequeteIdentifiant : aucun second contrôle
+  // plus strict ne doit le rejeter.
   @Test
   void majIdentifiant_avecPointEtTiret_neRejettePasEtDelegueAuRepository() {
     final RequeteIdentifiant requete = new RequeteIdentifiant("jean.dupont-2", "mdp", null);
@@ -229,27 +229,28 @@ class UserControllerTest {
   }
 
   @Test
-  void changerMotDePasse_cinqMotsDePasseActuelsIncorrects_bloqueEtJournaliseUneFois() {
+  void changerMotDePasse_seuilDeMotsDePasseIncorrects_bloqueEtJournaliseUneFois() {
     when(passwordEncoder.matches("faux", "")).thenReturn(false);
     final RequeteMotDePasse requete = new RequeteMotDePasse("faux", "nouveau123456789");
     final Authentication auth = authPour("user-1", "user");
 
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < UserController.MAX_ECHECS_MOT_DE_PASSE; i++) {
       assertEquals(
           HttpStatus.BAD_REQUEST, controller.changerMotDePasse(requete, auth).getStatusCode());
     }
-    final ResponseEntity<Map<String, Object>> sixieme = controller.changerMotDePasse(requete, auth);
+    final ResponseEntity<Map<String, Object>> auSeuil = controller.changerMotDePasse(requete, auth);
 
-    assertEquals(HttpStatus.TOO_MANY_REQUESTS, sixieme.getStatusCode());
+    assertEquals(HttpStatus.TOO_MANY_REQUESTS, auSeuil.getStatusCode());
     verify(logAdminService, times(1)).logAdmin(eq("warn"), eq("auth"), anyString(), anyMap());
-    verify(passwordEncoder, times(5)).matches(anyString(), anyString());
+    verify(passwordEncoder, times(UserController.MAX_ECHECS_MOT_DE_PASSE))
+        .matches(anyString(), anyString());
   }
 
   @Test
   void changerMotDePasse_blocage_nAffectePasUnAutreUtilisateur() {
     when(passwordEncoder.matches("faux", "")).thenReturn(false);
     final RequeteMotDePasse requete = new RequeteMotDePasse("faux", "nouveau123456789");
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i <= UserController.MAX_ECHECS_MOT_DE_PASSE; i++) {
       controller.changerMotDePasse(requete, authPour("user-1", "user"));
     }
 

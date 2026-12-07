@@ -29,6 +29,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+/**
+ * Tests du contrôle du mot de passe et du code de double authentification.
+ *
+ * @since 3.2.3
+ * @author Kwaite
+ */
 class ReauthentificationCompteTest {
 
   private final PasswordEncoder encodeur = mock(PasswordEncoder.class);
@@ -53,12 +59,12 @@ class ReauthentificationCompteTest {
   }
 
   @Test
-  void exiger_succesApresQuatreEchecs_remetLeCompteurAZero() {
-    for (int i = 0; i < 4; i++) {
+  void exiger_succesJusteAvantLeSeuil_remetLeCompteurAZero() {
+    for (int i = 0; i < ReauthentificationCompte.MAX_ECHECS - 1; i++) {
       assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
     }
     assertDoesNotThrow(() -> reauthentification.exiger(utilisateur, "bon", null));
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < ReauthentificationCompte.MAX_ECHECS - 1; i++) {
       assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
     }
 
@@ -123,8 +129,8 @@ class ReauthentificationCompteTest {
   }
 
   @Test
-  void exiger_cinqEchecs_bloqueMemeAvecLeBonMotDePasse() {
-    for (int i = 0; i < 5; i++) {
+  void exiger_seuilDEchecsAtteint_bloqueMemeAvecLeBonMotDePasse() {
+    for (int i = 0; i < ReauthentificationCompte.MAX_ECHECS; i++) {
       assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
     }
 
@@ -135,8 +141,8 @@ class ReauthentificationCompteTest {
   }
 
   @Test
-  void exiger_vingtEssaisSimultanes_neVerifientQueCinqMotsDePasse() throws Exception {
-    final int essais = 20;
+  void exiger_essaisSimultanes_neVerifientQueLeNombreMaximalDeMotsDePasse() throws Exception {
+    final int essais = 4 * ReauthentificationCompte.MAX_ECHECS;
     final AtomicInteger verifications = new AtomicInteger();
     when(encodeur.matches("faux", "hash"))
         .thenAnswer(
@@ -168,6 +174,6 @@ class ReauthentificationCompteTest {
       pool.shutdownNow();
     }
 
-    assertEquals(5, verifications.get());
+    assertEquals(ReauthentificationCompte.MAX_ECHECS, verifications.get());
   }
 }
