@@ -14,12 +14,14 @@ import fr.strapontin.web.config.ConfigService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
 
 /**
@@ -225,5 +227,11 @@ class PasswordResetControllerTest {
     final var reponse = controller.typeToken("token");
 
     assertEquals("reset", reponse.getBody().get("type"));
+  }
+
+  // L'ouverture de session écrit dans le contexte du fil : il ne doit pas fuir vers un autre test.
+  @AfterEach
+  void nettoyerContexteDeSecurite() {
+    SecurityContextHolder.clearContext();
   }
 }
