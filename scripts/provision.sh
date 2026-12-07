@@ -234,7 +234,7 @@ pct exec "$VMID" -- bash -c "
     wget -qO /usr/share/keyrings/adoptium.asc \
         https://packages.adoptium.net/artifactory/api/gpg/key/public
     gpg --show-keys --with-colons /usr/share/keyrings/adoptium.asc \
-        | awk -F: '\$1==\"fpr\" {print \$10}' | grep -qx $EMPREINTE_CLE_ADOPTIUM \
+        | awk -F: '\$1==\"pub\" {n++} \$1==\"fpr\" && !f {f=\$10} END {exit !(n==1 && f==\"$EMPREINTE_CLE_ADOPTIUM\")}' \
         || { echo \"Empreinte inattendue pour la clé Adoptium : installation refusée\" >&2; exit 1; }
     CODENAME=\$(lsb_release -cs)
     echo \"deb [signed-by=/usr/share/keyrings/adoptium.asc] https://packages.adoptium.net/artifactory/deb \${CODENAME} main\" \
@@ -254,7 +254,7 @@ pct exec "$VMID" -- bash -c "
     CODENAME=\$(lsb_release -cs)
     curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc > /tmp/postgresql.asc
     gpg --show-keys --with-colons /tmp/postgresql.asc \
-        | awk -F: '\$1==\"fpr\" {print \$10}' | grep -qx $EMPREINTE_CLE_POSTGRESQL \
+        | awk -F: '\$1==\"pub\" {n++} \$1==\"fpr\" && !f {f=\$10} END {exit !(n==1 && f==\"$EMPREINTE_CLE_POSTGRESQL\")}' \
         || { echo \"Empreinte inattendue pour la clé PostgreSQL : installation refusée\" >&2; exit 1; }
     gpg --dearmor -o /usr/share/keyrings/postgresql.gpg < /tmp/postgresql.asc
     rm -f /tmp/postgresql.asc
