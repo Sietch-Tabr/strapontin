@@ -64,16 +64,17 @@ public class FusionProduitsEventimService {
                 + " WHERE o.source = 'eventim' AND e.date >= CURRENT_DATE"
                 + " AND e.salle_id IS NOT NULL AND "
                 + produit
-                + " IS NOT NULL)"
-                + " SELECT a.id AS evt_a, b.id AS evt_b FROM p a JOIN p b"
-                + " ON b.produit = a.produit AND b.date = a.date AND b.salle_id = a.salle_id"
-                + " AND a.id < b.id"
+                + " IS NOT NULL),"
+                + " c AS (SELECT produit, date, salle_id FROM p"
+                + " GROUP BY produit, date, salle_id HAVING count(*) = 2)"
+                + " SELECT a.id AS evt_a, b.id AS evt_b FROM p a"
+                + " JOIN c ON c.produit = a.produit AND c.date = a.date AND c.salle_id = a.salle_id"
+                + " JOIN p b ON b.produit = a.produit AND b.date = a.date"
+                + " AND b.salle_id = a.salle_id AND a.id < b.id"
                 + " WHERE (a.heure IS NULL OR b.heure IS NULL"
                 + " OR abs(extract(epoch FROM (a.heure - b.heure))) <= :ecartSecondes)"
                 + " AND (a.artiste_id IS NULL OR b.artiste_id IS NULL"
-                + " OR a.artiste_id = b.artiste_id)"
-                + " AND (SELECT count(*) FROM p x WHERE x.produit = a.produit"
-                + " AND x.date = a.date AND x.salle_id = a.salle_id) = 2",
+                + " OR a.artiste_id = b.artiste_id)",
             Map.of(CLE_ECART_SECONDES, ReglesCommunes.ECART_MAX_HEURE_SECONDES));
     int fusions = 0;
     for (final Map<String, Object> paire : paires) {
