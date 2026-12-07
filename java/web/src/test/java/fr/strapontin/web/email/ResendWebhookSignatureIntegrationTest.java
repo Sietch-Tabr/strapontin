@@ -5,6 +5,10 @@
 package fr.strapontin.web.email;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -19,6 +23,11 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.flywaydb.core.Flyway;
@@ -47,6 +56,7 @@ class ResendWebhookSignatureIntegrationTest extends AbstractWebIntegrationTest {
   private static NamedParameterJdbcTemplate jdbc;
   private EmailAlerteService alertes;
   private ResendWebhookController controller;
+  private LogAdminService journal;
 
   @BeforeAll
   static void migrerBase() {
@@ -65,14 +75,11 @@ class ResendWebhookSignatureIntegrationTest extends AbstractWebIntegrationTest {
     final ConfigService config = mock(ConfigService.class);
     when(config.lireConfig("RESEND_WEBHOOK_SECRET")).thenReturn(Optional.of(SECRET));
     alertes = mock(EmailAlerteService.class);
+    journal = mock(LogAdminService.class);
     when(alertes.envoyerNotificationBounce("destinataire@test.fr")).thenReturn(true);
     controller =
         new ResendWebhookController(
-            config,
-            alertes,
-            new ObjectMapper(),
-            mock(LogAdminService.class),
-            new EvenementsWebhookRecus(jdbc));
+            config, alertes, new ObjectMapper(), journal, new EvenementsWebhookRecus(jdbc));
   }
 
   private static String signer(final String id, final String horodatage, final String corps)
@@ -123,22 +130,58 @@ class ResendWebhookSignatureIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void recevoirEvenement_envoiDeLAlerteEnEchec_n_enregistrePasLEvenementEtLeRejeuEstTraite()
-      throws Exception {
+  void recevoirEvenement_alerteEnEchec_resteRejouableSansRepeterLaTrace() throws Exception {
     when(alertes.envoyerNotificationBounce("destinataire@test.fr")).thenReturn(false, true);
     final String horodatage = String.valueOf(Instant.now().getEpochSecond());
     final String signature = signer("msg_3", horodatage, CORPS);
 
     controller.recevoirEvenement("msg_3", horodatage, signature, CORPS);
-    final int apresEchec =
-        jdbc.queryForObject("SELECT count(*) FROM webhooks_resend_recus", Map.of(), Integer.class);
+    final String etatApresEchec = etat("msg_3");
     controller.recevoirEvenement("msg_3", horodatage, signature, CORPS);
     controller.recevoirEvenement("msg_3", horodatage, signature, CORPS);
 
-    assertEquals(0, apresEchec);
+    assertEquals("echec_alerte", etatApresEchec);
+    assertEquals("termine", etat("msg_3"));
     verify(alertes, times(2)).envoyerNotificationBounce("destinataire@test.fr");
-    assertEquals(
-        1,
-        jdbc.queryForObject("SELECT count(*) FROM webhooks_resend_recus", Map.of(), Integer.class));
+    verify(journal, times(1)).logAdmin(eq("warn"), eq("web"), anyString(), anyMap());
+  }
+
+  @Test
+  void recevoirEvenement_deuxLivraisonsSimultanees_sontTraiteesUneSeuleFois() throws Exception {
+    final String horodatage = String.valueOf(Instant.now().getEpochSecond());
+    final String signature = signer("msg_4", horodatage, CORPS);
+    final CountDownLatch alerteEnCours = new CountDownLatch(1);
+    final CountDownLatch liberation = new CountDownLatch(1);
+    when(alertes.envoyerNotificationBounce("destinataire@test.fr"))
+        .thenAnswer(
+            _ -> {
+              alerteEnCours.countDown();
+              liberation.await(10, TimeUnit.SECONDS);
+              return true;
+            });
+    final ExecutorService executeur = Executors.newSingleThreadExecutor();
+    try {
+      final Future<?> premiere =
+          executeur.submit(
+              () -> controller.recevoirEvenement("msg_4", horodatage, signature, CORPS));
+      assertTrue(alerteEnCours.await(10, TimeUnit.SECONDS));
+
+      // La première livraison tient encore l'événement : la seconde est acquittée sans effet.
+      final var seconde = controller.recevoirEvenement("msg_4", horodatage, signature, CORPS);
+      liberation.countDown();
+      premiere.get(10, TimeUnit.SECONDS);
+
+      assertEquals(HttpStatus.OK, seconde.getStatusCode());
+      verify(alertes, times(1)).envoyerNotificationBounce("destinataire@test.fr");
+    } finally {
+      executeur.shutdownNow();
+    }
+  }
+
+  private String etat(final String svixId) {
+    return jdbc.queryForObject(
+        "SELECT etat FROM webhooks_resend_recus WHERE svix_id = :id",
+        Map.of("id", svixId),
+        String.class);
   }
 }

@@ -111,16 +111,21 @@ public class ResendWebhookController {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
 
-    // Déjà traité : acquitté sans retraitement. Enregistré après succès seulement,
-    // pour que le rejeu d'un échec soit pris en compte.
-    final boolean dedoublonnable = svixId != null && !svixId.isBlank();
-    if (dedoublonnable && evenementsRecus.dejaTraite(svixId)) {
-      LOG.info("Webhook Resend déjà traité, ignoré");
+    if (svixId == null || svixId.isBlank()) {
+      traiterEvenement(corpsRaw, svixId, false);
       return ResponseEntity.ok().build();
     }
-    if (traiterEvenement(corpsRaw, svixId) && dedoublonnable) {
-      evenementsRecus.marquerTraite(svixId);
+    // Réservé avant le traitement : une livraison simultanée ou déjà traitée est acquittée
+    // sans effet, un échec d'alerte laisse l'événement rejouable.
+    final EvenementsWebhookRecus.Reservation reservation = evenementsRecus.reserver(svixId);
+    if (reservation == EvenementsWebhookRecus.Reservation.REFUSEE) {
+      LOG.info("Webhook Resend déjà traité ou en cours, ignoré");
+      return ResponseEntity.ok().build();
     }
+    final boolean abouti =
+        traiterEvenement(
+            corpsRaw, svixId, reservation == EvenementsWebhookRecus.Reservation.REPRISE);
+    evenementsRecus.terminer(svixId, abouti);
     return ResponseEntity.ok().build();
   }
 
@@ -129,13 +134,15 @@ public class ResendWebhookController {
    * @param corpsRaw corps JSON brut de l'événement
    * @param svixId identifiant de l'événement, mémorisé dans le
    *     meta logs_admin pour permettre un rejeu ciblé
+   * @param traceDejaEcrite vrai pour un rejeu : la trace de l'incident existe déjà
    * @return vrai si le traitement est allé au bout, faux sur erreur
    */
   /* package-private : visibilité élargie pour ResendWebhookControllerTest (même
    * package). */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  boolean traiterEvenement(final String corpsRaw, final String svixId) {
+  boolean traiterEvenement(
+      final String corpsRaw, final String svixId, final boolean traceDejaEcrite) {
     try {
       final JsonNode racine = objectMapper.readTree(corpsRaw);
       final String type = racine.path("type").asString("");
@@ -145,10 +152,15 @@ public class ResendWebhookController {
       // traitement : une plainte spam menace la réputation d'envoi du domaine
       // au moins autant qu'un bounce.
       if (EVENEMENT_BOUNCE.equals(type)) {
-        traiterIncidentEmail("Bounce", "bounce email reçu", emailDestinataire, svixId);
+        if (!traceDejaEcrite) {
+          traiterIncidentEmail("Bounce", "bounce email reçu", emailDestinataire, svixId);
+        }
         return emailAlerteService.envoyerNotificationBounce(emailDestinataire);
       } else if (EVENEMENT_PLAINTE_SPAM.equals(type)) {
-        traiterIncidentEmail("Plainte spam", "plainte spam email reçue", emailDestinataire, svixId);
+        if (!traceDejaEcrite) {
+          traiterIncidentEmail(
+              "Plainte spam", "plainte spam email reçue", emailDestinataire, svixId);
+        }
         return emailAlerteService.envoyerNotificationPlainteSpam(emailDestinataire);
       } else if (EVENEMENT_SUPPRESSION_AJOUTEE.equals(type)
           || EVENEMENT_SUPPRESSION_RETIREE.equals(type)) {
