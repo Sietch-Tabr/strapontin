@@ -26,6 +26,11 @@ class SaisieJournalTest {
   }
 
   @Test
+  void neutraliser_marquesBidirectionnelles_sontRemplaceesParDesEspaces() {
+    assertEquals("a b c d e", SaisieJournal.neutraliser("a\u202Eb\u2066c\u2069d\u200Fe", 100));
+  }
+
+  @Test
   void neutraliser_valeurTropLongue_estTronqueeALaLimite() {
     final String resultat = SaisieJournal.neutraliser("x".repeat(500), 40);
 

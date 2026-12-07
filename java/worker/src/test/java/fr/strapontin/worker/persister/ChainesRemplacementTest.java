@@ -34,7 +34,7 @@ class ChainesRemplacementTest {
 
     ChainesRemplacement.resoudre(remplacements);
 
-    assertEquals(2, remplacements.size());
+    assertEquals(Map.of("a", "a", "b", "a"), remplacements);
   }
 
   @Test

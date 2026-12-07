@@ -66,8 +66,8 @@ public class ResendWebhookController {
   }
 
   /**
-   * Reçoit et traite un événement webhook Resend — 400 si
-   * RESEND_WEBHOOK_SECRET absent, 401 si signature invalide.
+   * Reçoit et traite un événement webhook Resend — 401 si
+   * RESEND_WEBHOOK_SECRET absent ou si la signature est invalide.
    * @param svixId header svix-id (identifiant unique)
    * @param svixTimestamp header svix-timestamp
    * @param svixSignature header svix-signature

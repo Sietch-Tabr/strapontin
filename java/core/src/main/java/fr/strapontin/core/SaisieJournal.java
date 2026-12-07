@@ -27,7 +27,10 @@ public final class SaisieJournal {
     if (valeur == null) {
       return "";
     }
-    final String propre = valeur.replaceAll("[\\p{Cntrl}\\u0085\\u2028\\u2029]", " ");
+    // Les marques bidirectionnelles retourneraient l'affichage d'un journal ou d'un e-mail.
+    final String propre =
+        valeur.replaceAll(
+            "[\\p{Cntrl}\\u0085\\u2028\\u2029\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]", " ");
     if (propre.length() <= max) {
       return propre;
     }

@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -82,7 +83,7 @@ final class EventimLieuxFetcher {
     this.webId = webId;
     this.chargeur = chargeur;
     this.attente = attente;
-    this.horloge = horloge;
+    this.horloge = Objects.requireNonNull(horloge, "horloge");
   }
 
   /**

@@ -325,7 +325,9 @@ function demanderProfil() {
 }
 
 function demanderIdentifiant() {
-  if ((identifiant.value ?? "") === (profil.value?.identifiant ?? "")) {
+  // Le serveur retire les espaces autour et passe en minuscules : même comparaison ici.
+  const saisi = (identifiant.value ?? "").trim().toLowerCase();
+  if (saisi === (profil.value?.identifiant ?? "")) {
     afficherToast("Aucune modification de l'identifiant à enregistrer.", "info");
     return;
   }

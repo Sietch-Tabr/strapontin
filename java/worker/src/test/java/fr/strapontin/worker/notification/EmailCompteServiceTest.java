@@ -21,8 +21,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,7 +75,7 @@ class EmailCompteServiceTest {
     final Emails emailsMock = mock(Emails.class);
     when(resendMock.emails()).thenReturn(emailsMock);
     final ZoneId paris = ZoneId.of("Europe/Paris");
-    final Clock horloge = Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), paris);
+    final Clock horloge = Clock.fixed(Instant.parse("2026-12-07T23:30:00Z"), paris);
     final EmailCompteService service =
         new EmailCompteService(configService, gestionQuotaResendWorker, cle -> resendMock, horloge);
 
@@ -86,9 +84,8 @@ class EmailCompteServiceTest {
     final ArgumentCaptor<CreateEmailOptions> options =
         ArgumentCaptor.forClass(CreateEmailOptions.class);
     verify(emailsMock).send(options.capture());
-    final String dateLimite =
-        DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH)
-            .format(LocalDate.now(horloge).plusDays(15));
+    // 23 h 30 UTC est déjà le 8 décembre à Paris : 8 + 15 jours.
+    final String dateLimite = "23 décembre 2026";
     assertTrue(options.getValue().getHtml().contains("avant le " + dateLimite + " inclus"));
     assertTrue(options.getValue().getText().contains("avant le " + dateLimite + " inclus"));
     assertTrue(options.getValue().getText().contains("Me reconnecter : https://strapontin.fr"));

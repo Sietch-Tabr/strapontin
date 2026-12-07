@@ -13,7 +13,9 @@ import fr.strapontin.core.ConcertBrut;
 import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.ResultatRegion;
 import fr.strapontin.sources.http.ConstantesSources;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,10 +28,10 @@ import org.springframework.web.client.RestClient;
 class EventimSourceTest {
 
   // Horloge figée une fois pour la classe : un test à cheval sur minuit reste stable.
-  private static final java.time.Clock HORLOGE =
-      java.time.Clock.fixed(
-          LocalDate.now().atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant(),
-          java.time.ZoneId.systemDefault());
+  private static final Clock HORLOGE =
+      Clock.fixed(
+          LocalDate.now().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(),
+          ZoneId.systemDefault());
   private static final LocalDate AUJOURD_HUI = LocalDate.now(HORLOGE);
 
   // --- Fixtures ---

@@ -42,11 +42,20 @@ final class PassEventim {
     return finDeNuit(date, jourFin, fin) ? null : jourFin;
   }
 
+  // Heure de fin lue dans « AAAA-MM-JJThh », 24 si l'API n'en donne pas de lisible.
+  private static int heureDe(final String fin) {
+    if (fin.length() < LONGUEUR_DATE + 3
+        || !Character.isDigit(fin.charAt(11))
+        || !Character.isDigit(fin.charAt(12))) {
+      return 24;
+    }
+    return Integer.parseInt(fin.substring(11, 13));
+  }
+
   // Un concert à minuit pile qui finit au petit matin n'est pas un pass.
   private static boolean finDeNuit(final String date, final String jourFin, final String fin) {
     final boolean lendemain = LocalDate.parse(date).plusDays(1).toString().equals(jourFin);
-    final int heureFin =
-        fin.length() >= LONGUEUR_DATE + 3 ? Integer.parseInt(fin.substring(11, 13)) : 24;
+    final int heureFin = heureDe(fin);
     return lendemain && heureFin < HEURE_FIN_DE_NUIT_MAX;
   }
 }

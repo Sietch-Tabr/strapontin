@@ -6,6 +6,7 @@ package fr.strapontin.sources.eventim;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -66,6 +67,16 @@ class MapeurProduitEventimPassTest {
 
     assertNull(concert.finDePass());
     assertFalse(concert.dateAConfirmer());
+  }
+
+  @Test
+  void mapper_heureDeFinIllisible_gardeLeConcertSansLeRejeter() {
+    final ConcertBrut concert =
+        MapeurProduitEventim.mapper(
+            produit("2098-05-15T00:00:00+02:00", "2098-05-16Tzz:00:00+02:00"), "Kyo", null);
+
+    assertNotNull(concert);
+    assertEquals("2098-05-16", concert.finDePass());
   }
 
   @Test

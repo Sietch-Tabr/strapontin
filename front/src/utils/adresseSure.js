@@ -2,7 +2,9 @@
 export function adresseSure(adresse, origine) {
   try {
     const url = new URL(adresse || "/", origine);
-    return url.origin === origine ? url.pathname + url.search + url.hash : "/";
+    // Un chemin commençant par « // » se lirait comme une adresse d'un autre hôte.
+    const chemin = (url.pathname + url.search + url.hash).replace(/^\/+/, "/");
+    return url.origin === origine ? chemin : "/";
   } catch {
     return "/";
   }

@@ -22,6 +22,17 @@ describe("adresseSure", () => {
     expect(adresseSure("//evil.example/x", ORIGINE)).toBe("/");
   });
 
+  it("ne rend jamais un chemin qui se lirait comme un autre hôte", () => {
+    for (const adresse of [
+      "/.//evil.example",
+      "/a/..//evil.example",
+      `${ORIGINE}//evil.example`,
+    ]) {
+      const resultat = adresseSure(adresse, ORIGINE);
+      expect(new URL(resultat, ORIGINE).origin).toBe(ORIGINE);
+    }
+  });
+
   it("refuse le protocole javascript", () => {
     expect(adresseSure("javascript:alert(1)", ORIGINE)).toBe("/");
   });

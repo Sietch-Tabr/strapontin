@@ -174,11 +174,18 @@ export function useReferentielAdmin({
           return;
         }
         nomEnregistre = true;
+        edition.nomAfficheInitial = edition.nomAffiche || "";
       }
+      const echangeAvecServeur =
+        nomEnregistre || edition.plusieursScenes !== edition.plusieursScenesInitial;
       if (await sauvegarderPlusieursScenes()) {
         fermerEdition();
-        afficherToast("Modifications enregistrées.", "succes");
-        await charger();
+        if (echangeAvecServeur) {
+          afficherToast("Modifications enregistrées.", "succes");
+          await charger();
+        } else {
+          afficherToast("Aucune modification à enregistrer.", "info");
+        }
       } else {
         afficherToast(
           nomEnregistre
