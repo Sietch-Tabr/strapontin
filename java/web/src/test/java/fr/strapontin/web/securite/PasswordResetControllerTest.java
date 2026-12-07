@@ -98,16 +98,18 @@ class PasswordResetControllerTest {
   void reinitialiserMotDePasse_identifiantAvecPointEtTiret_passeLaValidationFormat() {
     // Si le format est valide, activerCompteInvite est appelé (pas un retour 400 format).
     // On simule un token invalide pour vérifier que la validation format ne bloque pas.
-    doThrow(new RuntimeException("token simulé invalide"))
+    // Une exception propre à ce test : un rejet du format lèverait ErreurMetier, pas celle-ci.
+    doThrow(new IllegalStateException("token simulé invalide"))
         .when(authService)
         .activerCompteInvite(anyString(), anyString(), anyString());
     assertThrows(
-        RuntimeException.class,
+        IllegalStateException.class,
         () ->
             controller.reinitialiserMotDePasse(
                 new ResetPasswordRequest("token", "motdepasse12345", "alice.dupont-2"),
                 mock(HttpServletRequest.class)),
         "alice.dupont-2 doit passer la validation de format et atteindre activerCompteInvite");
+    verify(authService).activerCompteInvite("token", "alice.dupont-2", "motdepasse12345");
   }
 
   @Test

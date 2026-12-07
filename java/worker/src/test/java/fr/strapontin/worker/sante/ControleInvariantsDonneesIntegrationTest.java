@@ -36,6 +36,8 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
   @BeforeEach
   void setUp() {
+    // Le nettoyage commun ne vide pas les sessions : un échec laisserait 501 lignes aux tests suivants.
+    jdbc.update("DELETE FROM spring_session", Map.of());
     controle = new ControleInvariantsDonnees(jdbc, signalements);
   }
 

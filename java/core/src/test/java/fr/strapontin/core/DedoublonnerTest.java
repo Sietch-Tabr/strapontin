@@ -153,8 +153,15 @@ class DedoublonnerTest {
     assertEquals(1, resultat.size());
     final var r = resultat.get(0);
     assertEquals("Radiohead", r.artiste());
+    assertEquals("2025-06-15", r.date());
+    assertEquals("20:00", r.heure());
+    assertEquals("Zénith Paris", r.salle());
     assertEquals("Paris", r.ville());
+    assertEquals("75", r.dept());
     assertEquals("https://example.com", r.url());
+    assertEquals("ticketmaster", r.source());
+    assertEquals("music", r.classification());
+    assertEquals("Rock", r.genre());
   }
 
   // --- Passe exacte ---

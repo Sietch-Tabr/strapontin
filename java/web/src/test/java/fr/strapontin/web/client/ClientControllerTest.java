@@ -5,7 +5,6 @@
 package fr.strapontin.web.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -123,7 +122,8 @@ class ClientControllerTest {
 
     final ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), captor.capture());
-    assertTrue(captor.getValue().size() <= 20);
+    // url et userAgent sont déjà présents : le plafond est atteint exactement.
+    assertEquals(20, captor.getValue().size());
   }
 
   // une clé meta arbitraire de plusieurs Mo permettait sinon de faire grossir sans borne une

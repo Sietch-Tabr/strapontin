@@ -4,13 +4,16 @@
  */
 package fr.strapontin.web.utilisateur;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.constraints.Size;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -46,11 +49,16 @@ class RequeteEmailChangeValidationTest {
   }
 
   @Test
-  void email_tropLong_estRejete() {
-    final String local = "a".repeat(250);
+  void email_tropLong_estRejeteParLaContrainteDeTaille() {
+    // Valide pour @Email (partie locale de 64, étiquettes de 63) mais de 259 caractères.
+    final String domaine = ("b".repeat(63) + ".").repeat(3) + "fr";
     final Set<ConstraintViolation<RequeteEmailChange>> violations =
-        VALIDATOR.validate(new RequeteEmailChange(local + "@test.fr", "mdp", null));
-    assertFalse(violations.isEmpty());
+        VALIDATOR.validate(new RequeteEmailChange("a".repeat(64) + "@" + domaine, "mdp", null));
+    assertEquals(
+        Set.of(Size.class),
+        violations.stream()
+            .map(v -> v.getConstraintDescriptor().getAnnotation().annotationType())
+            .collect(Collectors.toSet()));
   }
 
   @Test

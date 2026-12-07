@@ -15,7 +15,11 @@ import fr.strapontin.web.utilisateur.UserController;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -44,7 +48,7 @@ class TotpChallengeServiceIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void verifier_vingtCodesFauxSimultanes_neVerifieQueCinqCodes() {
+  void verifier_vingtCodesFauxSimultanes_neVerifieQueCinqCodes() throws Exception {
     jdbc.update(
         "INSERT INTO users (id, email, role, display_username) VALUES"
             + " ('totp-simultane', 'totp-simultane@test.fr', 'user', 'totp')",
@@ -56,20 +60,33 @@ class TotpChallengeServiceIntegrationTest extends AbstractWebIntegrationTest {
     final TotpChallengeService service =
         new TotpChallengeService(jdbc, userController, totpService, mock(LogAdminService.class));
 
-    final List<CompletableFuture<ResultatTotp>> appels = new ArrayList<>();
-    for (int i = 0; i < 20; i++) {
-      appels.add(
-          CompletableFuture.supplyAsync(
-              () ->
-                  service.verifier(
+    // Un pool dédié et un départ commun : le pool partagé pourrait exécuter les appels en série.
+    final int appelsSimultanes = 20;
+    final ExecutorService pool = Executors.newFixedThreadPool(appelsSimultanes);
+    final CountDownLatch depart = new CountDownLatch(1);
+    final List<Future<ResultatTotp>> appels = new ArrayList<>();
+    long verifies;
+    try {
+      for (int i = 0; i < appelsSimultanes; i++) {
+        appels.add(
+            pool.submit(
+                () -> {
+                  depart.await();
+                  return service.verifier(
                       new TotpChallengeService.ChallengeTotp(
-                          "totp-simultane", "totp", "000000", "127.0.0.1"))));
+                          "totp-simultane", "totp", "000000", "127.0.0.1"));
+                }));
+      }
+      depart.countDown();
+      verifies = 0;
+      for (final Future<ResultatTotp> appel : appels) {
+        if (appel.get(30, TimeUnit.SECONDS).statut() != ResultatTotp.Statut.DEJA_VERROUILLE) {
+          verifies++;
+        }
+      }
+    } finally {
+      pool.shutdownNow();
     }
-    final long verifies =
-        appels.stream()
-            .map(CompletableFuture::join)
-            .filter(r -> r.statut() != ResultatTotp.Statut.DEJA_VERROUILLE)
-            .count();
 
     assertEquals(5, verifies);
     assertEquals(
