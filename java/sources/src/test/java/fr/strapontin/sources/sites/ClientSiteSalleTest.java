@@ -78,6 +78,7 @@ class ClientSiteSalleTest {
         .andRespond(withSuccess("ok", MediaType.TEXT_HTML));
 
     assertEquals("ok", client.lire("https://exemple.fr/agenda"));
+    serveur.verify();
   }
 
   @Test
@@ -106,6 +107,7 @@ class ClientSiteSalleTest {
         .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
     assertThrows(HttpClientErrorException.class, () -> client.lire("https://exemple.fr/agenda"));
+    serveur.verify();
   }
 
   @Test
@@ -119,6 +121,7 @@ class ClientSiteSalleTest {
         .andRespond(withSuccess("x".repeat(LectureBornee.MAX_PAGE + 1), MediaType.TEXT_HTML));
 
     assertThrows(IllegalStateException.class, () -> client.lire("https://exemple.fr/agenda"));
+    serveur.verify();
   }
 
   private List<Duration> pausesApresDeuxLectures(final String crawlDelay, final Duration delai) {
@@ -139,6 +142,7 @@ class ClientSiteSalleTest {
         .andRespond(withSuccess("b", MediaType.TEXT_HTML));
     client.lire("https://exemple.fr/a");
     client.lire("https://exemple.fr/b");
+    serveur.verify();
     return pauses;
   }
 

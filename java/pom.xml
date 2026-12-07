@@ -35,7 +35,7 @@
     </licenses>
 
     <properties>
-        <!-- Version CI-friendly : un seul bump ici met à jour parent + 4 modules enfants -->
+        <!-- Version CI-friendly : un seul bump ici met à jour parent + 7 modules enfants -->
         <revision>3.2.4</revision>
         <java.version>27</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -100,7 +100,7 @@
                              (chemin relatif au fichier de configuration lui-même, non auto-résolu). -->
                         <propertyExpansion>config_loc=${maven.multiModuleProjectDirectory}</propertyExpansion>
                         <!-- Bloquant depuis v2.9.1 (existant nettoyé à 0 violation, confirmé par
-                             un run réel sur les 4 modules avant bascule). -->
+                             un run réel sur les 7 modules avant bascule). -->
                         <failOnViolation>true</failOnViolation>
                         <violationSeverity>warning</violationSeverity>
                     </configuration>
@@ -153,7 +153,7 @@
                             <ruleset>${maven.multiModuleProjectDirectory}/pmd-ruleset.xml</ruleset>
                         </rulesets>
                         <!-- Bloquant depuis v2.9.1 (existant nettoyé à 0 violation, confirmé par
-                             un run réel sur les 4 modules avant bascule). -->
+                             un run réel sur les 7 modules avant bascule). -->
                         <failOnViolation>true</failOnViolation>
                         <!-- Aucun rapport HTML JXR généré : sans ce réglage, chaque module
                              avertit qu'aucune source XRef n'est disponible. -->
