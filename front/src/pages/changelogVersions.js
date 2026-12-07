@@ -12,6 +12,7 @@ export const versionsChangelog = [
           "Le badge « Date à confirmer » est lu par les lecteurs d'écran avec son explication, et s'affiche aussi sur l'accueil et Découverte.",
           "Quand une billetterie annonce plusieurs préventes, c'est la prochaine à ouvrir qui est retenue.",
           "Fusionner deux salles garde l'indicateur « plusieurs scènes » de l'une ou de l'autre.",
+          "Quand Eventim renvoie plus de séances d'un artiste que la page ne peut en lire d'un coup, la lecture est signalée incomplète dans l'administration au lieu d'être donnée pour complète.",
         ],
       },
       {
@@ -20,6 +21,8 @@ export const versionsChangelog = [
           "Sur mobile, la barre du bas affiche « Spectacles » sur une seule ligne, sans changer le nom lu par les lecteurs d'écran.",
           "Les pages de connexion, de code de vérification et de réinitialisation ont un titre d'onglet.",
           "Changer d'identifiant ne déconnecte plus par erreur vos autres appareils, et les essais de mot de passe sont comptés correctement même lancés en rafale.",
+          "Activer la double authentification est refusé sur un compte qui l'a déjà, supprimer un compte ne peut plus retirer le dernier administrateur, et un code de vérification oublié ne compte plus comme un essai raté.",
+          "Toucher une notification n'ouvre plus qu'une page de l'application.",
           "Un incident d'envoi d'e-mail n'empêche plus la réception d'un récapitulatif, et un événement Resend non traité est rejoué.",
           "Enregistrer sans rien changer (identifiant, adresse, fiche du référentiel) l'indique au lieu d'ouvrir un dialogue ou d'afficher un faux succès ; une panne réseau sur les plafonds d'invitation affiche un message clair.",
         ],
