@@ -34,6 +34,9 @@ public final class ClientNominatim {
 
   private static final Logger LOG = LoggerFactory.getLogger(ClientNominatim.class);
 
+  /** Étiquette ajoutée à chaque lieu : commune de son adresse, absente si inconnue. */
+  public static final String ETIQUETTE_COMMUNE = "commune";
+
   private static final String BASE_URL = "https://nominatim.openstreetmap.org/search";
   private static final String URL_INVERSE =
       "https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}"
@@ -160,9 +163,6 @@ public final class ClientNominatim {
       lieux = lieux == null ? List.of() : List.copyOf(lieux);
     }
   }
-
-  /** Étiquette ajoutée à chaque lieu : commune de son adresse, absente si inconnue. */
-  public static final String ETIQUETTE_COMMUNE = "commune";
 
   @SuppressWarnings("unchecked")
   private static Map<String, String> etiquettesAvecCommune(final Map<String, Object> resultat) {

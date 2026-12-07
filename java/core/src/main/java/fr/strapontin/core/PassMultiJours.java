@@ -30,7 +30,8 @@ final class PassMultiJours {
   /* package-private : appelé par Dedoublonner (même package). */
   static List<ConcertBrut> sansPassRedondants(final List<ConcertBrut> concerts) {
     Objects.requireNonNull(concerts, "concerts");
-    // Dates des billets d'un jour, par artiste et salle normalisés, calculées une fois.
+    // Dates des billets d'un jour, par artiste et salle normalisés,
+    // calculées une fois.
     final Map<String, List<String>> joursParLieu = new HashMap<>();
     for (final ConcertBrut concert : concerts) {
       if (!concert.dateAConfirmer()) {
@@ -48,11 +49,9 @@ final class PassMultiJours {
 
   private static boolean estRedondant(
       final ConcertBrut pass, final Map<String, List<String>> joursParLieu) {
-    if (!pass.dateAConfirmer()) {
-      return false;
-    }
-    return joursParLieu.getOrDefault(cle(pass), List.of()).stream()
-        .anyMatch(jour -> dansLaPeriode(jour, pass.date(), pass.finDePass()));
+    return pass.dateAConfirmer()
+        && joursParLieu.getOrDefault(cle(pass), List.of()).stream()
+            .anyMatch(jour -> dansLaPeriode(jour, pass.date(), pass.finDePass()));
   }
 
   private static boolean dansLaPeriode(final String date, final String debut, final String fin) {

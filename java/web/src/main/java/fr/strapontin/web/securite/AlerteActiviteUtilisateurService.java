@@ -31,7 +31,8 @@ public class AlerteActiviteUtilisateurService {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final EmailServiceSecurite emailServiceSecurite;
-  // Au plus une alerte par compte et par jour : un tiers ne doit pas pouvoir inonder la victime.
+  // Au plus une alerte par compte et par jour : un tiers ne doit pas
+  // pouvoir inonder la victime.
   private final LimiteurDebit limiteurAlertes =
       new LimiteurDebit(1, Duration.ofHours(24), Duration.ofHours(24), 10_000);
 
