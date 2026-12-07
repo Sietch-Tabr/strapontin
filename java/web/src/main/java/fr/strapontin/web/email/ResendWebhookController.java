@@ -66,8 +66,8 @@ public class ResendWebhookController {
   }
 
   /**
-   * Reçoit et traite un événement webhook Resend — 401 si
-   * RESEND_WEBHOOK_SECRET absent ou si la signature est invalide.
+   * Reçoit un événement webhook Resend : 401 si le secret manque ou la
+   * signature est invalide, 500 si la trace d'un incident n'est pas écrite.
    * @param svixId header svix-id (identifiant unique)
    * @param svixTimestamp header svix-timestamp
    * @param svixSignature header svix-signature
@@ -102,11 +102,8 @@ public class ResendWebhookController {
                   .secret(secret.get())
                   .build());
     } catch (Exception e) {
-      // Exception large (pas seulement ResendException) : la vérification Svix
-      // embarquée lève aussi une NumberFormatException non enveloppée sur un
-      // svix-timestamp non numérique sans ce catch, l'exception technique
-      // remonte en 500 (au lieu du 401 attendu pour une signature invalide) et
-      // déclenche une alerte email admin parasite.
+      // Exception large : la vérification Svix lève aussi une NumberFormatException
+      // sur un svix-timestamp non numérique, qui serait sinon un 500 et une alerte.
       LOG.warn("Signature webhook Resend invalide : {}", e.getMessage());
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
@@ -129,6 +126,7 @@ public class ResendWebhookController {
               corpsRaw, svixId, reservation == EvenementsWebhookRecus.Reservation.REPRISE);
     } catch (TraceNonEcriteException e) {
       // Sans trace écrite, la relivraison doit tout refaire : la réservation est rendue.
+      LOG.error("Trace d'incident Resend non écrite : {}", e.getCause().getClass().getName());
       evenementsRecus.liberer(svixId);
       return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
     }
@@ -139,9 +137,8 @@ public class ResendWebhookController {
   /**
    * Traite un événement webhook Resend déjà authentifié.
    * @param corpsRaw corps JSON brut de l'événement
-   * @param svixId identifiant de l'événement, mémorisé dans le
-   *     meta logs_admin pour permettre un rejeu ciblé
-   * @param traceDejaEcrite vrai pour un rejeu : la trace de l'incident existe déjà
+   * @param svixId identifiant de l'événement, gardé dans logs_admin pour le rejeu
+   * @param traceDejaEcrite vrai pour un rejeu : la trace existe déjà
    * @return vrai si le traitement est allé au bout, faux sur erreur
    */
   /* package-private : visibilité élargie pour ResendWebhookControllerTest (même
@@ -155,9 +152,8 @@ public class ResendWebhookController {
       final String type = racine.path("type").asString("");
       final String emailDestinataire = racine.path("data").path("to").path(0).asString("<inconnu>");
 
-      // email.bounced et email.complained (plainte spam) reçoivent le même
-      // traitement : une plainte spam menace la réputation d'envoi du domaine
-      // au moins autant qu'un bounce.
+      // Une plainte spam menace la réputation d'envoi autant qu'un bounce :
+      // même traitement.
       if (EVENEMENT_BOUNCE.equals(type)) {
         return alerter(true, emailDestinataire, svixId, traceDejaEcrite);
       } else if (EVENEMENT_PLAINTE_SPAM.equals(type)) {
