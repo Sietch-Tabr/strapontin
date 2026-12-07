@@ -227,18 +227,9 @@ public class ReconciliateurArtistes {
       final UUID artisteIdPropague =
           concert.artisteId() == null ? existant.artisteId() : concert.artisteId();
 
-      // Un concert inéligible à la résolution Deezer (théâtre, spectacle
-      // "divers", sport — voir EligibiliteResolutionDeezer) n'est jamais passé
-      // par cette résolution : son artisteNorm vient directement de la source,
-      // fiable par construction. Le corriger rétroactivement en base plutôt que
-      // de forcer l'entrant vers l'ancienne valeur permet à une correction de
-      // la cause racine (ex. #1063 sur la résolution Deezer elle-même) de
-      // guérir une ligne déjà persistée sous une identité erronée, au lieu de
-      // rester bloquée indéfiniment par ce même mécanisme de convergence. Pour
-      // un concert éligible, le comportement protecteur historique est conservé
-      // (l'existant l'emporte) : la résolution Deezer reste sujette à un
-      // mauvais rapprochement futur (cf. Van Halen, #770), qu'il ne faut pas
-      // laisser écraser une valeur déjà correcte en base.
+      // Inéligible à Deezer (EligibiliteResolutionDeezer) : le nom de la source est fiable,
+      // il corrige la base. Éligible : l'existant l'emporte, un rapprochement Deezer
+      // pouvant se tromper.
       // L'intitulé complet (« damien gillard rude ») n'est pas ramené à son
       // début : le lot retient déjà le plus long, sinon le nom oscillerait.
       if (correctionRetroactiveJustifiee(concert, existant)) {
@@ -286,9 +277,8 @@ public class ReconciliateurArtistes {
             .addValue("ancienArtisteNorm", existant.artisteNorm())
             .addValue("date", concert.date().toString())
             .addValue("salleNorm", concert.salleNorm());
-    // Identité (evenements.artiste_norm) et affichage par source
-    // (observations.artiste_brut) vivent désormais sur deux tables distinctes
-    // (#1192).
+    // Identité (evenements.artiste_norm) et affichage (observations.artiste_brut) sont
+    // sur deux tables distinctes.
     final int nbCorrigees =
         jdbc.update(
             "UPDATE evenements SET artiste_norm = :nouvelArtisteNorm, updated_at = now()"

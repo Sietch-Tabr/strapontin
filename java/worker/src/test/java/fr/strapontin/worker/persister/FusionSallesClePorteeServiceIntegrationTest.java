@@ -322,9 +322,8 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
     assertEquals(2L, nbSalles);
   }
 
-  // Garde-fou GPS (#1177/#1180) : un nom similaire et une clé forte partagée ne doivent jamais
-  // suffire si les coordonnées connues placent les deux salles à plusieurs centaines de mètres
-  // l'une de l'autre (complexe multi-salles, ou deux bâtiments distincts par coïncidence).
+  // Un nom similaire et une clé forte partagée ne suffisent pas si les coordonnées connues
+  // placent les deux salles à plusieurs centaines de mètres l'une de l'autre.
   @Test
   void fusionner_coordonneesEloigneesNomsSimilaires_neFusionnePas() {
     final UUID salleParis = creerSalle("La Seine Musicale", "92", null, 48.8296, 2.2404);
@@ -428,9 +427,8 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
         "la sous-salle doit suivre vers la salle cible conservée après fusion");
   }
 
-  // #1201 : réassigner en bloc tous les enfants de la source vers la cible peut créer un cycle
-  // à deux salles quand la cible est déjà une descendante (via un intermédiaire) de la source —
-  // cible -> intermediaire -> source deviendrait intermediaire -> cible -> intermediaire.
+  // Réassigner les enfants de la source vers la cible crée un cycle quand la cible en descend
+  // déjà par un intermédiaire : cible -> intermediaire -> source.
   @Test
   void fusionner_cibleDescendanteDeLaSourceViaIntermediaire_detacheSansCreerDeCycle() {
     final UUID source = creerSalle("Opera Limoges", "87", null);

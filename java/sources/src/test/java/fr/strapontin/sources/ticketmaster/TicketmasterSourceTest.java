@@ -556,7 +556,7 @@ class TicketmasterSourceTest {
     final RestClient restClient = builder.build();
 
     serveur
-        .expect(requestTo(org.hamcrest.Matchers.containsString("/events.json")))
+        .expect(requestTo(org.hamcrest.Matchers.containsString("venueId=venue-123&")))
         .andRespond(
             withSuccess(reponsePageTMJson(1, true), MediaType.APPLICATION_JSON)
                 .header("Rate-Limit-Available", "9800")

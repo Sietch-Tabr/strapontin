@@ -82,7 +82,7 @@ class EventimSourceTest {
 
   @Test
   void corrigerVilleEventim_petiteCouronneAvecCommuneDansNomSalle_extraitCommune() {
-    // ticket — La Seine Musicale - Boulogne Billancourt, dept=92, Eventim renvoie "Paris"
+    // La Seine Musicale - Boulogne Billancourt, dept=92, Eventim renvoie "Paris"
     assertEquals(
         "Boulogne Billancourt",
         EventimSource.corrigerVilleEventim(
@@ -305,7 +305,7 @@ class EventimSourceTest {
   // --- extraireNomArtiste ---
 
   @Test
-  void extraireNomArtiste_avecSeparateurTiret_retournePartieDroite() {
+  void extraireNomArtiste_avecSeparateurTiret_retourneLeNomAvantLeSeparateur() {
     assertEquals("Coldplay", EventimSource.extraireNomArtiste("Coldplay - Music Of The Spheres"));
   }
 
@@ -317,7 +317,7 @@ class EventimSourceTest {
   }
 
   @Test
-  void extraireNomArtiste_avecSeparateurDeuxPoints_retournePartieDroite() {
+  void extraireNomArtiste_avecSeparateurDeuxPoints_retourneLeNomAvantLeSeparateur() {
     assertEquals("Artiste", EventimSource.extraireNomArtiste("Artiste : Spectacle 2025"));
   }
 
@@ -397,7 +397,6 @@ class EventimSourceTest {
 
   @Test
   void mapProduit_salleSeineMusicaleVillePariseIncoherente_corrigeVilleEnBoulogne() {
-    // ticket
     final Map<String, Object> produit =
         produitEventimRaw(
             Map.of(
@@ -469,7 +468,7 @@ class EventimSourceTest {
 
   @Test
   void fetchArtiste_nomSansCorrespondanceExacte_retourneListeVide() {
-    // ticket — rechercherAttractionId ne doit pas prendre attractions.get(0) si pas d'exact
+    // rechercherAttractionId ne doit pas prendre attractions.get(0) si pas d'exact
     // match normalisé (ex: Shy'm → API retourne "Shy", normalisé différent)
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
@@ -493,7 +492,7 @@ class EventimSourceTest {
 
   @Test
   void fetchArtiste_termeContenuDansNomPlusVerbeux_retourneResultatsParContainment() {
-    // ticket — "-M-" contenu dans "-M- Matthieu Chedid" → accepté par containment
+    // "-M-" contenu dans "-M- Matthieu Chedid" → accepté par containment
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
     final RestClient restClient = builder.build();
@@ -770,7 +769,7 @@ class EventimSourceTest {
 
   @Test
   void fetchArtiste_termeUnCaractereBrut_pasDeContainment() {
-    // ticket — terme d'un seul caractère brut (ex. "M") ne déclenche pas le containment
+    // Terme d'un seul caractère brut (ex. "M") ne déclenche pas le containment
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
     final RestClient restClient = builder.build();

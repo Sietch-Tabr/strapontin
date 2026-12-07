@@ -48,16 +48,7 @@ public class EmailCompteService {
     this(configService, gestionQuotaResendWorker, Resend::new, Clock.system(PARIS));
   }
 
-  /* package-private : constructeur de test, fabrique Resend substituable
-   * (même package). */
-  EmailCompteService(
-      final ConfigServiceWorker configService,
-      final GestionQuotaResendWorker gestionQuotaResendWorker,
-      final FabriqueResend fabriqueResend) {
-    this(configService, gestionQuotaResendWorker, fabriqueResend, Clock.system(PARIS));
-  }
-
-  /* package-private : horloge substituable par les tests (même package). */
+  /* package-private : fabrique Resend et horloge substituables par les tests (même package). */
   EmailCompteService(
       final ConfigServiceWorker configService,
       final GestionQuotaResendWorker gestionQuotaResendWorker,

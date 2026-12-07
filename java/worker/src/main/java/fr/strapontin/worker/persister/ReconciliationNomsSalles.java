@@ -52,9 +52,7 @@ class ReconciliationNomsSalles {
    * @param salle nom brut de la salle
    * @return score (diacritiques favorisés, casse mixte favorisée)
    */
-  // equalsIgnoreCase ne convient pas ici : le test porte sur le nom lui-même
-  // (déjà entièrement majuscule ou non), pas sur une comparaison insensible à
-  // la casse entre deux chaînes distinctes.
+  // equalsIgnoreCase ne convient pas : le test porte sur la casse du nom lui-même.
   /* package-private : partagé avec AbsorptionRenommagesSalles. */
   static int scoreSalle(final String salle) {
     final int diacr = Normalizer.normalize(salle, Normalizer.Form.NFD).length() - salle.length();

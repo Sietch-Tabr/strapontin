@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import fr.strapontin.core.ConcertBrut;
 import fr.strapontin.core.ConcertFusionne;
+import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.ObservationFusionnee;
 import java.time.LocalDate;
 import java.util.List;
@@ -281,11 +282,11 @@ class PersisterConcertsTest {
 
   @Test
   void estDoublonArtiste_esperluetteVsAnd_retourneTrue() {
-    // "Katia & Marielle Labèque" → norm "katia and marielle labeque" (nouveau)
-    //        "Katia and Marielle Labèque" → norm "katia and marielle labeque" (identique)
+    // Les deux graphies passent par la normalisation, comme en production.
     assertTrue(
         PersisterConcerts.estDoublonArtiste(
-            "katia and marielle labeque", "katia and marielle labeque"));
+            Normalisation.normaliserTexte("Katia & Marielle Labèque"),
+            Normalisation.normaliserTexte("Katia and Marielle Labèque")));
   }
 
   // --- deduplicerParCleConflit ---
