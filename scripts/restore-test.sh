@@ -49,8 +49,11 @@ pct restore "${LXC_TEMP_ID}" "${VZDUMP_ARCHIVE}" --storage local-lvm --hostname 
 echo "[restore-test] Désactivation de la protection héritée de la prod..."
 pct set "${LXC_TEMP_ID}" --protection 0
 
-echo "[restore-test] Réattribution réseau (MAC neuve + DHCP — évite tout conflit avec l'IP statique de la prod)..."
-pct set "${LXC_TEMP_ID}" --net0 name=eth0,bridge=vmbr0,tag=20,ip=dhcp
+# La copie démarre avec les vraies clés et la configuration de la prod (clé d'envoi d'e-mails,
+# Ticketmaster, push) : interface débranchée, elle ne peut ni écrire à l'extérieur ni notifier.
+# Les contrôles de santé passent par localhost, sans réseau.
+echo "[restore-test] Réseau : MAC neuve, interface débranchée (aucun trafic sortant, aucun conflit avec la prod)..."
+pct set "${LXC_TEMP_ID}" --net0 name=eth0,bridge=vmbr0,tag=20,ip=manual,link_down=1
 
 echo "[restore-test] Démarrage LXC ${LXC_TEMP_ID}..."
 pct start "${LXC_TEMP_ID}"
