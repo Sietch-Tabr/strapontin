@@ -168,7 +168,8 @@ public class ResendWebhookController {
       }
       return true;
     } catch (Exception e) {
-      LOG.error("Erreur lors du traitement du webhook Resend", e);
+      // Pas de pile ni de message : une erreur d'analyse peut citer une adresse du corps.
+      LOG.error("Erreur lors du traitement du webhook Resend : {}", e.getClass().getName());
       return false;
     }
   }
