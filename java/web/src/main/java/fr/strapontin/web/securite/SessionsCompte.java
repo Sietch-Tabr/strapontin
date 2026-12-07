@@ -33,20 +33,6 @@ public class SessionsCompte {
   }
 
   /**
-   * Fait suivre les sessions ouvertes d'un compte renommé : sans cela, les
-   * révocations par identifiant ne les retrouveraient plus.
-   * @param ancien identifiant avant renommage
-   * @param nouveau identifiant après renommage
-   */
-  public void renommer(final String ancien, final String nouveau) {
-    Objects.requireNonNull(ancien, "ancien");
-    Objects.requireNonNull(nouveau, "nouveau");
-    jdbc.update(
-        "UPDATE SPRING_SESSION SET PRINCIPAL_NAME = :nouveau WHERE PRINCIPAL_NAME = :ancien",
-        Map.of("ancien", ancien, "nouveau", nouveau));
-  }
-
-  /**
    * Supprime toutes les sessions d'un compte, sur tous ses appareils.
    * @param identifiant identifiant du compte
    */

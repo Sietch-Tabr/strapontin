@@ -61,19 +61,6 @@ class SessionsCompteIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void renommer_deplaceLesSessionsOuvertesSousLAncienIdentifiant() {
-    session("alice", 1000);
-    session("alice", 2000);
-    session("bob", 3000);
-
-    sessions.renommer("alice", "alice2");
-
-    assertEquals(0, nombre("alice"));
-    assertEquals(2, nombre("alice2"));
-    assertEquals(1, nombre("bob"));
-  }
-
-  @Test
   void supprimerToutes_neToucheQueLeCompteVise() {
     session("alice", 1000);
     session("alice", 2000);

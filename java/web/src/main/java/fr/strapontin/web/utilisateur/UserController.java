@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -138,7 +139,6 @@ public class UserController {
     }
 
     utilisateurRepository.majIdentifiant(userId, identifiant);
-    sessionsCompte.renommer(details.identifiant(), identifiant);
     return ResponseEntity.ok(Map.of("succes", "identifiant"));
   }
 
@@ -165,11 +165,13 @@ public class UserController {
               + ReglesCommunes.LONGUEUR_MIN_MOT_DE_PASSE
               + " caractères.");
     }
-    if (echecsMotDePasseActuel.estEpuise(details.id())) {
+    // La tentative est comptée avant la vérification : des requêtes simultanées ne passent pas
+    // toutes sous le plafond.
+    if (!echecsMotDePasseActuel.autoriser(details.id())) {
       return erreur(429, "Trop de tentatives. Réessayez dans quelques minutes.");
     }
     if (!passwordEncoder.matches(requete.motDePasseActuel(), details.motDePasse())) {
-      if (echecsMotDePasseActuel.enregistrer(details.id())) {
+      if (echecsMotDePasseActuel.estEpuise(details.id())) {
         logAdminService.logAdmin(
             "warn",
             "auth",
@@ -184,7 +186,7 @@ public class UserController {
         details.id(), passwordEncoder.encode(requete.motDePasseNouveau()));
 
     sessionRepository
-        .findByPrincipalName(details.identifiant())
+        .findByPrincipalName(identifiantCourant(details))
         .keySet()
         .forEach(sessionRepository::deleteById);
     SecurityContextHolder.clearContext();
@@ -239,8 +241,9 @@ public class UserController {
     if ("admin".equals(details.role()) && utilisateurRepository.compterAdmins() == 1) {
       return erreur(409, "Impossible de supprimer le seul compte administrateur de l'instance.");
     }
+    final String identifiantSessions = identifiantCourant(details);
     utilisateurRepository.supprimer(details.id());
-    sessionsCompte.supprimerToutes(details.identifiant());
+    sessionsCompte.supprimerToutes(identifiantSessions);
     final HttpSession session = httpRequest.getSession(false);
     if (session != null) {
       session.invalidate();
@@ -251,5 +254,11 @@ public class UserController {
 
   private static UtilisateurDetails utilisateur(final Authentication auth) {
     return (UtilisateurDetails) auth.getPrincipal();
+  }
+
+  // Les sessions sont rangées sous l'identifiant courant, pas sous celui figé à la connexion.
+  private String identifiantCourant(final UtilisateurDetails details) {
+    return Objects.requireNonNullElse(
+        utilisateurRepository.lireIdentifiant(details.id()), details.identifiant());
   }
 }

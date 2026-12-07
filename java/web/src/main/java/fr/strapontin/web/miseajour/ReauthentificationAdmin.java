@@ -80,7 +80,9 @@ public class ReauthentificationAdmin {
     if (!totpActif(admin)) {
       throw new ErreurMetier("Activez d'abord la double authentification de votre compte.", 422);
     }
-    if (echecs.estEpuise(admin.id())) {
+    // La tentative est comptée avant toute vérification : des requêtes simultanées ne
+    // passent pas toutes sous le plafond.
+    if (!echecs.autoriser(admin.id())) {
       throw new ErreurMetier("Trop de tentatives : réessayez dans quelques minutes.", 429);
     }
     final String secret = userController.lireSecretTotp(admin.id());
@@ -88,7 +90,6 @@ public class ReauthentificationAdmin {
     final boolean motDePasseValide = passwordEncoder.matches(motDePasse, admin.motDePasse());
     final boolean totpValide = secret != null && totpService.verifierCode(secret, codeTotp);
     if (!motDePasseValide || !totpValide) {
-      echecs.enregistrer(admin.id());
       logAdminService.logAdmin(
           "warn",
           "auth",

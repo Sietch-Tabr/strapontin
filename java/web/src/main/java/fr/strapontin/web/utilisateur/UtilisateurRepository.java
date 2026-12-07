@@ -93,7 +93,9 @@ class UtilisateurRepository {
 
   /**
    * Met à jour l'identifiant (username) (détail : CLAUDE.md,
-   * Authentification — display_username).
+   * Authentification — display_username) et fait suivre les sessions ouvertes
+   * du compte dans la même instruction : une coupure ne laisse pas des sessions
+   * sous l'ancien identifiant, que les révocations par identifiant ne trouvent plus.
    * @param userId identifiant de l'utilisateur
    * @param identifiant nouvel identifiant (déjà validé, minuscules)
    */
@@ -102,14 +104,35 @@ class UtilisateurRepository {
   void majIdentifiant(final String userId, final String identifiant) {
     jdbc.update(
         """
-        UPDATE users
-        SET username = :ident,
-            display_username = CASE WHEN display_username = username THEN :ident
-                                     ELSE display_username END,
-            updated_at = now()
-        WHERE id = :userId
+        WITH ancien AS (SELECT username FROM users WHERE id = :userId),
+        maj AS (
+          UPDATE users
+          SET username = :ident,
+              display_username = CASE WHEN display_username = username THEN :ident
+                                       ELSE display_username END,
+              updated_at = now()
+          WHERE id = :userId
+        )
+        UPDATE SPRING_SESSION SET PRINCIPAL_NAME = :ident
+        WHERE PRINCIPAL_NAME = (SELECT username FROM ancien)
         """,
         Map.of("ident", identifiant, CLE_USER_ID, userId));
+  }
+
+  /**
+   * Lit l'identifiant courant du compte : celui de la session, figé à la connexion, est
+   * périmé après un changement d'identifiant.
+   *
+   * @param userId identifiant technique de l'utilisateur
+   * @return l'identifiant, {@code null} si le compte n'existe plus
+   */
+  /* package-private : accès SQL réservé à UserController (même package). */
+  String lireIdentifiant(final String userId) {
+    return jdbc.queryForList(
+            "SELECT username FROM users WHERE id = :id", Map.of("id", userId), String.class)
+        .stream()
+        .findFirst()
+        .orElse(null);
   }
 
   /**

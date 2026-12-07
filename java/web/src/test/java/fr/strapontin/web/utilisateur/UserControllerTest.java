@@ -106,6 +106,31 @@ class UserControllerTest {
     verify(utilisateurRepository, never()).compterAdmins();
   }
 
+  @Test
+  void supprimerCompte_apresChangementDIdentifiant_supprimeLesSessionsSousLIdentifiantCourant() {
+    when(utilisateurRepository.lireIdentifiant("user-1")).thenReturn("nouveau");
+
+    controller.supprimerCompte(
+        new RequeteSuppressionCompte("mdp", null), authPour("user-1", "user"), httpRequest);
+
+    verify(sessionsCompte).supprimerToutes("nouveau");
+    verify(sessionsCompte, never()).supprimerToutes("login");
+  }
+
+  @Test
+  void changerMotDePasse_apresChangementDIdentifiant_revoqueLesSessionsSousLIdentifiantCourant() {
+    when(passwordEncoder.matches("actuel12345678", "")).thenReturn(true);
+    when(passwordEncoder.encode("nouveau123456789")).thenReturn("hash-nouveau");
+    when(utilisateurRepository.lireIdentifiant("user-1")).thenReturn("nouveau");
+    final Session autreAppareil = mock(Session.class);
+    when(sessionRepository.findByPrincipalName("nouveau")).thenReturn(Map.of("id-a", autreAppareil));
+
+    controller.changerMotDePasse(
+        new RequeteMotDePasse("actuel12345678", "nouveau123456789"), authPour("user-1", "user"));
+
+    verify(sessionRepository).deleteById("id-a");
+  }
+
   // le changement de mot de passe révoque toutes les sessions de l'utilisateur (pas
   // seulement celle de la requête en cours) — sinon une session compromise sur un autre appareil
   // survit jusqu'à expiration naturelle malgré le changement de mot de passe.
@@ -140,14 +165,6 @@ class UserControllerTest {
 
     assertEquals(HttpStatus.OK, rep.getStatusCode());
     verify(utilisateurRepository).majIdentifiant("user-1", "jean.dupont-2");
-  }
-
-  @Test
-  void majIdentifiant_renommeAussiLesSessionsOuvertes() {
-    controller.majIdentifiant(
-        new RequeteIdentifiant("nouveau", "mdp", null), authPour("user-1", "user"));
-
-    verify(sessionsCompte).renommer("login", "nouveau");
   }
 
   @Test

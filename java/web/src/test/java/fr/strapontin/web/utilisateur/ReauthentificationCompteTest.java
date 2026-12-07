@@ -17,6 +17,14 @@ import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.securite.TotpService;
 import fr.strapontin.web.securite.UtilisateurDetails;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -109,5 +117,41 @@ class ReauthentificationCompteTest {
         assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "bon", null));
 
     assertEquals(429, erreur.getStatus());
+  }
+
+  @Test
+  void exiger_vingtEssaisSimultanes_neVerifientQueCinqMotsDePasse() throws Exception {
+    final int essais = 20;
+    final AtomicInteger verifications = new AtomicInteger();
+    when(encodeur.matches("faux", "hash"))
+        .thenAnswer(
+            _ -> {
+              verifications.incrementAndGet();
+              TimeUnit.MILLISECONDS.sleep(200);
+              return false;
+            });
+    final CountDownLatch depart = new CountDownLatch(1);
+    final ExecutorService pool = Executors.newFixedThreadPool(essais);
+    try {
+      final List<Future<?>> taches = new ArrayList<>();
+      for (int i = 0; i < essais; i++) {
+        taches.add(
+            pool.submit(
+                () -> {
+                  depart.await();
+                  assertThrows(
+                      ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
+                  return null;
+                }));
+      }
+      depart.countDown();
+      for (final Future<?> tache : taches) {
+        tache.get(10, TimeUnit.SECONDS);
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+
+    assertEquals(5, verifications.get());
   }
 }

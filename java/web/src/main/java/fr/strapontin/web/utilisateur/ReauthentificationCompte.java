@@ -64,7 +64,9 @@ public class ReauthentificationCompte {
   public void exiger(
       final UtilisateurDetails utilisateur, final String motDePasse, final String codeTotp) {
     Objects.requireNonNull(utilisateur, "utilisateur");
-    if (echecs.estEpuise(utilisateur.id())) {
+    // La tentative est comptée avant toute vérification : des requêtes simultanées ne
+    // passent pas toutes sous le plafond.
+    if (!echecs.autoriser(utilisateur.id())) {
       throw new ErreurMetier("Trop de tentatives : réessayez dans quelques minutes.", 429);
     }
     final boolean totpActif = utilisateurRepository.deuxFacteursActif(utilisateur.id());
@@ -73,7 +75,6 @@ public class ReauthentificationCompte {
     final boolean motDePasseValide = motDePasseJuste(utilisateur, motDePasse);
     final boolean codeValide = !totpActif || codeTotpValide(utilisateur.id(), codeTotp);
     if (!motDePasseValide || !codeValide) {
-      echecs.enregistrer(utilisateur.id());
       logAdminService.logAdmin(
           "warn",
           "auth",
