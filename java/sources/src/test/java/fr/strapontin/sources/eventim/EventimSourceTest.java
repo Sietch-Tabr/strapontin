@@ -924,7 +924,7 @@ class EventimSourceTest {
         java.util.stream.IntStream.range(0, 50)
             .mapToObj(n -> PRODUIT_ARTISTE_PLEIN.formatted(jour + "T20:00:00", serie, n))
             .collect(java.util.stream.Collectors.joining(","));
-    return "{\"products\":[" + produits + "]}";
+    return "{\"products\":[" + produits + "],\"totalResults\":177}";
   }
 
   private static void attendreAttractionJulienClerc(final MockRestServiceServer serveur) {
@@ -958,6 +958,9 @@ class EventimSourceTest {
         assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
 
     assertEquals(100, incomplete.concertsRecus().size());
+    assertTrue(
+        incomplete.getMessage().contains("100 séances lues sur 177 produits annoncés"),
+        incomplete.getMessage());
     serveur.verify();
   }
 
@@ -980,6 +983,9 @@ class EventimSourceTest {
         assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
 
     assertEquals(500, incomplete.concertsRecus().size());
+    assertTrue(
+        incomplete.getMessage().contains("500 séances lues sur 177 produits annoncés"),
+        incomplete.getMessage());
     serveur.verify();
   }
 

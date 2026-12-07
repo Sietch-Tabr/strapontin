@@ -11,6 +11,7 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -53,15 +54,20 @@ final class ProduitsParAttractionEventim {
   }
 
   /**
-   * @param succes {@code false} si au moins une page a échoué (voir
-   *     {@link PageProduitsEventim} ).
+   * @param succes {@code false} si une page a échoué, ou si une fenêtre pleine ne livre
+   *     plus de produit au-delà de son dernier jour (voir {@link PageProduitsEventim} ).
+   * @param annonces produits annoncés par Eventim pour la première fenêtre, 0 si inconnu
    */
   /* package-private : lu par EventimSource (même package). */
-  record ResultatArtisteEventim(List<ConcertBrut> concerts, boolean succes) {
+  record ResultatArtisteEventim(List<ConcertBrut> concerts, boolean succes, int annonces) {
     /* package-private : appelé par fetchArtiste (même package). */
     List<ConcertBrut> concertsOuEchec(final String contexte) {
       if (!succes) {
-        throw new ReponseIncompleteException(contexte, concerts, null);
+        final int lues = new HashSet<>(concerts).size();
+        throw new ReponseIncompleteException(
+            contexte + " : " + lues + " séances lues sur " + annonces + " produits annoncés",
+            concerts,
+            null);
       }
       return concerts;
     }
@@ -79,9 +85,10 @@ final class ProduitsParAttractionEventim {
     final List<ConcertBrut> concerts = new ArrayList<>();
     LocalDate debut = LocalDate.now(horloge);
     boolean fenetrePleine = false;
+    int annonces = 0;
     for (int fenetre = 0; fenetre < NB_FENETRES_ARTISTE; fenetre++) {
       if (fenetre > 0 && !attente.getAsBoolean()) {
-        return new ResultatArtisteEventim(concerts, false);
+        return new ResultatArtisteEventim(concerts, false, annonces);
       }
       final URI uri =
           UriSources.encoder(
@@ -95,7 +102,10 @@ final class ProduitsParAttractionEventim {
                   .queryParam("top", EventimSource.TOP_MAX));
       final PageProduitsEventim resultat = chargeur.apply(uri);
       if (!resultat.succes()) {
-        return new ResultatArtisteEventim(concerts, false);
+        return new ResultatArtisteEventim(concerts, false, annonces);
+      }
+      if (fenetre == 0) {
+        annonces = resultat.total();
       }
       concerts.addAll(resultat.concerts());
       fenetrePleine = resultat.nbProduits() >= EventimSource.TOP_MAX;
@@ -110,11 +120,11 @@ final class ProduitsParAttractionEventim {
       // Une fenêtre pleine qui n'avance plus laisse des produits hors d'atteinte :
       // la lecture est incomplète, jamais présentée comme complète.
       if (derniere == null || !derniere.isAfter(debut)) {
-        return new ResultatArtisteEventim(concerts, false);
+        return new ResultatArtisteEventim(concerts, false, annonces);
       }
       // Reprise au dernier jour reçu (doublons dédoublonnés en aval).
       debut = derniere;
     }
-    return new ResultatArtisteEventim(concerts, !fenetrePleine);
+    return new ResultatArtisteEventim(concerts, !fenetrePleine, annonces);
   }
 }
