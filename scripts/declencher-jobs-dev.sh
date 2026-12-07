@@ -85,7 +85,10 @@ install -d -m 0700 -o root -g root "$DOSSIER"
 # tout de suite (création exclusive), avant les contrôles qui durent plusieurs secondes.
 prendre_verrou() { (set -C; echo $$ > "$DOSSIER/verrou") 2>/dev/null; }
 if ! prendre_verrou; then
-  if kill -0 "$(cat "$DOSSIER/verrou" 2>/dev/null)" 2>/dev/null; then
+  proprietaire=$(cat "$DOSSIER/verrou" 2>/dev/null || true)
+  # Un verrou vide est en cours de création par un autre lancement : on relit un instant après.
+  [ -n "$proprietaire" ] || { sleep 1; proprietaire=$(cat "$DOSSIER/verrou" 2>/dev/null || true); }
+  if [ -n "$proprietaire" ] && kill -0 "$proprietaire" 2>/dev/null; then
     echo "ERREUR : un run est déjà en cours (bash scripts/declencher-jobs-dev.sh --suivre)" >&2
     exit 3
   fi

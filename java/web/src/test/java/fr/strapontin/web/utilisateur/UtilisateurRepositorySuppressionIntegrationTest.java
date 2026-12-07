@@ -11,6 +11,7 @@ import fr.strapontin.web.AbstractWebIntegrationTest;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.util.Map;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -119,6 +120,35 @@ class UtilisateurRepositorySuppressionIntegrationTest extends AbstractWebIntegra
 
     assertFalse(existe(ID_ADMIN_A));
     assertTrue(existe(ID_ADMIN_B));
+  }
+
+  @Test
+  void supprimerSaufDernierAdmin_deuxAppelsDuDepotEnMemeTemps_enConserventUnSeul()
+      throws Exception {
+    final ExecutorService deux = Executors.newFixedThreadPool(2);
+    try {
+      for (int tour = 0; tour < 25; tour++) {
+        preparer();
+        final CyclicBarrier depart = new CyclicBarrier(2);
+        final Future<Boolean> a =
+            deux.submit(
+                () -> {
+                  depart.await();
+                  return repository.supprimerSaufDernierAdmin(ID_ADMIN_A);
+                });
+        final Future<Boolean> b =
+            deux.submit(
+                () -> {
+                  depart.await();
+                  return repository.supprimerSaufDernierAdmin(ID_ADMIN_B);
+                });
+
+        assertTrue(a.get(10, TimeUnit.SECONDS) ^ b.get(10, TimeUnit.SECONDS), "tour " + tour);
+        assertTrue(existe(ID_ADMIN_A) ^ existe(ID_ADMIN_B), "tour " + tour);
+      }
+    } finally {
+      deux.shutdownNow();
+    }
   }
 
   @Test

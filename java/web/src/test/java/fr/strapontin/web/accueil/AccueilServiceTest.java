@@ -17,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import fr.strapontin.web.utilisateur.UserConfigService;
+import java.sql.ResultSet;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -313,7 +314,7 @@ class AccueilServiceTest {
     service.accueil("user-1", false, null, false);
 
     verify(jdbc).query(anyString(), anyMap(), mapper.capture());
-    final java.sql.ResultSet ligne = mock(java.sql.ResultSet.class);
+    final ResultSet ligne = mock(ResultSet.class);
     when(ligne.getBoolean("date_a_confirmer")).thenReturn(true);
     assertTrue(mapper.getValue().mapRow(ligne, 0).dateAConfirmer());
     when(ligne.getBoolean("date_a_confirmer")).thenReturn(false);

@@ -227,11 +227,8 @@ public class ReconciliateurArtistes {
       final UUID artisteIdPropague =
           concert.artisteId() == null ? existant.artisteId() : concert.artisteId();
 
-      // Inéligible à Deezer (EligibiliteResolutionDeezer) : le nom de la source est fiable,
-      // il corrige la base. Éligible : l'existant l'emporte, un rapprochement Deezer
-      // pouvant se tromper.
-      // L'intitulé complet (« damien gillard rude ») n'est pas ramené à son
-      // début : le lot retient déjà le plus long, sinon le nom oscillerait.
+      // Inéligible à Deezer : le nom de la source est fiable et corrige la base ; un intitulé
+      // complet n'est jamais ramené à son début, le nom oscillerait.
       if (correctionRetroactiveJustifiee(concert, existant)) {
         corrigerArtisteExistantEnBase(existant, concert);
         return concert.avecArtisteId(artisteIdPropague);

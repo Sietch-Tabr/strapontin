@@ -124,7 +124,10 @@ async function chargerSetup() {
   try {
     const rep = await appelApi("/api/totp/setup");
     if (!rep.ok) {
-      erreurChargement.value = "Impossible de charger la configuration de la double authentification.";
+      // Un 409 porte la raison (double authentification déjà active) : elle s'affiche telle quelle.
+      const corps = rep.status === 409 ? await lireJson(rep) : null;
+      erreurChargement.value =
+        corps?.erreur ?? "Impossible de charger la configuration de la double authentification.";
       return;
     }
     const donnees = await lireJson(rep);

@@ -329,7 +329,7 @@ class EventimSourceTest {
   // Séparateur avec espace insécable (U+00A0) au lieu d'une espace normale — le titre entier
   // était retenu comme nom d'artiste faute de matcher " - ".
   @Test
-  void extraireNomArtiste_avecEspaceInsecableAvantTiret_retournePartieGauche() {
+  void extraireNomArtiste_avecEspaceInsecableAvantTiret_retourneLeNomAvantLeSeparateur() {
     assertEquals("Baby Keem", EventimSource.extraireNomArtiste("Baby Keem - The Ca$ino Tour"));
   }
 

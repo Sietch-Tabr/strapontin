@@ -10,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -22,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
@@ -73,13 +76,11 @@ class AdminUtilisateursListingServiceTest {
   @Test
   void lister_pageDeUtilisateurs_departageParIdentifiantLesDatesEgales() {
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
-    final org.mockito.ArgumentCaptor<String> requete =
-        org.mockito.ArgumentCaptor.forClass(String.class);
+    final ArgumentCaptor<String> requete = ArgumentCaptor.forClass(String.class);
 
     service.lister(0);
 
-    org.mockito.Mockito.verify(jdbc, org.mockito.Mockito.atLeastOnce())
-        .queryForList(requete.capture(), anyMap());
+    verify(jdbc, atLeastOnce()).queryForList(requete.capture(), anyMap());
     assertTrue(requete.getAllValues().get(0).contains("ORDER BY u.created_at, u.id"));
   }
 

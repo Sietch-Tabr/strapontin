@@ -63,7 +63,8 @@ class UtilisateurRepository {
    * une activation ou une désactivation.
    *
    * @param userId identifiant de l'utilisateur
-   * @return {@code true} si le TOTP est actif
+   * @return {@code true} si le TOTP est actif, {@code false} s'il ne l'est pas ou si le compte est
+   *     absent
    */
   /* package-private : accès SQL réservé à UserController (même package). */
   boolean deuxFacteursActif(final String userId) {
@@ -237,7 +238,7 @@ class UtilisateurRepository {
   boolean supprimerSaufDernierAdmin(final String userId) {
     return jdbc.update(
             """
-            WITH admins AS (SELECT id FROM users WHERE role = 'admin' FOR UPDATE)
+            WITH admins AS (SELECT id FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE)
             DELETE FROM users
             WHERE id = :userId
               AND (role <> 'admin' OR (SELECT count(*) FROM admins) > 1)

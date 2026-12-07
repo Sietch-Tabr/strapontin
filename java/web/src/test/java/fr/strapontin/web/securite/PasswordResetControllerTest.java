@@ -14,6 +14,7 @@ import fr.strapontin.web.config.ConfigService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.util.Optional;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -194,8 +195,7 @@ class PasswordResetControllerTest {
 
   @Test
   void arreterEnvoi_executeurDuControleur_estArrete() {
-    final java.util.concurrent.ExecutorService executeur =
-        java.util.concurrent.Executors.newSingleThreadExecutor();
+    final java.util.concurrent.ExecutorService executeur = Executors.newSingleThreadExecutor();
     final var controleur =
         new PasswordResetController(
             authenticationManager,

@@ -34,8 +34,7 @@ import org.mockito.ArgumentCaptor;
  */
 class EmailCompteServiceTest {
 
-  private static final java.time.Clock HORLOGE_PARIS =
-      java.time.Clock.system(java.time.ZoneId.of("Europe/Paris"));
+  private static final Clock HORLOGE_PARIS = Clock.system(ZoneId.of("Europe/Paris"));
 
   private ConfigServiceWorker configService;
   private GestionQuotaResendWorker gestionQuotaResendWorker;

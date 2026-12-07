@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -92,5 +93,14 @@ class NotificationEmailDigestServiceTest {
 
     assertFalse(envoye);
     verifyNoInteractions(jdbc);
+  }
+
+  @Test
+  void envoyerEmail_compositionEnEchec_neConsommeAucunEnvoiDuQuota() {
+    final boolean envoye = service.envoyerEmail("u1", null, concerts(), config(false));
+
+    assertFalse(envoye);
+    verify(quota, never()).reserverEnvoi();
+    verifyNoInteractions(resend);
   }
 }

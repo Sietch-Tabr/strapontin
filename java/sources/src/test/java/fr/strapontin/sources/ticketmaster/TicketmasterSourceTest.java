@@ -920,6 +920,17 @@ class TicketmasterSourceTest {
   }
 
   @Test
+  void mapEvenement_preventeAvecValeursNonTextuelles_lesIgnoreSansException() {
+    final ConcertBrut concert =
+        concertAvecPreventes(
+            "offsale", List.of(Map.<String, Object>of("startDateTime", 12_345, "name", 678)));
+
+    assertEquals("offsale", concert.statut());
+    assertNull(concert.presaleDebut());
+    assertNull(concert.presaleNom());
+  }
+
+  @Test
   void mapEvenement_plusieursPreventes_retientLaProchaineAOuvrir() {
     final ConcertBrut concert =
         concertAvecPreventes(
