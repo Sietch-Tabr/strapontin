@@ -39,6 +39,11 @@
                 l'accueil.
               </li>
               <li>
+                Le badge <strong>Date à confirmer</strong> signale un pass valable
+                plusieurs jours : l'artiste joue l'un des jours et la date
+                affichée est celle du premier.
+              </li>
+              <li>
                 <strong>Masquer</strong> retire de l'accueil un concert, ou tous
                 les concerts à venir d'un artiste, après confirmation. Le filtre
                 <strong>Masqués</strong> les affiche, et

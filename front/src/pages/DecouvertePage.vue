@@ -145,7 +145,10 @@
             <tr v-for="concert in donnees.concerts" :key="concert.id">
               <td data-label="Artiste">
                 <span class="concert-artiste">{{ concert.artiste }}</span>
-                <BadgesStatutConcert :statut="concert.statut" />
+                <BadgesStatutConcert
+                  :statut="concert.statut"
+                  :date-a-confirmer="concert.dateAConfirmer"
+                />
               </td>
               <CelluleDateConcert :date="concert.date" :heure="concert.heure" />
               <CelluleOuConcert :salle="concert.salle" :ville="concert.ville" />

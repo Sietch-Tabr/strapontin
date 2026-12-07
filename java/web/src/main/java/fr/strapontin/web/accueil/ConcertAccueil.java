@@ -9,7 +9,8 @@ import fr.strapontin.web.utils.Dates;
 /**
  * Concert de l'accueil : {@code artisteId} sert au masquage par groupe,
  * {@code artisteNorm} aux ancres ; {@code teteDAffiche} nomme la tête
- * d'affiche d'une soirée classée sous un autre artiste suivi du plateau.
+ * d'affiche d'une soirée classée sous un autre artiste suivi du plateau ;
+ * {@code dateAConfirmer} marque la date du premier jour d'un pass.
  * @since 2.1.0
  * @author Kwaite
  */
@@ -25,7 +26,8 @@ public record ConcertAccueil(
     String url,
     String statut,
     boolean estNew,
-    String teteDAffiche) {
+    String teteDAffiche,
+    boolean dateAConfirmer) {
 
   /**
    * @return date courte formatée (ex. "sam. 12 avr.")

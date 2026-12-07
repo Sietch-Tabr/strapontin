@@ -25,7 +25,8 @@ public record ConcertDecouverte(
     String classification,
     String genre,
     String statut,
-    Instant firstSeen) {
+    Instant firstSeen,
+    boolean dateAConfirmer) {
 
   /**
    * @return date courte formatée

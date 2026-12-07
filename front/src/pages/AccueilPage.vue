@@ -121,6 +121,7 @@
                   <span v-if="concert.estNew" class="badge badge-nouveau"
                     >Nouveau</span
                   >
+                  <BadgeDateAConfirmer v-if="concert.dateAConfirmer" />
                   <span
                     v-if="concert.statut === 'cancelled'"
                     class="badge badge-annule"
@@ -211,6 +212,7 @@ import {
   nextTick,
 } from "vue";
 import EtatChargement from "../components/EtatChargement.vue";
+import BadgeDateAConfirmer from "../components/concert/BadgeDateAConfirmer.vue";
 import { urlHttp } from "../utils/liens.js";
 import DialogueConfirmation from "../components/DialogueConfirmation.vue";
 import { useRoute, useRouter } from "vue-router";

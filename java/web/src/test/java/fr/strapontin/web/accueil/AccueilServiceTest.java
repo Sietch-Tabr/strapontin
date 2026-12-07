@@ -186,7 +186,8 @@ class AccueilServiceTest {
             "url1",
             "onsale",
             false,
-            null);
+            null,
+            false);
     final ConcertAccueil c2 =
         new ConcertAccueil(
             "c2",
@@ -200,7 +201,8 @@ class AccueilServiceTest {
             "url2",
             "onsale",
             true,
-            null);
+            null,
+            false);
     final ConcertAccueil c3 =
         new ConcertAccueil(
             "c3",
@@ -214,7 +216,8 @@ class AccueilServiceTest {
             "url3",
             "onsale",
             false,
-            null);
+            null,
+            false);
     when(jdbc.query(anyString(), anyMap(), any(RowMapper.class))).thenReturn(List.of(c1, c2, c3));
     when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(0);
 
@@ -284,5 +287,18 @@ class AccueilServiceTest {
   private void stubRequetesVides() {
     when(jdbc.query(anyString(), anyMap(), any(RowMapper.class))).thenReturn(List.of());
     when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(0);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void accueil_requete_lisLIndicateurDateAConfirmer() {
+    when(jdbc.query(anyString(), anyMap(), any(RowMapper.class))).thenReturn(List.of());
+    when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(0);
+    final ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
+
+    service.accueil("user-1", false, null, false);
+
+    verify(jdbc).query(sqlCaptor.capture(), anyMap(), any(RowMapper.class));
+    assertTrue(sqlCaptor.getValue().contains("c.date_a_confirmer"));
   }
 }

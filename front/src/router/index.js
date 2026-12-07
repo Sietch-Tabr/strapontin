@@ -26,23 +26,31 @@ const ParametresTotpPage = () => import("../pages/ParametresTotpPage.vue");
 const AdminPage = () => import("../pages/AdminPage.vue");
 
 const routes = [
-  { path: "/login", component: LoginPage, meta: { authPage: true } },
+  {
+    path: "/login",
+    component: LoginPage,
+    meta: { authPage: true, titre: "Connexion" },
+  },
   {
     path: "/auth/totp",
     component: TotpChallengePage,
-    meta: { authPage: true },
+    meta: { authPage: true, titre: "Code de vérification" },
   },
   {
     path: "/forgot-password",
     component: ForgotPasswordPage,
-    meta: { authPage: true },
+    meta: { authPage: true, titre: "Mot de passe oublié" },
   },
   {
     path: "/reset-password",
     component: ResetPasswordPage,
-    meta: { authPage: true },
+    meta: { authPage: true, titre: "Nouveau mot de passe" },
   },
-  { path: "/setup", component: SetupPage, meta: { authPage: true } },
+  {
+    path: "/setup",
+    component: SetupPage,
+    meta: { authPage: true, titre: "Premier compte administrateur" },
+  },
   { path: "/", component: AccueilPage },
   {
     path: "/artistes",

@@ -151,7 +151,8 @@ public class DecouverteService {
     return jdbc.query(
         """
         SELECT c.id, COALESCE(a.nom, c.artiste) AS artiste, c.date::text, c.heure::text,
-               c.salle, c.ville, c.dept, c.url, c.classification, c.genre, c.statut, c.first_seen
+               c.salle, c.ville, c.dept, c.url, c.classification, c.genre, c.statut, c.first_seen,
+               c.date_a_confirmer
         FROM concerts c
         LEFT JOIN artistes a ON a.id = c.artiste_id
         WHERE %s
@@ -175,7 +176,8 @@ public class DecouverteService {
                 rs.getString("statut"),
                 rs.getTimestamp("first_seen") != null
                     ? rs.getTimestamp("first_seen").toInstant()
-                    : null));
+                    : null,
+                rs.getBoolean("date_a_confirmer")));
   }
 
   /**

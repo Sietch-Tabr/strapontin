@@ -157,7 +157,7 @@ public class AccueilService {
                COALESCE(suivi.artiste_norm, c.artiste_norm) AS artiste_norm,
                COALESCE(suivi.artiste_id, c.artiste_id)::text AS artiste_id, c.date::text,
                c.heure::text, c.salle, c.ville, c.url, c.statut,
-               um.vu_le IS NULL AS est_nouveau,
+               um.vu_le IS NULL AS est_nouveau, c.date_a_confirmer,
                CASE WHEN suivi.artiste_id IS NOT NULL THEN COALESCE(a.nom, c.artiste) END
                  AS tete_d_affiche
         FROM user_matches um
@@ -194,7 +194,8 @@ public class AccueilService {
                 rs.getString("url"),
                 rs.getString("statut"),
                 rs.getBoolean("est_nouveau"),
-                rs.getString("tete_d_affiche")));
+                rs.getString("tete_d_affiche"),
+                rs.getBoolean("date_a_confirmer")));
   }
 
   private List<GroupeArtiste> grouperParArtiste(final List<ConcertAccueil> lignes) {

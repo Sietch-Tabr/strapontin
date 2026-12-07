@@ -6,6 +6,7 @@
         :key="item.href"
         :href="item.href"
         :class="{ actif: estActif(item.href) }"
+        :aria-label="item.libelleCourt ? item.label : undefined"
         :aria-current="estActif(item.href) ? 'page' : undefined"
         @click.prevent="naviguer(item.href)"
       >
@@ -23,7 +24,7 @@
         <svg v-else class="icone" aria-hidden="true">
           <use :href="'/icons/lucide-sprite.svg#' + item.icone" />
         </svg>
-        <span>{{ item.label }}</span>
+        <span>{{ item.libelleCourt ?? item.label }}</span>
       </a>
       <button
         id="btn-nav-plus"
