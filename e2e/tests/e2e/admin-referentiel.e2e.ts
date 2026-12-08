@@ -831,7 +831,11 @@ test.describe("Scénario: admin — API référentiel salles", () => {
       const repMesSallesAvant = await ctx.get(
         `/api/salles?q=${encodeURIComponent(String(suffixe))}`,
       );
-      const mesSallesAvant = (await repMesSallesAvant.json()).salles;
+      // Seules les deux salles créées ici comptent : la recherche est approximative et peut
+      // ramener d'autres salles suivies par le même compte.
+      const mesSallesAvant = (await repMesSallesAvant.json()).salles.filter(
+        (salle: { nom: string }) => [nomA, nomB].includes(salle.nom),
+      );
       expect(mesSallesAvant.length).toBe(2);
 
       const repFusion = await ctx.post(
@@ -842,7 +846,9 @@ test.describe("Scénario: admin — API référentiel salles", () => {
       const repMesSallesApres = await ctx.get(
         `/api/salles?q=${encodeURIComponent(String(suffixe))}`,
       );
-      const mesSallesApres = (await repMesSallesApres.json()).salles;
+      const mesSallesApres = (await repMesSallesApres.json()).salles.filter(
+        (salle: { nom: string }) => [nomA, nomB].includes(salle.nom),
+      );
       expect(mesSallesApres.length).toBe(1);
       expect(mesSallesApres[0].id).toBe(salleA);
     } finally {

@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { FICHIER_AUTH_ADMIN } from "./global-setup";
 import {
   creerCompteJetableEtSeConnecter,
+  MDP_COMPTE_JETABLE,
   supprimerUtilisateurParEmail,
 } from "./helpers/admin.js";
 
@@ -270,7 +271,7 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       expect(setup.status()).toBe(200);
       const secret = (await setup.json()).totpSecret as string;
       const confirmation = await page.request.post("/api/totp/confirmer", {
-        data: { code: calculerCode(secret), motDePasse: MDP },
+        data: { code: calculerCode(secret), motDePasse: MDP_COMPTE_JETABLE },
       });
       expect(confirmation.status()).toBe(200);
       // Le code de confirmation est consommé : la désactivation attend la fenêtre suivante.
