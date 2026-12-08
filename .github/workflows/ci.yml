@@ -82,6 +82,7 @@ jobs:
       - run: bash scripts/tester-preparer-mise-a-jour.sh
       - run: bash scripts/tester-controle.sh
       - run: bash scripts/tester-systeme.sh
+      - run: sh scripts/tester-verifier-registre.sh
 
   front:
     name: front
