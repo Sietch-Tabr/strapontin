@@ -99,7 +99,8 @@ verifier test ! -e "$VERROU_DIR"
 
 # 5. Une erreur SQL arrête la restauration : code de sortie non nul, message de psql, services
 # arrêtés puis jamais redémarrés, .env actuel intact.
-printf -- 'CREATE TABLE t (a int);\nERREUR_SQL;\n' | gzip -c > "$TMP/strapontin-prod_erreur.sql.gz"
+# Instruction admise par le contrôle du dump : l'échec doit venir de psql, pas d'un refus préalable.
+printf -- 'CREATE TABLE t (a int);\nCREATE TABLE ERREUR_SQL (a int);\n' | gzip -c > "$TMP/strapontin-prod_erreur.sql.gz"
 repartir
 cp "$ENV_FICHIER" "$TMP/env-avant"
 if bash "$RACINE/restore.sh" "$TMP/strapontin-prod_erreur.sql.gz" > /dev/null 2> "$TMP/sortie-erreur"; then
