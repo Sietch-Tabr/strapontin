@@ -66,12 +66,12 @@ public class ResendWebhookController {
   }
 
   /**
-   * Reçoit un événement webhook Resend : 401 si le secret manque ou la
-   * signature est invalide, 500 si la trace d'un incident n'est pas écrite.
+   * Reçoit un événement webhook Resend.
    * @param svixId header svix-id (identifiant unique)
    * @param svixTimestamp header svix-timestamp
    * @param svixSignature header svix-signature
    * @param corpsRaw corps brut, sensible à la moindre modification
+   * @return 200, 401 (secret absent ou signature invalide) ou 500 (trace non écrite)
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
@@ -109,7 +109,12 @@ public class ResendWebhookController {
     }
 
     if (svixId == null || svixId.isBlank()) {
-      traiterEvenement(corpsRaw, svixId, false);
+      try {
+        traiterEvenement(corpsRaw, svixId, false);
+      } catch (TraceNonEcriteException e) {
+        LOG.error("Trace d'incident Resend non écrite : {}", e.getCause().getClass().getName());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+      }
       return ResponseEntity.ok().build();
     }
     // Réservé avant le traitement : une livraison simultanée ou déjà traitée
@@ -140,6 +145,7 @@ public class ResendWebhookController {
    * @param svixId identifiant de l'événement, gardé dans logs_admin pour le rejeu
    * @param traceDejaEcrite vrai pour un rejeu : la trace existe déjà
    * @return vrai si le traitement est allé au bout, faux sur erreur
+   * @throws RuntimeException (trace non écrite) si l'écriture de la trace échoue
    */
   /* package-private : visibilité élargie pour ResendWebhookControllerTest (même
    * package). */

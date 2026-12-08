@@ -122,9 +122,8 @@ public class PasswordResetController {
                       "auth",
                       "Réinitialisation de mot de passe bloquée — PUBLIC_BASE_URL non configurée"));
     }
-    // Réponse identique que l'email existe ou non, et que PUBLIC_BASE_URL soit
-    // configurée ou non — évite toute énumération de compte ou fuite de
-    // configuration au client.
+    // Réponse identique, e-mail connu ou non, URL configurée ou non : aucune
+    // énumération de compte ni fuite de configuration.
     return ResponseEntity.ok(Map.of("succes", true));
   }
 
@@ -143,8 +142,11 @@ public class PasswordResetController {
     try {
       authService.motDePasseOublie(email, baseUrl);
     } catch (RuntimeException e) {
-      // La réponse est déjà partie : l'échec ne doit ni se perdre ni citer l'adresse.
-      LOG.warn("Envoi de réinitialisation échoué pour {}", EmpreinteJournal.empreinteDe(email), e);
+      // Ni pile ni message : une exception du client e-mail peut citer le destinataire.
+      LOG.warn(
+          "Envoi de réinitialisation échoué pour {} : {}",
+          EmpreinteJournal.empreinteDe(email),
+          e.getClass().getName());
     }
   }
 
