@@ -58,7 +58,7 @@ Compare le wiki, `CLAUDE.md` et le changelog au code : liens du wiki, routes, ta
 
 ## 8. Commit documentation
 
-Proposer le message de commit (`docs: ...`), attendre validation, puis committer.
+Committer directement (`docs: ...`, message au format du projet) : les commits automatiques sont autorisés sur ce projet.
 
 ## 9. Créer la PR
 

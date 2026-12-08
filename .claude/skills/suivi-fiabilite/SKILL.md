@@ -10,7 +10,7 @@ Audit continu démarré le 2026-07-06 : chaque exécution compare l'état actuel
 
 - `.claude/scripts/acces.local.sh` : accès aux conteneurs prod/dev et à leur hôte, à créer depuis `.claude/scripts/acces.exemple.sh`.
 - `~/.claude/projects/<projet>/memory/project_suivi_fiabilite_prod.md` : état du suivi (historique des checks, bugs en cours), dans la mémoire personnelle Claude Code du projet (`<projet>` = chemin absolu du dépôt, `/` remplacés par `-`). Créé au premier check s'il n'existe pas.
-- Scripts versionnés du dossier `scripts/` : `run_check.py` (sections 5/7), `run_rotation.py` (section 9), `verifier_rotation.py` (vérification Wikidata/Deezer des lots), `comparer_tm_lot.py` (volet TM de la section 8), `eventim_produits.py` (existence d'un produit Eventim, section 5), `lot_rotation.py` (module partagé).
+- Scripts versionnés du dossier `.claude/skills/suivi-fiabilite/scripts/` (noté `scripts/` dans la suite de ce document, à ne pas confondre avec le `scripts/` de la racine du dépôt) : `run_check.py` (sections 5/7), `run_rotation.py` (section 9), `verifier_rotation.py` (vérification Wikidata/Deezer des lots), `comparer_tm_lot.py` (volet TM de la section 8), `eventim_produits.py` (existence d'un produit Eventim, section 5), `lot_rotation.py` (module partagé).
 - `scripts/decrypt_config.py` : déchiffrement ponctuel d'une clé `app_config`, fichier local.
 - `snapshots/` et `scripts/curseurs_rotation.json` : résultats et état d'exécution des checks, propres à chaque poste (données de prod, jamais versionnées).
 
@@ -85,7 +85,7 @@ Distinct de la section 2 (logs applicatifs `strapontin-web`/`strapontin-worker` 
 
 ## 4. Cadence des jobs Quartz
 
-Vérifier sur la fenêtre (liste complète : `SELECT * FROM fetch_jobs`, 19 lignes depuis 3.1.1) : `fetch:region` (03h00), `reconciliation:nocturne` (04h15 ; chercher `démarré`/`terminé sallesVerifiees=…evenementsFusionnesArtiste=…`, les fusions automatiques une par une et les lignes `fiche source périmée … ignorée`), `fetch:artistes:batch` (cycles 1, 5, 7, …, 23h) et `fetch:salles:all` (aux :30), `recalculer:matches`, `notifier:digest`, `revoquer:admins` (horaire), `suivi:cycles-jobs` (aux :30, `enRetard=0`), `fetch:sites-salles` (14h), `notifier:version` (11h), purges quotidiennes (00:00 `purger:concerts`/`-hors-portee`/`-non-confirmes`, 00:05, 00:06, 00:15), `gerer:comptes-inactifs` (00:20) et `gerer:invites-expires` (00:25).
+Vérifier sur la fenêtre (liste complète : `SELECT * FROM fetch_jobs`, 19 lignes depuis 3.1.1) : `fetch:region` (03h00), `reconciliation:nocturne` (04h15 ; chercher `démarré`/`terminé sallesVerifiees=…evenementsFusionnesArtiste=…`, les fusions automatiques une par une et les lignes `fiche source périmée … ignorée`), `fetch:artistes:batch` (cycles 1, 5, 7, …, 23h) et `fetch:salles:all` (aux :30), `recalculer:matches`, `notifier:digest`, `revoquer:admins` (horaire), `suivi:cycles-jobs` (aux :30, `enRetard=0`), `fetch:sites-salles` (14h), `notifier:version` (11h), purges quotidiennes (00:00 `purger:concerts`/`-hors-portee`/`-hors-perimetre`/`-non-confirmes`, 00:05, 00:06, 00:15), `gerer:comptes-inactifs` (00:20) et `gerer:invites-expires` (00:25).
 
 Raccourci : `SELECT * FROM fetch_jobs;` (table live, pas `fetch_jobs_historique`) donne en une requête le dernier statut de tous les jobs — en complément du detail journalctl, pas en remplacement.
 
