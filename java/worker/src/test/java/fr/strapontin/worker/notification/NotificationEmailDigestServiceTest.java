@@ -83,6 +83,16 @@ class NotificationEmailDigestServiceTest {
 
     assertTrue(envoye);
     verify(emails).send(any(CreateEmailOptions.class));
+    verify(jdbc).update(anyString(), any(SqlParameterSource.class));
+  }
+
+  @Test
+  void envoyerEmail_sansCanalPerdu_neMarqueAucunSignalement() throws Exception {
+    final boolean envoye = service.envoyerEmail("u1", "a@test.fr", concerts(), config(false));
+
+    assertTrue(envoye);
+    verify(emails).send(any(CreateEmailOptions.class));
+    verifyNoInteractions(jdbc);
   }
 
   @Test

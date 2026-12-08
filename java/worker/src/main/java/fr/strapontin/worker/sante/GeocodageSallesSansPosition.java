@@ -115,7 +115,7 @@ public class GeocodageSallesSansPosition {
     final String nom = (String) salle.get("nom");
     final String dept = (String) salle.get("dept");
     final String ville = (String) salle.get("ville");
-    for (final String requete : requetes(nom, (String) salle.get("ville"))) {
+    for (final String requete : requetes(nom, ville)) {
       final ClientNominatim.ResultatRecherche resultat = nominatim.rechercherLieux(requete, null);
       if (!resultat.succes()) {
         return Issue.INJOIGNABLE;

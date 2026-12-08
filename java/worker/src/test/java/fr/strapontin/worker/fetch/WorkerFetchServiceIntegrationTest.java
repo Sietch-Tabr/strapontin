@@ -390,9 +390,17 @@ class WorkerFetchServiceIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
-  void executerFetchSallesAll_couvertureCourteOuInconnue_journaliseEnAvertissement() {
+  void executerFetchSallesAll_couvertureDeCinqJours_journaliseEnAvertissement() {
     final List<ILoggingEvent> evenements =
         evenementsFetchSallesAvecCouverture(LocalDate.now().plusDays(5));
+
+    assertEquals(1, evenements.size());
+    assertEquals(Level.WARN, evenements.get(0).getLevel());
+  }
+
+  @Test
+  void executerFetchSallesAll_couvertureInconnue_journaliseEnAvertissement() {
+    final List<ILoggingEvent> evenements = evenementsFetchSallesAvecCouverture(null);
 
     assertEquals(1, evenements.size());
     assertEquals(Level.WARN, evenements.get(0).getLevel());
