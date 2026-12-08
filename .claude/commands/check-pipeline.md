@@ -31,7 +31,7 @@ Tout passe par `gh`, déjà authentifié : aucun jeton à passer, aucun contexte
    gh run view <id> --log-failed | grep -iE 'warn|error|exception|failed' | head -50
    ```
 
-   Jobs du workflow : `tests-java`, `analyse-statique`, `front`, `dependances`, `secrets`, `construction`, `publication` (tags `v*` seulement). Sans filtre, `--log` imprime des milliers de lignes : toujours cibler (`--job <idJob>`) ou filtrer avec `grep`.
+   Jobs du workflow : `tests-java`, `analyse-statique`, `front`, `dependances`, `secrets`, `origine-du-tag`, `construction`, `attestation`, `publication` (tags `v*` seulement). Sans filtre, `--log` imprime des milliers de lignes : toujours cibler (`--job <idJob>`) ou filtrer avec `grep`.
 
 5. Vérification des avertissements (clôture de jalon, `success` ne suffit pas) : lire le journal de **chaque** job. Les WARN et ERROR dans les tests unitaires (fixtures, cas simulés) sont normaux : vérifier `Tests run: X, Failures: 0, Errors: 0` pour chaque module et qu'aucune exception n'apparaît hors des tests.
 
