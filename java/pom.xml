@@ -217,7 +217,7 @@
             </plugins>
         </pluginManagement>
         <plugins>
-            <!-- Héritées automatiquement par core/sources/web/worker, sans redéclaration par module. -->
+            <!-- Héritées automatiquement par tous les modules, sans redéclaration par module. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>

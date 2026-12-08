@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.TotpService;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import java.util.ArrayList;
@@ -47,7 +48,8 @@ class ReauthentificationCompteTest {
 
   @BeforeEach
   void preparer() {
-    reauthentification = new ReauthentificationCompte(encodeur, totp, depot, journal);
+    reauthentification =
+        new ReauthentificationCompte(encodeur, totp, depot, journal, new EssaisMotDePasse());
     when(encodeur.matches("bon", "hash")).thenReturn(true);
   }
 
@@ -136,6 +138,24 @@ class ReauthentificationCompteTest {
 
     final ErreurMetier erreur =
         assertThrows(ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "bon", null));
+
+    assertEquals(429, erreur.getStatus());
+  }
+
+  @Test
+  void exiger_budgetPartageAvecUneAutreVerification_bloqueApresLeTotalDesEssais() {
+    final EssaisMotDePasse partage = new EssaisMotDePasse();
+    final ReauthentificationCompte premiere =
+        new ReauthentificationCompte(encodeur, totp, depot, journal, partage);
+    final ReauthentificationCompte seconde =
+        new ReauthentificationCompte(encodeur, totp, depot, journal, partage);
+    for (int i = 0; i < ReauthentificationCompte.MAX_ECHECS - 1; i++) {
+      assertThrows(ErreurMetier.class, () -> premiere.exiger(utilisateur, "faux", null));
+    }
+    assertThrows(ErreurMetier.class, () -> seconde.exiger(utilisateur, "faux", null));
+
+    final ErreurMetier erreur =
+        assertThrows(ErreurMetier.class, () -> premiere.exiger(utilisateur, "bon", null));
 
     assertEquals(429, erreur.getStatus());
   }

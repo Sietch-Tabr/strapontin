@@ -30,23 +30,25 @@ final class VerrouillageConnexion {
   }
 
   /**
+   * Compte une tentative avant la vérification du mot de passe : des requêtes
+   * simultanées ne passent pas toutes sous le plafond.
    * @param identifiant identifiant saisi
    * @param adresse adresse distante de la requête
-   * @return vrai si ce couple a épuisé ses essais
+   * @return vrai si la tentative est autorisée, faux si les essais sont épuisés
    */
   /* package-private : appelé par AuthController (même package). */
-  boolean estVerrouille(final String identifiant, final String adresse) {
-    return echecs.estEpuise(cle(identifiant, adresse));
+  boolean autoriser(final String identifiant, final String adresse) {
+    return echecs.autoriser(cle(identifiant, adresse));
   }
 
   /**
    * @param identifiant identifiant saisi
    * @param adresse adresse distante de la requête
-   * @return vrai si cet échec vient d'épuiser les essais du couple
+   * @return vrai si la prochaine tentative sera refusée
    */
   /* package-private : appelé par AuthController (même package). */
-  boolean enregistrerEchec(final String identifiant, final String adresse) {
-    return echecs.enregistrer(cle(identifiant, adresse));
+  boolean estEpuise(final String identifiant, final String adresse) {
+    return echecs.estEpuise(cle(identifiant, adresse));
   }
 
   /**

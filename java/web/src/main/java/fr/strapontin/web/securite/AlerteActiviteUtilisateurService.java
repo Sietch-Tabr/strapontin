@@ -67,8 +67,8 @@ public class AlerteActiviteUtilisateurService {
   }
 
   /**
-   * Notifie l'utilisateur d'une rafale d'échecs de connexion sur son
-   * compte.
+   * Notifie l'utilisateur d'une rafale d'échecs de connexion, au plus une fois
+   * par compte et par 24 heures.
    *
    * @param identifiant l'identifiant ciblé par les échecs
    * @param tentatives nombre d'échecs ayant déclenché l'alerte
@@ -78,14 +78,13 @@ public class AlerteActiviteUtilisateurService {
       final String identifiant, final int tentatives, final int minutes) {
     Objects.requireNonNull(identifiant, "identifiant");
     final String cle = identifiant.strip().toLowerCase(Locale.ROOT);
-    if (!limiteurAlertes.autoriser(cle)) {
-      return;
-    }
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
             "SELECT email FROM users WHERE lower(username) = lower(:identifiant)",
             Map.of("identifiant", identifiant));
-    if (cible.isEmpty()) {
+    // Un identifiant inconnu ne crée pas de clé : un flot d'identifiants forgés
+    // n'évince pas les clés des vrais comptes.
+    if (cible.isEmpty() || !limiteurAlertes.autoriser(cle)) {
       return;
     }
     final String email = (String) cible.get(0).get("email");

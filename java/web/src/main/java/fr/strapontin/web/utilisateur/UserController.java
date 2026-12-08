@@ -8,14 +8,13 @@ import static fr.strapontin.web.ControllerUtils.erreur;
 
 import fr.strapontin.core.ReglesCommunes;
 import fr.strapontin.web.admin.LogAdminService;
-import fr.strapontin.web.securite.LimiteurDebit;
+import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.RegleIdentifiant;
 import fr.strapontin.web.securite.SessionsCompte;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.http.ResponseEntity;
@@ -45,8 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
   /* package-private : lu par les tests (même package). */
-  static final int MAX_ECHECS_MOT_DE_PASSE = 5;
-  private static final Duration FENETRE_ECHECS_MOT_DE_PASSE = Duration.ofMinutes(15);
+  static final int MAX_ECHECS_MOT_DE_PASSE = EssaisMotDePasse.MAX_ECHECS;
 
   private final UtilisateurRepository utilisateurRepository;
   private final PasswordEncoder passwordEncoder;
@@ -54,14 +52,8 @@ public class UserController {
   private final LogAdminService logAdminService;
   private final SessionsCompte sessionsCompte;
   private final ReauthentificationCompte reauthentification;
-  // Une session déjà ouverte (volée, par exemple) ne doit pas pouvoir deviner le
-  // mot de passe actuel.
-  private final LimiteurDebit echecsMotDePasseActuel =
-      new LimiteurDebit(
-          MAX_ECHECS_MOT_DE_PASSE,
-          FENETRE_ECHECS_MOT_DE_PASSE,
-          FENETRE_ECHECS_MOT_DE_PASSE.plusMinutes(5),
-          10_000);
+  // Budget unique : une session volée n'a pas un budget par action.
+  private final EssaisMotDePasse echecsMotDePasseActuel;
 
   /**
    * @param utilisateurRepository accès aux données utilisateur
@@ -77,7 +69,9 @@ public class UserController {
       final FindByIndexNameSessionRepository<? extends Session> sessionRepository,
       final LogAdminService logAdminService,
       final SessionsCompte sessionsCompte,
-      final ReauthentificationCompte reauthentification) {
+      final ReauthentificationCompte reauthentification,
+      final EssaisMotDePasse echecsMotDePasseActuel) {
+    this.echecsMotDePasseActuel = echecsMotDePasseActuel;
     this.reauthentification = reauthentification;
     this.sessionsCompte = sessionsCompte;
     this.utilisateurRepository = utilisateurRepository;

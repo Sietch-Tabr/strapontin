@@ -16,6 +16,7 @@ import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
 import fr.strapontin.web.securite.AuthService;
+import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.PasswordResetController;
 import fr.strapontin.web.securite.RegleIdentifiant;
 import fr.strapontin.web.securite.ResetPasswordRequest;
@@ -69,7 +70,8 @@ class RegleIdentifiantParcoursTest {
             sessions,
             mock(LogAdminService.class),
             mock(SessionsCompte.class),
-            mock(ReauthentificationCompte.class));
+            mock(ReauthentificationCompte.class),
+            new EssaisMotDePasse());
     final Authentication auth = mock(Authentication.class);
     when(auth.getPrincipal())
         .thenReturn(

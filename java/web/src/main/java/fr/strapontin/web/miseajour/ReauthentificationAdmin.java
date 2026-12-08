@@ -6,11 +6,10 @@ package fr.strapontin.web.miseajour;
 
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
-import fr.strapontin.web.securite.LimiteurDebit;
+import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.TotpService;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import fr.strapontin.web.utilisateur.UserController;
-import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,27 +26,26 @@ import org.springframework.stereotype.Component;
 @Component
 public class ReauthentificationAdmin {
 
-  private static final int MAX_ECHECS = 5;
-  private static final Duration FENETRE = Duration.ofMinutes(15);
-
   private final PasswordEncoder passwordEncoder;
   private final TotpService totpService;
   private final UserController userController;
   private final LogAdminService logAdminService;
-  private final LimiteurDebit echecs =
-      new LimiteurDebit(MAX_ECHECS, FENETRE, FENETRE.plusMinutes(5), 1_000);
+  private final EssaisMotDePasse echecs;
 
   /**
    * @param passwordEncoder vérification du mot de passe
    * @param totpService vérification du code TOTP
    * @param userController lecture du secret TOTP déchiffré
    * @param logAdminService journal d'administration
+   * @param echecs budget d'essais de mot de passe partagé du compte
    */
   public ReauthentificationAdmin(
       final PasswordEncoder passwordEncoder,
       final TotpService totpService,
       final UserController userController,
-      final LogAdminService logAdminService) {
+      final LogAdminService logAdminService,
+      final EssaisMotDePasse echecs) {
+    this.echecs = echecs;
     this.passwordEncoder = passwordEncoder;
     this.totpService = totpService;
     this.userController = userController;

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.*;
 
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.SessionsCompte;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import jakarta.servlet.http.HttpServletRequest;
@@ -58,7 +59,8 @@ class UserControllerTest {
             sessionRepository,
             logAdminService,
             sessionsCompte,
-            reauthentification);
+            reauthentification,
+            new EssaisMotDePasse());
   }
 
   private Authentication authPour(final String userId, final String role) {
