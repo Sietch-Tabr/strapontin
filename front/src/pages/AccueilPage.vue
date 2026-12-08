@@ -57,7 +57,7 @@
           <template v-else>
             <p class="etat-vide-titre">Aucun concert pour l'instant.</p>
             <p class="etat-vide-texte">
-              Vos artistes et salles sont suivis — les concerts apparaîtront au
+              Vos artistes et salles sont suivis : les concerts apparaîtront au
               prochain rafraîchissement.
             </p>
           </template>
@@ -121,6 +121,7 @@
                   <span v-if="concert.estNew" class="badge badge-nouveau"
                     >Nouveau</span
                   >
+                  <BadgeDateAConfirmer v-if="concert.dateAConfirmer" />
                   <span
                     v-if="concert.statut === 'cancelled'"
                     class="badge badge-annule"
@@ -211,6 +212,7 @@ import {
   nextTick,
 } from "vue";
 import EtatChargement from "../components/EtatChargement.vue";
+import BadgeDateAConfirmer from "../components/concert/BadgeDateAConfirmer.vue";
 import { urlHttp } from "../utils/liens.js";
 import DialogueConfirmation from "../components/DialogueConfirmation.vue";
 import { useRoute, useRouter } from "vue-router";
@@ -242,9 +244,8 @@ const filtreMasques = computed(() => route.query.masques === "true");
 
 const controleurComposant = new AbortController();
 
-// Un nouvel appel (changement de filtre pendant qu'un chargement précédent est en cours)
-// annule le précédent plutôt que de laisser deux requêtes concurrentes risquer d'appliquer
-// leurs résultats dans le désordre.
+// Un nouvel appel annule le chargement précédent : deux requêtes concurrentes
+// appliqueraient leurs résultats dans le désordre.
 let controleurActuel = null;
 
 // Retourne vrai quand la liste vient du serveur (pas d'une copie locale) : seule une liste
@@ -263,9 +264,8 @@ async function charger() {
     const rep = await appelApi("/api/accueil?" + params, {
       signal: controleur.signal,
     });
-    // au démarrage PWA (shell servi depuis le cache SW), cet appel peut partir avant que
-    // la session ne soit confirmée côté serveur (401 transitoire, pas une vraie panne) — pas de
-    // toast dans ce cas, comme le fait déjà App.vue pour ses propres appels de montage.
+    // Au démarrage PWA, cet appel peut partir avant la confirmation de la session (401
+    // transitoire, pas une panne) : pas de toast, comme App.vue pour ses appels de montage.
     if (rep.status === 401) return false;
     if (!rep.ok) throw new Error();
     donnees.value = await lireJson(rep);
@@ -343,9 +343,8 @@ async function demasquerConcert(concert, groupe) {
   }
 }
 
-// artisteId (UUID référentiel) plutôt qu'artisteNorm — garantit que tous les concerts du
-// groupe visuellement affiché sont couverts, artiste_norm pouvant diverger entre concerts d'un
-// même artiste réel selon la source de fetch. artisteNorm reste utilisé pour les clés Vue/ancres.
+// artisteId plutôt qu'artisteNorm : artiste_norm peut diverger entre les concerts d'un même
+// artiste selon la source, artisteId couvre donc tout le groupe affiché.
 async function masquerGroupe(groupe) {
   const confirme = await dialogueConfirmation.value?.demander({
     titre: `Masquer tous les concerts de ${groupe.artiste} ?`,
@@ -398,7 +397,7 @@ async function scrollVersAncre() {
   document
     .getElementById(String(ancre))
     ?.scrollIntoView({ behavior: "smooth" });
-  // retire l'ancre de l'URL une fois le scroll effectué — sinon basculerFiltre la
+  // retire l'ancre de l'URL une fois le scroll effectué : sinon basculerFiltre la
   // conserve par spread et chaque changement de filtre suivant re-déclenche le scroll forcé.
   const q = { ...route.query };
   delete q.ancre;

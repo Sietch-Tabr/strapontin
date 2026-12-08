@@ -51,13 +51,13 @@ class ResendWebhookControllerTest {
   }
 
   @Test
-  void recevoirEvenement_secretAbsent_retourne400() {
+  void recevoirEvenement_secretAbsent_retourne401() {
     when(configService.lireConfig("RESEND_WEBHOOK_SECRET")).thenReturn(Optional.empty());
 
     final ResponseEntity<Void> reponse =
         controller.recevoirEvenement("id-1", "1700000000", "sig", "{}");
 
-    assertEquals(HttpStatus.BAD_REQUEST, reponse.getStatusCode());
+    assertEquals(HttpStatus.UNAUTHORIZED, reponse.getStatusCode());
   }
 
   // un svix-timestamp non numérique fait lever une NumberFormatException non enveloppée
@@ -96,7 +96,7 @@ class ResendWebhookControllerTest {
         {"type":"email.bounced","data":{"to":["victime@exemple.fr"]}}
         """;
 
-    controller.traiterEvenement(corps, "svix-id-bounce-1");
+    controller.traiterEvenement(corps, "svix-id-bounce-1", false);
 
     final ArgumentCaptor<Map<String, Object>> details = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), details.capture());
@@ -116,7 +116,7 @@ class ResendWebhookControllerTest {
         {"type":"email.complained","data":{"to":["plaignant@exemple.fr"]}}
         """;
 
-    controller.traiterEvenement(corps, "svix-id-complained-1");
+    controller.traiterEvenement(corps, "svix-id-complained-1", false);
 
     final ArgumentCaptor<Map<String, Object>> details = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), details.capture());
@@ -135,7 +135,7 @@ class ResendWebhookControllerTest {
         {"type":"suppression.added","data":{"email":"bloque@exemple.fr"}}
         """;
 
-    controller.traiterEvenement(corps, "svix-id-suppression-1");
+    controller.traiterEvenement(corps, "svix-id-suppression-1", false);
 
     final ArgumentCaptor<Map<String, Object>> details = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService)
@@ -154,7 +154,7 @@ class ResendWebhookControllerTest {
         {"type":"suppression.removed","data":{"email":"debloque@exemple.fr"}}
         """;
 
-    controller.traiterEvenement(corps, "svix-id-suppression-2");
+    controller.traiterEvenement(corps, "svix-id-suppression-2", false);
 
     verify(logAdminService)
         .logAdmin(

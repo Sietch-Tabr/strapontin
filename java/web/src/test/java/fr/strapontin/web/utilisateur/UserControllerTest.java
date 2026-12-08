@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.Mockito.*;
 
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.SessionsCompte;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import jakarta.servlet.http.HttpServletRequest;
@@ -57,7 +59,8 @@ class UserControllerTest {
             sessionRepository,
             logAdminService,
             sessionsCompte,
-            reauthentification);
+            reauthentification,
+            new EssaisMotDePasse());
   }
 
   private Authentication authPour(final String userId, final String role) {
@@ -70,7 +73,7 @@ class UserControllerTest {
 
   @Test
   void supprimerCompte_adminSeulSurInstance_retourne409() {
-    when(utilisateurRepository.compterAdmins()).thenReturn(1);
+    when(utilisateurRepository.supprimerSaufDernierAdmin("admin-1")).thenReturn(false);
 
     final ResponseEntity<?> rep =
         controller.supprimerCompte(
@@ -79,31 +82,91 @@ class UserControllerTest {
     assertEquals(HttpStatus.CONFLICT, rep.getStatusCode());
     assertNotNull(rep.getBody());
     assertTrue(((Map<?, ?>) rep.getBody()).containsKey("erreur"));
-    verify(utilisateurRepository, never()).supprimer(any());
+    verify(sessionsCompte, never()).supprimerToutes(any());
   }
 
   @Test
   void supprimerCompte_adminAvecAutreAdmin_retourne204() {
-    when(utilisateurRepository.compterAdmins()).thenReturn(2);
+    when(utilisateurRepository.supprimerSaufDernierAdmin("admin-1")).thenReturn(true);
 
     final ResponseEntity<?> rep =
         controller.supprimerCompte(
             new RequeteSuppressionCompte("mdp", null), authPour("admin-1", "admin"), httpRequest);
 
     assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());
-    verify(utilisateurRepository).supprimer("admin-1");
+    verify(utilisateurRepository).supprimerSaufDernierAdmin("admin-1");
   }
 
   @Test
   void supprimerCompte_utilisateurSimple_retourne204() {
+    when(utilisateurRepository.supprimerSaufDernierAdmin("user-1")).thenReturn(true);
+
     final ResponseEntity<?> rep =
         controller.supprimerCompte(
             new RequeteSuppressionCompte("mdp", null), authPour("user-1", "user"), httpRequest);
 
     assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());
-    verify(utilisateurRepository).supprimer("user-1");
+    verify(reauthentification).exiger(any(UtilisateurDetails.class), eq("mdp"), isNull());
+    verify(utilisateurRepository).supprimerSaufDernierAdmin("user-1");
     verify(sessionsCompte).supprimerToutes("login");
-    verify(utilisateurRepository, never()).compterAdmins();
+  }
+
+  @Test
+  void supprimerCompte_reauthentificationRefusee_neSupprimeRien() {
+    final Authentication auth = authPour("user-1", "user");
+    doThrow(new ErreurMetier("Mot de passe ou code incorrect.", 422))
+        .when(reauthentification)
+        .exiger(any(UtilisateurDetails.class), eq("faux"), isNull());
+
+    assertThrows(
+        ErreurMetier.class,
+        () ->
+            controller.supprimerCompte(
+                new RequeteSuppressionCompte("faux", null), auth, httpRequest));
+
+    verify(utilisateurRepository, never()).supprimerSaufDernierAdmin(any());
+    verify(sessionsCompte, never()).supprimerToutes(any());
+  }
+
+  @Test
+  void majIdentifiant_reauthentificationRefusee_neChangeRien() {
+    final Authentication auth = authPour("user-1", "user");
+    doThrow(new ErreurMetier("Mot de passe ou code incorrect.", 422))
+        .when(reauthentification)
+        .exiger(any(UtilisateurDetails.class), eq("faux"), isNull());
+
+    assertThrows(
+        ErreurMetier.class,
+        () -> controller.majIdentifiant(new RequeteIdentifiant("bob", "faux", null), auth));
+
+    verify(utilisateurRepository, never()).majIdentifiant(anyString(), anyString());
+  }
+
+  @Test
+  void supprimerCompte_apresChangementDIdentifiant_supprimeLesSessionsSousLIdentifiantCourant() {
+    when(utilisateurRepository.lireIdentifiant("user-1")).thenReturn("nouveau");
+    when(utilisateurRepository.supprimerSaufDernierAdmin("user-1")).thenReturn(true);
+
+    controller.supprimerCompte(
+        new RequeteSuppressionCompte("mdp", null), authPour("user-1", "user"), httpRequest);
+
+    verify(sessionsCompte).supprimerToutes("nouveau");
+    verify(sessionsCompte, never()).supprimerToutes("login");
+  }
+
+  @Test
+  void changerMotDePasse_apresChangementDIdentifiant_revoqueLesSessionsSousLIdentifiantCourant() {
+    when(passwordEncoder.matches("actuel12345678", "")).thenReturn(true);
+    when(passwordEncoder.encode("nouveau123456789")).thenReturn("hash-nouveau");
+    when(utilisateurRepository.lireIdentifiant("user-1")).thenReturn("nouveau");
+    final Session autreAppareil = mock(Session.class);
+    when(sessionRepository.findByPrincipalName("nouveau"))
+        .thenReturn(Map.of("id-a", autreAppareil));
+
+    controller.changerMotDePasse(
+        new RequeteMotDePasse("actuel12345678", "nouveau123456789"), authPour("user-1", "user"));
+
+    verify(sessionRepository).deleteById("id-a");
   }
 
   // le changement de mot de passe révoque toutes les sessions de l'utilisateur (pas
@@ -128,9 +191,8 @@ class UserControllerTest {
     verify(sessionRepository).deleteById("id-b");
   }
 
-  // régression — un second contrôle manuel plus strict que la validation Bean
-  // rejetait à tort les identifiants contenant un point ou un tiret, pourtant autorisés par
-  // RequeteIdentifiant.
+  // Un point ou un tiret est autorisé par RequeteIdentifiant : aucun second contrôle
+  // plus strict ne doit le rejeter.
   @Test
   void majIdentifiant_avecPointEtTiret_neRejettePasEtDelegueAuRepository() {
     final RequeteIdentifiant requete = new RequeteIdentifiant("jean.dupont-2", "mdp", null);
@@ -139,15 +201,8 @@ class UserControllerTest {
         controller.majIdentifiant(requete, authPour("user-1", "user"));
 
     assertEquals(HttpStatus.OK, rep.getStatusCode());
+    verify(reauthentification).exiger(any(UtilisateurDetails.class), eq("mdp"), isNull());
     verify(utilisateurRepository).majIdentifiant("user-1", "jean.dupont-2");
-  }
-
-  @Test
-  void majIdentifiant_renommeAussiLesSessionsOuvertes() {
-    controller.majIdentifiant(
-        new RequeteIdentifiant("nouveau", "mdp", null), authPour("user-1", "user"));
-
-    verify(sessionsCompte).renommer("login", "nouveau");
   }
 
   @Test
@@ -176,27 +231,28 @@ class UserControllerTest {
   }
 
   @Test
-  void changerMotDePasse_cinqMotsDePasseActuelsIncorrects_bloqueEtJournaliseUneFois() {
+  void changerMotDePasse_seuilDeMotsDePasseIncorrects_bloqueEtJournaliseUneFois() {
     when(passwordEncoder.matches("faux", "")).thenReturn(false);
     final RequeteMotDePasse requete = new RequeteMotDePasse("faux", "nouveau123456789");
     final Authentication auth = authPour("user-1", "user");
 
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < UserController.MAX_ECHECS_MOT_DE_PASSE; i++) {
       assertEquals(
           HttpStatus.BAD_REQUEST, controller.changerMotDePasse(requete, auth).getStatusCode());
     }
-    final ResponseEntity<Map<String, Object>> sixieme = controller.changerMotDePasse(requete, auth);
+    final ResponseEntity<Map<String, Object>> auSeuil = controller.changerMotDePasse(requete, auth);
 
-    assertEquals(HttpStatus.TOO_MANY_REQUESTS, sixieme.getStatusCode());
+    assertEquals(HttpStatus.TOO_MANY_REQUESTS, auSeuil.getStatusCode());
     verify(logAdminService, times(1)).logAdmin(eq("warn"), eq("auth"), anyString(), anyMap());
-    verify(passwordEncoder, times(5)).matches(anyString(), anyString());
+    verify(passwordEncoder, times(UserController.MAX_ECHECS_MOT_DE_PASSE))
+        .matches(anyString(), anyString());
   }
 
   @Test
   void changerMotDePasse_blocage_nAffectePasUnAutreUtilisateur() {
     when(passwordEncoder.matches("faux", "")).thenReturn(false);
     final RequeteMotDePasse requete = new RequeteMotDePasse("faux", "nouveau123456789");
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i <= UserController.MAX_ECHECS_MOT_DE_PASSE; i++) {
       controller.changerMotDePasse(requete, authPour("user-1", "user"));
     }
 

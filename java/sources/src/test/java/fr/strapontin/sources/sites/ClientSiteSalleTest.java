@@ -14,6 +14,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import fr.strapontin.core.LectureBornee;
 import fr.strapontin.sources.http.ConstantesSources;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -76,10 +78,11 @@ class ClientSiteSalleTest {
         .andRespond(withSuccess("ok", MediaType.TEXT_HTML));
 
     assertEquals("ok", client.lire("https://exemple.fr/agenda"));
+    serveur.verify();
   }
 
   @Test
-  void lire_robotsTxtDeLHote_n_estLuQuUneFoisPourPlusieursPages() {
+  void lire_robotsTxtDeLHote_estLuUneSeuleFoisPourPlusieursPages() {
     final ClientSiteSalle client = client();
     serveur
         .expect(requestTo("https://exemple.fr/robots.txt"))
@@ -104,6 +107,7 @@ class ClientSiteSalleTest {
         .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
     assertThrows(HttpClientErrorException.class, () -> client.lire("https://exemple.fr/agenda"));
+    serveur.verify();
   }
 
   @Test
@@ -117,5 +121,42 @@ class ClientSiteSalleTest {
         .andRespond(withSuccess("x".repeat(LectureBornee.MAX_PAGE + 1), MediaType.TEXT_HTML));
 
     assertThrows(IllegalStateException.class, () -> client.lire("https://exemple.fr/agenda"));
+    serveur.verify();
+  }
+
+  private List<Duration> pausesApresDeuxLectures(final String crawlDelay, final Duration delai) {
+    final List<Duration> pauses = new ArrayList<>();
+    final RestClient.Builder builder =
+        RestClient.builder().defaultHeader("User-Agent", ConstantesSources.USER_AGENT_ROBOT);
+    serveur = MockRestServiceServer.bindTo(builder).build();
+    final ClientSiteSalle client = new ClientSiteSalle(builder.build(), delai, pauses::add);
+    serveur
+        .expect(requestTo("https://exemple.fr/robots.txt"))
+        .andRespond(
+            withSuccess("User-agent: *\nCrawl-delay: " + crawlDelay + "\n", MediaType.TEXT_PLAIN));
+    serveur
+        .expect(requestTo("https://exemple.fr/a"))
+        .andRespond(withSuccess("a", MediaType.TEXT_HTML));
+    serveur
+        .expect(requestTo("https://exemple.fr/b"))
+        .andRespond(withSuccess("b", MediaType.TEXT_HTML));
+    client.lire("https://exemple.fr/a");
+    client.lire("https://exemple.fr/b");
+    serveur.verify();
+    return pauses;
+  }
+
+  @Test
+  void lire_crawlDelaySuperieurAuDelaiParDefaut_allongeLaPause() {
+    assertEquals(
+        List.of(Duration.ofSeconds(5), Duration.ofSeconds(5)),
+        pausesApresDeuxLectures("5", Duration.ofSeconds(1)));
+  }
+
+  @Test
+  void lire_crawlDelayInferieurAuDelaiParDefaut_neRaccourcitPasLaPause() {
+    assertEquals(
+        List.of(Duration.ofSeconds(10), Duration.ofSeconds(10)),
+        pausesApresDeuxLectures("5", Duration.ofSeconds(10)));
   }
 }

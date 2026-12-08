@@ -94,10 +94,8 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
     return evenementId;
   }
 
-  // Cas réel documenté en production (#1240) : "elias j tv band" / "elias jtv band" normalisent
-  // vers la même chaîne sans espaces ("eliasjtvband") — doublon flou couvert par
-  // CorrespondanceArtiste.estDoublonArtiste, mais jamais réconcilié entre deux evenement_id déjà
-  // persistés séparément (le dédoublonnage normal n'agit qu'à la création).
+  // "elias j tv band" et "elias jtv band" normalisent vers la même chaîne sans espaces :
+  // doublon flou jamais réconcilié entre deux événements déjà persistés.
   @Test
   void fusionner_artisteNormConvergentApresCoup_fusionneLesDeuxEvenements() {
     creerEvenement("elias j tv band", null);
@@ -209,8 +207,7 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
     assertEquals(0, fusionEvenementsArtiste.fusionnerConcertsDeplaces());
   }
 
-  // Second cas réel documenté (#1240) : "dexys midnight runners" / "dexy s midnight runners"
-  // (apostrophe élidée par une source) — même mécanisme.
+  // Même mécanisme : "dexys midnight runners" et "dexy s midnight runners" (apostrophe élidée).
   @Test
   void fusionner_apostropheElidee_fusionneLesDeuxEvenements() {
     creerEvenement("dexys midnight runners", null);
@@ -238,10 +235,8 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
     assertEquals(artisteId.toString(), artisteIdApres);
   }
 
-  // Les observations de sources différentes doivent toutes survivre côté cible — c'est tout
-  // l'intérêt du modèle evenements/observations (#1192). Une observation de même source+url que
-  // celle déjà côté cible est en revanche un vrai doublon (contrainte uq_observations) et doit
-  // être supprimée, pas dupliquée.
+  // Les observations de sources différentes survivent toutes côté cible ; une observation de
+  // même source et url est un vrai doublon (uq_observations) et est supprimée.
   @Test
   void fusionner_observationsDeSourcesDifferentes_toutesReassigneesVersLaCible() {
     final UUID evtA = creerEvenement("elias j tv band", null);
@@ -782,7 +777,8 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
         evenementSource(madeleine, "extraits ave maria les 4 saisons de vivaldi", "eventim");
 
     assertEquals(1, fusionSeancesDeuxSources.fusionnerVariantesDeTitreEventim());
-    assertTrue(existe(a) != existe(b));
+    assertTrue(existe(a) ^ existe(b), "une seule des deux fiches doit subsister");
+    assertEquals(2, nombreObservations(existe(a) ? a : b, "eventim"));
   }
 
   @Test
@@ -1299,7 +1295,8 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
             new String[] {"eventim", "https://www.eventim.fr/event/dragonflies-22234371", "1"});
 
     assertEquals(1, fusionProduitsEventim.fusionner());
-    assertEquals(1L, (existe(a) ? 1L : 0L) + (existe(b) ? 1L : 0L));
+    assertTrue(existe(a) ^ existe(b), "une seule des deux fiches doit subsister");
+    assertEquals(1, nombreObservations(existe(a) ? a : b, "eventim"));
   }
 
   @Test

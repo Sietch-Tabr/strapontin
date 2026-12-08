@@ -8,6 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
@@ -94,6 +98,11 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
     assertEquals(
         List.of("relance"),
         jdbc.queryForList("SELECT id FROM users ORDER BY id", Map.of(), String.class));
+    // Le lien est créé avant l'envoi : seul l'envoi prouve la relance.
+    verify(emailCompteService)
+        .envoyerRelanceInvitation(eq("relance@test.fr"), contains("/reset-password?token="), any());
+    verify(emailCompteService, never())
+        .envoyerRelanceInvitation(eq("expire@test.fr"), anyString(), any());
   }
 
   private void creerInvite(final String id, final Timestamp creeLe, final Timestamp relanceLe) {

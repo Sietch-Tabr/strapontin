@@ -16,10 +16,9 @@ import fr.strapontin.sources.http.CauseEchecHttp;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.ConstantesSources;
 import fr.strapontin.sources.http.TypesJson;
-import fr.strapontin.sources.http.UriSources;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Duration;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +27,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Client HTTP pour l'API publique Eventim France (recherche par artiste via
@@ -45,8 +43,10 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   private static final String BASE_URL =
       "https://public-api.eventim.com/websearch/search/api/exploration";
   private static final String WEB_ID = "web__eventim-fr";
-  private static final String PARAM_WEB_ID = "webId";
-  private static final String PARAM_LANGUE = "language";
+  /* package-private : partagé avec ProduitsParAttractionEventim. */
+  static final String PARAM_WEB_ID = "webId";
+  /* package-private : partagé avec ProduitsParAttractionEventim. */
+  static final String PARAM_LANGUE = "language";
   private static final String CLE_PRODUCTS = "products";
   private static final String CLE_TOTAL_RESULTS = "totalResults";
   private static final String CLE_TOTAL_PAGES = "totalPages";
@@ -57,7 +57,6 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   // une requête par fenêtre de dates, reprise au dernier jour reçu.
   /* package-private : partagé avec EventimLieuxFetcher (même package). */
   static final int TOP_MAX = 50;
-  private static final int NB_FENETRES_ARTISTE = 10;
   private static final String PREFIXE_IDENTIFIANT = "eventim:";
 
   /**
@@ -67,15 +66,8 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   public static final List<String> CATEGORIES_REGION =
       List.of("Concerts & Festivals", "Classique & Danse");
 
-  /**
-   * {@code User-Agent} honnête de bot — jamais une chaîne
-   * {@code Mozilla/5.0...} , voir Javadoc du constructeur par défaut pour la
-   * justification complète.
-   */
-  /* package-private : visibilité élargie pour EventimSourceTest (même
-   * package). */
-
   private final RestClient restClient;
+  private final ProduitsParAttractionEventim attractions;
 
   // Compteur cumulé depuis le dernier prélèvement (remonté dans logs_admin par
   // le worker, via un composant partagé).
@@ -87,7 +79,7 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   /**
    * Crée une instance avec un RestClient par défaut (headers Eventim,
    * timeout 10s/30s). User-Agent honnête + sans Accept-Encoding explicite
-   * (contournement Akamai #904, détails wiki Sources-de-données).
+   * (contournement Akamai, détails wiki Sources-de-données).
    */
   public EventimSource() {
     this(
@@ -115,11 +107,17 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   }
 
   /**
-   * Crée une instance avec un RestClient personnalisé (injection de test).
-   *
-   * @param restClient client HTTP Spring à utiliser
+   * @param restClient client HTTP Spring (injection de test)
    */
   public EventimSource(final RestClient restClient) {
+    this(restClient, Clock.systemDefaultZone());
+  }
+
+  /* package-private : horloge injectée par les tests. */
+  EventimSource(final RestClient restClient, final Clock horloge) {
+    this.attractions =
+        new ProduitsParAttractionEventim(
+            BASE_URL, WEB_ID, this::attendreEntrePagesEventim, horloge);
     this.restClient = Objects.requireNonNull(restClient, "restClient");
     this.attractionResolver =
         new EventimAttractionResolver(this.restClient, compteurBilan, BASE_URL, WEB_ID);
@@ -129,7 +127,8 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
                 BASE_URL + "/v1/products",
                 WEB_ID,
                 uri -> chargerPageProduits(uri, null, null, null),
-                this::attendreEntrePagesEventim));
+                this::attendreEntrePagesEventim,
+                horloge));
   }
 
   /**
@@ -332,60 +331,6 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   }
 
   /**
-   * @param succes {@code false} si au moins une page a échoué (voir
-   *     {@link PageProduitsEventim} ).
-   */
-  private record ResultatArtisteEventim(List<ConcertBrut> concerts, boolean succes) {
-    /* package-private : appelé par fetchArtiste (même classe). */
-    List<ConcertBrut> concertsOuEchec(final String contexte) {
-      if (!succes) {
-        throw new ReponseIncompleteException(contexte, concerts, null);
-      }
-      return concerts;
-    }
-  }
-
-  private ResultatArtisteEventim fetchProduitsParAttraction(
-      final String attractionId, final String artisteFallback) {
-    final LocalDate dateFin = LocalDate.now().plusMonths(24);
-    final List<ConcertBrut> concerts = new ArrayList<>();
-    final String artisteSourceId = "eventim:" + attractionId;
-    LocalDate debut = LocalDate.now();
-    for (int fenetre = 0; fenetre < NB_FENETRES_ARTISTE; fenetre++) {
-      if (fenetre > 0 && !attendreEntrePagesEventim()) {
-        return new ResultatArtisteEventim(concerts, false);
-      }
-      final URI uri =
-          UriSources.encoder(
-              UriComponentsBuilder.fromUriString(BASE_URL + "/v1/products")
-                  .queryParam(PARAM_WEB_ID, WEB_ID)
-                  .queryParam(PARAM_LANGUE, "fr")
-                  .queryParam("attraction_ids", attractionId)
-                  .queryParam("date_from", debut.toString())
-                  .queryParam("date_to", dateFin.toString())
-                  .queryParam("sort", "DateAsc")
-                  .queryParam("top", TOP_MAX));
-      final PageProduitsEventim resultat =
-          chargerPageProduits(uri, artisteFallback, null, artisteSourceId);
-      if (!resultat.succes()) {
-        return new ResultatArtisteEventim(concerts, false);
-      }
-      concerts.addAll(resultat.concerts());
-      final LocalDate derniere =
-          resultat.concerts().stream()
-              .map(c -> LocalDate.parse(c.date()))
-              .max(LocalDate::compareTo)
-              .orElse(null);
-      // Reprise au dernier jour reçu (doublons dédoublonnés en aval).
-      if (resultat.nbProduits() < TOP_MAX || derniere == null || !derniere.isAfter(debut)) {
-        break;
-      }
-      debut = derniere;
-    }
-    return new ResultatArtisteEventim(concerts, true);
-  }
-
-  /**
    * Récupère les concerts d'un artiste via l'API Eventim (recherche
    * l'attractionId par nom, puis pagine ; containment autorisé, identité
    * non confirmée par une source indépendante).
@@ -433,7 +378,9 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
       return List.of();
     }
     final List<ConcertBrut> concerts =
-        fetchProduitsParAttraction(attractionId, nom)
+        attractions
+            .fetch(
+                attractionId, uri -> chargerPageProduits(uri, nom, null, "eventim:" + attractionId))
             .concertsOuEchec("Eventim fetchArtiste artiste=" + nom);
     LOG.info("Eventim fetchArtiste artiste={} total={}", nom, concerts.size());
     return concerts;

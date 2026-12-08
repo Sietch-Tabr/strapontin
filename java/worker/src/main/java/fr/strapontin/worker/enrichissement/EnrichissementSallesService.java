@@ -203,7 +203,7 @@ public class EnrichissementSallesService {
   // Repli sur le département d'un concert déjà rattaché quand salles.dept est
   // vide — même pattern que ResolveurSalleParConcert (module worker.persister),
   // sans quoi une salle sans ville ni dept renseignés n'a aucun signal de
-  // localisation pour écarter un homonyme Wikidata d'une autre ville (#1188).
+  // localisation pour écarter un homonyme Wikidata d'une autre ville.
   // Position géocodée exclue : celle d'un homonyme rejetait les bons candidats.
   private List<SalleAEnrichir> selectionnerCandidats() {
     return jdbc.query(

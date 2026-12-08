@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// #766 : premier lancement PWA hors-ligne avant toute synchronisation — le document HTML charge
+// Premier lancement PWA hors-ligne avant toute synchronisation — le document HTML charge
 // mais le bundle JS principal échoue (service worker pas encore actif / réseau coupé juste
 // après). Sans le filet de secours inline (front/index.html), #app reste vide indéfiniment :
 // écran noir sans message. Simulé ici en bloquant les assets JS tout en laissant le document
@@ -28,12 +28,12 @@ test.describe("Scénario: PWA — filet de secours hors-ligne au premier lanceme
   });
 });
 
-// #841 : distinct du scénario ci-dessus (bundle JS inatteignable) — ici le JS charge et Vue
+// Distinct du scénario ci-dessus (bundle JS inatteignable) — ici le JS charge et Vue
 // monte normalement, seule la connectivité réseau est absente au démarrage. Les listeners
 // offline/online de App.vue ne réagissent qu'aux transitions d'état ; navigator.onLine n'était
 // vérifié nulle part au montage, donc le toast persistant n'apparaissait jamais si la PWA
 // démarrait déjà hors-ligne (ex. depuis le cache du service worker).
-test.describe("Scénario: PWA — démarrage alors que l'appareil est déjà hors-ligne (#841)", () => {
+test.describe("Scénario: PWA — démarrage alors que l'appareil est déjà hors-ligne", () => {
   test("pwa_demarreDejaHorsLigne_afficheToastPersistantImmediatement", async ({
     page,
   }) => {
@@ -54,10 +54,10 @@ test.describe("Scénario: PWA — démarrage alors que l'appareil est déjà hor
   });
 });
 
-// #1027 : le toast (offline persistant ou toute autre alerte) restait masqué derrière la bottom
+// Le toast (offline persistant ou toute autre alerte) restait masqué derrière la bottom
 // nav sur mobile — le sélecteur de la media query mobile de components.css ne ciblait que
 // [popover].alerte, jamais matché par le composant réel (.toast-conteneur .alerte).
-test.describe("Scénario: PWA — toast visible au-dessus de la bottom nav sur mobile (#1027)", () => {
+test.describe("Scénario: PWA — toast visible au-dessus de la bottom nav sur mobile", () => {
   test("pwa_toastHorsLigneMobile_positionneAuDessusDeLaBottomNav", async ({
     page,
     isMobile,
@@ -87,13 +87,13 @@ test.describe("Scénario: PWA — toast visible au-dessus de la bottom nav sur m
   });
 });
 
-// #983 : /offline-fallback.js tombait dans .anyRequest().authenticated() (absent de la liste
+// /offline-fallback.js tombait dans .anyRequest().authenticated() (absent de la liste
 // permitAll de SecurityConfiguration), redirigeant tout visiteur non authentifié vers /login au
 // lieu de servir le script — précisément le cas où ce filet de secours serait le plus utile
 // (premier lancement PWA hors-ligne, avant toute connexion). Contexte de requête non authentifié
 // (playwright.config.ts), sans storageState — reproduit le visiteur anonyme sans navigation
 // complète (pattern déjà utilisé dans auth.e2e.ts pour /api/auth/me).
-test.describe("Scénario: offline-fallback.js accessible sans authentification (#983)", () => {
+test.describe("Scénario: offline-fallback.js accessible sans authentification", () => {
   test("offlineFallback_visiteurNonAuthentifie_accessiblePubliquement", async ({
     request,
   }) => {
@@ -104,14 +104,14 @@ test.describe("Scénario: offline-fallback.js accessible sans authentification (
   });
 });
 
-// #1028/#1030 : shell PWA servi depuis le cache SW alors que l'API est inatteignable (réseau
+// Shell PWA servi depuis le cache SW alors que l'API est inatteignable (réseau
 // coupé juste après un redémarrage) — /api/session ne répond jamais, indiscernable d'un 401 côté
-// router sans sessionErreurReseau (#1030). Le même redémarrage déclenchait aussi un toast
+// router sans sessionErreurReseau. Le même redémarrage déclenchait aussi un toast
 // d'erreur générique sur AccueilPage.vue pour un 401 transitoire de session pas encore confirmée
-// (#1028) — non reproduit ici (401 confirmé, pas un abort réseau), couvert par le fait qu'aucun
+// — non reproduit ici (401 confirmé, pas un abort réseau), couvert par le fait qu'aucun
 // toast n'apparaît dans ce scénario réseau-coupé non plus (AccueilPage ne lève que sur un vrai
 // échec, cf. charger()).
-test.describe("Scénario: PWA — navigation interne pendant un redémarrage hors-ligne (#1028, #1030)", () => {
+test.describe("Scénario: PWA — navigation interne pendant un redémarrage hors-ligne", () => {
   test("navigation_apiSessionInatteignable_neRedirigePasVersLogin", async ({
     page,
   }) => {

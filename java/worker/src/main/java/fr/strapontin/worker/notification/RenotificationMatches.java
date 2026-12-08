@@ -32,7 +32,8 @@ public class RenotificationMatches {
 
   /**
    * Remet au digest les matches d'un utilisateur dont le statut annoncé n'est
-   * plus d'actualité.
+   * plus d'actualité, et les remet à non lus ; un match masqué n'est jamais
+   * remis.
    * @param userId identifiant de l'utilisateur
    */
   public void reinitialiser(final String userId) {

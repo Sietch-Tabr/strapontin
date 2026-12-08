@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -73,5 +74,30 @@ class WatchdogWorkerServiceTest {
     service.verifier();
 
     verify(emailAlerteService, never()).obtenirDestinataireAlerte();
+  }
+
+  @Test
+  void verifier_workerInactifDepuisPlusDeTroisHeures_envoieAlerteAvecLaDateDeLaDerniereExecution() {
+    final Instant ancien = Instant.now().minus(4, ChronoUnit.HOURS);
+    when(jdbc.queryForObject(anyString(), anyMap(), eq(Instant.class))).thenReturn(ancien);
+    when(emailAlerteService.obtenirDestinataireAlerte())
+        .thenReturn(Optional.of("alerte@exemple.fr"));
+
+    service.verifier();
+
+    verify(emailAlerteService)
+        .envoyerAlerteWorkerInactif(eq("alerte@exemple.fr"), eq(ancien.toString()), eq(3));
+  }
+
+  @Test
+  void verifier_deuxControlesRapprochesSurWorkerInactif_neEnvoieQuUneAlerte() {
+    when(jdbc.queryForObject(anyString(), anyMap(), eq(Instant.class))).thenReturn(null);
+    when(emailAlerteService.obtenirDestinataireAlerte())
+        .thenReturn(Optional.of("alerte@exemple.fr"));
+
+    service.verifier();
+    service.verifier();
+
+    verify(emailAlerteService, times(1)).envoyerAlerteWorkerInactif(anyString(), any(), anyInt());
   }
 }

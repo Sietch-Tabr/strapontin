@@ -5,15 +5,21 @@
 package fr.strapontin.web.securite;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.utilisateur.ReauthentificationCompte;
 import fr.strapontin.web.utilisateur.UserController;
 import jakarta.servlet.http.HttpSession;
 import java.util.Map;
@@ -40,6 +46,7 @@ class TotpEnrollmentControllerTest {
   @Mock private TotpService totpService;
   @Mock private UserController userController;
   @Mock private LogAdminService logAdminService;
+  @Mock private ReauthentificationCompte reauthentification;
   @Mock private HttpSession session;
 
   private TotpEnrollmentController controller;
@@ -47,7 +54,9 @@ class TotpEnrollmentControllerTest {
 
   @BeforeEach
   void setUp() {
-    controller = new TotpEnrollmentController(totpService, userController, logAdminService);
+    controller =
+        new TotpEnrollmentController(
+            totpService, userController, logAdminService, reauthentification);
     auth = mock(Authentication.class);
   }
 
@@ -86,11 +95,36 @@ class TotpEnrollmentControllerTest {
   }
 
   @Test
+  void setup_totpDejaActif_retourne409SansGenererDeSecret() {
+    stubPrincipal();
+    when(userController.deuxFacteursActif("user-1")).thenReturn(true);
+
+    final ResponseEntity<Map<String, Object>> rep = controller.setup(session, auth);
+
+    assertEquals(HttpStatus.CONFLICT, rep.getStatusCode());
+    verify(totpService, never()).genererSecret();
+    verify(session, never()).setAttribute(anyString(), org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void confirmer_totpDejaActif_retourne409EtNeRemplacePasLeSecret() {
+    stubPrincipal();
+    when(userController.deuxFacteursActif("user-1")).thenReturn(true);
+
+    final ResponseEntity<Map<String, Object>> rep =
+        controller.confirmer(new TotpActivationRequest("123456", "mot-de-passe"), session, auth);
+
+    assertEquals(HttpStatus.CONFLICT, rep.getStatusCode());
+    verify(userController, never()).activerTotp(anyString(), anyString());
+  }
+
+  @Test
   void confirmer_sessionExpiree_retourne400() {
+    stubPrincipal();
     when(session.getAttribute(SESSION_TOTP_SETUP)).thenReturn(null);
 
     final ResponseEntity<Map<String, Object>> rep =
-        controller.confirmer(new TotpChallengeRequest("123456"), session, auth);
+        controller.confirmer(new TotpActivationRequest("123456", "mot-de-passe"), session, auth);
 
     assertEquals(HttpStatus.BAD_REQUEST, rep.getStatusCode());
     verify(userController, never()).activerTotp(anyString(), anyString());
@@ -98,14 +132,30 @@ class TotpEnrollmentControllerTest {
 
   @Test
   void confirmer_codeIncorrect_retourne400() {
+    stubPrincipal();
     when(session.getAttribute(SESSION_TOTP_SETUP)).thenReturn("SECRET");
     when(totpService.verifierCode("SECRET", "000000")).thenReturn(false);
 
     final ResponseEntity<Map<String, Object>> rep =
-        controller.confirmer(new TotpChallengeRequest("000000"), session, auth);
+        controller.confirmer(new TotpActivationRequest("000000", "mot-de-passe"), session, auth);
 
     assertEquals(HttpStatus.BAD_REQUEST, rep.getStatusCode());
     verify(userController, never()).activerTotp(anyString(), anyString());
+  }
+
+  @Test
+  void confirmer_motDePasseRefuse_neActivePasLeTotp() {
+    stubPrincipal();
+    when(session.getAttribute(SESSION_TOTP_SETUP)).thenReturn("SECRET");
+    doThrow(new ErreurMetier("Mot de passe ou code incorrect.", 422))
+        .when(reauthentification)
+        .exiger(any(), eq("faux"), isNull());
+
+    final TotpActivationRequest corps = new TotpActivationRequest("123456", "faux");
+
+    assertThrows(ErreurMetier.class, () -> controller.confirmer(corps, session, auth));
+    verify(userController, never()).activerTotp(anyString(), anyString());
+    verify(session, never()).removeAttribute(SESSION_TOTP_SETUP);
   }
 
   @Test
@@ -115,7 +165,7 @@ class TotpEnrollmentControllerTest {
     when(totpService.verifierCode("SECRET", "123456")).thenReturn(true);
 
     final ResponseEntity<Map<String, Object>> rep =
-        controller.confirmer(new TotpChallengeRequest("123456"), session, auth);
+        controller.confirmer(new TotpActivationRequest("123456", "mot-de-passe"), session, auth);
 
     assertEquals(HttpStatus.OK, rep.getStatusCode());
     verify(userController).activerTotp("user-1", "SECRET");

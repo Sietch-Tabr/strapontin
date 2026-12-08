@@ -59,19 +59,19 @@ class UtilisateurRepository {
 
   /**
    * Indique si la double authentification est active d'après la base : le
-   * principal de la session garde la valeur de la connexion, périmée après
-   * une activation ou une désactivation.
+   * principal de la session garde la valeur de la connexion.
    *
    * @param userId identifiant de l'utilisateur
-   * @return {@code true} si le TOTP est actif
+   * @return {@code true} si le TOTP est actif, sinon ou compte absent {@code false}
    */
   /* package-private : accès SQL réservé à UserController (même package). */
   boolean deuxFacteursActif(final String userId) {
-    return Boolean.TRUE.equals(
-        jdbc.queryForObject(
+    // Un compte supprimé entre-temps n'a pas de double authentification.
+    return jdbc.queryForList(
             "SELECT two_factor_enabled FROM users WHERE id = :id",
             Map.of("id", userId),
-            Boolean.class));
+            Boolean.class)
+        .contains(Boolean.TRUE);
   }
 
   /**
@@ -93,7 +93,9 @@ class UtilisateurRepository {
 
   /**
    * Met à jour l'identifiant (username) (détail : CLAUDE.md,
-   * Authentification — display_username).
+   * Authentification — display_username) et fait suivre les sessions ouvertes
+   * du compte dans la même instruction : une coupure ne laisse pas des sessions
+   * sous l'ancien identifiant, que les révocations par identifiant ne trouvent plus.
    * @param userId identifiant de l'utilisateur
    * @param identifiant nouvel identifiant (déjà validé, minuscules)
    */
@@ -102,14 +104,35 @@ class UtilisateurRepository {
   void majIdentifiant(final String userId, final String identifiant) {
     jdbc.update(
         """
-        UPDATE users
-        SET username = :ident,
-            display_username = CASE WHEN display_username = username THEN :ident
-                                     ELSE display_username END,
-            updated_at = now()
-        WHERE id = :userId
+        WITH ancien AS (SELECT username FROM users WHERE id = :userId),
+        maj AS (
+          UPDATE users
+          SET username = :ident,
+              display_username = CASE WHEN display_username = username THEN :ident
+                                       ELSE display_username END,
+              updated_at = now()
+          WHERE id = :userId
+        )
+        UPDATE SPRING_SESSION SET PRINCIPAL_NAME = :ident
+        WHERE PRINCIPAL_NAME = (SELECT username FROM ancien)
         """,
         Map.of("ident", identifiant, CLE_USER_ID, userId));
+  }
+
+  /**
+   * Lit l'identifiant courant du compte : celui de la session, figé à la connexion,
+   * est périmé après un changement d'identifiant.
+   * @param userId identifiant technique de l'utilisateur
+   * @return l'identifiant, {@code null} si le compte n'existe plus
+   */
+  /* package-private : accès SQL réservé à UserController (même package). */
+  String lireIdentifiant(final String userId) {
+    return jdbc
+        .queryForList(
+            "SELECT username FROM users WHERE id = :id", Map.of("id", userId), String.class)
+        .stream()
+        .findFirst()
+        .orElse(null);
   }
 
   /**
@@ -203,28 +226,25 @@ class UtilisateurRepository {
   }
 
   /**
-   * Retourne le nombre total d'administrateurs sur l'instance.
-   *
-   * @return nombre d'utilisateurs ayant le rôle {@code admin}
+   * Supprime un utilisateur, sauf le seul administrateur (verrouillé dans la même
+   * instruction, donc sûr face à deux suppressions simultanées).
+   * @param userId identifiant de l'utilisateur
+   * @return vrai si le compte a été supprimé
    */
   /* package-private : accès SQL réservé à ParametresService/UserController
    * (même package). */
-  int compterAdmins() {
-    final Integer nombre =
-        jdbc.queryForObject(
-            "SELECT COUNT(*) FROM users WHERE role = 'admin'", Map.of(), Integer.class);
-    return nombre == null ? 0 : nombre;
-  }
-
-  /**
-   * Supprime un utilisateur (cascade sur toutes ses données).
-   *
-   * @param userId identifiant de l'utilisateur à supprimer
-   */
-  /* package-private : accès SQL réservé à ParametresService/UserController
-   * (même package). */
-  void supprimer(final String userId) {
-    jdbc.update("DELETE FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
+  boolean supprimerSaufDernierAdmin(final String userId) {
+    return jdbc.update(
+            """
+            WITH admins AS (
+              SELECT id, revocation_admin_le FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE)
+            DELETE FROM users
+            WHERE id = :userId
+              AND (role <> 'admin' OR EXISTS (
+                SELECT 1 FROM admins WHERE id <> :userId AND revocation_admin_le IS NULL))
+            """,
+            Map.of(CLE_USER_ID, userId))
+        > 0;
   }
 
   /**

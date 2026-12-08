@@ -17,10 +17,10 @@ import com.resend.services.emails.Emails;
 import com.resend.services.emails.model.CreateEmailOptions;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.quota.GestionQuotaResendWorker;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +33,8 @@ import org.mockito.ArgumentCaptor;
  * @author Kwaite
  */
 class EmailCompteServiceTest {
+
+  private static final Clock HORLOGE_PARIS = Clock.system(ZoneId.of("Europe/Paris"));
 
   private ConfigServiceWorker configService;
   private GestionQuotaResendWorker gestionQuotaResendWorker;
@@ -47,7 +49,8 @@ class EmailCompteServiceTest {
   void envoyerRelanceInactivite_cleAbsente_neTenteAucunEnvoi() {
     when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.empty());
     final EmailCompteService service =
-        new EmailCompteService(configService, gestionQuotaResendWorker, cle -> mock(Resend.class));
+        new EmailCompteService(
+            configService, gestionQuotaResendWorker, cle -> mock(Resend.class), HORLOGE_PARIS);
 
     assertFalse(service.envoyerRelanceInactivite("a@test.fr", 15));
 
@@ -59,7 +62,8 @@ class EmailCompteServiceTest {
     when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.of("re_test"));
     when(gestionQuotaResendWorker.reserverEnvoi()).thenReturn(false);
     final EmailCompteService service =
-        new EmailCompteService(configService, gestionQuotaResendWorker, cle -> mock(Resend.class));
+        new EmailCompteService(
+            configService, gestionQuotaResendWorker, cle -> mock(Resend.class), HORLOGE_PARIS);
 
     assertFalse(service.envoyerRelanceInactivite("a@test.fr", 15));
   }
@@ -74,21 +78,37 @@ class EmailCompteServiceTest {
     final Resend resendMock = mock(Resend.class);
     final Emails emailsMock = mock(Emails.class);
     when(resendMock.emails()).thenReturn(emailsMock);
+    final ZoneId paris = ZoneId.of("Europe/Paris");
+    final Clock horloge = Clock.fixed(Instant.parse("2026-12-07T23:30:00Z"), paris);
     final EmailCompteService service =
-        new EmailCompteService(configService, gestionQuotaResendWorker, cle -> resendMock);
+        new EmailCompteService(configService, gestionQuotaResendWorker, cle -> resendMock, horloge);
 
     assertTrue(service.envoyerRelanceInactivite("a@test.fr", 15));
 
     final ArgumentCaptor<CreateEmailOptions> options =
         ArgumentCaptor.forClass(CreateEmailOptions.class);
     verify(emailsMock).send(options.capture());
-    final String dateLimite =
-        DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH)
-            .format(LocalDate.now(ZoneId.of("Europe/Paris")).plusDays(15));
+    // 23 h 30 UTC est déjà le 8 décembre à Paris : 8 + 15 jours.
+    final String dateLimite = "23 décembre 2026";
     assertTrue(options.getValue().getHtml().contains("avant le " + dateLimite + " inclus"));
     assertTrue(options.getValue().getText().contains("avant le " + dateLimite + " inclus"));
     assertTrue(options.getValue().getText().contains("Me reconnecter : https://strapontin.fr"));
     assertFalse(options.getValue().getHtml().contains("%d"));
+  }
+
+  @Test
+  void envoyerNouvelleVersion_compositionEnEchec_neConsommeAucunEnvoiDuQuota() {
+    when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.of("re_test"));
+    when(configService.lireConfig("CONTACT_EMAIL")).thenReturn(Optional.of("contact@test.fr"));
+    when(configService.lireConfig("PUBLIC_BASE_URL"))
+        .thenReturn(Optional.of("https://strapontin.fr"));
+    final EmailCompteService service =
+        new EmailCompteService(
+            configService, gestionQuotaResendWorker, cle -> mock(Resend.class), HORLOGE_PARIS);
+
+    assertFalse(service.envoyerNouvelleVersion(null, "3.2.4"));
+
+    verify(gestionQuotaResendWorker, never()).reserverEnvoi();
   }
 
   @Test
@@ -102,7 +122,8 @@ class EmailCompteServiceTest {
     final Emails emailsMock = mock(Emails.class);
     when(resendMock.emails()).thenReturn(emailsMock);
     final EmailCompteService service =
-        new EmailCompteService(configService, gestionQuotaResendWorker, cle -> resendMock);
+        new EmailCompteService(
+            configService, gestionQuotaResendWorker, cle -> resendMock, HORLOGE_PARIS);
 
     assertTrue(
         service.envoyerRelanceInvitation(
@@ -125,7 +146,8 @@ class EmailCompteServiceTest {
     when(resendMock.emails()).thenReturn(emailsMock);
     when(emailsMock.send(any(CreateEmailOptions.class))).thenThrow(new RuntimeException("panne"));
     final EmailCompteService service =
-        new EmailCompteService(configService, gestionQuotaResendWorker, cle -> resendMock);
+        new EmailCompteService(
+            configService, gestionQuotaResendWorker, cle -> resendMock, HORLOGE_PARIS);
 
     assertFalse(
         service.envoyerRelanceInvitation(

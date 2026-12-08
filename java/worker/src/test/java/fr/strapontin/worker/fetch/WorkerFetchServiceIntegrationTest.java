@@ -390,10 +390,39 @@ class WorkerFetchServiceIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
-  void executerFetchSallesAll_couvertureCourteOuInconnue_journaliseEnAvertissement() {
-    assertEquals(
-        Level.WARN,
-        evenementsFetchSallesAvecCouverture(LocalDate.now().plusDays(5)).get(0).getLevel());
+  void executerFetchSallesAll_couvertureDeCinqJours_journaliseEnAvertissement() {
+    final List<ILoggingEvent> evenements =
+        evenementsFetchSallesAvecCouverture(LocalDate.now().plusDays(5));
+
+    assertEquals(1, evenements.size());
+    assertEquals(Level.WARN, evenements.get(0).getLevel());
+  }
+
+  @Test
+  void executerFetchSallesAll_couvertureInconnue_journaliseEnAvertissement() {
+    final List<ILoggingEvent> evenements = evenementsFetchSallesAvecCouverture(null);
+
+    assertEquals(1, evenements.size());
+    assertEquals(Level.WARN, evenements.get(0).getLevel());
+  }
+
+  // Le seuil est de 30 jours : le jour même est suffisant, la veille ne l'est pas.
+  @Test
+  void executerFetchSallesAll_couvertureExactementAuSeuil_journaliseEnInformation() {
+    final List<ILoggingEvent> evenements =
+        evenementsFetchSallesAvecCouverture(LocalDate.now().plusDays(30));
+
+    assertEquals(1, evenements.size());
+    assertEquals(Level.INFO, evenements.get(0).getLevel());
+  }
+
+  @Test
+  void executerFetchSallesAll_couvertureUnJourSousLeSeuil_journaliseEnAvertissement() {
+    final List<ILoggingEvent> evenements =
+        evenementsFetchSallesAvecCouverture(LocalDate.now().plusDays(29));
+
+    assertEquals(1, evenements.size());
+    assertEquals(Level.WARN, evenements.get(0).getLevel());
   }
 
   @Test

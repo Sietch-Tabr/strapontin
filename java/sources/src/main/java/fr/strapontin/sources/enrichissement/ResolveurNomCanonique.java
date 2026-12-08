@@ -79,7 +79,7 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
    * Crée une instance avec les URLs distantes, un RestClient borné (timeout
    * connexion 10s, lecture 30s — sans borne, un hoquet réseau ferait pendre
    * indéfiniment un thread worker, même classe d'incident que celle déjà
-   * corrigée pour TM/Eventim, #887) et un cache TTL 7 jours.
+   * corrigée pour TM/Eventim) et un cache TTL 7 jours.
    */
   public ResolveurNomCanonique() {
     this(

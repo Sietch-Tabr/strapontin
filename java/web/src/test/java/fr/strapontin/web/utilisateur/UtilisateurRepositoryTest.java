@@ -5,6 +5,8 @@
 package fr.strapontin.web.utilisateur;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -22,8 +24,6 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
  * Tests unitaires de {@link UtilisateurRepository}.
- *
- * <p>{@code compterNouveauxMatchesArtistes} extrait de {@code securite.SessionController} .
  *
  * @since 2.7.0
  * @author Kwaite
@@ -61,7 +61,9 @@ class UtilisateurRepositoryTest {
     repository.activerTotp("user-1", "JBSWY3DPEHPK3PXP");
 
     verify(jdbc).update(anyString(), params.capture());
-    assertEquals(false, params.getValue().get("secret").equals("JBSWY3DPEHPK3PXP"));
+    final String stocke = (String) params.getValue().get("secret");
+    assertNotEquals("JBSWY3DPEHPK3PXP", stocke);
+    assertFalse(stocke.contains("JBSWY3DPEHPK3PXP"));
   }
 
   @Test
@@ -78,7 +80,7 @@ class UtilisateurRepositoryTest {
   }
 
   @Test
-  void lireSecretTotp_valeurEnClair_refuseSansExposerLaValeur() {
+  void lireSecretTotp_valeurEnClair_estRefuseeEtRetourneNull() {
     when(jdbc.queryForList(anyString(), anyMap(), eq(String.class)))
         .thenReturn(List.of("JBSWY3DPEHPK3PXP"));
 

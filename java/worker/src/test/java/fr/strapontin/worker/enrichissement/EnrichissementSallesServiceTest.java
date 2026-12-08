@@ -632,7 +632,7 @@ class EnrichissementSallesServiceTest {
         .signaler(eq("collision_wikidata_salle"), eq("salle"), eq(salleId), anyString(), any());
   }
 
-  // #1189 : sans coordonnées connues des deux côtés, aucune preuve positive ne justifie une
+  // Sans coordonnées connues des deux côtés, aucune preuve positive ne justifie une
   // fusion automatique — signalement seul pour revue manuelle.
   @Test
   void enrichir_collisionWikidataIdSansCoordonnees_signaleSansFusionner() {
@@ -733,7 +733,7 @@ class EnrichissementSallesServiceTest {
     verify(logsAdminWorker, never()).inserer(anyString(), anyString(), anyString(), anyMap());
   }
 
-  // #1218 : une salle dont un candidat Wikidata a été écarté sur divergence GPS (ambiguïté,
+  // Une salle dont un candidat Wikidata a été écarté sur divergence GPS (ambiguïté,
   // distincte d'une non-découverte ordinaire) doit être signalée pour revue manuelle.
   @Test
   void enrichir_sourceAvecAmbiguitesPrelevees_signaleChacune() {

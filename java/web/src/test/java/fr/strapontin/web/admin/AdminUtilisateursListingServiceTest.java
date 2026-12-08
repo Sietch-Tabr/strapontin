@@ -10,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -22,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
@@ -66,6 +69,19 @@ class AdminUtilisateursListingServiceTest {
     assertEquals(1, reponse.utilisateurs().size());
     assertEquals(3L, reponse.total());
     assertEquals(0, reponse.page());
+  }
+
+  // Des comptes créés à la même date doivent garder un ordre total : sinon une page répète ou
+  // perd un compte à la frontière de la suivante.
+  @Test
+  void lister_pageDeUtilisateurs_departageParIdentifiantLesDatesEgales() {
+    when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
+    final ArgumentCaptor<String> requete = ArgumentCaptor.forClass(String.class);
+
+    service.lister(0);
+
+    verify(jdbc, atLeastOnce()).queryForList(requete.capture(), anyMap());
+    assertTrue(requete.getAllValues().get(0).contains("ORDER BY u.created_at, u.id"));
   }
 
   // page au-delà du total (offset trop grand) : aucune ligne ne porte total_filtre, un second

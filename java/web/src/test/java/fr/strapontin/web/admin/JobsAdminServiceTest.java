@@ -5,6 +5,7 @@
 package fr.strapontin.web.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.time.Instant;
 import java.util.List;
@@ -37,7 +38,7 @@ class JobsAdminServiceTest {
             .filter(s -> s.typeJob().equals("reconciliation:nocturne"))
             .findFirst()
             .orElseThrow();
-    assertEquals(null, jamaisExecute.derniereExec());
+    assertNull(jamaisExecute.derniereExec());
     assertEquals(Instant.MAX, jamaisExecute.prochaineExec());
   }
 

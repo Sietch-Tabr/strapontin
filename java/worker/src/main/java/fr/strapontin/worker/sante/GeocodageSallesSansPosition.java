@@ -114,7 +114,8 @@ public class GeocodageSallesSansPosition {
   private Issue geocoder(final Map<String, Object> salle) {
     final String nom = (String) salle.get("nom");
     final String dept = (String) salle.get("dept");
-    for (final String requete : requetes(nom, (String) salle.get("ville"))) {
+    final String ville = (String) salle.get("ville");
+    for (final String requete : requetes(nom, ville)) {
       final ClientNominatim.ResultatRecherche resultat = nominatim.rechercherLieux(requete, null);
       if (!resultat.succes()) {
         return Issue.INJOIGNABLE;
@@ -122,6 +123,7 @@ public class GeocodageSallesSansPosition {
       final Optional<ClientNominatim.Coordonnees> position =
           resultat.lieux().stream()
               .filter(lieu -> lieu.nom() != null && memeLieu(nom, lieu.nom()))
+              .filter(lieu -> memeCommune(ville, lieu))
               .map(ClientNominatim.LieuOsm::position)
               .filter(c -> PositionDepartement.plausible(dept, c.latitude(), c.longitude()))
               .findFirst();
@@ -130,6 +132,16 @@ public class GeocodageSallesSansPosition {
       }
     }
     return Issue.INTROUVABLE;
+  }
+
+  // Un homonyme d'une autre commune du même département ne localise pas la salle ;
+  // sans commune connue d'un côté ou de l'autre, le lieu reste retenu.
+  private static boolean memeCommune(final String ville, final ClientNominatim.LieuOsm lieu) {
+    final String commune = lieu.etiquettes().get(ClientNominatim.ETIQUETTE_COMMUNE);
+    if (ville == null || ville.isBlank() || commune == null) {
+      return true;
+    }
+    return Normalisation.normaliserTexte(ville).equals(Normalisation.normaliserTexte(commune));
   }
 
   // Le nom publié garde « théâtre » que la fiche OSM omet : l'un contenu dans

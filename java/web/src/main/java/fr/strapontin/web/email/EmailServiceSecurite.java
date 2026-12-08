@@ -5,6 +5,7 @@
 package fr.strapontin.web.email;
 
 import fr.strapontin.core.EmpreinteJournal;
+import fr.strapontin.core.SaisieJournal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,8 @@ import org.springframework.stereotype.Service;
 public class EmailServiceSecurite {
 
   private static final Logger LOG = LoggerFactory.getLogger(EmailServiceSecurite.class);
+  // Un User-Agent arbitraire est repris dans un e-mail de sécurité : borné.
+  private static final int LONGUEUR_AGENT_MAX = 200;
 
   private final EmailSender emailSender;
 
@@ -73,7 +76,7 @@ public class EmailServiceSecurite {
    * été détectée sur son compte.
    *
    * @param email l'adresse de l'utilisateur concerné
-   * @param userAgent l'en-tête {@code User-Agent} brut du nouvel appareil
+   * @param userAgent en-tête {@code User-Agent}, repris neutralisé et tronqué
    * @param nomAppareil nom lisible de l'appareil (« PWA sur iPhone »)
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
@@ -87,9 +90,9 @@ public class EmailServiceSecurite {
     }
 
     final String quand = EmailTemplatesSecurite.quand(Instant.now());
+    final String agent = SaisieJournal.neutraliser(userAgent, LONGUEUR_AGENT_MAX);
     final String corps =
-        EmailTemplatesSecurite.alerteNouvelAppareil(
-            nomAppareil, userAgent, quand, ctx.get().baseUrl());
+        EmailTemplatesSecurite.alerteNouvelAppareil(nomAppareil, agent, quand, ctx.get().baseUrl());
 
     final String texte =
         """
@@ -101,10 +104,7 @@ public class EmailServiceSecurite {
 
         Détail : %s
         """
-            .formatted(
-                nomAppareil,
-                quand,
-                userAgent == null || userAgent.isBlank() ? "User-Agent absent" : userAgent);
+            .formatted(nomAppareil, quand, agent.isBlank() ? "User-Agent absent" : agent);
 
     try {
       emailSender.envoyer(
@@ -127,19 +127,19 @@ public class EmailServiceSecurite {
   /**
    * Alerte un utilisateur que plusieurs échecs de connexion consécutifs ont
    * été détectés sur son compte.
-   *
-   * @param email l'adresse de l'utilisateur concerné
+   * @param email adresse de l'utilisateur
    * @param tentatives nombre d'échecs ayant déclenché l'alerte
-   * @param minutes durée de la fenêtre dans laquelle ils se sont produits
+   * @param minutes durée de la fenêtre de ces échecs
+   * @return vrai si le message est parti
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerAlerteEchecsConnexion(
+  public boolean envoyerAlerteEchecsConnexion(
       final String email, final int tentatives, final int minutes) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — alerte échecs de connexion non envoyée");
-      return;
+      return false;
     }
 
     final String plage = EmailTemplatesSecurite.plage(Instant.now(), minutes);
@@ -166,11 +166,13 @@ public class EmailServiceSecurite {
           texte);
       LOG.info(
           "Alerte échecs de connexion envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
+      return true;
     } catch (Exception e) {
       LOG.error(
           "Échec envoi alerte échecs de connexion : emailHash={}",
           EmpreinteJournal.empreinteDe(email),
           e);
+      return false;
     }
   }
 

@@ -26,6 +26,16 @@ class SaisieJournalTest {
   }
 
   @Test
+  void neutraliser_marquesBidirectionnelles_sontRemplaceesParDesEspaces() {
+    assertEquals("a b c d e", SaisieJournal.neutraliser("a\u202Eb\u2066c\u2069d\u200Fe", 100));
+  }
+
+  @Test
+  void neutraliser_caracteresInvisibles_sontRemplaces() {
+    assertEquals("a b c d e", SaisieJournal.neutraliser("a\u061Cb\u200Bc\u200Dd\u2060e", 100));
+  }
+
+  @Test
   void neutraliser_valeurTropLongue_estTronqueeALaLimite() {
     final String resultat = SaisieJournal.neutraliser("x".repeat(500), 40);
 
@@ -44,5 +54,18 @@ class SaisieJournalTest {
     assertEquals("/a", SaisieJournal.sansRequete("/a#frag?pas=requete"));
     assertEquals("/a", SaisieJournal.sansRequete("/a"));
     assertEquals("", SaisieJournal.sansRequete(null));
+  }
+
+  @Test
+  void neutraliser_limiteNulle_neLevePasEtDonneLaSuiteSeule() {
+    assertEquals("…", SaisieJournal.neutraliser("abc", 0));
+    assertEquals("…", SaisieJournal.neutraliser("abc", 1));
+  }
+
+  @Test
+  void neutraliser_coupureAuMilieuDUnEmoji_neLaisseAucunDemiCaractere() {
+    final String resultat = SaisieJournal.neutraliser("a😀😀😀", 3);
+
+    assertFalse(Character.isHighSurrogate(resultat.charAt(resultat.length() - 2)));
   }
 }

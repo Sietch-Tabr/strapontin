@@ -42,8 +42,8 @@
         <div class="param-bloc">
           <h2 class="param-libelle">Étape 2 — Confirmez</h2>
           <p class="param-aide">
-            Saisissez le code à 6 chiffres affiché dans votre application pour
-            valider la configuration.
+            Saisissez votre mot de passe puis le code à 6 chiffres affiché dans
+            votre application pour valider la configuration.
           </p>
 
           <div
@@ -56,6 +56,17 @@
           </div>
 
           <form autocomplete="off" @submit.prevent="confirmer">
+            <div class="form-groupe">
+              <label for="mot-de-passe-totp">Mot de passe actuel</label>
+              <input
+                id="mot-de-passe-totp"
+                v-model="motDePasse"
+                name="mot-de-passe"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
+            </div>
             <div class="form-groupe">
               <label for="code">Code de vérification</label>
               <input
@@ -114,6 +125,7 @@ const svgDataUri = computed(() =>
     : "",
 );
 const code = ref("");
+const motDePasse = ref("");
 const erreurCode = ref(null);
 const enCours = ref(false);
 const codeRef = ref(null);
@@ -124,7 +136,10 @@ async function chargerSetup() {
   try {
     const rep = await appelApi("/api/totp/setup");
     if (!rep.ok) {
-      erreurChargement.value = "Impossible de charger la configuration de la double authentification.";
+      // Un 409 porte la raison (double authentification déjà active) : elle s'affiche telle quelle.
+      const corps = rep.status === 409 ? await lireJson(rep) : null;
+      erreurChargement.value =
+        corps?.erreur ?? "Impossible de charger la configuration de la double authentification.";
       return;
     }
     const donnees = await lireJson(rep);
@@ -148,7 +163,7 @@ async function confirmer() {
     const rep = await appelApi("/api/totp/confirmer", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: code.value }),
+      body: JSON.stringify({ code: code.value, motDePasse: motDePasse.value }),
     });
     const corps = await lireJson(rep);
     if (rep.ok) {
@@ -162,6 +177,7 @@ async function confirmer() {
     } else {
       erreurCode.value = corps.erreur || "Code incorrect.";
       code.value = "";
+      motDePasse.value = "";
       codeRef.value?.focus();
     }
   } catch (_) {

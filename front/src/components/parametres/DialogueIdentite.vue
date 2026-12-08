@@ -26,9 +26,11 @@
       </div>
       <div class="form-champ">
         <label class="form-label" for="identite-code"
-          >Code de l'application d'authentification (si la double
-          authentification est activée)</label
+          >Code de l'application d'authentification</label
         >
+        <p id="identite-code-aide" class="form-aide">
+          Seulement si la double authentification est activée.
+        </p>
         <input
           id="identite-code"
           v-model="codeTotp"
@@ -37,6 +39,7 @@
           inputmode="numeric"
           maxlength="20"
           autocomplete="one-time-code"
+          aria-describedby="identite-code-aide"
         />
       </div>
       <p v-if="erreur" class="alerte alerte-erreur" role="alert">

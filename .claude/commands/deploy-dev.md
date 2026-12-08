@@ -6,7 +6,7 @@ Build et déploie l'application sur le LXC dev (192.168.20.78).
    - Si le build ou les tests échouent, s'arrêter et rapporter -- ne pas déployer.
 3. Livrer les scripts d'exploitation (liste unique `scripts/liste-exploitation.txt`, contrôle de dérive compris) puis les JARs vers les fichiers temporaires (déploiement atomique) :
    ```
-   SSH=ssh SCP=scp HOST=root@192.168.20.78
+   export SSH=ssh SCP=scp HOST=root@192.168.20.78
    . scripts/deposer-exploitation.sh && deposer_exploitation
    scp java/web/target/web-*.jar root@192.168.20.78:/opt/strapontin/application/web.jar.new
    scp java/worker/target/worker-*.jar root@192.168.20.78:/opt/strapontin/application/worker.jar.new

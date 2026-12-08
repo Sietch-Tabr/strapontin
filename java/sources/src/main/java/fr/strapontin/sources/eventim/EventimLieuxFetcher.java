@@ -9,10 +9,12 @@ import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.ResultatRegion;
 import fr.strapontin.sources.http.UriSources;
 import java.net.URI;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -53,6 +55,7 @@ final class EventimLieuxFetcher {
   private final String webId;
   private final Function<URI, PageProduitsEventim> chargeur;
   private final BooleanSupplier attente;
+  private final Clock horloge;
 
   /**
    * @param urlProduits URL de l'endpoint produits
@@ -66,10 +69,21 @@ final class EventimLieuxFetcher {
       final String webId,
       final Function<URI, PageProduitsEventim> chargeur,
       final BooleanSupplier attente) {
+    this(urlProduits, webId, chargeur, attente, Clock.systemDefaultZone());
+  }
+
+  /* package-private : horloge injectée par EventimSource et les tests. */
+  EventimLieuxFetcher(
+      final String urlProduits,
+      final String webId,
+      final Function<URI, PageProduitsEventim> chargeur,
+      final BooleanSupplier attente,
+      final Clock horloge) {
     this.urlProduits = urlProduits;
     this.webId = webId;
     this.chargeur = chargeur;
     this.attente = attente;
+    this.horloge = Objects.requireNonNull(horloge, "horloge");
   }
 
   /**
@@ -81,7 +95,7 @@ final class EventimLieuxFetcher {
    */
   /* package-private : appelé par LieuxEventim (même package). */
   List<ConcertBrut> fetchLieu(final String libelle) {
-    final LocalDate fin = LocalDate.now().plusMonths(MOIS_HORIZON_SALLE);
+    final LocalDate fin = LocalDate.now(horloge).plusMonths(MOIS_HORIZON_SALLE);
     final ResultatRegion resultat =
         parcourirFenetres(
             debut -> requete(debut, fin).queryParam("venue_names", libelle), fin, Set.of());
@@ -105,7 +119,7 @@ final class EventimLieuxFetcher {
    */
   /* package-private : appelé par LieuxEventim (même package). */
   List<ConcertBrut> fetchLieuParCodePostal(final String codePostal, final String identifiantSalle) {
-    final LocalDate fin = LocalDate.now().plusMonths(MOIS_HORIZON_SALLE);
+    final LocalDate fin = LocalDate.now(horloge).plusMonths(MOIS_HORIZON_SALLE);
     final ResultatRegion resultat =
         parcourirFenetres(
             debut ->
@@ -152,7 +166,7 @@ final class EventimLieuxFetcher {
               filtres.add(
                   requete -> requete.queryParam("postal_code", code).queryParam(PARAM_TOP, TOP)));
     }
-    final LocalDate fin = LocalDate.now().plusMonths(MOIS_HORIZON_REGION);
+    final LocalDate fin = LocalDate.now(horloge).plusMonths(MOIS_HORIZON_REGION);
     final List<ConcertBrut> concerts = new ArrayList<>();
     LocalDate horizon = fin.minusDays(1);
     for (final UnaryOperator<UriComponentsBuilder> filtre : filtres) {
@@ -180,7 +194,7 @@ final class EventimLieuxFetcher {
    */
   /* package-private : appelé par LieuxEventim (même package). */
   int compterConcerts(final String libelle) {
-    final LocalDate aujourdHui = LocalDate.now();
+    final LocalDate aujourdHui = LocalDate.now(horloge);
     final PageProduitsEventim page =
         chargeur.apply(
             UriSources.encoder(
@@ -216,7 +230,7 @@ final class EventimLieuxFetcher {
       final LocalDate fin,
       final Set<String> depts) {
     final List<ConcertBrut> concerts = new ArrayList<>();
-    LocalDate debut = LocalDate.now();
+    LocalDate debut = LocalDate.now(horloge);
     for (int fenetre = 0; fenetre < NB_FENETRES_MAX; fenetre++) {
       if (!attente.getAsBoolean()) {
         return new ResultatRegion(concerts, null);

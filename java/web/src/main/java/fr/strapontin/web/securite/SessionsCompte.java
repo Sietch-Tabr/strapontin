@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Gestion des sessions d'un compte, repérées par l'identifiant (nom de
- * principal) : renommage, suppression et plafond de sessions simultanées.
+ * principal) : suppression et plafond de sessions simultanées.
  * @since 3.2.3
  * @author Kwaite
  */
@@ -30,20 +30,6 @@ public class SessionsCompte {
    */
   public SessionsCompte(final NamedParameterJdbcTemplate jdbc) {
     this.jdbc = jdbc;
-  }
-
-  /**
-   * Fait suivre les sessions ouvertes d'un compte renommé : sans cela, les
-   * révocations par identifiant ne les retrouveraient plus.
-   * @param ancien identifiant avant renommage
-   * @param nouveau identifiant après renommage
-   */
-  public void renommer(final String ancien, final String nouveau) {
-    Objects.requireNonNull(ancien, "ancien");
-    Objects.requireNonNull(nouveau, "nouveau");
-    jdbc.update(
-        "UPDATE SPRING_SESSION SET PRINCIPAL_NAME = :nouveau WHERE PRINCIPAL_NAME = :ancien",
-        Map.of("ancien", ancien, "nouveau", nouveau));
   }
 
   /**

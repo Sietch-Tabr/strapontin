@@ -47,10 +47,10 @@ class EmailAlerteServiceTest {
   }
 
   @Test
-  void envoyerNotificationBounce_resendApiKeyAbsent_neResoutPasLeDestinataire() {
+  void envoyerNotificationBounce_resendApiKeyAbsent_neResoutPasLeDestinataireEtRetourneFaux() {
     when(emailSender.obtenirContexte()).thenReturn(Optional.empty());
 
-    service.envoyerNotificationBounce("rejete@exemple.fr");
+    assertFalse(service.envoyerNotificationBounce("rejete@exemple.fr"));
 
     verify(emailSender, never()).obtenirDestinataireAlerte();
   }
@@ -70,13 +70,13 @@ class EmailAlerteServiceTest {
   }
 
   @Test
-  void envoyerNotificationBounce_aucunDestinataireDisponible_neLeveAucuneException() {
+  void envoyerNotificationBounce_aucunDestinataireDisponible_retourneFauxSansException() {
     when(emailSender.obtenirContexte())
         .thenReturn(Optional.of(new EmailSender.ContexteEmail(null, "noreply@exemple.fr", "")));
     when(configService.lireConfig("DERNIERE_ALERTE_BOUNCE_ENVOYEE")).thenReturn(Optional.empty());
     when(emailSender.obtenirDestinataireAlerte()).thenReturn(Optional.empty());
 
-    service.envoyerNotificationBounce("rejete@exemple.fr");
+    assertFalse(service.envoyerNotificationBounce("rejete@exemple.fr"));
 
     verify(configService, never())
         .sauvegarderConfig(eq("DERNIERE_ALERTE_BOUNCE_ENVOYEE"), anyString());
@@ -187,5 +187,48 @@ class EmailAlerteServiceTest {
         service.envoyerAlerteQuotaResend("admin@exemple.fr", COMPTEUR_SEUIL_JOUR);
 
     assertFalse(resultat);
+  }
+
+  @Test
+  void envoyerNotificationPlainteSpam_resendApiKeyAbsent_retourneFaux() {
+    when(emailSender.obtenirContexte()).thenReturn(Optional.empty());
+
+    assertFalse(service.envoyerNotificationPlainteSpam("plaignant@exemple.fr"));
+  }
+
+  @Test
+  void envoyerNotificationPlainteSpam_aucunDestinataireDisponible_retourneFaux() {
+    when(emailSender.obtenirContexte())
+        .thenReturn(Optional.of(new EmailSender.ContexteEmail(null, "noreply@exemple.fr", "")));
+    when(configService.lireConfig("DERNIERE_ALERTE_SPAM_ENVOYEE")).thenReturn(Optional.empty());
+    when(emailSender.obtenirDestinataireAlerte()).thenReturn(Optional.empty());
+
+    assertFalse(service.envoyerNotificationPlainteSpam("plaignant@exemple.fr"));
+  }
+
+  @Test
+  void envoyerNotificationBounce_envoiEnEchec_retourneFaux() {
+    when(emailSender.obtenirContexte())
+        .thenReturn(Optional.of(new EmailSender.ContexteEmail(null, "noreply@exemple.fr", "")));
+    when(configService.lireConfig("DERNIERE_ALERTE_BOUNCE_ENVOYEE")).thenReturn(Optional.empty());
+    when(emailSender.obtenirDestinataireAlerte()).thenReturn(Optional.of("admin@exemple.fr"));
+    doThrow(new IllegalStateException("panne"))
+        .when(emailSender)
+        .envoyer(any(), anyString(), anyString(), anyString(), anyString(), anyString());
+
+    assertFalse(service.envoyerNotificationBounce("rejete@exemple.fr"));
+    // Un envoi manqué ne doit pas retarder la prochaine alerte d'une heure.
+    verify(configService, never())
+        .sauvegarderConfig(eq("DERNIERE_ALERTE_BOUNCE_ENVOYEE"), anyString());
+  }
+
+  @Test
+  void envoyerNotificationBounce_alerteRecente_retourneVrai() {
+    when(emailSender.obtenirContexte())
+        .thenReturn(Optional.of(new EmailSender.ContexteEmail(null, "noreply@exemple.fr", "")));
+    when(configService.lireConfig("DERNIERE_ALERTE_BOUNCE_ENVOYEE"))
+        .thenReturn(Optional.of(Instant.now().toString()));
+
+    assertTrue(service.envoyerNotificationBounce("rejete@exemple.fr"));
   }
 }

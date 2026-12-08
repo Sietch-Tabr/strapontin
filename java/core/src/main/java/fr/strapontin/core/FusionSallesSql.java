@@ -77,7 +77,9 @@ public final class FusionSallesSql {
         """
         UPDATE salles SET
           wikidata_id = COALESCE(wikidata_id, (SELECT wikidata_id FROM salles WHERE id = CAST(:source AS uuid))),
-          nom_affiche = COALESCE(nom_affiche, (SELECT nom_affiche FROM salles WHERE id = CAST(:source AS uuid)))
+          nom_affiche = COALESCE(nom_affiche, (SELECT nom_affiche FROM salles WHERE id = CAST(:source AS uuid))),
+          plusieurs_scenes = plusieurs_scenes
+            OR COALESCE((SELECT plusieurs_scenes FROM salles WHERE id = CAST(:source AS uuid)), false)
         WHERE id = CAST(:cible AS uuid)
         """,
         ids);

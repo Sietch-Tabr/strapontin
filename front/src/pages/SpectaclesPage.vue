@@ -58,7 +58,7 @@
       role="status"
     >
       Le filtre « 15 prochains jours » et le filtre par mois sont actifs
-      simultanément — les résultats affichés correspondent à leur intersection.
+      simultanément : les résultats affichés correspondent à leur intersection.
     </div>
 
     <div class="filtres-bascule">
@@ -131,7 +131,10 @@
                 <span v-if="concert.estNew" class="badge badge-nouveau"
                   >Nouveau</span
                 >
-                <BadgesStatutConcert :statut="concert.statut" />
+                <BadgesStatutConcert
+                  :statut="concert.statut"
+                  :date-a-confirmer="concert.dateAConfirmer"
+                />
                 <span
                   v-if="concert.statut === 'presale'"
                   class="badge badge-prevente"
@@ -144,14 +147,8 @@
                 <span
                   v-if="concert.informationNonConfirmee"
                   class="badge badge-a-verifier"
-                  title="Ce concert n'a plus été retrouvé lors des dernières vérifications automatiques — à confirmer avant de se déplacer."
+                  title="Ce concert n'a plus été retrouvé lors des dernières vérifications automatiques : à confirmer avant de se déplacer."
                   >À vérifier</span
-                >
-                <span
-                  v-if="concert.dateAConfirmer"
-                  class="badge badge-a-verifier"
-                  title="Ce concert fait partie d'un pass de plusieurs jours : l'artiste joue l'un des jours, la date affichée est celle du premier."
-                  >Date à confirmer</span
                 >
               </td>
               <CelluleDateConcert :date="concert.date" :heure="concert.heure" />

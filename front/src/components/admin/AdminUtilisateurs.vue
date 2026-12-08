@@ -579,34 +579,58 @@ async function chargerReglagesInvitations() {
 }
 
 async function enregistrerPlafondDefaut() {
-  const rep = await appelApi("/api/admin/invitations/plafond-defaut", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ plafond: plafondDefautSaisi.value }),
-  });
-  if (rep.ok) {
-    plafondDefaut.value = plafondDefautSaisi.value;
-    afficherToast("Plafond par défaut enregistré.", "succes");
-  } else {
-    afficherToast((await lireJson(rep)).erreur || "Plafond refusé.", "erreur");
+  try {
+    const rep = await appelApi("/api/admin/invitations/plafond-defaut", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ plafond: plafondDefautSaisi.value }),
+    });
+    if (rep.ok) {
+      plafondDefaut.value = plafondDefautSaisi.value;
+      afficherToast("Plafond par défaut enregistré.", "succes");
+    } else {
+      afficherToast(
+        (await lireJson(rep)).erreur || "Plafond refusé.",
+        "erreur",
+      );
+    }
+  } catch {
+    afficherToast(
+      "Impossible d'enregistrer le plafond. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
 async function envoyerPlafondUtilisateur(u, plafond) {
-  const rep = await appelApi(
-    `/api/admin/utilisateurs/${u.id}/plafond-invitations`,
-    {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ plafond }),
-    },
-  );
-  if (rep.ok) {
-    afficherToast("Plafond d'invitations enregistré.", "succes");
-    await charger();
-  } else {
-    afficherToast((await lireJson(rep)).erreur || "Plafond refusé.", "erreur");
+  let enregistre = false;
+  try {
+    const rep = await appelApi(
+      `/api/admin/utilisateurs/${u.id}/plafond-invitations`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plafond }),
+      },
+    );
+    if (rep.ok) {
+      afficherToast("Plafond d'invitations enregistré.", "succes");
+      enregistre = true;
+    } else {
+      afficherToast(
+        (await lireJson(rep)).erreur || "Plafond refusé.",
+        "erreur",
+      );
+    }
+  } catch {
+    afficherToast(
+      "Impossible d'enregistrer le plafond. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
+  // Hors du try : un échec du rechargement n'est pas un échec de l'enregistrement.
+  if (enregistre) await charger();
+  return enregistre;
 }
 
 function enregistrerPlafondUtilisateur(u) {
@@ -617,9 +641,9 @@ function enregistrerPlafondUtilisateur(u) {
   );
 }
 
-function reinitialiserPlafondUtilisateur(u) {
-  plafonds[u.id] = undefined;
-  return envoyerPlafondUtilisateur(u, null);
+async function reinitialiserPlafondUtilisateur(u) {
+  // Le champ ne repasse à « défaut » qu'une fois le serveur à jour.
+  if (await envoyerPlafondUtilisateur(u, null)) plafonds[u.id] = undefined;
 }
 
 const texteConfirmationRole = computed(() => {

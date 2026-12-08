@@ -7,6 +7,7 @@ package fr.strapontin.web.miseajour;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import fr.strapontin.core.LectureBornee;
 import fr.strapontin.exploitation.FichierRelease;
 import fr.strapontin.exploitation.Version;
 import java.time.Clock;
@@ -214,6 +215,57 @@ class ReleasesGithubTest {
     serveur[0]
         .expect(MockRestRequestMatchers.anything())
         .andRespond(MockRestResponseCreators.withServerError());
+
+    releases.plusRecente(Version.analyser("3.1.5"));
+    horloge.instant = horloge.instant.plus(Duration.ofMinutes(11));
+
+    assertEquals(
+        Optional.of(Version.analyser("3.2.0")), releases.plusRecente(Version.analyser("3.1.5")));
+  }
+
+  @Test
+  void plusRecente_corpsTropGros_retourneVideSansPropager() {
+    final MockRestServiceServer[] serveur = new MockRestServiceServer[1];
+    final ReleasesGithub releases = releases(serveur, false, new HorlogeMobile());
+    // Une release valide en tête : sans plafond, elle serait lue et proposée.
+    repondre(
+        serveur[0],
+        "[" + release("v3.2.0", false, false, ASSETS) + " ".repeat(LectureBornee.MAX_JSON) + "]");
+
+    assertTrue(releases.plusRecente(Version.analyser("3.1.5")).isEmpty());
+  }
+
+  @Test
+  void plusRecente_githubEnPanne_neRefaitPasUneRequeteATousLesAppels() {
+    final MockRestServiceServer[] serveur = new MockRestServiceServer[1];
+    final ReleasesGithub releases = releases(serveur, false, new HorlogeMobile());
+    serveur[0]
+        .expect(MockRestRequestMatchers.anything())
+        .andRespond(MockRestResponseCreators.withServerError());
+
+    releases.plusRecente(Version.analyser("3.1.5"));
+
+    // Une seconde requête ferait échouer le serveur simulé : une seule est attendue.
+    assertTrue(releases.plusRecente(Version.analyser("3.1.5")).isEmpty());
+    serveur[0].verify();
+  }
+
+  @Test
+  void plusRecente_jsonInvalide_retourneVideSansPropager() {
+    final MockRestServiceServer[] serveur = new MockRestServiceServer[1];
+    final ReleasesGithub releases = releases(serveur, false, new HorlogeMobile());
+    repondre(serveur[0], "{pas du json");
+
+    assertTrue(releases.plusRecente(Version.analyser("3.1.5")).isEmpty());
+  }
+
+  @Test
+  void plusRecente_corpsTropGrosApresUneLectureReussie_gardeLeDernierResultat() {
+    final MockRestServiceServer[] serveur = new MockRestServiceServer[1];
+    final HorlogeMobile horloge = new HorlogeMobile();
+    final ReleasesGithub releases = releases(serveur, false, horloge);
+    repondre(serveur[0], "[" + release("v3.2.0", false, false, ASSETS) + "]");
+    repondre(serveur[0], "[" + " ".repeat(LectureBornee.MAX_JSON + 1) + "]");
 
     releases.plusRecente(Version.analyser("3.1.5"));
     horloge.instant = horloge.instant.plus(Duration.ofMinutes(11));

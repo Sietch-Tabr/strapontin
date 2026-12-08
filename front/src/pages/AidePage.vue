@@ -39,6 +39,11 @@
                 l'accueil.
               </li>
               <li>
+                Le badge <strong>Date à confirmer</strong> signale un pass valable
+                plusieurs jours : l'artiste joue l'un des jours et la date
+                affichée est celle du premier.
+              </li>
+              <li>
                 <strong>Masquer</strong> retire de l'accueil un concert, ou tous
                 les concerts à venir d'un artiste, après confirmation. Le filtre
                 <strong>Masqués</strong> les affiche, et
@@ -122,7 +127,7 @@
                 billets indisponibles.
               </li>
               <li>
-                Thème Automatique, Clair ou Sombre — synchronisé sur tous vos
+                Thème Automatique, Clair ou Sombre, synchronisé sur tous vos
                 appareils.
               </li>
               <li>Export et import de vos préférences au format JSON.</li>
@@ -191,9 +196,9 @@
             <p>
               Strapontin est distribué sous licence
               <strong>GNU Affero General Public License v3.0</strong> (AGPL-3.0)
-              — logiciel libre : utilisation, modification et redistribution
+              (logiciel libre : utilisation, modification et redistribution
               autorisées, à condition que toute version modifiée proposée en
-              ligne mette son code source à disposition de ses utilisateurs.
+              ligne mette son code source à disposition de ses utilisateurs).
             </p>
           </div>
 
@@ -401,9 +406,8 @@ async function envoyerSignalement() {
     succesSignalement.value = true;
     messageSignalement.value = "";
     afficherToast("Votre signalement a été transmis.", "succes");
-    // fermer immédiatement empêchait Vue de jamais peindre l'alerte de succès (v-if
-    // succesSignalement) — le dialog disparaissait avant le prochain repaint. Le délai laisse le
-    // message visible un instant avant fermeture.
+    // Fermer aussitôt empêcherait Vue de peindre l'alerte de succès : le délai la laisse
+    // visible un instant.
     setTimeout(() => dialogRef.value?.close(), 1500);
   } catch {
     erreurSignalement.value = "Impossible de se connecter au serveur.";

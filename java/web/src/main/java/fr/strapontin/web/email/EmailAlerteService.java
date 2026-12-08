@@ -29,11 +29,8 @@ public class EmailAlerteService {
 
   private static final Logger LOG = LoggerFactory.getLogger(EmailAlerteService.class);
 
-  // Garde-fou anti-boucle : au plus une notification de bounce/plainte spam par
-  // heure, persisté en app_config pour survivre aux redéploiements (même
-  // pattern que AlerteLogsAdminService.CLE_CURSEUR) — sans ça, un problème de
-  // délivrabilité sur le nouveau destinataire d'alerte pourrait recréer une
-  // boucle du même type que celle du 15/07/2026.
+  // Anti-boucle : au plus une notification par heure, persistée en app_config
+  // pour survivre aux redéploiements.
   private static final String CLE_DERNIERE_ALERTE_BOUNCE = "DERNIERE_ALERTE_BOUNCE_ENVOYEE";
   private static final String CLE_DERNIERE_ALERTE_SPAM = "DERNIERE_ALERTE_SPAM_ENVOYEE";
   private static final Duration INTERVALLE_MIN_ALERTE = Duration.ofMinutes(60);
@@ -75,26 +72,28 @@ public class EmailAlerteService {
   }
 
   /**
-   * Envoie une notification bounce (détail : CLAUDE.md, section
-   * Resend).
+   * Envoie une notification bounce (détail : CLAUDE.md, section Resend).
    * @param emailBouncee l'adresse email qui a produit le bounce
+   * @return faux si l'envoi a échoué ou n'a pas pu avoir lieu (clé absente,
+   *     aucun destinataire : un rejeu le retentera), vrai s'il est parti ou si
+   *     une alerte récente l'a rendu inutile
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerNotificationBounce(final String emailBouncee) {
+  public boolean envoyerNotificationBounce(final String emailBouncee) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — notification bounce non envoyée");
-      return;
+      return false;
     }
     if (alerteRecente(CLE_DERNIERE_ALERTE_BOUNCE)) {
       LOG.debug("Notification bounce déjà envoyée récemment — ignorée (garde-fou anti-boucle)");
-      return;
+      return true;
     }
     final Optional<String> destinataire = obtenirDestinataireAlerte();
     if (destinataire.isEmpty()) {
       LOG.warn("Aucun destinataire d'alerte disponible — notification bounce non envoyée");
-      return;
+      return false;
     }
 
     final String corps = EmailTemplatesAlertes.alerteBounce(emailBouncee, ctx.get().baseUrl());
@@ -116,31 +115,35 @@ public class EmailAlerteService {
           "Notification bounce envoyée : emailHash={}", EmpreinteJournal.empreinteDe(emailBouncee));
     } catch (Exception e) {
       LOG.error("Échec envoi notification bounce", e);
+      return false;
     }
+    return true;
   }
 
   /**
    * Envoie une notification plainte spam, même traitement que
    * le bounce (détail : CLAUDE.md, section Resend).
    * @param emailPlaignant l'adresse email à l'origine de la plainte
+   * @return faux si l'envoi a échoué ou n'a pas pu avoir lieu (clé absente,
+   *     aucun destinataire), vrai s'il est parti ou jugé inutile (alerte récente)
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerNotificationPlainteSpam(final String emailPlaignant) {
+  public boolean envoyerNotificationPlainteSpam(final String emailPlaignant) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — notification plainte spam non envoyée");
-      return;
+      return false;
     }
     if (alerteRecente(CLE_DERNIERE_ALERTE_SPAM)) {
       LOG.debug(
           "Notification plainte spam déjà envoyée récemment — ignorée (garde-fou anti-boucle)");
-      return;
+      return true;
     }
     final Optional<String> destinataire = obtenirDestinataireAlerte();
     if (destinataire.isEmpty()) {
       LOG.warn("Aucun destinataire d'alerte disponible — notification plainte spam non envoyée");
-      return;
+      return false;
     }
 
     final String corps =
@@ -164,7 +167,9 @@ public class EmailAlerteService {
           EmpreinteJournal.empreinteDe(emailPlaignant));
     } catch (Exception e) {
       LOG.error("Échec envoi notification plainte spam", e);
+      return false;
     }
+    return true;
   }
 
   /**

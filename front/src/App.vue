@@ -148,6 +148,7 @@ const navPrincipal = [
   {
     href: "/spectacles",
     label: "Mes spectacles",
+    libelleCourt: "Spectacles",
     icone: "icon-calendar-heart",
   },
   { href: "/decouverte", label: "Découverte", icone: "icon-compass" },

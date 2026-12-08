@@ -8,15 +8,15 @@ import static fr.strapontin.web.ControllerUtils.erreur;
 
 import fr.strapontin.core.ReglesCommunes;
 import fr.strapontin.web.admin.LogAdminService;
-import fr.strapontin.web.securite.LimiteurDebit;
+import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.RegleIdentifiant;
 import fr.strapontin.web.securite.SessionsCompte;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import java.time.Duration;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -43,8 +43,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/user")
 public class UserController {
 
-  private static final int MAX_ECHECS_MOT_DE_PASSE = 5;
-  private static final Duration FENETRE_ECHECS_MOT_DE_PASSE = Duration.ofMinutes(15);
+  /* package-private : lu par les tests (même package). */
+  static final int MAX_ECHECS_MOT_DE_PASSE = EssaisMotDePasse.MAX_ECHECS;
 
   private final UtilisateurRepository utilisateurRepository;
   private final PasswordEncoder passwordEncoder;
@@ -52,21 +52,15 @@ public class UserController {
   private final LogAdminService logAdminService;
   private final SessionsCompte sessionsCompte;
   private final ReauthentificationCompte reauthentification;
-  // Une session déjà ouverte (volée, par exemple) ne doit pas pouvoir deviner le
-  // mot de passe actuel.
-  private final LimiteurDebit echecsMotDePasseActuel =
-      new LimiteurDebit(
-          MAX_ECHECS_MOT_DE_PASSE,
-          FENETRE_ECHECS_MOT_DE_PASSE,
-          FENETRE_ECHECS_MOT_DE_PASSE.plusMinutes(5),
-          10_000);
+  // Budget unique : une session volée n'a pas un budget par action.
+  private final EssaisMotDePasse echecsMotDePasseActuel;
 
   /**
    * @param utilisateurRepository accès aux données utilisateur
    * @param passwordEncoder encodeur bcrypt
    * @param sessionRepository sessions JDBC (révocation multi-appareils)
    * @param logAdminService journalisation du blocage après échecs répétés
-   * @param sessionsCompte sessions du compte (renommage, suppression)
+   * @param sessionsCompte sessions du compte (suppression à la fermeture du compte)
    * @param reauthentification mot de passe et code avant une action sensible
    */
   public UserController(
@@ -75,7 +69,9 @@ public class UserController {
       final FindByIndexNameSessionRepository<? extends Session> sessionRepository,
       final LogAdminService logAdminService,
       final SessionsCompte sessionsCompte,
-      final ReauthentificationCompte reauthentification) {
+      final ReauthentificationCompte reauthentification,
+      final EssaisMotDePasse echecsMotDePasseActuel) {
+    this.echecsMotDePasseActuel = echecsMotDePasseActuel;
     this.reauthentification = reauthentification;
     this.sessionsCompte = sessionsCompte;
     this.utilisateurRepository = utilisateurRepository;
@@ -138,7 +134,6 @@ public class UserController {
     }
 
     utilisateurRepository.majIdentifiant(userId, identifiant);
-    sessionsCompte.renommer(details.identifiant(), identifiant);
     return ResponseEntity.ok(Map.of("succes", "identifiant"));
   }
 
@@ -165,11 +160,13 @@ public class UserController {
               + ReglesCommunes.LONGUEUR_MIN_MOT_DE_PASSE
               + " caractères.");
     }
-    if (echecsMotDePasseActuel.estEpuise(details.id())) {
+    // La tentative est comptée avant la vérification : des requêtes simultanées ne
+    // passent pas toutes sous le plafond.
+    if (!echecsMotDePasseActuel.autoriser(details.id())) {
       return erreur(429, "Trop de tentatives. Réessayez dans quelques minutes.");
     }
     if (!passwordEncoder.matches(requete.motDePasseActuel(), details.motDePasse())) {
-      if (echecsMotDePasseActuel.enregistrer(details.id())) {
+      if (echecsMotDePasseActuel.estEpuise(details.id())) {
         logAdminService.logAdmin(
             "warn",
             "auth",
@@ -184,7 +181,7 @@ public class UserController {
         details.id(), passwordEncoder.encode(requete.motDePasseNouveau()));
 
     sessionRepository
-        .findByPrincipalName(details.identifiant())
+        .findByPrincipalName(identifiantCourant(details))
         .keySet()
         .forEach(sessionRepository::deleteById);
     SecurityContextHolder.clearContext();
@@ -236,11 +233,11 @@ public class UserController {
       final HttpServletRequest httpRequest) {
     final UtilisateurDetails details = utilisateur(auth);
     reauthentification.exiger(details, requete.motDePasse(), requete.codeTotp());
-    if ("admin".equals(details.role()) && utilisateurRepository.compterAdmins() == 1) {
+    final String identifiantSessions = identifiantCourant(details);
+    if (!utilisateurRepository.supprimerSaufDernierAdmin(details.id())) {
       return erreur(409, "Impossible de supprimer le seul compte administrateur de l'instance.");
     }
-    utilisateurRepository.supprimer(details.id());
-    sessionsCompte.supprimerToutes(details.identifiant());
+    sessionsCompte.supprimerToutes(identifiantSessions);
     final HttpSession session = httpRequest.getSession(false);
     if (session != null) {
       session.invalidate();
@@ -251,5 +248,12 @@ public class UserController {
 
   private static UtilisateurDetails utilisateur(final Authentication auth) {
     return (UtilisateurDetails) auth.getPrincipal();
+  }
+
+  // Les sessions sont rangées sous l'identifiant courant, pas sous celui figé à la
+  // connexion.
+  private String identifiantCourant(final UtilisateurDetails details) {
+    return Objects.requireNonNullElse(
+        utilisateurRepository.lireIdentifiant(details.id()), details.identifiant());
   }
 }

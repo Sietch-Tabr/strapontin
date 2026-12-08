@@ -7,14 +7,19 @@ package fr.strapontin.web.securite;
 import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
+import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -37,13 +42,17 @@ public class PasswordResetController {
 
   private static final Logger LOG = LoggerFactory.getLogger(PasswordResetController.class);
 
-  private static final int MAX_DEMANDES_PAR_ADRESSE = 3;
+  /* package-private : lu par les tests (même package). */
+  static final int MAX_DEMANDES_PAR_ADRESSE = 3;
 
   private final AuthenticationManager authenticationManager;
   private final AuthService authService;
   private final ConfigService configService;
   private final LogAdminService logAdminService;
   private final SessionsCompte sessionsCompte;
+  // Hors requête : sinon l'envoi rallonge la réponse d'un compte existant
+  // et la durée trahit son existence.
+  private final Executor envoi;
   // Clé = adresse saisie, qu'elle corresponde ou non à un compte : le refus ne
   // révèle rien.
   private final LimiteurDebit demandesParAdresse =
@@ -54,13 +63,33 @@ public class PasswordResetController {
    * @param authService service de réinitialisation de mot de passe
    * @param configService service de configuration pour lire PUBLIC_BASE_URL
    * @param logAdminService audit des tentatives bloquées (URL absente)
+   * @param sessionsCompte plafond de sessions à l'ouverture après activation
    */
+  @Autowired
   public PasswordResetController(
       final AuthenticationManager authenticationManager,
       final AuthService authService,
       final ConfigService configService,
       final LogAdminService logAdminService,
       final SessionsCompte sessionsCompte) {
+    this(
+        authenticationManager,
+        authService,
+        configService,
+        logAdminService,
+        sessionsCompte,
+        Executors.newVirtualThreadPerTaskExecutor());
+  }
+
+  /* package-private : exécuteur injecté par les tests (envoi synchrone). */
+  PasswordResetController(
+      final AuthenticationManager authenticationManager,
+      final AuthService authService,
+      final ConfigService configService,
+      final LogAdminService logAdminService,
+      final SessionsCompte sessionsCompte,
+      final Executor envoi) {
+    this.envoi = envoi;
     this.sessionsCompte = sessionsCompte;
     this.authenticationManager = authenticationManager;
     this.authService = authService;
@@ -84,7 +113,7 @@ public class PasswordResetController {
               baseUrl -> {
                 final String email = req.email().strip().toLowerCase(Locale.ROOT);
                 if (demandesParAdresse.autoriser(email)) {
-                  authService.motDePasseOublie(email, baseUrl);
+                  envoi.execute(() -> envoyerReinitialisation(email, baseUrl));
                 }
               },
               () ->
@@ -93,10 +122,32 @@ public class PasswordResetController {
                       "auth",
                       "Réinitialisation de mot de passe bloquée — PUBLIC_BASE_URL non configurée"));
     }
-    // Réponse identique que l'email existe ou non, et que PUBLIC_BASE_URL soit
-    // configurée ou non — évite toute énumération de compte ou fuite de
-    // configuration au client.
+    // Réponse identique, e-mail connu ou non, URL configurée ou non : aucune
+    // énumération de compte ni fuite de configuration.
     return ResponseEntity.ok(Map.of("succes", true));
+  }
+
+  /** Laisse finir les envois en cours à l'arrêt, sans en accepter de nouveaux. */
+  /* package-private : appelé par Spring à l'extinction et par les tests. */
+  @PreDestroy
+  @SuppressWarnings("PMD.CloseResource")
+  void arreterEnvoi() {
+    if (envoi instanceof ExecutorService service) {
+      service.shutdown();
+    }
+  }
+
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  private void envoyerReinitialisation(final String email, final String baseUrl) {
+    try {
+      authService.motDePasseOublie(email, baseUrl);
+    } catch (RuntimeException e) {
+      // Ni pile ni message : une exception du client e-mail peut citer le destinataire.
+      LOG.warn(
+          "Envoi de réinitialisation échoué pour {} : {}",
+          EmpreinteJournal.empreinteDe(email),
+          e.getClass().getName());
+    }
   }
 
   /**

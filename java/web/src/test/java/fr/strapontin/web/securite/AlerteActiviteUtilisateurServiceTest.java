@@ -4,10 +4,12 @@
  */
 package fr.strapontin.web.securite;
 
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -70,9 +72,45 @@ class AlerteActiviteUtilisateurServiceTest {
     service.notifierEchecsConnexionRepetes("inconnu", 5, 15);
 
     verify(emailServiceSecurite, never())
-        .envoyerAlerteEchecsConnexion(
-            anyString(),
-            org.mockito.ArgumentMatchers.anyInt(),
-            org.mockito.ArgumentMatchers.anyInt());
+        .envoyerAlerteEchecsConnexion(anyString(), anyInt(), anyInt());
+  }
+
+  @Test
+  void notifierEchecsConnexionRepetes_identifiantInconnuPuisCree_neConsommePasLaCle() {
+    when(jdbc.queryForList(anyString(), anyMap()))
+        .thenReturn(List.of(), List.of(Map.of("email", "alice@test.fr")));
+    when(emailServiceSecurite.envoyerAlerteEchecsConnexion("alice@test.fr", 5, 15))
+        .thenReturn(true);
+
+    service.notifierEchecsConnexionRepetes("alice", 5, 15);
+    service.notifierEchecsConnexionRepetes("alice", 5, 15);
+
+    verify(emailServiceSecurite, times(1)).envoyerAlerteEchecsConnexion("alice@test.fr", 5, 15);
+  }
+
+  @Test
+  void notifierEchecsConnexionRepetes_envoiManque_laRafaleSuivanteReessaie() {
+    when(jdbc.queryForList(anyString(), anyMap()))
+        .thenReturn(List.of(Map.of("email", "alice@test.fr")));
+    when(emailServiceSecurite.envoyerAlerteEchecsConnexion("alice@test.fr", 5, 15))
+        .thenReturn(false, true);
+
+    service.notifierEchecsConnexionRepetes("alice", 5, 15);
+    service.notifierEchecsConnexionRepetes("alice", 5, 15);
+
+    verify(emailServiceSecurite, times(2)).envoyerAlerteEchecsConnexion("alice@test.fr", 5, 15);
+  }
+
+  @Test
+  void notifierEchecsConnexionRepetes_deuxRafalesDansLaFenetre_nePrevientQuUneFois() {
+    when(jdbc.queryForList(anyString(), anyMap()))
+        .thenReturn(List.of(Map.of("email", "alice@test.fr")));
+    when(emailServiceSecurite.envoyerAlerteEchecsConnexion(anyString(), anyInt(), anyInt()))
+        .thenReturn(true);
+
+    service.notifierEchecsConnexionRepetes("alice", 5, 15);
+    service.notifierEchecsConnexionRepetes("Alice", 5, 15);
+
+    verify(emailServiceSecurite, times(1)).envoyerAlerteEchecsConnexion("alice@test.fr", 5, 15);
   }
 }

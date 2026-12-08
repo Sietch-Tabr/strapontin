@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.TotpService;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import fr.strapontin.web.utilisateur.UserController;
@@ -50,7 +51,8 @@ class ReauthentificationAdminTest {
     totp = mock(TotpService.class);
     utilisateurs = mock(UserController.class);
     journal = mock(LogAdminService.class);
-    reauthentification = new ReauthentificationAdmin(encodeur, totp, utilisateurs, journal);
+    reauthentification =
+        new ReauthentificationAdmin(encodeur, totp, utilisateurs, journal, new EssaisMotDePasse());
     when(utilisateurs.lireSecretTotp("id-1")).thenReturn("SECRET");
     when(utilisateurs.deuxFacteursActif("id-1")).thenReturn(true);
   }

@@ -85,3 +85,5 @@ e84bb7168b6b7333c82600680ecf6d1c277a7503:java/sources/src/test/resources/sites/a
 e8b332ae792a8ee8a3618353608410ba40a5c65b:java/web/src/test/java/fr/strapontin/web/securite/AuthControllerTest.java:generic-api-key:267
 eb72dd43058d82211611d37f82ca1b19b1da501f:java/web/src/test/java/fr/strapontin/web/securite/AuthServiceTest.java:generic-api-key:42
 eb72dd43058d82211611d37f82ca1b19b1da501f:java/web/src/test/java/fr/strapontin/web/securite/AuthServiceTest.java:generic-api-key:53
+# Mot de passe fictif d'un test unitaire (PasswordResetControllerTest).
+48d3d0309c8946d2af2a977426b83a2d3f8ccb3a:java/web/src/test/java/fr/strapontin/web/securite/PasswordResetControllerTest.java:generic-api-key:112

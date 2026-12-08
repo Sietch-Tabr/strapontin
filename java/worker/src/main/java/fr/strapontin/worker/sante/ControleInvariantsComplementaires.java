@@ -38,7 +38,8 @@ final class ControleInvariantsComplementaires {
   private static final int ARTISTES_COMMUNS_MIN = 5;
   private static final int JOURS_MAX_ENTRE_SOIREES = 3;
   // Au-delà, les sessions sans compte ne viennent plus de visites isolées.
-  private static final int SEUIL_SESSIONS_ANONYMES = 500;
+  /* package-private : lu par les tests (même package). */
+  static final int SEUIL_SESSIONS_ANONYMES = 500;
   // Environ deux jours de cycles sans que la source renvoie la fiche suivie.
   private static final int SEUIL_FICHE_SUIVIE_EN_ABSENCE = 20;
   // Au-delà : théâtre à plusieurs salles internes, créneaux doubles légitimes.

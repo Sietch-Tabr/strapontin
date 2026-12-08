@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.AbstractWorkerIntegrationTest;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,6 +35,9 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
   @BeforeEach
   void setUp() {
+    // Le nettoyage commun ne vide pas les sessions : un échec laisserait des sessions aux tests
+    // suivants.
+    jdbc.update("DELETE FROM spring_session", Map.of());
     controle = new ControleInvariantsDonnees(jdbc, signalements);
   }
 
@@ -107,7 +109,7 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
   @Test
   void verifier_sessionsAnonymesAuDessusDuSeuil_signaleEtRefermeEnDessous() {
-    for (int i = 1; i <= 501; i++) {
+    for (int i = 1; i <= ControleInvariantsComplementaires.SEUIL_SESSIONS_ANONYMES + 1; i++) {
       sessionAnonyme(i);
     }
 
@@ -429,7 +431,7 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     }
   }
 
-  // Madeleine : onze créneaux doubles, mais deux variantes du même programme à chacun.
+  // Madeleine : plusieurs créneaux doubles, mais deux variantes du même programme à chacun.
   @Test
   void verifier_salleAGrosVolumeAvecVariantesDuMemeProgramme_signale() {
     plusieursCreneauxDoubles(
@@ -566,7 +568,7 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     assertEquals(3L, jdbc.queryForObject("SELECT count(*) FROM evenements", Map.of(), Long.class));
   }
 
-  // Zimmer90 : la même fiche reçoit un doublon, recréé par le cycle, cinq nuits de suite.
+  // Zimmer90 : la même fiche reçoit un doublon, recréé par le cycle, trois nuits de suite.
   @Test
   void verifier_ficheQuiRecoitUnDoublonTroisNuits_estSignalee() {
     final UUID salle = creerSalle();
@@ -581,7 +583,7 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
     controle.verifier();
 
-    assertTrue(actifs().contains("fusion_nocturne_repetee"));
+    assertEquals(List.of("fusion_nocturne_repetee"), actifs());
   }
 
   @Test
@@ -595,7 +597,7 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
     controle.verifier();
 
-    assertTrue(!actifs().contains("fusion_nocturne_repetee"));
+    assertEquals(List.of(), actifs());
   }
 
   @Test
@@ -611,7 +613,7 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
     controle.verifier();
 
-    assertTrue(actifs().contains("produit_prestation_visible"));
+    assertEquals(List.of("produit_prestation_visible"), actifs());
   }
 
   // Flashdance à Pleyel : deux séances du même jour sous une seule adresse de produit.
@@ -806,7 +808,9 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
     assertEquals(List.of("notifications_non_envoyees"), actifs());
     assertEquals(
-        LocalDate.now().minusDays(3).toString(),
+        // Date lue dans la ligne insérée : indépendante de l'horloge de la JVM et de minuit.
+        jdbc.queryForObject(
+            "SELECT min(cree_le)::date::text FROM user_matches", Map.of(), String.class),
         jdbc.queryForObject(
             "SELECT details->>'plusAncien' FROM signalements_matching"
                 + " WHERE type = 'notifications_non_envoyees'",

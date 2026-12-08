@@ -221,13 +221,13 @@ class EmailTemplatesTest {
   }
 
   @Test
-  void signalementSalleManquante_champsPtifsVides_afficheTiret() {
+  void signalementSalleManquante_champsVides_afficheTiret() {
     final String html =
         EmailTemplates.signalementSalleManquante(
             "Ma Salle", "", "", "", "user@ex.fr", "https://app.fr");
     assertThat(html).doesNotContain("pre-wrap");
     final long nbTirets = html.chars().filter(c -> c == '—').count();
-    assertThat(nbTirets).isGreaterThanOrEqualTo(2);
+    assertThat(nbTirets).isEqualTo(3);
   }
 
   @Test

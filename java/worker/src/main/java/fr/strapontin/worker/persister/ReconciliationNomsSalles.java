@@ -52,30 +52,12 @@ class ReconciliationNomsSalles {
    * @param salle nom brut de la salle
    * @return score (diacritiques favorisés, casse mixte favorisée)
    */
-  // equalsIgnoreCase ne convient pas ici : le test porte sur le nom lui-même
-  // (déjà entièrement majuscule ou non), pas sur une comparaison insensible à
-  // la casse entre deux chaînes distinctes.
+  // equalsIgnoreCase ne convient pas : le test porte sur la casse du nom lui-même.
   /* package-private : partagé avec AbsorptionRenommagesSalles. */
   static int scoreSalle(final String salle) {
     final int diacr = Normalizer.normalize(salle, Normalizer.Form.NFD).length() - salle.length();
     final int casseMixte = salle.equals(salle.toUpperCase(Locale.ROOT)) ? 0 : 1;
     return diacr + casseMixte;
-  }
-
-  /**
-   * Résout les chaînes de remplacement transitives : si A→B et B→C, met à jour
-   * A→C.
-   *
-   * @param remplacements table de remplacement à résoudre sur place
-   */
-  private static void resoudreChaines(final Map<String, String> remplacements) {
-    for (final String cle : new ArrayList<>(remplacements.keySet())) {
-      String valeur = cle;
-      while (remplacements.containsKey(valeur) && !remplacements.get(valeur).equals(valeur)) {
-        valeur = remplacements.get(valeur);
-      }
-      remplacements.put(cle, valeur);
-    }
   }
 
   /**
@@ -162,7 +144,7 @@ class ReconciliationNomsSalles {
         ajouterDoublonsSalle(sallesNorm, remplacements);
       }
     }
-    resoudreChaines(remplacements);
+    ChainesRemplacement.resoudre(remplacements);
     return remplacements;
   }
 

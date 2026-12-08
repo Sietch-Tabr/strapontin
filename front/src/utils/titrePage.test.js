@@ -25,9 +25,9 @@ describe("titres des pages, lus sur les sources", () => {
     expect(routes.length).toBeGreaterThanOrEqual(14);
   });
 
-  it("chaque page hors accueil et connexion a son titre d'onglet", () => {
+  it("chaque page hors accueil, connexion comprise, a son titre d'onglet", () => {
     const sansTitre = routes
-      .filter((r) => r.chemin !== "/" && !r.bloc.includes("authPage"))
+      .filter((r) => r.chemin !== "/")
       .filter((r) => !/titre: "[^"]+"/.test(r.bloc))
       .map((r) => r.chemin);
     expect(sansTitre).toEqual([]);
@@ -54,10 +54,11 @@ describe("titres des pages, lus sur les sources", () => {
     expect(lire("../pages/AccueilPage.vue")).toContain("<h1>Accueil</h1>");
   });
 
-  it("le menu mobile n'abrège pas « Mes spectacles »", () => {
-    expect(lire("../components/layout/BottomNav.vue")).not.toContain(
-      '"Spectacles"',
-    );
+  it("le menu mobile abrège « Mes spectacles » et garde le nom complet pour les lecteurs d'écran", () => {
+    expect(lire("../App.vue")).toContain('libelleCourt: "Spectacles"');
+    const barre = lire("../components/layout/BottomNav.vue");
+    expect(barre).toContain("item.libelleCourt ?? item.label");
+    expect(barre).toContain(":aria-label=\"item.libelleCourt ? item.label : undefined\"");
   });
 
   it("aucun libellé de menu ou d'onglet n'emploie « Admin », « Logs » ou « Inviter »", () => {

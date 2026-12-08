@@ -20,7 +20,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * Tests d'intégration de [FusionSallesClePorteeService] avec PostgreSQL réel (Testcontainers).
+ * Tests d'intégration de {@link FusionSallesClePorteeService} avec PostgreSQL réel (Testcontainers).
  *
  * @since 2.8.4
  * @author Kwaite
@@ -124,6 +124,23 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
         jdbc.queryForObject("SELECT wikidata_id FROM salles", Map.of(), String.class);
     assertEquals(
         "Q3354551", wikidataId, "Le wikidata_id déjà connu doit être préservé après fusion");
+  }
+
+  @Test
+  void fusionner_sourcePlusieursScenes_reporteLIndicateurSurLaCible() {
+    final UUID grandTheatre = creerSalle("Opera Limoges", "87", null, LAT, LON);
+    final UUID operaLimoges = creerSalle("Opera de Limoges", "87", "Q3354551", LAT, LON);
+    jdbc.update(
+        "UPDATE salles SET plusieurs_scenes = true WHERE id = CAST(:id AS uuid)",
+        Map.of("id", grandTheatre.toString()));
+    creerConcert("laurent voulzy", "20:30", "87", grandTheatre);
+    creerConcert("laurent voulzy", "20:30", "87", operaLimoges);
+
+    assertEquals(1, fusionSallesClePortee.fusionner());
+
+    assertEquals(
+        Boolean.TRUE,
+        jdbc.queryForObject("SELECT plusieurs_scenes FROM salles", Map.of(), Boolean.class));
   }
 
   private void poserVille(final UUID salleId, final String ville) {
@@ -305,9 +322,8 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
     assertEquals(2L, nbSalles);
   }
 
-  // Garde-fou GPS (#1177/#1180) : un nom similaire et une clé forte partagée ne doivent jamais
-  // suffire si les coordonnées connues placent les deux salles à plusieurs centaines de mètres
-  // l'une de l'autre (complexe multi-salles, ou deux bâtiments distincts par coïncidence).
+  // Un nom similaire et une clé forte partagée ne suffisent pas si les coordonnées connues
+  // placent les deux salles à plusieurs centaines de mètres l'une de l'autre.
   @Test
   void fusionner_coordonneesEloigneesNomsSimilaires_neFusionnePas() {
     final UUID salleParis = creerSalle("La Seine Musicale", "92", null, 48.8296, 2.2404);
@@ -411,9 +427,8 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
         "la sous-salle doit suivre vers la salle cible conservée après fusion");
   }
 
-  // #1201 : réassigner en bloc tous les enfants de la source vers la cible peut créer un cycle
-  // à deux salles quand la cible est déjà une descendante (via un intermédiaire) de la source —
-  // cible -> intermediaire -> source deviendrait intermediaire -> cible -> intermediaire.
+  // Réassigner les enfants de la source vers la cible crée un cycle quand la cible en descend
+  // déjà par un intermédiaire : cible -> intermediaire -> source.
   @Test
   void fusionner_cibleDescendanteDeLaSourceViaIntermediaire_detacheSansCreerDeCycle() {
     final UUID source = creerSalle("Opera Limoges", "87", null);

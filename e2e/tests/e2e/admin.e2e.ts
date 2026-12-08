@@ -189,7 +189,7 @@ test.describe("Scénario: admin — gestion des utilisateurs", () => {
     await expect(carteUser).toBeVisible({ timeout: 3000 });
 
     // .bouton-danger n'est plus unique sur la carte depuis l'ajout du bouton
-    // "Verrouiller" (#1228) — cibler par texte pour rester non ambigu.
+    // "Verrouiller" — cibler par texte pour rester non ambigu.
     await carteUser.getByRole("button", { name: "Supprimer" }).click();
     // Nom accessible annoncé par le lecteur d'écran : l'objet de la confirmation.
     await expect(
@@ -339,7 +339,7 @@ test.describe("Scénario: admin — modification utilisateur", () => {
     ).not.toBeVisible({ timeout: 5000 });
   });
 
-  // #838 : avant correctif, une rétrogradation admin→user passait par un endpoint dédié
+  // Avant correctif, une rétrogradation admin→user passait par un endpoint dédié
   // (/revoquer-admin) distinct du PATCH — toute modification nom/email saisie dans le même
   // formulaire était silencieusement perdue.
   test("admin_retrogradationCombineeAvecNom_conserveLeNom", async ({
@@ -730,7 +730,7 @@ test.describe("Scénario: admin — API endpoints", () => {
     await ctx.close();
   });
 
-  // #941 : aucun test ne vérifiait qu'un utilisateur authentifié mais non-admin (rôle
+  // Aucun test ne vérifiait qu'un utilisateur authentifié mais non-admin (rôle
   // insuffisant, distinct de l'absence totale de session) reçoit bien 403 sur /api/admin/**
   // (SecurityConfiguration.java, .requestMatchers("/api/admin/**").hasRole("ADMIN")).
   test("api_admin_non_accessible_avec_role_utilisateur", async () => {
@@ -763,7 +763,7 @@ test.describe("Scénario: admin — API endpoints", () => {
     expect(ids).not.toContain("digitick");
     expect(ids).toContain("wikidata");
 
-    // #777 : TM/Eventim/Deezer doivent désormais exposer un décompte d'items suivis, comme
+    // TM/Eventim/Deezer doivent désormais exposer un décompte d'items suivis, comme
     // Wikidata le faisait déjà — sans ça les cartes admin ne peuvent pas afficher
     // le nombre de salles/artistes suivis via cette source.
     type Source = {
@@ -793,7 +793,7 @@ test.describe("Scénario: admin — API endpoints", () => {
     expect(rep.status()).toBe(400);
   });
 
-  // #808 : annulerRevocationAdmin était le seul endpoint de gestion utilisateur sans garde
+  // AnnulerRevocationAdmin était le seul endpoint de gestion utilisateur sans garde
   // userId === adminId — un admin en cours de révocation pouvait annuler sa propre révocation.
   test("api_admin_annulerRevocationAdmin_soiMeme_retourne400", async ({
     request,
@@ -806,7 +806,7 @@ test.describe("Scénario: admin — API endpoints", () => {
     expect(rep.status()).toBe(400);
   });
 
-  // Bouton "Relancer" par job de maintenance (v2.6.0, #706/#710).
+  // Bouton "Relancer" par job de maintenance.
   test("api_admin_jobsRelancer_typeJobConnu_retourne200", async ({
     request,
   }) => {
@@ -817,7 +817,7 @@ test.describe("Scénario: admin — API endpoints", () => {
     expect(rep.status()).toBe(200);
   });
 
-  // #837 : le worker retourne 400 (erreur cliente) pour un typeJob inconnu, jamais 503 — avant
+  // Le worker retourne 400 (erreur cliente) pour un typeJob inconnu, jamais 503 — avant
   // correctif, WorkerProxyService masquait tous les échecs (400, 5xx, injoignable) sous un 503
   // générique, ce qui égarait le diagnostic d'un admin.
   test("api_admin_jobsRelancer_typeJobInconnu_retourne400", async ({

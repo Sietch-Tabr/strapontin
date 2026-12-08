@@ -9,7 +9,7 @@ import {
 } from "@playwright/test";
 import { FICHIER_AUTH_ADMIN } from "../global-setup.js";
 
-// #949 : le pattern `playwrightRequest.newContext({ baseURL, storageState: FICHIER_AUTH_ADMIN })`
+// Le pattern `playwrightRequest.newContext({ baseURL, storageState: FICHIER_AUTH_ADMIN })`
 // était dupliqué une dizaine de fois entre admin.e2e.ts et admin-referentiel.e2e.ts.
 
 export const BASE_URL =
@@ -88,6 +88,9 @@ export async function naviguerVersUtilisateurs(
  * rend la page authentifiée de ce compte jetable : état connu, indépendant de e2euser. Le lien
  * n'est rendu que si l'envoi d'email n'est pas configuré (cas du dev) ; son absence fait échouer.
  */
+/** Mot de passe fixé à la création d'un compte jetable. */
+export const MDP_COMPTE_JETABLE = "TestE2E!2026jetable";
+
 export async function creerCompteJetableEtSeConnecter(
   browser: Browser,
   prefixe: string,
@@ -112,7 +115,7 @@ export async function creerCompteJetableEtSeConnecter(
     'input[name="identifiant"]',
     `${prefixe}${Date.now()}`.slice(0, 30),
   );
-  await page.fill('input[name="motDePasse"]', "TestE2E!2026jetable");
+  await page.fill('input[name="motDePasse"]', MDP_COMPTE_JETABLE);
   await page.click('button[type="submit"]');
   await page.waitForURL((url) => !url.pathname.startsWith("/reset"));
   // Un compte neuf ouvre la modale d'onboarding, qui rend la page inerte : on la ferme.

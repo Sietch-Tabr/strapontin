@@ -55,7 +55,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @BeforeEach
   void nettoyerBase() {
-    // evenements, pas concerts (vue depuis #1192) — cascade vers observations et user_matches.
+    // evenements, pas concerts (une vue) — cascade vers observations et user_matches.
     jdbc.update("DELETE FROM evenements", Map.of());
     jdbc.update("DELETE FROM salle_sources", Map.of());
     jdbc.update("DELETE FROM artiste_sources", Map.of());
@@ -161,7 +161,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   /**
-   * Seed direct d'un événement + son observation (#1192) — contourne volontairement {@link
+   * Seed direct d'un événement + son observation — contourne volontairement {@link
    * PersisterConcerts#persisterConcerts} pour reproduire un état déjà en base (résidu, concert
    * existant), équivalent du seed direct {@code INSERT INTO concerts} de l'ancien modèle.
    */
@@ -1153,7 +1153,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_artisteRenommeAvecSuffixeNumerique_metsAJourPasInsertion() {
-    // ticket — "Star Academy" -> "Star Academy 1" entre deux fetches TM, même salle/date
+    // "Star Academy" -> "Star Academy 1" entre deux fetches TM, même salle/date
     persisterConcerts.persisterConcerts(
         seuls(List.of(concert("Star Academy", DATE_RECENTE, "Accor Arena", "ticketmaster"))));
     persisterConcerts.persisterConcerts(
@@ -1165,7 +1165,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_artisteRenommeAvecArticleAjoute_metsAJourPasInsertion() {
-    // ticket — "Comédies Musicales" -> "Les Comédies Musicales" entre deux fetches TM
+    // "Comédies Musicales" -> "Les Comédies Musicales" entre deux fetches TM
     persisterConcerts.persisterConcerts(
         seuls(
             List.of(
@@ -1277,7 +1277,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         salleEnBase,
         "le mapping salle_sources incohérent (dept 29) ne doit pas être suivi pour un concert"
             + " dept 22");
-    // #1217 : sans salle dept 22 déjà connue pour absorber le repli flou, une nouvelle salle doit
+    // Sans salle dept 22 déjà connue pour absorber le repli flou, une nouvelle salle doit
     // être créée plutôt que de laisser salle_id indéfiniment null.
     assertNotNull(salleEnBase, "le concert ne doit pas rester bloqué sans salle_id");
 
@@ -1297,7 +1297,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_mappingIncoherentEtSalleCorrecteDejaConnue_laRattache() {
-    // Une salle correcte pour le département entrant existe déjà (cas Chimène Badi réel, #1217) —
+    // Une salle correcte pour le département entrant existe déjà (cas Chimène Badi réel) —
     // le repli par tokens doit la retrouver sans passer par la création.
     jdbc.update(
         "INSERT INTO salles (salle_cle, nom, nom_norm, dept)"
@@ -1399,7 +1399,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_reconciliationSalle_conserveSalleId() {
-    // ticket — le salleId ne doit pas être effacé lors de la réconciliation salle
+    // le salleId ne doit pas être effacé lors de la réconciliation salle
     jdbc.update(
         "INSERT INTO salles (salle_cle, nom, nom_norm) VALUES ('zenith paris', 'Zénith Paris',"
             + " 'zenith paris')",
@@ -1442,7 +1442,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_salleSourceIdInconnuDeSalleSources_upsertEtAttribueUuid() {
-    // ticket — une salle absente de salle_sources doit être upsertée automatiquement
+    // une salle absente de salle_sources doit être upsertée automatiquement
     persisterConcerts.persisterConcerts(
         seuls(
             List.of(
@@ -1981,7 +1981,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_memeUrlTicketmasterArtisteCorrige_laLigneCorrigeeRemplaceLAncienne() {
-    // Reproduit le cas réel #1065 : "Holiday On Ice" (spectacle sur glace, classification
+    // Reproduit le cas réel : "Holiday On Ice" (spectacle sur glace, classification
     // "divers") corrompu en "Holiday Nice" par une résolution Deezer erronée sur un fetch, avant
     // que la cause racine (résolution Deezer appliquée à tort aux classifications non musicales)
     // ne soit corrigée. Un fetch ultérieur, désormais inéligible à cette résolution, doit pouvoir
@@ -2296,7 +2296,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     assertEquals(1L, count, "les deux concerts doivent fusionner en un seul via salle_id");
   }
 
-  // #1192 : même artiste_id/date/heure/salle_id mais artiste_norm distinct (TM/Eventim) doit
+  // Même artiste_id/date/heure/salle_id mais artiste_norm distinct (TM/Eventim) doit
   // désormais fusionner en un seul événement au moment de la résolution, sans supprimer aucune des
   // deux observations (contrairement à l'ancien supprimerDoublonsParSalleId, qui ne couvrait que
   // les paires TM/Eventim codées en dur et perdait la ligne perdante).
@@ -2376,7 +2376,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   // Une fiche package TM (URL /pack/) référence souvent une heure distincte de la fiche
-  // principale du même événement réel — la résolution d'événement (#1192) doit les fusionner
+  // principale du même événement réel — la résolution d'événement doit les fusionner
   // malgré cet écart, la fiche non-package servant de référence affichée sans que la fiche
   // package soit perdue (contrairement à l'ancien supprimerDoublonsParSalleId, qui la supprimait).
   @Test
@@ -2597,7 +2597,7 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             UUID.class));
   }
 
-  // Un complexe multi-salles (La Seine Musicale, #1180) ne doit jamais mélanger deux halls
+  // Un complexe multi-salles (La Seine Musicale) ne doit jamais mélanger deux halls
   // physiquement distincts sous un même salle_id — la seconde sous-salle qualifiée rencontrée
   // devient un enfant du complexe plutôt que d'être fusionnée ou de rester ambiguë.
   @Test

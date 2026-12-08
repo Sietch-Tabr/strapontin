@@ -185,7 +185,7 @@ class CorrespondanceSalleTest {
     assertFalse(CorrespondanceSalle.estDoublonSalle("accor arena", "zenith bordeaux"));
   }
 
-  // Régression #1204 : "lessaion" (Eventim, apostrophe omise dans "L'Essaion") contient
+  // Régression : "lessaion" (Eventim, apostrophe omise dans "L'Essaion") contient
   // trivialement l'article "les" — sans garde de longueur côté nom long, ce token de 3 caractères
   // validait un containment entre deux salles parisiennes réelles et distinctes.
   @Test
@@ -295,7 +295,7 @@ class CorrespondanceSalleTest {
             "eglise saint paul saint louis", "eglise saint louis en l ile"));
   }
 
-  // --- "chapelle" générique : deux lieux parisiens distincts (prod, #1239) ---
+  // --- "chapelle" générique : deux lieux parisiens distincts (prod) ---
 
   @Test
   void estDoublonSalle_sainteChapelleEtChapelleSaintSymphorienSansRapport_retourneFalse() {

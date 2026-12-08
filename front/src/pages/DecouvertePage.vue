@@ -145,7 +145,10 @@
             <tr v-for="concert in donnees.concerts" :key="concert.id">
               <td data-label="Artiste">
                 <span class="concert-artiste">{{ concert.artiste }}</span>
-                <BadgesStatutConcert :statut="concert.statut" />
+                <BadgesStatutConcert
+                  :statut="concert.statut"
+                  :date-a-confirmer="concert.dateAConfirmer"
+                />
               </td>
               <CelluleDateConcert :date="concert.date" :heure="concert.heure" />
               <CelluleOuConcert :salle="concert.salle" :ville="concert.ville" />
@@ -234,8 +237,8 @@ const syncDepts = computed(() => {
   );
 });
 
-// Contrôleur dédié au cycle de vie du composant (démontage) — distinct de controleurActuel
-// ci-dessous, propre au fetch de la liste de concerts et à sa logique d'annulation du précédent.
+// Cycle de vie du composant (démontage), distinct de controleurActuel, propre au fetch de la
+// liste de concerts.
 const controleurComposant = new AbortController();
 
 function toggleDept(dept) {
@@ -264,7 +267,7 @@ async function actualiser() {
     });
     if (!rep.ok) throw new Error();
     afficherToast(
-      "Synchronisation déclenchée — résultats mis à jour dans quelques minutes.",
+      "Synchronisation déclenchée : résultats mis à jour dans quelques minutes.",
       "succes",
     );
   } catch (e) {

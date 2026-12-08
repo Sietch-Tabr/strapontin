@@ -6,10 +6,9 @@ package fr.strapontin.web.utilisateur;
 
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
-import fr.strapontin.web.securite.LimiteurDebit;
+import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.TotpService;
 import fr.strapontin.web.securite.UtilisateurDetails;
-import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,27 +25,29 @@ import org.springframework.stereotype.Component;
 @Component
 public class ReauthentificationCompte {
 
-  private static final int MAX_ECHECS = 5;
-  private static final Duration FENETRE = Duration.ofMinutes(15);
+  /* package-private : lu par les tests (même package). */
+  static final int MAX_ECHECS = EssaisMotDePasse.MAX_ECHECS;
 
   private final PasswordEncoder passwordEncoder;
   private final TotpService totpService;
   private final UtilisateurRepository utilisateurRepository;
   private final LogAdminService logAdminService;
-  private final LimiteurDebit echecs =
-      new LimiteurDebit(MAX_ECHECS, FENETRE, FENETRE.plusMinutes(5), 10_000);
+  private final EssaisMotDePasse echecs;
 
   /**
    * @param passwordEncoder vérification du mot de passe
    * @param totpService vérification du code de double authentification
    * @param utilisateurRepository état et secret de double authentification
    * @param logAdminService journalisation des refus
+   * @param echecs budget d'essais de mot de passe partagé du compte
    */
   public ReauthentificationCompte(
       final PasswordEncoder passwordEncoder,
       final TotpService totpService,
       final UtilisateurRepository utilisateurRepository,
-      final LogAdminService logAdminService) {
+      final LogAdminService logAdminService,
+      final EssaisMotDePasse echecs) {
+    this.echecs = echecs;
     this.passwordEncoder = passwordEncoder;
     this.totpService = totpService;
     this.utilisateurRepository = utilisateurRepository;
@@ -64,16 +65,18 @@ public class ReauthentificationCompte {
   public void exiger(
       final UtilisateurDetails utilisateur, final String motDePasse, final String codeTotp) {
     Objects.requireNonNull(utilisateur, "utilisateur");
-    if (echecs.estEpuise(utilisateur.id())) {
+    final boolean totpActif = utilisateurRepository.deuxFacteursActif(utilisateur.id());
+    // Un code oublié ne compte pas : aucune vérification n'a eu lieu.
+    exigerCodeSaisi(totpActif, codeTotp);
+    // La tentative est comptée avant toute vérification : des requêtes simultanées ne
+    // passent pas toutes sous le plafond.
+    if (!echecs.autoriser(utilisateur.id())) {
       throw new ErreurMetier("Trop de tentatives : réessayez dans quelques minutes.", 429);
     }
-    final boolean totpActif = utilisateurRepository.deuxFacteursActif(utilisateur.id());
-    exigerCodeSaisi(totpActif, codeTotp);
     // Les deux contrôles sont toujours faits : la réponse ne dit pas lequel est faux.
     final boolean motDePasseValide = motDePasseJuste(utilisateur, motDePasse);
     final boolean codeValide = !totpActif || codeTotpValide(utilisateur.id(), codeTotp);
     if (!motDePasseValide || !codeValide) {
-      echecs.enregistrer(utilisateur.id());
       logAdminService.logAdmin(
           "warn",
           "auth",

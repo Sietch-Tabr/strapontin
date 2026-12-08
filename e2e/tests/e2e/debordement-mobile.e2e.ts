@@ -38,6 +38,31 @@ test.describe("Scénario: aucun débordement horizontal sur mobile", () => {
     });
   }
 
+  test("barreDuBas_libellesSurUneSeuleLigneEtNomAccessibleComplet", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await attendreChargement(page);
+
+    const lien = page.locator("#nav-bas a[href='/spectacles']");
+    await expect(lien).toHaveText("Spectacles");
+    await expect(
+      page.locator("#nav-bas").getByRole("link", { name: "Mes spectacles" }),
+    ).toHaveCount(1);
+    for (const element of await page
+      .locator("#nav-bas a > span:last-child")
+      .all()) {
+      const lignes = await element.evaluate((noeud) => {
+        const style = getComputedStyle(noeud);
+        // « normal » n'est pas un nombre : repli sur 1,2 fois la taille de police.
+        const hauteurLigne =
+          parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+        return noeud.getBoundingClientRect().height / hauteurLigne;
+      });
+      expect(lignes).toBeLessThan(1.5);
+    }
+  });
+
   for (const onglet of [
     "#jobs",
     "#a-traiter",

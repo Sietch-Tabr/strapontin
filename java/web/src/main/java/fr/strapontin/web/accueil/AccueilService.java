@@ -143,12 +143,8 @@ public class AccueilService {
     return where;
   }
 
-  // est_nouveau (badge affiché par concert) unifié sur um.vu_le IS NULL —
-  // cohérent avec SpectacleDto.estNew et avec l'intention "jamais vu", plutôt
-  // que first_seen (fraîcheur en base, indépendante de l'utilisateur) utilisé
-  // auparavant ici. Sans lien avec le paramètre `nouveau` de cette méthode
-  // (filtre chip "Nouveau", basé sur first_seen — fonctionnalité distincte :
-  // concerts récemment détectés, pas concerts jamais vus).
+  // est_nouveau (badge) = jamais vu par l'utilisateur (um.vu_le IS NULL), comme
+  // SpectacleDto.estNew ; le filtre `nouveau` reste fondé sur first_seen.
   private List<ConcertAccueil> chargerConcertsAccueil(
       final StringBuilder where, final Map<String, Object> params) {
     return jdbc.query(
@@ -157,7 +153,7 @@ public class AccueilService {
                COALESCE(suivi.artiste_norm, c.artiste_norm) AS artiste_norm,
                COALESCE(suivi.artiste_id, c.artiste_id)::text AS artiste_id, c.date::text,
                c.heure::text, c.salle, c.ville, c.url, c.statut,
-               um.vu_le IS NULL AS est_nouveau,
+               um.vu_le IS NULL AS est_nouveau, c.date_a_confirmer,
                CASE WHEN suivi.artiste_id IS NOT NULL THEN COALESCE(a.nom, c.artiste) END
                  AS tete_d_affiche
         FROM user_matches um
@@ -194,7 +190,8 @@ public class AccueilService {
                 rs.getString("url"),
                 rs.getString("statut"),
                 rs.getBoolean("est_nouveau"),
-                rs.getString("tete_d_affiche")));
+                rs.getString("tete_d_affiche"),
+                rs.getBoolean("date_a_confirmer")));
   }
 
   private List<GroupeArtiste> grouperParArtiste(final List<ConcertAccueil> lignes) {

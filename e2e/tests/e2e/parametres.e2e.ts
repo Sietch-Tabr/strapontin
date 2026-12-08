@@ -393,7 +393,7 @@ test.describe("Scénario: API paramètres — stats et TOTP", () => {
     await ctx.close();
   });
 
-  // #805 : PATCH /api/user/profile permettait de changer l'email sans confirmation, en
+  // PATCH /api/user/profile permettait de changer l'email sans confirmation, en
   // contournant le flux sécurisé POST /api/parametres/email-change. L'endpoint est retiré.
   test("api_user_profile_patch_nexistePlus", async ({ request }) => {
     const rep = await request.patch("/api/user/profile", {
@@ -417,7 +417,7 @@ test.describe("Scénario: API paramètres — stats et TOTP", () => {
   test("api_totp_confirmer_code_invalide_retourne_400", async ({ request }) => {
     await request.get("/api/totp/setup");
     const rep = await request.post("/api/totp/confirmer", {
-      data: { code: "000000" },
+      data: { code: "000000", motDePasse: E2E_USER_MOT_DE_PASSE },
     });
     expect(rep.status()).toBe(400);
     const corps = await rep.json();
@@ -681,7 +681,10 @@ test.describe("Scénario: API compte — identifiant", () => {
     });
     try {
       await ctx.patch("/api/user/identifiant", {
-        data: { identifiant: E2E_USER_IDENTIFIANT, motDePasse: E2E_USER_MOT_DE_PASSE },
+        data: {
+          identifiant: E2E_USER_IDENTIFIANT,
+          motDePasse: E2E_USER_MOT_DE_PASSE,
+        },
       });
     } finally {
       await ctx.dispose();
@@ -708,7 +711,7 @@ test.describe("Scénario: API compte — identifiant", () => {
     expect(corps).toHaveProperty("erreur");
   });
 
-  // #813 : ce test PATCH réellement l'identifiant du compte e2euser partagé (storageState par
+  // Ce test PATCH réellement l'identifiant du compte e2euser partagé (storageState par
   // défaut) — sans restauration, les tests suivants du run (ex. totp.e2e.ts, qui se connecte via
   // le login UI avec l'identifiant fixe "e2euser") échouent avec "Identifiant non trouvé".
   // Restaurer dans un finally pour survivre même si l'assertion échoue.
@@ -723,12 +726,15 @@ test.describe("Scénario: API compte — identifiant", () => {
       expect(corps).toHaveProperty("succes");
     } finally {
       await request.patch("/api/user/identifiant", {
-        data: { identifiant: "e2euser", motDePasse: E2E_USER_MOT_DE_PASSE },
+        data: {
+          identifiant: E2E_USER_IDENTIFIANT,
+          motDePasse: E2E_USER_MOT_DE_PASSE,
+        },
       });
     }
   });
 
-  // #813 : régression #712 — un identifiant avec point ou tiret était rejeté par un second
+  // Régression : un identifiant avec point ou tiret était rejeté par un second
   // contrôle manuel plus strict que la validation Bean (RequeteIdentifiant). Restaure
   // l'identifiant partagé e2euser dans un finally, voir commentaire ci-dessus.
   test("api_identifiant_avecPointEtTiret_retourneSucces", async ({
@@ -744,7 +750,10 @@ test.describe("Scénario: API compte — identifiant", () => {
       expect(corps).toHaveProperty("succes");
     } finally {
       await request.patch("/api/user/identifiant", {
-        data: { identifiant: "e2euser", motDePasse: E2E_USER_MOT_DE_PASSE },
+        data: {
+          identifiant: E2E_USER_IDENTIFIANT,
+          motDePasse: E2E_USER_MOT_DE_PASSE,
+        },
       });
     }
   });
@@ -1035,7 +1044,7 @@ test.describe("Scénario: champ identifiant — pattern HTML", () => {
     expect(pattern).toContain("-");
   });
 
-  // #813 : le test ci-dessus ne vérifiait que l'attribut HTML, jamais une soumission réelle —
+  // Le test ci-dessus ne vérifiait que l'attribut HTML, jamais une soumission réelle —
   // le bug (contrôle serveur plus strict que le pattern) n'était donc jamais détecté. Restaure
   // l'identifiant partagé e2euser dans un finally — sans quoi le login UI par identifiant fixe
   // "e2euser" (ex. totp.e2e.ts) échoue pour le reste du run.
@@ -1065,9 +1074,51 @@ test.describe("Scénario: champ identifiant — pattern HTML", () => {
       ).toBeVisible({ timeout: 5000 });
     } finally {
       await page.request.patch("/api/user/identifiant", {
-        data: { identifiant: "e2euser", motDePasse: E2E_USER_MOT_DE_PASSE },
+        data: {
+          identifiant: E2E_USER_IDENTIFIANT,
+          motDePasse: E2E_USER_MOT_DE_PASSE,
+        },
       });
     }
+  });
+
+  test("input_identifiant_sansChangement_neOuvrePasLeDialogue", async ({
+    page,
+  }) => {
+    await page.goto("/parametres#compte");
+    await expect(page.locator("section#compte")).toBeVisible();
+    await page
+      .locator("form", { has: page.locator("input#identifiant") })
+      .locator("button[type='submit']")
+      .click();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(
+      page.getByText("Aucune modification de l'identifiant à enregistrer."),
+    ).toBeVisible();
+  });
+
+  test("input_identifiant_motDePasseFaux_gardeLeDialogueOuvertAvecLErreur", async ({
+    page,
+  }) => {
+    await page.goto("/parametres#compte");
+    await expect(page.locator("section#compte")).toBeVisible();
+    const identTmp = `e2e.err-${Date.now()}`.slice(0, 30);
+    await page.locator("input#identifiant").fill(identTmp);
+    await page
+      .locator("form", { has: page.locator("input#identifiant") })
+      .locator("button[type='submit']")
+      .click();
+    const dialogue = page.locator("dialog[open]");
+    await dialogue
+      .getByLabel("Mot de passe actuel")
+      .fill("mot de passe faux 1");
+    await dialogue
+      .getByRole("button", { name: "Changer l'identifiant" })
+      .click();
+    await expect(dialogue.locator(".alerte-erreur")).toBeVisible();
+    await expect(dialogue).toBeVisible();
+    const profil = await page.request.get("/api/user/profile");
+    expect((await profil.json()).identifiant).toBe(E2E_USER_IDENTIFIANT);
   });
 });
 

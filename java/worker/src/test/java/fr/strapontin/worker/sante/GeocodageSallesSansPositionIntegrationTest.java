@@ -124,6 +124,25 @@ class GeocodageSallesSansPositionIntegrationTest extends AbstractWorkerIntegrati
     assertNull(latitude(salle));
   }
 
+  // Un homonyme dont la commune diffère de celle de la salle ne la localise pas.
+  @Test
+  void geocoder_homonymeDUneAutreCommune_laisseLaSalleSansPosition() {
+    final UUID salle = salleSansPosition("Le Melo", true);
+    when(nominatim.rechercherLieux(anyString(), isNull()))
+        .thenReturn(
+            new ClientNominatim.ResultatRecherche(
+                List.of(
+                    new ClientNominatim.LieuOsm(
+                        "Le Melo",
+                        new ClientNominatim.Coordonnees(48.8667, 2.3447),
+                        Map.of(ClientNominatim.ETIQUETTE_COMMUNE, "Montreuil"))),
+                true));
+
+    assertEquals(0, geocodage.geocoder());
+
+    assertNull(latitude(salle));
+  }
+
   // Une panne de Nominatim n'est pas une salle introuvable : l'essai n'est pas daté.
   @Test
   void geocoder_nominatimInjoignable_neDatePasLEssai() {
@@ -170,7 +189,20 @@ class GeocodageSallesSansPositionIntegrationTest extends AbstractWorkerIntegrati
   }
 
   @Test
-  void geocoder_salleSansConcertAVenir_neLInterrogePas() {
+  void geocoder_salleAvecSeulementUnConcertPasse_neLInterrogePas() {
+    final UUID salle = salleSansPosition("Salle ancienne", false);
+    jdbc.update(
+        "INSERT INTO evenements (artiste_norm, date, salle_norm, salle_id)"
+            + " VALUES ('artiste', CURRENT_DATE - 10, 'x', CAST(:id AS uuid))",
+        Map.of("id", salle.toString()));
+
+    geocodage.geocoder();
+
+    verify(nominatim, never()).rechercherLieux(anyString(), isNull());
+  }
+
+  @Test
+  void geocoder_salleSansAucunConcert_neLInterrogePas() {
     salleSansPosition("Salle vide", false);
 
     geocodage.geocoder();

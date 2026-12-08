@@ -59,6 +59,54 @@ class MapeurProduitEventimPassTest {
   }
 
   @Test
+  void mapper_soireeAMinuitPileFinissantAuPetitMatin_nEstPasUnPass() {
+    final ConcertBrut concert =
+        MapeurProduitEventim.mapper(
+            produit("2098-05-15T00:00:00+02:00", "2098-05-16T04:00:00+02:00"), "Kyo", null);
+
+    assertNull(concert.finDePass());
+    assertFalse(concert.dateAConfirmer());
+  }
+
+  @Test
+  void mapper_heureDeFinIllisible_gardeLeConcertSansLeRejeter() {
+    final ConcertBrut concert =
+        MapeurProduitEventim.mapper(
+            produit("2098-05-15T00:00:00+02:00", "2098-05-16Tzz:00:00+02:00"), "Kyo", null);
+
+    assertEquals("2098-05-16", concert.finDePass());
+    assertTrue(concert.dateAConfirmer());
+  }
+
+  @Test
+  void mapper_finAuPetitMatinDeuxJoursApres_estUnPass() {
+    final ConcertBrut concert =
+        MapeurProduitEventim.mapper(
+            produit("2098-05-15T00:00:00+02:00", "2098-05-17T04:00:00+02:00"), "Kyo", null);
+
+    assertEquals("2098-05-17", concert.finDePass());
+    assertTrue(concert.dateAConfirmer());
+  }
+
+  @Test
+  void mapper_finLeLendemainAMidi_estUnPass() {
+    final ConcertBrut concert =
+        MapeurProduitEventim.mapper(
+            produit("2098-05-15T00:00:00+02:00", "2098-05-16T12:00:00+02:00"), "Kyo", null);
+
+    assertEquals("2098-05-16", concert.finDePass());
+  }
+
+  @Test
+  void mapper_finLeLendemainAOnzeHeures_nEstPasUnPass() {
+    final ConcertBrut concert =
+        MapeurProduitEventim.mapper(
+            produit("2098-05-15T00:00:00+02:00", "2098-05-16T11:00:00+02:00"), "Kyo", null);
+
+    assertNull(concert.finDePass());
+  }
+
+  @Test
   void mapper_billetUnJourSansFin_nEstPasUnPass() {
     final ConcertBrut concert =
         MapeurProduitEventim.mapper(

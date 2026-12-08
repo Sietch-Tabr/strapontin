@@ -31,7 +31,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 
 /**
- * Tests unitaires de {@link NotificationVersionPushService} (#1231).
+ * Tests unitaires de {@link NotificationVersionPushService}.
  *
  * @since 3.0.0
  * @author Kwaite

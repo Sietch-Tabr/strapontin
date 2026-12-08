@@ -39,7 +39,7 @@ public class FusionSallesClePorteeService {
 
   // Distance au-delà de laquelle deux salles ne peuvent structurellement pas
   // être le même bâtiment, même en cas de coïncidence artiste+date+heure+dept
-  // et de nom similaire — un complexe multi-salles (La Seine Musicale, #1180)
+  // et de nom similaire — un complexe multi-salles (La Seine Musicale)
   // peut partager un nom quasi identique entre deux halls physiquement
   // distincts de plusieurs centaines de mètres.
   private static final double DISTANCE_MAX_FUSION_METRES = 500;

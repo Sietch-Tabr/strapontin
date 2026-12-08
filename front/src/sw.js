@@ -2,6 +2,7 @@ import {
   precacheAndRoute,
   cleanupOutdatedCaches,
 } from "@vite-pwa/workbox-swkit/precaching";
+import { adresseSure } from "./utils/adresseSure.js";
 
 // Nettoie les entrées de précache de l'ancienne version à l'activation.
 cleanupOutdatedCaches();
@@ -11,9 +12,8 @@ cleanupOutdatedCaches();
 // eslint-disable-next-line no-undef
 precacheAndRoute(self.__WB_MANIFEST);
 
-// Page offline inlinée pour éviter les problèmes iOS PWA :
-// pas de CSP serveur (headers mis en cache), pas de CSS externe, pas de race condition.
-// Le thème est lu depuis le cookie de la requête de navigation.
+// Page offline inlinée (iOS PWA) : ni CSP serveur, ni CSS externe, ni course au chargement.
+// Le thème vient du cookie de la requête de navigation.
 function reponseOffline(request) {
   const cookie = (request && request.headers.get("cookie")) || "";
   const m = cookie.match(/(?:^|; )theme=([^;]*)/);
@@ -33,7 +33,7 @@ function reponseOffline(request) {
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/png" href="/images/favicon.png" />
-    <title>Hors ligne — Strapontin</title>
+    <title>Hors ligne : Strapontin</title>
     <style>
       :root{--bg:#ffffff;--fg:#111827;--fg-muted:#6b7280;--border:#e5e7eb;--accent:#f3f4f6;--accent-fg:#111827;--radius:0.5rem}
       @media(prefers-color-scheme:dark){html:not(.clair){--bg:#0a0a0a;--fg:#fafafa;--fg-muted:#a1a1aa;--border:#27272a;--accent:#27272a;--accent-fg:#fafafa}}
@@ -72,7 +72,7 @@ function reponseOffline(request) {
         afficherMsg("Vérification de la connexion…");
         fetch("/manifest.json",{method:"HEAD",cache:"no-store"})
           .then(function(){afficherMsg("Connexion rétablie, rechargement…");window.location.href="/?t="+Date.now()})
-          .catch(function(){afficherMsg("Toujours hors ligne — réessayez dans un instant.");if(btn)btn.disabled=false});
+          .catch(function(){afficherMsg("Toujours hors ligne, réessayez dans un instant.");if(btn)btn.disabled=false});
       }
       document.getElementById("btn-reessayer").addEventListener("click",reessayer);
       window.addEventListener("online",function(){setTimeout(reessayer,400)});
@@ -102,12 +102,8 @@ self.addEventListener("activate", (event) => {
 // Navigation browser : timeout 6 s, page offline inlinée sinon.
 // Les assets précachés (bundles JS/CSS, images, icônes) sont gérés par precacheAndRoute.
 //
-// NavigationPreload volontairement désactivé (retiré en v2.6.1) : `event.preloadResponse`
-// n'est protégée par aucun timeout dans les implémentations navigateur, et son support s'est
-// révélé incomplet sur WebKit — la promesse peut ne jamais se résoudre, bloquant la navigation
-// indéfiniment (`page.goto` sans réponse, aucune requête réseau visible). Le gain de
-// NavigationPreload (paralléliser le fetch avec le démarrage du SW) est négligeable pour une
-// SPA de cette taille au regard du risque de blocage total qu'il introduit.
+// NavigationPreload désactivé : sa promesse n'a pas de timeout et peut ne jamais se résoudre
+// sur WebKit, bloquant la navigation, pour un gain négligeable sur une SPA de cette taille.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (new URL(event.request.url).pathname.startsWith("/api/")) return;
@@ -151,18 +147,6 @@ self.addEventListener("push", (event) => {
   event.waitUntil(Promise.all(taches));
 });
 
-// Une adresse d'une autre origine ou illisible, reçue dans la notification, n'est jamais ouverte.
-function adresseSure(adresse) {
-  try {
-    const url = new URL(adresse || "/", self.location.origin);
-    return url.origin === self.location.origin
-      ? url.pathname + url.search + url.hash
-      : "/";
-  } catch {
-    return "/";
-  }
-}
-
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   if ("clearAppBadge" in self.registration) {
@@ -170,6 +154,7 @@ self.addEventListener("notificationclick", (event) => {
   }
   const url = adresseSure(
     event.action === "voir" ? "/spectacles" : event.notification.data?.url,
+    self.location.origin,
   );
   event.waitUntil(
     clients

@@ -51,6 +51,10 @@ DELETE FROM public.app_config;
 DELETE FROM public.push_abonnements;
 DELETE FROM public.spring_session_attributes;
 DELETE FROM public.spring_session;
+-- Adresses des invités, jetons d'invitation et identifiants d'authentification de la prod.
+DELETE FROM public.invitations_utilisateurs;
+DELETE FROM public.verifications WHERE identifier LIKE 'invite:%';
+DELETE FROM public.logs_admin WHERE source = 'auth';
 
 CREATE TEMP TABLE cibles AS
   SELECT id, row_number() OVER (ORDER BY created_at, id) AS n
@@ -70,7 +74,7 @@ DELETE FROM public.push_differes WHERE user_id IN (SELECT id FROM cibles);
 COMMIT;
 ```
 
-Vérifier avant de redémarrer : `SELECT username, email, role FROM users` ne montre plus que `kwaite`, les comptes administrateur/E2E et des `utilisateurN@anonyme.invalid`. Les adresses en `.invalid` ne sont jamais livrables ; le mot de passe `!` ne correspond à aucun hash. Si une table portant des données personnelles est ajoutée au schéma, l'ajouter ici.
+Vérifier avant de redémarrer : `SELECT username, email, role FROM users` ne montre plus que `kwaite`, les comptes administrateur/E2E et des `utilisateurN@anonyme.invalid`. Les adresses en `.invalid` ne sont jamais livrables ; le mot de passe `!` ne correspond à aucun hash. Contrôler aussi qu'aucune adresse réelle ne subsiste : `SELECT count(*) FROM invitations_utilisateurs`, `SELECT count(*) FROM verifications WHERE identifier LIKE 'invite:%'` et `SELECT count(*) FROM logs_admin WHERE source = 'auth'` valent 0 (hors lignes recréées par le seed E2E). Si une table portant des données personnelles est ajoutée au schéma, l'ajouter ici ; la recherche se fait par les colonnes `*mail*`, `*username*`, `*identifier*`, `*principal*`, `*user_agent*` de `information_schema.columns`, et par les messages de `logs_admin` qui citent un identifiant.
 
 (fichier SQL local passé à `acces dev psql <fichier>`, le `\i` lisant le chemin côté dev).
 

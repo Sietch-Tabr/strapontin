@@ -134,7 +134,7 @@ class EnrichissementSallesServiceIntegrationTest extends AbstractWorkerIntegrati
     verify(nominatimSalleSource, org.mockito.Mockito.never()).enrichirLot(any());
   }
 
-  // #1188 : salles.dept n'est jamais mis à jour après création — une salle candidate sans dept
+  // Salles.dept n'est jamais mis à jour après création — une salle candidate sans dept
   // connu doit hériter du département d'un concert déjà rattaché, seul signal de localisation
   // disponible pour écarter un homonyme Wikidata d'une autre ville.
   @Test

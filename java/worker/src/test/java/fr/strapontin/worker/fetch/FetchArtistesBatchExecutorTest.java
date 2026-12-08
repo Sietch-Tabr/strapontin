@@ -93,7 +93,7 @@ class FetchArtistesBatchExecutorTest {
         commun);
   }
 
-  // #1247 : une panne réseau (DNS, I/O) absorbée en profondeur par fetchParLotsAttractionIds ne
+  // Une panne réseau (DNS, I/O) absorbée en profondeur par fetchParLotsAttractionIds ne
   // doit plus être un échec silencieux — remonterEchecsLots doit recevoir le lot en échec pour
   // que RetryLotsService puisse effectivement se déclencher.
   @Test

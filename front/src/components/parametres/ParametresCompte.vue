@@ -316,12 +316,24 @@ function demanderProfil() {
   const emailActuel = profil.value?.email ?? "";
   const emailChange =
     email.value && email.value.toLowerCase() !== emailActuel.toLowerCase();
-  if (!emailChange) return;
+  if (!emailChange) {
+    afficherToast("Aucune modification de l'adresse à enregistrer.", "info");
+    return;
+  }
   operation.value = "email";
   dialogueIdentiteRef.value?.ouvrir();
 }
 
 function demanderIdentifiant() {
+  // Le serveur retire les espaces autour et passe en minuscules : même comparaison ici.
+  const saisi = (identifiant.value ?? "").trim().toLowerCase();
+  if (saisi === (profil.value?.identifiant ?? "")) {
+    afficherToast(
+      "Aucune modification de l'identifiant à enregistrer.",
+      "info",
+    );
+    return;
+  }
   operation.value = "identifiant";
   dialogueIdentiteRef.value?.ouvrir();
 }
@@ -378,6 +390,9 @@ async function changerIdentifiant(motDePasse, codeTotp) {
       return corps.erreur || "Impossible de modifier votre identifiant.";
     }
     afficherToast("Identifiant modifié.", "succes");
+    // Le profil garde sinon l'ancien identifiant : un retour à celui-ci passerait pour inchangé.
+    if (profil.value)
+      profil.value.identifiant = identifiant.value.trim().toLowerCase();
     return "";
   } catch (e) {
     if (e.name === "AbortError") return "";

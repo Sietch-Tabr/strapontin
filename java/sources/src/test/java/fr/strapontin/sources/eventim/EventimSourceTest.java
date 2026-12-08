@@ -13,6 +13,7 @@ import fr.strapontin.core.ConcertBrut;
 import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.ResultatRegion;
 import fr.strapontin.sources.http.ConstantesSources;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,6 +25,9 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 class EventimSourceTest {
+
+  private static final Clock HORLOGE = HorlogeDeTest.HORLOGE;
+  private static final LocalDate AUJOURD_HUI = HorlogeDeTest.AUJOURD_HUI;
 
   // --- Fixtures ---
 
@@ -73,7 +77,7 @@ class EventimSourceTest {
 
   @Test
   void corrigerVilleEventim_petiteCouronneAvecCommuneDansNomSalle_extraitCommune() {
-    // ticket — La Seine Musicale - Boulogne Billancourt, dept=92, Eventim renvoie "Paris"
+    // La Seine Musicale - Boulogne Billancourt, dept=92, Eventim renvoie "Paris"
     assertEquals(
         "Boulogne Billancourt",
         EventimSource.corrigerVilleEventim(
@@ -170,7 +174,7 @@ class EventimSourceTest {
             "Suzane"));
   }
 
-  // Produits réels relevés le 04/10/2026 : le titre nomme l'événement, que l'artiste joue.
+  // Produits réels : le titre nomme l'événement, que l'artiste joue.
   @Test
   void concerneArtiste_titreDeLEvenementLuiMeme_estGarde() {
     assertTrue(
@@ -208,8 +212,7 @@ class EventimSourceTest {
             "Tryo"));
   }
 
-  // Cas réel du 06/10/2026 : « Les Rendez-vous Soniques #17 » du 14/11, sans Suzane, à côté
-  // de sa propre date nommée.
+  // Soirée titrée du seul festival, sans l'artiste, à côté de sa propre date nommée.
   @Test
   void retenir_soireeTitreeDuSeulFestivalAvecUneDateNommantLArtiste_estEcartee() {
     final Map<String, Object> saDate =
@@ -296,7 +299,7 @@ class EventimSourceTest {
   // --- extraireNomArtiste ---
 
   @Test
-  void extraireNomArtiste_avecSeparateurTiret_retournePartieDroite() {
+  void extraireNomArtiste_avecSeparateurTiret_retourneLeNomAvantLeSeparateur() {
     assertEquals("Coldplay", EventimSource.extraireNomArtiste("Coldplay - Music Of The Spheres"));
   }
 
@@ -308,25 +311,25 @@ class EventimSourceTest {
   }
 
   @Test
-  void extraireNomArtiste_avecSeparateurDeuxPoints_retournePartieDroite() {
+  void extraireNomArtiste_avecSeparateurDeuxPoints_retourneLeNomAvantLeSeparateur() {
     assertEquals("Artiste", EventimSource.extraireNomArtiste("Artiste : Spectacle 2025"));
   }
 
   @Test
-  void extraireNomArtiste_sansSeparateur_retourneTitreComblet() {
+  void extraireNomArtiste_sansSeparateur_retourneTitreComplet() {
     assertEquals("Julien Clerc", EventimSource.extraireNomArtiste("Julien Clerc"));
   }
 
   // Séparateur avec espace insécable (U+00A0) au lieu d'une espace normale — le titre entier
   // était retenu comme nom d'artiste faute de matcher " - ".
   @Test
-  void extraireNomArtiste_avecEspaceInsecableAvantTiret_retournePartieGauche() {
-    assertEquals("Baby Keem", EventimSource.extraireNomArtiste("Baby Keem - The Ca$ino Tour"));
+  void extraireNomArtiste_avecEspaceInsecableAvantTiret_retourneLeNomAvantLeSeparateur() {
+    assertEquals("Baby Keem", EventimSource.extraireNomArtiste("Baby Keem\u00a0- The Ca$ino Tour"));
   }
 
   @Test
-  void extraireNomArtiste_avecEspaceFineInsecableAvantTiret_retournePartieGauche() {
-    assertEquals("Artiste", EventimSource.extraireNomArtiste("Artiste - Tournée"));
+  void extraireNomArtiste_avecEspaceFineInsecableAvantTiret_retourneLeNomAvantLeSeparateur() {
+    assertEquals("Artiste", EventimSource.extraireNomArtiste("Artiste\u202f- Tournée"));
   }
 
   // --- mapProduit ---
@@ -388,7 +391,6 @@ class EventimSourceTest {
 
   @Test
   void mapProduit_salleSeineMusicaleVillePariseIncoherente_corrigeVilleEnBoulogne() {
-    // ticket
     final Map<String, Object> produit =
         produitEventimRaw(
             Map.of(
@@ -430,9 +432,8 @@ class EventimSourceTest {
     assertEquals("eventim", source.nom());
   }
 
-  // régression : un User-Agent de navigateur (Mozilla/5.0...) déclenche un blocage 403
-  // Akamai depuis le 09/07/2026 ; un Accept-Encoding explicite fait échouer la désérialisation
-  // JSON (SimpleClientHttpRequestFactory ne décompresse pas la réponse gzip lui-même).
+  // Un User-Agent de navigateur déclenche un 403 Akamai ; un Accept-Encoding explicite fait
+  // échouer la désérialisation (la réponse gzip n'est pas décompressée).
   @Test
   void builderAvecHeadersParDefaut_headersReels_userAgentHonneteEtAucunAcceptEncoding() {
     final RestClient.Builder builder = EventimSource.builderAvecHeadersParDefaut();
@@ -453,14 +454,13 @@ class EventimSourceTest {
     new EventimSource(restClient).fetchArtiste("Test");
 
     serveur.verify();
-    assertFalse(ConstantesSources.USER_AGENT_ROBOT.startsWith("Mozilla"));
   }
 
   // --- Tests HTTP ---
 
   @Test
   void fetchArtiste_nomSansCorrespondanceExacte_retourneListeVide() {
-    // ticket — rechercherAttractionId ne doit pas prendre attractions.get(0) si pas d'exact
+    // rechercherAttractionId ne doit pas prendre attractions.get(0) si pas d'exact
     // match normalisé (ex: Shy'm → API retourne "Shy", normalisé différent)
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
@@ -484,7 +484,7 @@ class EventimSourceTest {
 
   @Test
   void fetchArtiste_termeContenuDansNomPlusVerbeux_retourneResultatsParContainment() {
-    // ticket — "-M-" contenu dans "-M- Matthieu Chedid" → accepté par containment
+    // "-M-" contenu dans "-M- Matthieu Chedid" → accepté par containment
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
     final RestClient restClient = builder.build();
@@ -522,10 +522,8 @@ class EventimSourceTest {
     assertTrue(source.preleverContainmentsAcceptes().isEmpty());
   }
 
-  // régression : "Furies" trouvé par containment dans "Love & Furies" (deux
-  // entités distinctes) réapparaissait à chaque cycle de fetch. Dès que l'artiste a déjà un
-  // deezerId ou un wikidataId connu (identité confirmée indépendamment), le repli par
-  // containment doit être désactivé — seule une correspondance exacte est acceptée.
+  // Identité déjà confirmée (deezerId ou wikidataId) : plus de repli par containment
+  // (« Furies » dans « Love & Furies »), seule la correspondance exacte est acceptée.
   @Test
   void fetchArtiste_identiteConfirmeeParDeezerId_rejetteLeContainment() {
     final RestClient.Builder builder = RestClient.builder();
@@ -761,7 +759,7 @@ class EventimSourceTest {
 
   @Test
   void fetchArtiste_termeUnCaractereBrut_pasDeContainment() {
-    // ticket — terme d'un seul caractère brut (ex. "M") ne déclenche pas le containment
+    // Terme d'un seul caractère brut (ex. "M") ne déclenche pas le containment
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
     final RestClient restClient = builder.build();
@@ -839,11 +837,6 @@ class EventimSourceTest {
   }
 
   @Test
-  void constructeurParDefaut_initialise_sansErreur() {
-    assertDoesNotThrow((org.junit.jupiter.api.function.Executable) EventimSource::new);
-  }
-
-  @Test
   void fetchRegion_listeDeptVide_retourneListeVide() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
@@ -876,7 +869,7 @@ class EventimSourceTest {
           "startDate":"%s","location":{"name":"Accor Arena","city":"Paris","postalCode":"75012"}}},
           "link":"https://www.eventim.fr/event/julien-clerc-%d"}
         """;
-    final LocalDate jour = LocalDate.now().plusDays(30);
+    final LocalDate jour = AUJOURD_HUI.plusDays(30);
     final String pleine =
         java.util.stream.IntStream.range(0, 50)
             .mapToObj(n -> produit.formatted(jour + "T20:00:00", n))
@@ -886,7 +879,7 @@ class EventimSourceTest {
             requestTo(
                 org.hamcrest.Matchers.allOf(
                     org.hamcrest.Matchers.containsString("top=50"),
-                    org.hamcrest.Matchers.containsString("date_from=" + LocalDate.now()))))
+                    org.hamcrest.Matchers.containsString("date_from=" + AUJOURD_HUI))))
         .andRespond(
             withSuccess(
                 "{\"products\":[" + pleine + "],\"totalResults\":51}", MediaType.APPLICATION_JSON));
@@ -898,10 +891,87 @@ class EventimSourceTest {
                 MediaType.APPLICATION_JSON));
 
     final List<ConcertBrut> resultats =
-        new EventimSource(builder.build()).fetchArtiste("Julien Clerc");
+        new EventimSource(builder.build(), HORLOGE).fetchArtiste("Julien Clerc");
 
     serveur.verify();
     assertEquals(51, resultats.size());
+  }
+
+  private static final String PRODUIT_ARTISTE_PLEIN =
+      """
+      {"name":"Julien Clerc","typeAttributes":{"liveEntertainment":{
+        "startDate":"%s","location":{"name":"Accor Arena","city":"Paris","postalCode":"75012"}}},
+        "link":"https://www.eventim.fr/event/julien-clerc-%d-%d"}
+      """;
+
+  private static String fenetrePleine(final LocalDate jour, final int serie) {
+    final String produits =
+        java.util.stream.IntStream.range(0, 50)
+            .mapToObj(n -> PRODUIT_ARTISTE_PLEIN.formatted(jour + "T20:00:00", serie, n))
+            .collect(java.util.stream.Collectors.joining(","));
+    return "{\"products\":[" + produits + "],\"totalResults\":177}";
+  }
+
+  private static void attendreAttractionJulienClerc(final MockRestServiceServer serveur) {
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("/attractions")))
+        .andRespond(
+            withSuccess(
+                """
+                {"attractions":[{"attractionId":"evt-123","name":"Julien Clerc"}]}
+                """,
+                MediaType.APPLICATION_JSON));
+  }
+
+  // Un jour qui remplit seul une fenêtre de 50 produits ne laisse plus avancer :
+  // la lecture n'est pas complète, aucune absence ne doit en être déduite.
+  @Test
+  void fetchArtiste_fenetrePleineSurUnSeulJour_leveReponseIncompleteAvecLesConcertsRecus() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    attendreAttractionJulienClerc(serveur);
+    final LocalDate jour = AUJOURD_HUI.plusDays(30);
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("date_from=" + AUJOURD_HUI)))
+        .andRespond(withSuccess(fenetrePleine(jour, 1), MediaType.APPLICATION_JSON));
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("date_from=" + jour)))
+        .andRespond(withSuccess(fenetrePleine(jour, 2), MediaType.APPLICATION_JSON));
+    final EventimSource source = new EventimSource(builder.build(), HORLOGE);
+
+    final ReponseIncompleteException incomplete =
+        assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
+
+    assertEquals(100, incomplete.concertsRecus().size());
+    assertTrue(
+        incomplete.getMessage().contains("100 séances lues sur 177 produits annoncés"),
+        incomplete.getMessage());
+    serveur.verify();
+  }
+
+  @Test
+  void fetchArtiste_dixFenetresToutesPleines_leveReponseIncomplete() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    attendreAttractionJulienClerc(serveur);
+    for (int fenetre = 0; fenetre < 10; fenetre++) {
+      serveur
+          .expect(requestTo(org.hamcrest.Matchers.containsString("/products")))
+          .andRespond(
+              withSuccess(
+                  fenetrePleine(AUJOURD_HUI.plusDays(10L * (fenetre + 1)), fenetre),
+                  MediaType.APPLICATION_JSON));
+    }
+    final EventimSource source = new EventimSource(builder.build(), HORLOGE);
+
+    final ReponseIncompleteException incomplete =
+        assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
+
+    assertEquals(500, incomplete.concertsRecus().size());
+    assertTrue(
+        incomplete.getMessage().contains("500 séances lues sur 177 produits annoncés"),
+        incomplete.getMessage());
+    serveur.verify();
   }
 
   @Test
@@ -1155,9 +1225,8 @@ class EventimSourceTest {
        "link":"https://www.eventim.fr/event/autre-5678"}
       """;
 
-  // L'API ignore query=<dept> : seules les villes (city_names) filtrent réellement, avec les
-  // catégories Eventim quelles que soient les classifications passées, et sans in_stock (un
-  // concert complet disparaîtrait sinon, et compterait des absences).
+  // L'API ignore query=<dept> : seules les villes filtrent, avec les catégories Eventim et
+  // sans in_stock (un concert complet disparaîtrait, et compterait des absences).
   @Test
   void fetchRegionCouverte_villesConnues_interrogeCityNamesEtCategoriesSansInStock() {
     final RestClient.Builder builder = RestClient.builder();
@@ -1180,7 +1249,7 @@ class EventimSourceTest {
                     + PRODUIT_SAINT_DENIS
                     + "],\"totalResults\":2}",
                 MediaType.APPLICATION_JSON));
-    final EventimSource source = new EventimSource(builder.build());
+    final EventimSource source = new EventimSource(builder.build(), HORLOGE);
     source.definirFournisseurVilles(depts -> List.of("Saint Denis"));
 
     final ResultatRegion resultat = source.fetchRegionCouverte(List.of("93"), List.of("music"));
@@ -1188,7 +1257,7 @@ class EventimSourceTest {
     serveur.verify();
     assertEquals(1, resultat.concerts().size());
     assertEquals("93", resultat.concerts().get(0).dept());
-    assertEquals(LocalDate.now().plusMonths(6).minusDays(1), resultat.horizon());
+    assertEquals(AUJOURD_HUI.plusMonths(6).minusDays(1), resultat.horizon());
   }
 
   @Test

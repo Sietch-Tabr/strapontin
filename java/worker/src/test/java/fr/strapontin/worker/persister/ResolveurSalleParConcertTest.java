@@ -86,7 +86,7 @@ class ResolveurSalleParConcertTest {
     assertNull(resolveur.chercherSalleParTokens("Salle inédite", null));
   }
 
-  // Cas réel documenté (La Seine Musicale, #1180) : un nom générique de complexe multi-salles
+  // Cas réel documenté (La Seine Musicale) : un nom générique de complexe multi-salles
   // validait autrefois deux salles physiquement distinctes du même complexe via le seul critère
   // pivot ("musicale"), départagées arbitrairement par le score Jaccard. qualificatifsDivergents
   // rejette désormais les deux candidats dès que leurs qualificatifs de sous-salle bruts diffèrent

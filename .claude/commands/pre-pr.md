@@ -1,5 +1,9 @@
 Met à jour toute la documentation impactée par les changements de la branche courante, puis crée la PR sur GitHub.
 
+## 0. Registre des constats
+
+Si un registre de constats existe pour le jalon (`registre-constats.md` du scratchpad), `sh scripts/verifier-registre.sh <registre>` doit passer : aucun constat ouvert, chaque ligne close avec sa preuve. Sinon, ne pas créer la PR.
+
 ## 1. Analyser les changements
 
 ```bash
@@ -54,7 +58,7 @@ Compare le wiki, `CLAUDE.md` et le changelog au code : liens du wiki, routes, ta
 
 ## 8. Commit documentation
 
-Proposer le message de commit (`docs: ...`), attendre validation, puis committer.
+Committer directement (`docs: ...`, message au format du projet) : les commits automatiques sont autorisés sur ce projet.
 
 ## 9. Créer la PR
 

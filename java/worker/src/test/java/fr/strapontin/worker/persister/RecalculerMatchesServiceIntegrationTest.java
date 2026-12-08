@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * Tests d'intégration de [RecalculerMatchesService] avec PostgreSQL réel (Testcontainers).
+ * Tests d'intégration de {@link RecalculerMatchesService} avec PostgreSQL réel (Testcontainers).
  *
  * @since 2.0.1
  * @author Kwaite
@@ -176,7 +176,9 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     jdbc.update("UPDATE evenements SET " + ensembleSql, Map.of());
   }
 
+  // Échoue si le match a disparu : « aucune ligne » ne doit pas passer pour « déjà notifié ».
   private boolean enAttenteDeNotification(final String userId) {
+    assertEquals(1, compterMatches(userId), "le match doit exister");
     return Boolean.TRUE.equals(
         jdbc.queryForObject(
             "SELECT bool_and(notification_envoyee_le IS NULL) FROM user_matches"
@@ -196,6 +198,29 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
   }
 
   @Test
+  void recalculerMatches_previenteDevenueOuverte_repasseAuDigest() {
+    matchSuivi(true);
+    jdbc.update("UPDATE user_matches SET statut_notifie = 'presale'", Map.of());
+    modifierSeance("statut = 'onsale'");
+
+    service.recalculerMatches(null);
+
+    assertTrue(enAttenteDeNotification("u1"));
+  }
+
+  // Le recalcul retire le match d'une séance passée : rien à renotifier.
+  @Test
+  void recalculerMatches_previenteDevenueOuverteMaisSeancePassee_neLaisseAucunMatchANotifier() {
+    matchSuivi(true);
+    jdbc.update("UPDATE user_matches SET statut_notifie = 'presale'", Map.of());
+    modifierSeance("statut = 'onsale', date = CAST('" + DATE_PASSEE + "' AS date)");
+
+    service.recalculerMatches(null);
+
+    assertEquals(0, compterMatches("u1"));
+  }
+
+  @Test
   void recalculerMatches_annulationDejaAnnoncee_neRepasseQuUneFois() {
     matchSuivi(true);
     modifierSeance("statut = 'cancelled'");
@@ -204,6 +229,20 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     service.recalculerMatches(null);
 
     assertFalse(enAttenteDeNotification("u1"));
+    assertEquals(1, compterMatches("u1"));
+  }
+
+  // Un match masqué par l'utilisateur ne revient jamais au digest, même annulé.
+  @Test
+  void recalculerMatches_matchMasqueDevenuAnnule_neRepassePasAuDigest() {
+    matchSuivi(true);
+    modifierSeance("statut = 'cancelled'");
+    jdbc.update("UPDATE user_matches SET masque_le = now()", Map.of());
+
+    service.recalculerMatches(null);
+
+    assertFalse(enAttenteDeNotification("u1"));
+    assertEquals(1, compterMatches("u1"));
   }
 
   // Un match jamais annoncé (séance indisponible dès sa création) ne reçoit pas d'annulation.
@@ -215,6 +254,7 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     service.recalculerMatches(null);
 
     assertFalse(enAttenteDeNotification("u1"));
+    assertEquals(1, compterMatches("u1"));
   }
 
   // Séance disparue des billetteries et proposée à la suppression : annonce avec réserve.
@@ -346,7 +386,7 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
 
     final int traites = service.recalculerMatches(null);
 
-    assertTrue(traites >= 3, "Au moins 3 utilisateurs doivent être traités");
+    assertEquals(3, traites, "Les 3 utilisateurs de la base doivent être traités");
     assertEquals(1, compterMatches("u10"), "u10 doit avoir son match");
     assertEquals(1, compterMatches("u11"), "u11 doit avoir son match");
     assertEquals(1, compterMatches("u12"), "u12 doit avoir son match");
@@ -378,16 +418,17 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
   }
 
   @Test
-  void recalculerMatches_salleIdIdentiqueSalleNormDifferente_matchUniqueParUuid() {
+  void recalculerMatches_salleIdIdentiqueSalleNormDifferente_unMatchParConcert() {
     insererUser("u30");
     final UUID salleId = insererSalle("lempreinte");
     insererUserSalle("u30", salleId);
-    // Migration V14 garantit l'unicité par salle_id — un seul concert doit exister
     insererConcert("KrashKarma", "krashkarma", DATE_FUTURE, "lempreinte savigny", null, salleId);
+    insererConcert("Autre", "autre", DATE_FUTURE, "lempreinte savigny", null, salleId);
 
     service.recalculerMatches(List.of("u30"));
 
-    assertEquals(1, compterMatches("u30"), "Un seul match attendu via salle_id unique");
+    assertEquals(
+        2, compterMatches("u30"), "un match par concert de la salle, jamais par salle_cle");
   }
 
   @Test
@@ -428,7 +469,7 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
   }
 
   @Test
-  void recalculerMatches_packageAvecFicheNormaleMemeEvenement_matchVisible() {
+  void recalculerMatches_packageAvecFicheNormaleMemeEvenement_gardeLesDeuxLignesAvantFusion() {
     insererUser("u32");
     final UUID aId = insererArtiste("u32", "jay z", "Jay Z");
     final UUID sId = insererSalle("stade de france");

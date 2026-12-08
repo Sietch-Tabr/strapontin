@@ -62,7 +62,7 @@ public abstract class AbstractWorkerIntegrationTest {
     jdbcNettoyage
         .getJdbcTemplate()
         .execute(
-            // concerts est une vue depuis #1192 (evenements+observations) — TRUNCATE porte sur
+            // concerts est une vue (evenements+observations) — TRUNCATE porte sur
             // evenements, qui cascade vers observations et user_matches (ON DELETE CASCADE).
             "TRUNCATE TABLE users, artistes, salles, evenements, fetch_jobs,"
                 + " fetch_jobs_historique, logs_admin, signalements_matching"

@@ -70,8 +70,13 @@ lancer_controle() {
 poser_env() {
     local cle="$1" valeur="$2" temporaire
     temporaire="$(mktemp)"
-    { grep -v "^$cle=" "$ENV_FICHIER" || true; echo "$cle=$valeur"; } > "$temporaire"
-    cat "$temporaire" > "$ENV_FICHIER"
+    # Un échec d'écriture (disque plein) ne doit pas laisser une copie des secrets dans /tmp.
+    { grep -v "^$cle=" "$ENV_FICHIER" || true; echo "$cle=$valeur"; } > "$temporaire" \
+        || { rm -f "$temporaire"; return 1; }
+    # Écriture interrompue : le fichier peut être tronqué, la copie complète est alors la seule
+    # intacte, elle est conservée (0600) pour être remise en place à la main.
+    cat "$temporaire" > "$ENV_FICHIER" \
+        || { echo "ERREUR : écriture de $ENV_FICHIER interrompue, copie complète dans $temporaire" >&2; return 1; }
     rm -f "$temporaire"
 }
 

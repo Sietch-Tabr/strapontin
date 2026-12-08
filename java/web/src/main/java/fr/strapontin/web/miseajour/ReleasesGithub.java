@@ -7,6 +7,7 @@ package fr.strapontin.web.miseajour;
 import fr.strapontin.core.LectureBornee;
 import fr.strapontin.exploitation.FichierRelease;
 import fr.strapontin.exploitation.Version;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -70,10 +72,9 @@ public class ReleasesGithub {
     this(
         restClient,
         mapper,
-        environnement.acceptsProfiles(Profiles.of("dev")),
+        Objects.requireNonNull(environnement, "environnement").acceptsProfiles(Profiles.of("dev")),
         depot,
         Clock.systemUTC());
-    Objects.requireNonNull(environnement, "environnement");
   }
 
   /* package-private : horloge et politique injectées par les tests. */
@@ -132,9 +133,17 @@ public class ReleasesGithub {
       final List<Version> lues = lire(mapper.readTree(json));
       cache.set(new Cache(horloge.instant(), lues));
       return lues;
-    } catch (final RestClientException | IllegalArgumentException e) {
+    } catch (final RestClientException
+        | IllegalArgumentException
+        | IllegalStateException
+        | UncheckedIOException
+        | JacksonException e) {
       LOG.warn("Releases GitHub illisibles : {}", e.getMessage());
-      return courant == null ? List.of() : courant.versions();
+      // Dernière lecture gardée le temps de validité : pas de requête à chaque appel
+      // pendant la panne (60 par heure sans jeton).
+      final List<Version> anciennes = courant == null ? List.of() : courant.versions();
+      cache.set(new Cache(horloge.instant(), anciennes));
+      return anciennes;
     }
   }
 

@@ -82,7 +82,7 @@ public class AuthController {
     final String adresse = httpRequest.getRemoteAddr();
     // Saisie libre : jamais écrite telle quelle dans le journal.
     final String identifiantJournal = SaisieJournal.neutraliser(identifiantNorm, 100);
-    if (verrouillage.estVerrouille(identifiantNorm, adresse)) {
+    if (!verrouillage.autoriser(identifiantNorm, adresse)) {
       throw new ErreurMetier(
           "Trop de tentatives. Réessayez dans quelques minutes.",
           HttpStatus.TOO_MANY_REQUESTS.value());
@@ -95,7 +95,7 @@ public class AuthController {
     try {
       auth = authenticationManager.authenticate(tokenNonAuthentifie);
     } catch (BadCredentialsException e) {
-      if (verrouillage.enregistrerEchec(identifiantNorm, adresse)) {
+      if (verrouillage.estEpuise(identifiantNorm, adresse)) {
         logAdminService.logAdmin(
             "warn",
             "auth",

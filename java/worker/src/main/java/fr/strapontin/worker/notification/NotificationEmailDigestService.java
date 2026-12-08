@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
@@ -66,42 +67,56 @@ class NotificationEmailDigestService {
       LOG.debug("RESEND_API_KEY absent — digest email ignoré");
       return false;
     }
-    if (!gestionQuotaResendWorker.reserverEnvoi()) {
-      // notification_envoyee_le n'est pas marquée pour ce canal (comportement
-      // déjà existant, cf. clé "RESEND_API_KEY absent" ci-dessus) — retenté au
-      // prochain cycle de digest plutôt que perdu.
-      return false;
-    }
-    final String expediteur = configService.lireConfig("CONTACT_EMAIL").orElse("");
-    final String baseUrl = configService.lireConfig("PUBLIC_BASE_URL").orElse("");
-
     // Le signalement du dernier appareil retiré rejoint le digest du même cycle.
     final String signalement =
         config.canalPerdu() ? EmailCompteTemplate.corpsCanalPerdu(config.causeCanalPerdu()) : null;
-    final int nb = concerts.size();
-    final List<NotificationDigestService.ConcertNotif> ordonnes =
-        CompositionMessage.annulationsDabord(concerts);
-    final String sujet = CompositionMessage.sujetEmail(ordonnes);
     try {
-      final Resend resend = fabriqueResend.creer(cle.get());
-      final CreateEmailOptions options =
-          CreateEmailOptions.builder()
-              .from(expediteur)
-              .replyTo(expediteur)
-              .to(List.of(email))
-              .subject(sujet)
-              .html(EmailDigestTemplate.construireCorpsEmail(sujet, ordonnes, baseUrl, signalement))
-              .text(EmailDigestTemplate.construireTexteEmail(sujet, ordonnes, baseUrl, signalement))
-              .build();
-      resend.emails().send(options);
-      LOG.info("Digest email envoyé : userId={} ({} concert(s))", userId, nb);
-      if (signalement != null) {
-        signalementCanalPerdu.marquerSignale(userId);
+      // Composé avant de réserver : un échec de composition ne consomme aucun envoi.
+      final CreateEmailOptions options = composer(email, concerts, signalement);
+      if (!gestionQuotaResendWorker.reserverEnvoi()) {
+        // notification_envoyee_le n'est pas marquée pour ce canal : retenté au
+        // prochain cycle de digest plutôt que perdu.
+        return false;
       }
-      return true;
+      final Resend resend = fabriqueResend.creer(cle.get());
+      resend.emails().send(options);
+      LOG.info("Digest email envoyé : userId={} ({} concert(s))", userId, concerts.size());
     } catch (Exception e) {
       LOG.error("Échec envoi digest email : userId={}", userId, e);
       return false;
+    }
+    if (signalement != null) {
+      marquerSignale(userId);
+    }
+    return true;
+  }
+
+  private CreateEmailOptions composer(
+      final String email,
+      final List<NotificationDigestService.ConcertNotif> concerts,
+      final String signalement) {
+    final String expediteur = configService.lireConfig("CONTACT_EMAIL").orElse("");
+    final String baseUrl = configService.lireConfig("PUBLIC_BASE_URL").orElse("");
+    final List<NotificationDigestService.ConcertNotif> ordonnes =
+        CompositionMessage.annulationsDabord(concerts);
+    final String sujet = CompositionMessage.sujetEmail(ordonnes);
+    return CreateEmailOptions.builder()
+        .from(expediteur)
+        .replyTo(expediteur)
+        .to(List.of(email))
+        .subject(sujet)
+        .html(EmailDigestTemplate.construireCorpsEmail(sujet, ordonnes, baseUrl, signalement))
+        .text(EmailDigestTemplate.construireTexteEmail(sujet, ordonnes, baseUrl, signalement))
+        .build();
+  }
+
+  // Le message est parti : un échec d'écriture ne doit pas le faire
+  // renvoyer au cycle suivant.
+  private void marquerSignale(final String userId) {
+    try {
+      signalementCanalPerdu.marquerSignale(userId);
+    } catch (DataAccessException e) {
+      LOG.error("Signalement du canal perdu non enregistré : userId={}", userId, e);
     }
   }
 }

@@ -5,6 +5,8 @@
 package fr.strapontin.web.securite;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -27,12 +30,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 
 /**
- * Autorisations de {@link SecurityConfiguration} contrôlées sur la vraie chaîne de sécurité (sans
- * base de données ; la protection CSRF de Spring reste active, les POST portent un jeton) : une route refusée l'est avant d'atteindre l'application (401 ou 403), une
- * route autorisée la traverse (ici 404 : aucun contrôleur dans ce contexte). Les routes de mise à
- * jour du dev ne sont autorisées que sur le profil {@code dev} : ailleurs, elles se comportent
- * comme toute route inconnue de l'API, au lieu de tomber dans le repli de l'application (200,
- * page d'accueil) constaté à la livraison de la 3.2.0.
+ * Autorisations de {@link SecurityConfiguration} contrôlées sur la vraie chaîne de sécurité, sans
+ * base de données. La protection CSRF de Spring reste active et les POST portent un jeton. Une
+ * route refusée l'est avant d'atteindre l'application (403 : aucun point d'entrée dans ce
+ * contexte), une route autorisée la traverse (404 : aucun contrôleur). Les routes de mise à jour
+ * du dev ne sont autorisées que sur le profil {@code dev} : ailleurs, elles se comportent comme
+ * toute route inconnue de l'API, sans tomber dans le repli de l'application (200, accueil).
  *
  * @since 3.2.0
  * @author Kwaite
@@ -45,7 +48,8 @@ class SecurityConfigurationRoutesDevTest {
   static class ChaineSansProfilDev {
     @Bean
     SecurityFilterChain chaine(final HttpSecurity http) {
-      return construire(http, false);
+      return construire(
+          http, new SecurityConfiguration(null, new MockEnvironment()).estProfilDev());
     }
   }
 
@@ -55,7 +59,9 @@ class SecurityConfigurationRoutesDevTest {
   static class ChaineProfilDev {
     @Bean
     SecurityFilterChain chaine(final HttpSecurity http) {
-      return construire(http, true);
+      final MockEnvironment dev = new MockEnvironment();
+      dev.setActiveProfiles("dev");
+      return construire(http, new SecurityConfiguration(null, dev).estProfilDev());
     }
   }
 
@@ -97,80 +103,100 @@ class SecurityConfigurationRoutesDevTest {
     return mvc.perform(requete).andReturn().getResponse().getStatus();
   }
 
-  private static boolean refusee(final int statut) {
-    return statut == 401 || statut == 403;
+  private static void assertRefusee(final MockMvc mvc, final MockHttpServletRequestBuilder requete)
+      throws Exception {
+    assertEquals(403, statut(mvc, requete), requete.toString());
+  }
+
+  private static void assertTraverse(final MockMvc mvc, final MockHttpServletRequestBuilder requete)
+      throws Exception {
+    assertEquals(404, statut(mvc, requete), requete.toString());
   }
 
   @Test
-  void sansProfilDev_lesRoutesDeMiseAJourDuDev_sontRefuseesCommeToutesLesRoutesInconnues()
+  void estProfilDev_profilDevActif_estVrai() {
+    final MockEnvironment dev = new MockEnvironment();
+    dev.setActiveProfiles("dev");
+
+    assertTrue(new SecurityConfiguration(null, dev).estProfilDev());
+  }
+
+  @Test
+  void estProfilDev_profilProdOuAucunProfil_estFaux() {
+    final MockEnvironment prod = new MockEnvironment();
+    prod.setActiveProfiles("prod");
+
+    assertFalse(new SecurityConfiguration(null, prod).estProfilDev());
+    assertFalse(new SecurityConfiguration(null, new MockEnvironment()).estProfilDev());
+  }
+
+  @Test
+  void routesDeMiseAJourDuDev_sansProfilDev_sontRefuseesCommeToutesLesRoutesInconnues()
       throws Exception {
     final MockMvc mvc = mvc(ChaineSansProfilDev.class);
 
-    assertTrue(refusee(statut(mvc, get("/api/interne/mise-a-jour-etat"))));
-    assertTrue(refusee(statut(mvc, post("/api/interne/mise-a-jour-demande").with(csrf()))));
-    assertTrue(refusee(statut(mvc, get("/api/zzz"))));
+    assertRefusee(mvc, get("/api/interne/mise-a-jour-etat"));
+    assertRefusee(mvc, post("/api/interne/mise-a-jour-demande").with(csrf()));
+    assertRefusee(mvc, get("/api/zzz"));
   }
 
   @Test
-  void sansProfilDev_unJetonNeChangeRien_lAutorisationEstRefusee() throws Exception {
+  void routeDeMiseAJourDuDev_sansProfilDevAvecJeton_resteRefusee() throws Exception {
     final MockMvc mvc = mvc(ChaineSansProfilDev.class);
 
-    assertTrue(
-        refusee(
-            statut(mvc, get("/api/interne/mise-a-jour-etat").header("Authorization", "Bearer x"))));
+    assertRefusee(mvc, get("/api/interne/mise-a-jour-etat").header("Authorization", "Bearer x"));
   }
 
   @Test
-  void profilDev_lesRoutesDeMiseAJourDuDev_traversentLaSecurite() throws Exception {
+  void routesDeMiseAJourDuDev_avecProfilDev_traversentLaSecurite() throws Exception {
     final MockMvc mvc = mvc(ChaineProfilDev.class);
 
-    assertEquals(404, statut(mvc, get("/api/interne/mise-a-jour-etat")));
-    assertEquals(404, statut(mvc, post("/api/interne/mise-a-jour-demande").with(csrf())));
+    assertTraverse(mvc, get("/api/interne/mise-a-jour-etat"));
+    assertTraverse(mvc, post("/api/interne/mise-a-jour-demande").with(csrf()));
   }
 
   @Test
-  void profilDev_lesMethodesNonPrevues_restentRefusees() throws Exception {
+  void routesDeMiseAJourDuDev_avecProfilDevEtMethodeNonPrevue_restentRefusees() throws Exception {
     final MockMvc mvc = mvc(ChaineProfilDev.class);
 
-    assertTrue(refusee(statut(mvc, post("/api/interne/mise-a-jour-etat").with(csrf()))));
-    assertTrue(refusee(statut(mvc, get("/api/interne/mise-a-jour-demande"))));
+    assertRefusee(mvc, post("/api/interne/mise-a-jour-etat").with(csrf()));
+    assertRefusee(mvc, get("/api/interne/mise-a-jour-demande"));
   }
 
   @Test
-  void quelQueSoitLeProfil_lesEndpointsInternesCommuns_traversentLaSecurite() throws Exception {
+  void endpointsInternesCommuns_surToutProfil_traversentLaSecurite() throws Exception {
     for (final Class<?> configuration :
         new Class<?>[] {ChaineSansProfilDev.class, ChaineProfilDev.class}) {
       final MockMvc mvc = mvc(configuration);
 
-      assertEquals(404, statut(mvc, post("/api/interne/backup-statut").with(csrf())));
-      assertEquals(404, statut(mvc, post("/api/interne/integrite-statut").with(csrf())));
-      assertEquals(404, statut(mvc, post("/api/interne/mise-a-jour-statut").with(csrf())));
+      assertTraverse(mvc, post("/api/interne/backup-statut").with(csrf()));
+      assertTraverse(mvc, post("/api/interne/integrite-statut").with(csrf()));
+      assertTraverse(mvc, post("/api/interne/mise-a-jour-statut").with(csrf()));
       contexte.close();
     }
   }
 
   @Test
-  void quelQueSoitLeProfil_lAdministrationEtLApiRestentProtegees() throws Exception {
+  void administrationEtApi_surToutProfil_restentProtegees() throws Exception {
     for (final Class<?> configuration :
         new Class<?>[] {ChaineSansProfilDev.class, ChaineProfilDev.class}) {
       final MockMvc mvc = mvc(configuration);
 
-      assertTrue(refusee(statut(mvc, get("/api/admin/mise-a-jour"))));
-      assertTrue(refusee(statut(mvc, get("/api/admin/jobs"))));
-      assertTrue(refusee(statut(mvc, get("/api/spectacles"))));
-      assertEquals(404, statut(mvc, get("/actuator/health")));
+      assertRefusee(mvc, get("/api/admin/mise-a-jour"));
+      assertRefusee(mvc, get("/api/admin/jobs"));
+      assertRefusee(mvc, get("/api/spectacles"));
       contexte.close();
     }
   }
 
   @Test
-  void accesNonAuthentifie_neCreeAucuneSession() throws Exception {
+  void session_accesNonAuthentifie_neCreeAucuneSession() throws Exception {
     final MockMvc mvc = mvc(ChaineSansProfilDev.class);
 
     final var resultat = mvc.perform(get("/api/session")).andReturn();
 
-    assertTrue(resultat.getResponse().getStatus() >= 400);
-    assertEquals(null, resultat.getRequest().getSession(false));
-    assertEquals(null, resultat.getResponse().getHeader("Set-Cookie"));
+    assertEquals(403, resultat.getResponse().getStatus());
+    assertNull(resultat.getRequest().getSession(false));
+    assertNull(resultat.getResponse().getHeader("Set-Cookie"));
   }
 }

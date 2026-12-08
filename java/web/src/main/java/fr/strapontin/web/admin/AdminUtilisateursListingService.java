@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 class AdminUtilisateursListingService {
 
   private static final int TAILLE_PAGE_UTILISATEURS = 50;
-  // Au-delà, aucune page réelle : le décalage dépasserait un entier.
+  // Borne arbitraire : au-delà, aucune page réelle n'existe.
   private static final int PAGE_MAX = 100_000;
 
   private final NamedParameterJdbcTemplate jdbc;
@@ -84,7 +84,7 @@ class AdminUtilisateursListingService {
         GROUP BY u.id, u.email, u.role, u.username, u.display_username,
                  u.must_change_credentials, u.created_at, u.revocation_admin_le, u.verrouille,
                  p.username, u.plafond_invitations
-        ORDER BY u.created_at
+        ORDER BY u.created_at, u.id
         LIMIT :taille OFFSET :offset
         """,
         paramsPage);
@@ -129,9 +129,8 @@ class AdminUtilisateursListingService {
         (Integer) utilisateurBrut.get("plafond_invitations"));
   }
 
-  // page vide (offset au-delà du total, ex. dernier utilisateur supprimé
-  // depuis) : total_filtre n'est renvoyé par aucune ligne, un second
-  // aller-retour reste alors nécessaire.
+  // Page vide (offset au-delà du total) : aucune ligne ne porte total_filtre,
+  // un second aller-retour est nécessaire.
   private long compterUtilisateurs(final int pageNum) {
     if (pageNum == 0) {
       return 0;

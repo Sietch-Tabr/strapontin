@@ -36,7 +36,7 @@ import org.springframework.web.client.RestClientResponseException;
  */
 @Service
 public class DecouverteService {
-  // Au-delà, aucune page réelle : le décalage dépasserait un entier.
+  // Borne arbitraire : au-delà, aucune page réelle n'existe.
   private static final int PAGE_MAX = 100_000;
 
   private static final Logger LOG = LoggerFactory.getLogger(DecouverteService.class);
@@ -151,7 +151,8 @@ public class DecouverteService {
     return jdbc.query(
         """
         SELECT c.id, COALESCE(a.nom, c.artiste) AS artiste, c.date::text, c.heure::text,
-               c.salle, c.ville, c.dept, c.url, c.classification, c.genre, c.statut, c.first_seen
+               c.salle, c.ville, c.dept, c.url, c.classification, c.genre, c.statut, c.first_seen,
+               c.date_a_confirmer
         FROM concerts c
         LEFT JOIN artistes a ON a.id = c.artiste_id
         WHERE %s
@@ -175,7 +176,8 @@ public class DecouverteService {
                 rs.getString("statut"),
                 rs.getTimestamp("first_seen") != null
                     ? rs.getTimestamp("first_seen").toInstant()
-                    : null));
+                    : null,
+                rs.getBoolean("date_a_confirmer")));
   }
 
   /**
@@ -289,10 +291,8 @@ public class DecouverteService {
       params.put(CLE_DEPTS, deptsActifs.toArray(String[]::new));
     }
     if (!rechercheNorm.isEmpty()) {
-      // L'artiste et la salle de la vue viennent de la meilleure observation :
-      // une fiche ne correspond que si l'une de ses observations correspond.
-      // Ce préfiltre, servi par les index trigramme, évite d'évaluer la vue
-      // pour chaque fiche.
+      // Préfiltre sur les observations (index trigramme) : évite d'évaluer la vue
+      // pour chaque fiche, qui ne correspond que si l'une d'elles correspond.
       where.append(
           " AND c.id IN (SELECT o.evenement_id FROM observations o"
               + " WHERE o.artiste_brut ILIKE :q OR o.salle_brut ILIKE :q)"

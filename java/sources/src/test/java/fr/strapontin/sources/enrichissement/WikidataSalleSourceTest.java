@@ -1329,7 +1329,7 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Cas réel documenté en production (#1218) : "Alhambra" (nom/ville/dept compatibles) matchait
+  // Cas réel documenté en production : "Alhambra" (nom/ville/dept compatibles) matchait
   // à tort l'ancien théâtre disparu du 11e (Q4724424) au lieu de la salle de concert active du
   // 10e — ni la ville ni le département (identiques des deux côtés, Paris/75) ne peuvent détecter
   // cette incohérence, seules les coordonnées GPS déjà connues de la salle le révèlent.

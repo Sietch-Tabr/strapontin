@@ -17,7 +17,7 @@ import org.springframework.http.ResponseEntity;
 
 /**
  * Tests unitaires pour {@link SystemeAdminController#notifierNouvelleVersion} et {@link
- * SystemeAdminController#lireInfo} (#1231).
+ * SystemeAdminController#lireInfo}.
  *
  * @since 3.0.0
  * @author Kwaite

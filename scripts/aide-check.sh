@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# aide-check.sh — contrôle d'intégrité quotidien (AIDE) des fichiers déployés (#976)
+# aide-check.sh — contrôle d'intégrité quotidien (AIDE) des fichiers déployés
 # Usage : bash /opt/strapontin/exploitation/aide-check.sh
 # À exécuter en tant que root depuis le LXC (timer strapontin-integrity.timer).
 # Périmètre surveillé : voir aide.conf (application/, exploitation/, /etc/opt/strapontin et unités

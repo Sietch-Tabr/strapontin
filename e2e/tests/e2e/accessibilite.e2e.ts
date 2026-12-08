@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { FICHIER_AUTH_USER } from "./global-setup.js";
 
-test.describe("Scénario: accessibilité WCAG #741 — page connexion", () => {
+test.describe("Scénario: accessibilité WCAG — page connexion", () => {
   test("login_h1_present_pour_lecteurs_ecran", async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: undefined });
     const page = await ctx.newPage();
@@ -27,7 +27,7 @@ test.describe("Scénario: accessibilité WCAG #741 — page connexion", () => {
   });
 });
 
-test.describe("Scénario: accessibilité WCAG #741 — lien d'évitement", () => {
+test.describe("Scénario: accessibilité WCAG — lien d'évitement", () => {
   test.use({ storageState: FICHIER_AUTH_USER });
 
   test("lien_evitement_present_et_ancre_correcte", async ({ page }) => {
@@ -39,7 +39,7 @@ test.describe("Scénario: accessibilité WCAG #741 — lien d'évitement", () =>
   });
 });
 
-test.describe("Scénario: accessibilité WCAG #742 — aria-current navigation", () => {
+test.describe("Scénario: accessibilité WCAG — aria-current navigation", () => {
   test.use({ storageState: FICHIER_AUTH_USER });
 
   test("sidebar_aria_current_page_sur_lien_actif", async ({
@@ -87,7 +87,7 @@ test.describe("Scénario: accessibilité WCAG #742 — aria-current navigation",
   });
 });
 
-test.describe("Scénario: accessibilité WCAG #742 — drawer mobile", () => {
+test.describe("Scénario: accessibilité WCAG — drawer mobile", () => {
   test.use({ storageState: FICHIER_AUTH_USER });
 
   test("drawer_a_aria_modal_true", async ({ page, isMobile }) => {

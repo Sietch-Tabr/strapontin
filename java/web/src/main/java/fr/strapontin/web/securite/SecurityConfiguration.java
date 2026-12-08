@@ -64,6 +64,14 @@ public class SecurityConfiguration {
   }
 
   /**
+   * @return vrai si les routes de mise à jour du dev sont autorisées
+   */
+  /* package-private : lu par les tests (même package). */
+  boolean estProfilDev() {
+    return profilDev;
+  }
+
+  /**
    * Chaîne de filtres de sécurité principale (paramètres
    * auto-descriptifs, injectés par Spring).
    * @return la SecurityFilterChain configurée

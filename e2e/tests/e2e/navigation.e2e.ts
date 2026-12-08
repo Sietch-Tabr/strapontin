@@ -107,7 +107,7 @@ test.describe("Scénario: découverte — robustesse des filtres", () => {
     await expect(page.locator("main")).toBeVisible();
   });
 
-  // #819 : "pas-une-date" ci-dessus ne matche même pas la regex de forme — ne reproduit donc
+  // "pas-une-date" ci-dessus ne matche même pas la regex de forme — ne reproduit donc
   // jamais le crash réel. "2026-13" passe la regex (4 chiffres-tiret-2 chiffres) mais n'est pas
   // un mois calendaire valide, faisant échouer LocalDate.parse avec une exception non interceptée
   // avant correctif (500 générique au lieu du filtre ignoré documenté).
@@ -143,7 +143,7 @@ test.describe("Scénario: spectacles — robustesse des filtres", () => {
     await expect(page.locator("main")).toBeVisible();
   });
 
-  // #819 : équivalent manquant pour /spectacles — FiltreConcertsBuilder.appliquerMois est
+  // Équivalent manquant pour /spectacles — FiltreConcertsBuilder.appliquerMois est
   // partagé entre SpectacleService et DecouverteService, le crash affectait les deux routes.
   test("spectacles_mois_calendaire_invalide_sans_erreur", async ({ page }) => {
     const response = await page.goto("/spectacles?mois=2026-13");
@@ -151,7 +151,7 @@ test.describe("Scénario: spectacles — robustesse des filtres", () => {
     await expect(page.locator("main")).toBeVisible();
   });
 
-  // #880 : contrairement à /decouverte, aucun test ne couvrait les filtres genre/classification
+  // Contrairement à /decouverte, aucun test ne couvrait les filtres genre/classification
   // sur /spectacles.
   test("spectacles_filtreGenre_sansErreur", async ({ page }) => {
     const response = await page.goto("/spectacles?genre=Pop");
@@ -165,7 +165,7 @@ test.describe("Scénario: spectacles — robustesse des filtres", () => {
     await expect(page.locator("main")).toBeVisible();
   });
 
-  // #880 : le test existant spectacles_tri_nouveaute_sans_erreur ne vérifie que l'absence de
+  // Le test existant spectacles_tri_nouveaute_sans_erreur ne vérifie que l'absence de
   // 500 — jamais l'ordre réel retourné. Vérifié au niveau API (contenu déterministe, pas
   // dépendant du rendu DOM ni des données réelles présentes sur l'instance de test).
   test("api_spectacles_triNouveaute_ordreParFirstSeenDecroissant", async ({
@@ -183,7 +183,7 @@ test.describe("Scénario: spectacles — robustesse des filtres", () => {
     }
   });
 
-  // #880 : la pagination de /spectacles n'était jamais testée.
+  // La pagination de /spectacles n'était jamais testée.
   test("api_spectacles_pagination_pageReflewteeEtConcertsDistinctsDeLaPage0", async ({
     request,
   }) => {
@@ -361,7 +361,7 @@ async function retarderApi(
   return { interception };
 }
 
-test.describe("Scénario: indicateur de chargement (#644)", () => {
+test.describe("Scénario: indicateur de chargement", () => {
   test.use({ storageState: FICHIER_AUTH_USER });
 
   for (const { nom, url, api } of [
@@ -414,7 +414,7 @@ test.describe("Scénario: accueil — marquage « vu » suspendu", () => {
   });
 });
 
-test.describe("Scénario: indicateur de chargement admin (#644)", () => {
+test.describe("Scénario: indicateur de chargement admin", () => {
   test.use({ storageState: FICHIER_AUTH_ADMIN });
 
   test("admin_jobs_etat_chargement_visible_pendant_fetch_puis_absent", async ({
@@ -435,11 +435,11 @@ test.describe("Scénario: indicateur de chargement admin (#644)", () => {
   });
 });
 
-// #823 : useSession.js traitait une exception réseau générique (fetch échoué) exactement comme
+// UseSession.js traitait une exception réseau générique (fetch échoué) exactement comme
 // un 401 confirmé — session.value passait à null dans les deux cas, ce qui redirigeait vers
 // /login au prochain re-appel de chargerSession() (ex. écouteur 'online') alors que le cookie de
 // session restait valide côté serveur. Après correctif, seul un 401 confirmé invalide la session.
-test.describe("Scénario: garde de session — coupure réseau transitoire (#823)", () => {
+test.describe("Scénario: garde de session — coupure réseau transitoire", () => {
   test.use({ storageState: FICHIER_AUTH_USER });
 
   test("erreurReseauSurChargerSession_neRedirigePasVersLogin", async ({
@@ -462,7 +462,7 @@ test.describe("Scénario: garde de session — coupure réseau transitoire (#823
 
     // Le listener 'online' de App.vue rappelle chargerSession() — simule une coupure réseau
     // brève suivie d'un retour de connectivité pendant que /api/session est encore instable.
-    // #823 : chargerSession() ignore tout appel concurrent tant qu'un premier est en cours
+    // ChargerSession() ignore tout appel concurrent tant qu'un premier est en cours
     // (garde chargement.value) — un dispatch immédiatement après waitForResponse ci-dessus peut
     // encore tomber pendant la fenêtre où ce guard est actif (la réponse réseau et l'exécution du
     // finally() côté JS ne sont pas synchronisées), rendant un dispatch unique flaky. Redispatcher
@@ -484,7 +484,7 @@ test.describe("Scénario: garde de session — coupure réseau transitoire (#823
     await expect(page.locator("main")).toBeVisible();
   });
 
-  // #880 : le pendant du test ci-dessus manquait — un 401 réellement confirmé par le serveur
+  // Le pendant du test ci-dessus manquait — un 401 réellement confirmé par le serveur
   // (distinct d'un échec réseau) doit, lui, rediriger vers /login. Sans ce test symétrique, un
   // futur correctif pourrait supprimer la redirection 401 par erreur sans qu'aucun test n'échoue.
   test("session401Confirme_rediriegeVersLogin", async ({ page }) => {

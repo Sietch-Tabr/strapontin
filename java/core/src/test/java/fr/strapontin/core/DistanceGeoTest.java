@@ -35,7 +35,7 @@ class DistanceGeoTest {
     assertTrue(DistanceGeo.connuesEtProches(48.8716, 2.3616, 48.8718, 2.3618, 500));
   }
 
-  // Cas réel #1218 (Alhambra Paris) : ancien théâtre disparu (11e) vs salle de concert active
+  // Cas réel (Alhambra Paris) : ancien théâtre disparu (11e) vs salle de concert active
   // (10e), à plus de 500 m malgré ville/dept identiques.
   @Test
   void connuesEtProches_distanceAuDelaDuSeuil_retourneFalse() {

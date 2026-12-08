@@ -50,7 +50,7 @@ Sur le dev : sauvegarde locale seulement, jamais de sauvegarde NAS.
 ## 4. Livraison
 
 ```bash
-SSH=ssh SCP=scp HOST=root@<ip>
+export SSH=ssh SCP=scp HOST=root@<ip>
 . scripts/deposer-exploitation.sh && deposer_exploitation
 scp <dossier>/web.jar    "$HOST":/opt/strapontin/application/web.jar.new
 scp <dossier>/worker.jar "$HOST":/opt/strapontin/application/worker.jar.new

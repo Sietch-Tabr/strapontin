@@ -34,6 +34,9 @@ public final class ClientNominatim {
 
   private static final Logger LOG = LoggerFactory.getLogger(ClientNominatim.class);
 
+  /** Étiquette ajoutée à chaque lieu : commune de son adresse, absente si inconnue. */
+  public static final String ETIQUETTE_COMMUNE = "commune";
+
   private static final String BASE_URL = "https://nominatim.openstreetmap.org/search";
   private static final String URL_INVERSE =
       "https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}"
@@ -161,6 +164,23 @@ public final class ClientNominatim {
     }
   }
 
+  @SuppressWarnings("unchecked")
+  private static Map<String, String> etiquettesAvecCommune(final Map<String, Object> resultat) {
+    final Map<String, String> etiquettes = new LinkedHashMap<>();
+    if (resultat.get("extratags") instanceof Map<?, ?> tags) {
+      etiquettes.putAll((Map<String, String>) tags);
+    }
+    if (resultat.get("address") instanceof Map<?, ?> adresse) {
+      CLES_COMMUNE.stream()
+          .map(adresse::get)
+          .filter(String.class::isInstance)
+          .map(String.class::cast)
+          .findFirst()
+          .ifPresent(commune -> etiquettes.put(ETIQUETTE_COMMUNE, commune));
+    }
+    return etiquettes;
+  }
+
   /**
    * Recherche des lieux par nom, avec leurs étiquettes OSM, dans un carré
    * d'environ 2 km autour d'une position quand elle est connue.
@@ -175,7 +195,8 @@ public final class ClientNominatim {
       final StringBuilder url =
           new StringBuilder(TAILLE_URL_RECHERCHE)
               .append(BASE_URL)
-              .append("?q={requete}&format=jsonv2&extratags=1&limit=5&countrycodes=fr");
+              .append(
+                  "?q={requete}&format=jsonv2&extratags=1&addressdetails=1&limit=5&countrycodes=fr");
       if (centre != null) {
         url.append("&bounded=1&viewbox=")
             .append(
@@ -201,12 +222,7 @@ public final class ClientNominatim {
             .ifPresent(
                 position ->
                     lieux.add(
-                        new LieuOsm(
-                            (String) r.get("name"),
-                            position,
-                            r.get("extratags") instanceof Map<?, ?> tags
-                                ? (Map<String, String>) tags
-                                : Map.of())));
+                        new LieuOsm((String) r.get("name"), position, etiquettesAvecCommune(r))));
       }
       return new ResultatRecherche(lieux, true);
     } catch (Exception e) {

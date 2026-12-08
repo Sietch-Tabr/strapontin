@@ -5,6 +5,7 @@
 package fr.strapontin.web.decouverte;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.mock;
 
 import fr.strapontin.web.AbstractWebIntegrationTest;
@@ -104,5 +105,25 @@ class DecouverteRechercheIntegrationTest extends AbstractWebIntegrationTest {
 
     assertThat(rechercher("zenith")).isEmpty();
     assertThat(rechercher("bercy")).containsExactly("Delta");
+  }
+
+  @Test
+  void decouvrir_ficheDUnPassDePlusieursJours_exposeDateAConfirmer() {
+    final UUID pass = evenement("epsilon");
+    observation(pass, "eventim", "Epsilon", "Parc");
+    jdbc.update(
+        "UPDATE evenements SET date_a_confirmer = true WHERE id = :id",
+        new MapSqlParameterSource("id", pass));
+    observation(evenement("zeta"), "ticketmaster", "Zeta", "Parc");
+
+    final FiltreConcerts filtre =
+        new FiltreConcerts(
+            null, null, null, null, null, null, null, null, null, null, List.of("75"));
+    final List<ConcertDecouverte> concerts =
+        service.decouvrir("utilisateur-sans-config", filtre).concerts();
+
+    assertThat(concerts)
+        .extracting(ConcertDecouverte::artiste, ConcertDecouverte::dateAConfirmer)
+        .containsExactlyInAnyOrder(tuple("Epsilon", true), tuple("Zeta", false));
   }
 }

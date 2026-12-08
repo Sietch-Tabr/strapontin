@@ -13,7 +13,11 @@ import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,7 +55,8 @@ class PasswordResetControllerTest {
             authService,
             configService,
             logAdminService,
-            mock(SessionsCompte.class));
+            mock(SessionsCompte.class),
+            Runnable::run);
   }
 
   // --- reinitialiserMotDePasse ---
@@ -96,18 +101,19 @@ class PasswordResetControllerTest {
 
   @Test
   void reinitialiserMotDePasse_identifiantAvecPointEtTiret_passeLaValidationFormat() {
-    // Si le format est valide, activerCompteInvite est appelé (pas un retour 400 format).
-    // On simule un token invalide pour vérifier que la validation format ne bloque pas.
-    doThrow(new RuntimeException("token simulé invalide"))
+    // Un format valide atteint activerCompteInvite : un rejet du format lèverait
+    // ErreurMetier, pas l'exception propre à ce test.
+    doThrow(new IllegalStateException("token simulé invalide"))
         .when(authService)
         .activerCompteInvite(anyString(), anyString(), anyString());
     assertThrows(
-        RuntimeException.class,
+        IllegalStateException.class,
         () ->
             controller.reinitialiserMotDePasse(
                 new ResetPasswordRequest("token", "motdepasse12345", "alice.dupont-2"),
                 mock(HttpServletRequest.class)),
         "alice.dupont-2 doit passer la validation de format et atteindre activerCompteInvite");
+    verify(authService).activerCompteInvite("token", "alice.dupont-2", "motdepasse12345");
   }
 
   @Test
@@ -168,24 +174,80 @@ class PasswordResetControllerTest {
   }
 
   @Test
-  void motDePasseOublieEndpoint_quatriemeDemandePourLaMemeAdresse_estIgnoreeSansLeLaisserVoir() {
+  void motDePasseOublieEndpoint_envoiHorsRequete_reponseAvantLEnvoi() {
+    when(configService.lireConfig("PUBLIC_BASE_URL"))
+        .thenReturn(Optional.of("https://strapontin.fr"));
+    final List<Runnable> enAttente = new ArrayList<>();
+    final var controleur =
+        new PasswordResetController(
+            authenticationManager,
+            authService,
+            configService,
+            logAdminService,
+            mock(SessionsCompte.class),
+            enAttente::add);
+
+    final var reponse = controleur.motDePasseOublie(new ForgotPasswordRequest("alice@test.fr"));
+
+    assertEquals(200, reponse.getStatusCode().value());
+    verify(authService, never()).motDePasseOublie(anyString(), anyString());
+    assertEquals(1, enAttente.size());
+    enAttente.get(0).run();
+    verify(authService).motDePasseOublie("alice@test.fr", "https://strapontin.fr");
+  }
+
+  @Test
+  void arreterEnvoi_executeurDuControleur_estArrete() {
+    final ExecutorService executeur = Executors.newSingleThreadExecutor();
+    final var controleur =
+        new PasswordResetController(
+            authenticationManager,
+            authService,
+            configService,
+            logAdminService,
+            mock(SessionsCompte.class),
+            executeur);
+
+    controleur.arreterEnvoi();
+
+    assertTrue(executeur.isShutdown());
+  }
+
+  @Test
+  void motDePasseOublieEndpoint_envoiEnEchec_neChangeNiLaReponseNiLExecuteur() {
+    when(configService.lireConfig("PUBLIC_BASE_URL"))
+        .thenReturn(Optional.of("https://strapontin.fr"));
+    doThrow(new IllegalStateException("panne"))
+        .when(authService)
+        .motDePasseOublie(anyString(), anyString());
+
+    final var reponse = controller.motDePasseOublie(new ForgotPasswordRequest("alice@test.fr"));
+
+    assertEquals(200, reponse.getStatusCode().value());
+    verify(authService).motDePasseOublie("alice@test.fr", "https://strapontin.fr");
+  }
+
+  @Test
+  void
+      motDePasseOublieEndpoint_demandeAuDelaDuQuotaPourLaMemeAdresse_estIgnoreeSansLeLaisserVoir() {
     when(configService.lireConfig("PUBLIC_BASE_URL"))
         .thenReturn(Optional.of("https://strapontin.fr"));
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i <= PasswordResetController.MAX_DEMANDES_PAR_ADRESSE; i++) {
       final var reponse = controller.motDePasseOublie(new ForgotPasswordRequest("Alice@Test.fr"));
       assertEquals(200, reponse.getStatusCode().value());
       assertEquals(Boolean.TRUE, reponse.getBody().get("succes"));
     }
 
-    verify(authService, times(3)).motDePasseOublie("alice@test.fr", "https://strapontin.fr");
+    verify(authService, times(PasswordResetController.MAX_DEMANDES_PAR_ADRESSE))
+        .motDePasseOublie("alice@test.fr", "https://strapontin.fr");
   }
 
   @Test
   void motDePasseOublieEndpoint_adressesDifferentes_quotasIndependants() {
     when(configService.lireConfig("PUBLIC_BASE_URL"))
         .thenReturn(Optional.of("https://strapontin.fr"));
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < PasswordResetController.MAX_DEMANDES_PAR_ADRESSE; i++) {
       controller.motDePasseOublie(new ForgotPasswordRequest("alice@test.fr"));
     }
 
@@ -194,10 +256,8 @@ class PasswordResetControllerTest {
     verify(authService).motDePasseOublie("bob@test.fr", "https://strapontin.fr");
   }
 
-  // PUBLIC_BASE_URL absente : ne doit jamais retomber sur le header Host de la requête entrante
-  // (Host Header Injection) — le lien de réinitialisation ne doit tout simplement pas être
-  // envoyé, avec une alerte logs_admin plutôt qu'un lien potentiellement redirigé vers un domaine
-  // contrôlé par un attaquant.
+  // Sans PUBLIC_BASE_URL, jamais de repli sur le header Host (injection) : aucun lien
+  // n'est envoyé, une alerte logs_admin est écrite.
   @Test
   void motDePasseOublieEndpoint_baseUrlNonConfiguree_neDelegueRienEtAlerte() {
     when(configService.lireConfig("PUBLIC_BASE_URL")).thenReturn(Optional.empty());

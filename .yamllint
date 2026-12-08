@@ -1,0 +1,11 @@
+# Les `run` des workflows et les commentaires dépassent 80 caractères quand
+# les replier changerait la commande exécutée.
+extends: default
+
+rules:
+  line-length: disable
+  document-start: disable
+  comments:
+    min-spaces-from-content: 1
+  truthy:
+    check-keys: false
