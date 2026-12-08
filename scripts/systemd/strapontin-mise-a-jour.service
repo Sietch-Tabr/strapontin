@@ -12,7 +12,8 @@ Restart=no
 # Seuls dossiers inscriptibles : les JARs et l'exploitation livrés, les données variables (demandes,
 # état, téléchargements, sauvegardes locales), les unités et la baseline AIDE qu'update.sh met à jour,
 # le NAS des sauvegardes (préfixe - : un chemin absent, hôte sans AIDE ni NAS, ne doit pas empêcher
-# le démarrage). NoNewPrivileges est absent : avec lui, `su - postgres` des sauvegardes échoue.
+# le démarrage). NoNewPrivileges est absent : combiné à RestrictAddressFamilies, il fait échouer
+# `su - postgres` des sauvegardes (`cannot set user id`) ; seul, il n'a pas d'effet sur `su`.
 ProtectSystem=strict
 ReadWritePaths=/opt/strapontin/application /opt/strapontin/exploitation /var/opt/strapontin /etc/systemd/system -/etc/aide -/var/lib/aide -/mnt/backup
 PrivateTmp=yes
