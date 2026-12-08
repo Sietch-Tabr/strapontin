@@ -291,10 +291,8 @@ public class DecouverteService {
       params.put(CLE_DEPTS, deptsActifs.toArray(String[]::new));
     }
     if (!rechercheNorm.isEmpty()) {
-      // L'artiste et la salle de la vue viennent de la meilleure observation :
-      // une fiche ne correspond que si l'une de ses observations correspond.
-      // Ce préfiltre, servi par les index trigramme, évite d'évaluer la vue
-      // pour chaque fiche.
+      // Préfiltre sur les observations (index trigramme) : évite d'évaluer la vue
+      // pour chaque fiche, qui ne correspond que si l'une d'elles correspond.
       where.append(
           " AND c.id IN (SELECT o.evenement_id FROM observations o"
               + " WHERE o.artiste_brut ILIKE :q OR o.salle_brut ILIKE :q)"

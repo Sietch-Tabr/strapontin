@@ -143,12 +143,8 @@ public class AccueilService {
     return where;
   }
 
-  // est_nouveau (badge affiché par concert) unifié sur um.vu_le IS NULL —
-  // cohérent avec SpectacleDto.estNew et avec l'intention "jamais vu", plutôt
-  // que first_seen (fraîcheur en base, indépendante de l'utilisateur) utilisé
-  // auparavant ici. Sans lien avec le paramètre `nouveau` de cette méthode
-  // (filtre chip "Nouveau", basé sur first_seen — fonctionnalité distincte :
-  // concerts récemment détectés, pas concerts jamais vus).
+  // est_nouveau (badge) = jamais vu par l'utilisateur (um.vu_le IS NULL), comme
+  // SpectacleDto.estNew ; le filtre `nouveau` reste fondé sur first_seen.
   private List<ConcertAccueil> chargerConcertsAccueil(
       final StringBuilder where, final Map<String, Object> params) {
     return jdbc.query(

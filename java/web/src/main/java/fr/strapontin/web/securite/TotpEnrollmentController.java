@@ -85,11 +85,8 @@ public class TotpEnrollmentController {
     if (userController.deuxFacteursActif(details.id())) {
       return erreur(409, MESSAGE_DEJA_ACTIF);
     }
-    // Réutilise le secret déjà en session tant que l'enrollment n'est pas
-    // confirmé : éviter de générer un nouveau secret à chaque appel
-    // (rechargement de page), ce qui laisserait des clés périmées dans
-    // l'application TOTP de l'utilisateur. `confirmer`/`desactiver` purgent la
-    // session.
+    // Secret conservé en session jusqu'à la confirmation : un rechargement de page
+    // ne laisse pas de clés périmées dans l'application TOTP.
     String secret = (String) session.getAttribute(SESSION_TOTP_SETUP);
     if (secret == null) {
       secret = totpService.genererSecret();

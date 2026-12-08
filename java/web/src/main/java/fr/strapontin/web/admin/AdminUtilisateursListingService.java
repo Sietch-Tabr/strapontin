@@ -129,9 +129,8 @@ class AdminUtilisateursListingService {
         (Integer) utilisateurBrut.get("plafond_invitations"));
   }
 
-  // page vide (offset au-delà du total, ex. dernier utilisateur supprimé
-  // depuis) : total_filtre n'est renvoyé par aucune ligne, un second
-  // aller-retour reste alors nécessaire.
+  // Page vide (offset au-delà du total) : aucune ligne ne porte total_filtre,
+  // un second aller-retour est nécessaire.
   private long compterUtilisateurs(final int pageNum) {
     if (pageNum == 0) {
       return 0;
