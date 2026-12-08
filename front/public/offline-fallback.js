@@ -1,4 +1,4 @@
-// #766 : filet de secours hors bundle, jamais bloqué par un échec de chargement du module
+// Filet de secours hors bundle, jamais bloqué par un échec de chargement du module
 // principal (premier lancement PWA hors-ligne avant toute synchronisation — le service worker
 // n'a pas encore eu l'occasion de précacher les assets). Sans ce script, un échec réseau sur le
 // bundle JS principal laisse #app vide indéfiniment : écran noir sans message.
@@ -11,7 +11,7 @@
     return !!app && app.childElementCount > 0;
   }
 
-  // #938 : même lecture du cookie theme que sw.js#reponseOffline, pour éviter un flash blanc
+  // Même lecture du cookie theme que sw.js#reponseOffline, pour éviter un flash blanc
   // en thème sombre sur ce chemin de secours rare (premier lancement PWA hors-ligne).
   function themeSombre() {
     var m = document.cookie.match(/(?:^|; )theme=([^;]*)/);

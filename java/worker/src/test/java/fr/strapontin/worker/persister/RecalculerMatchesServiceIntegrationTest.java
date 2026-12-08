@@ -208,6 +208,18 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     assertTrue(enAttenteDeNotification("u1"));
   }
 
+  // Le recalcul retire le match d'une séance passée : rien à renotifier.
+  @Test
+  void recalculerMatches_previenteDevenueOuverteMaisSeancePassee_neLaisseAucunMatchANotifier() {
+    matchSuivi(true);
+    jdbc.update("UPDATE user_matches SET statut_notifie = 'presale'", Map.of());
+    modifierSeance("statut = 'onsale', date = CAST('" + DATE_PASSEE + "' AS date)");
+
+    service.recalculerMatches(null);
+
+    assertEquals(0, compterMatches("u1"));
+  }
+
   @Test
   void recalculerMatches_annulationDejaAnnoncee_neRepasseQuUneFois() {
     matchSuivi(true);

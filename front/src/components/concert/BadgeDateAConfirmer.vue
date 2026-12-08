@@ -1,5 +1,5 @@
 <template>
-  <span class="badge badge-a-verifier" :title="explication"
+  <span class="badge badge-a-verifier"
     >Date à confirmer<span class="lecteur-ecran"> : {{ explication }}</span></span
   >
 </template>
