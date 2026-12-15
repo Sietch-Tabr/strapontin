@@ -67,6 +67,7 @@ class StockageCompteurResendTest {
   }
 
   @Test
+  @SuppressWarnings("unchecked") // ArgumentCaptor ne sait pas capturer un type générique
   void ecrire_compteurValide_stockeLeJsonSousLaCleDuQuota() {
     stockage.ecrire(new CompteurEnvoisResend("2026-11-17", 1, "2026-11", 2, false, false));
     final ArgumentCaptor<Map<String, ?>> parametres = ArgumentCaptor.forClass(Map.class);

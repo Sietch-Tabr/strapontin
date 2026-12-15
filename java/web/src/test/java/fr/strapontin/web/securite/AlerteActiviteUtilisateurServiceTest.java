@@ -78,7 +78,8 @@ class AlerteActiviteUtilisateurServiceTest {
   @Test
   void notifierEchecsConnexionRepetes_identifiantInconnuPuisCree_neConsommePasLaCle() {
     when(jdbc.queryForList(anyString(), anyMap()))
-        .thenReturn(List.of(), List.of(Map.of("email", "alice@test.fr")));
+        .thenReturn(List.of())
+        .thenReturn(List.of(Map.of("email", "alice@test.fr")));
     when(emailServiceSecurite.envoyerAlerteEchecsConnexion("alice@test.fr", 5, 15))
         .thenReturn(true);
 

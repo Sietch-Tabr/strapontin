@@ -180,7 +180,7 @@ final class TicketmasterPageFetcher {
   }
 
   private ResultatPage construireResultatPage(
-      final Map data, final QuotaTM quota, final String artisteFallback) {
+      final Map<String, Object> data, final QuotaTM quota, final String artisteFallback) {
     if (data == null) {
       return new ResultatPage(List.of(), 0, 0, NB_PAGES_MAX, quota, true);
     }

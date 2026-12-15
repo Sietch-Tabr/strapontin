@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -81,7 +81,7 @@ class JournalAdminTest {
   void ecrire_erreurDeBase_neFaitJamaisEchouerLAppelant() {
     doThrow(new DataAccessResourceFailureException("base indisponible"))
         .when(jdbc)
-        .update(anyString(), any(Map.class));
+        .update(anyString(), anyMap());
     assertDoesNotThrow(() -> journal.ecrire("error", "web", "message", null));
     assertDoesNotThrow(() -> journal.ecrireSansRepetition("warn", "web", "message", null));
   }
@@ -98,14 +98,14 @@ class JournalAdminTest {
   void ecrire_metaNonSerialisable_neFaitPasEchouerEtN_ecritRien() {
     final Map<String, Object> inserialisable = Map.of("objet", new Inserialisable());
     assertDoesNotThrow(() -> journal.ecrire("info", "web", "message", inserialisable));
-    verify(jdbc, never()).update(anyString(), any(Map.class));
+    verify(jdbc, never()).update(anyString(), anyMap());
   }
 
   @Test
   void ecrireDansLaTransaction_erreurDeBase_remonte() {
     doThrow(new DataAccessResourceFailureException("base indisponible"))
         .when(jdbc)
-        .update(anyString(), any(Map.class));
+        .update(anyString(), anyMap());
     assertThrows(
         DataAccessResourceFailureException.class,
         () -> journal.ecrireDansLaTransaction("warn", "admin", "message", Map.of()));

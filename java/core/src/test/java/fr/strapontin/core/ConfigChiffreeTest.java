@@ -6,7 +6,6 @@ package fr.strapontin.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -65,6 +64,7 @@ class ConfigChiffreeTest {
   }
 
   @Test
+  @SuppressWarnings("unchecked") // ArgumentCaptor ne sait pas capturer un type générique
   void ecrire_valeur_ecritLaValeurChiffree() {
     config.ecrire("CLE", "secret-clair");
     final ArgumentCaptor<java.util.Map<String, ?>> parametres =
@@ -86,6 +86,6 @@ class ConfigChiffreeTest {
   @Test
   void ecrire_valeurNull_supprimeLaCle() {
     config.ecrire("CLE", null);
-    verify(jdbc).update(org.mockito.ArgumentMatchers.contains("DELETE"), any(java.util.Map.class));
+    verify(jdbc).update(org.mockito.ArgumentMatchers.contains("DELETE"), anyMap());
   }
 }

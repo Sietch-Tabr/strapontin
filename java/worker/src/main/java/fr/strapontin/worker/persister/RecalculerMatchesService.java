@@ -123,7 +123,7 @@ public class RecalculerMatchesService {
                           },
                           executor))
               .toList();
-      CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+      CompletableFuture.allOf(futures.toArray(CompletableFuture<?>[]::new)).join();
     }
 
     purgerMatchesOrphelins(usersSet);

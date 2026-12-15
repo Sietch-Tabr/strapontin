@@ -116,7 +116,7 @@ class MiseAJourTest {
   @Test
   void executer_verrouPris_ecritUnEchecEtRetireLaDemande() throws IOException {
     final Path demande = deposer(DEMANDE);
-    try (Verrou autre = Verrou.prendre(chemins.verrouDir(), "backup")) {
+    try (Verrou _ = Verrou.prendre(chemins.verrouDir(), "backup")) {
       assertEquals(1, MiseAJour.executer(chemins, installateur, etat, rapporteur));
       assertTrue(etatLu().contains("autre opération"));
       assertEquals(1, rapports.size());
