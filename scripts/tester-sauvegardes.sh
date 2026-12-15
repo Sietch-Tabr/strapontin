@@ -1,7 +1,7 @@
 #!/bin/bash
 # tester-sauvegardes.sh — contrôle, sans PostgreSQL ni systemd, que restore.sh restaure une sauvegarde
-# comme attendu en lançant le VRAI JAR exploitation-controle (JAR_CONTROLE) : sauvegarde .sql.gz comme
-# ancienne archive .tar.gz (vrai tar), refus d'un dump corrompu avant tout arrêt des services, première
+# comme attendu en lançant le VRAI JAR exploitation-controle (JAR_CONTROLE) : sauvegarde .sql.gz,
+# refus d'un autre format et d'un dump corrompu avant tout arrêt des services, première
 # erreur SQL fatale, libération du verrou. L'écriture des sauvegardes est contrôlée par SauvegardeTest.
 # Seuls su, systemctl, dropdb... sont remplacés par des substituts placés devant le PATH.
 # Usage : JAR_CONTROLE=java/exploitation-controle/target/exploitation-controle-<version>.jar tester-sauvegardes.sh
@@ -67,13 +67,15 @@ verifier test "$(sed -n 1p "$TMP/entree/systemctl.txt")" = "stop strapontin-web 
 verifier test "$(sed -n 2p "$TMP/entree/systemctl.txt")" = "start strapontin-web strapontin-worker"
 verifier test ! -e "$VERROU_DIR"
 
-# 3. restore.sh sur une ancienne archive .tar.gz (dump + .env + journaux) : toujours restaurable.
-printf -- '-- ancien dump\nCREATE TABLE ancien (a int);\n' > "$TMP/dump.sql"
-cp "$ENV_FICHIER" "$TMP/.env"
-tar -czf "$TMP/strapontin_ancien.tar.gz" -C "$TMP" dump.sql .env
+# 3. Une archive .tar.gz n'est plus un format de sauvegarde : refusée avant tout arrêt des services.
+printf -- '-- dump\n' > "$TMP/dump.sql"
+tar -czf "$TMP/strapontin_ancien.tar.gz" -C "$TMP" dump.sql
 repartir
-bash "$RACINE/restore.sh" "$TMP/strapontin_ancien.tar.gz" > /dev/null
-verifier grep -q "CREATE TABLE ancien" "$TMP/entree/psql.sql"
+if bash "$RACINE/restore.sh" "$TMP/strapontin_ancien.tar.gz" > /dev/null 2>&1; then
+    echo "ECHEC : une archive .tar.gz a été acceptée" >&2
+    echecs=$((echecs + 1))
+fi
+verifier test ! -e "$TMP/entree/systemctl.txt"
 verifier test ! -e "$VERROU_DIR"
 
 # 4. Un dump compressé corrompu est refusé AVANT l'arrêt des services : l'application reste en marche.
