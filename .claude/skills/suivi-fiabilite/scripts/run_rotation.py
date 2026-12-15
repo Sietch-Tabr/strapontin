@@ -44,9 +44,20 @@ def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=60, **kw)
 
 
+# Taille de lot de départ par entité : un poste neuf n'a pas encore de fichier d'état.
+LOTS_INITIAUX = {"artistes": 30, "salles": 40, "concerts": 50, "user_matches": 30, "users": 30}
+
+
+def curseurs_initiaux() -> dict:
+    return {
+        sql.stem: {"curseur": "", "lot": LOTS_INITIAUX.get(sql.stem, 30), "tour_complet_le": None}
+        for sql in sorted(ROTATION_DIR.glob("*.sql"))
+    }
+
+
 def charger_curseurs() -> dict:
     if not CURSEURS_FILE.is_file():
-        raise SystemExit(f"curseurs introuvable : {CURSEURS_FILE}")
+        return curseurs_initiaux()
     return json.loads(CURSEURS_FILE.read_text())
 
 
