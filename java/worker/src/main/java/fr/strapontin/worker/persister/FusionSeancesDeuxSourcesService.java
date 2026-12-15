@@ -185,9 +185,8 @@ public class FusionSeancesDeuxSourcesService {
     return paires.size();
   }
 
-  // Décompte en Java : en SQL (fonction de fenêtre), bien plus lent sur la prod. Une fiche périmée
-  // ne compte pas : une série publiée sous deux titres ferait sinon de sa salle un théâtre à
-  // scènes.
+  // Décompte en Java (fonction de fenêtre trop lente en prod). Une fiche périmée
+  // ne compte pas : une série sous deux titres classerait sa salle à tort.
   private Set<UUID> sallesAPlusieursScenes() {
     final List<UUID> creneauxDoubles =
         jdbc.query(

@@ -90,15 +90,21 @@ public class IdentifiantOublieController {
       @Valid @RequestBody final IdentifiantOublieRequest req) {
     if (req.email() != null && !req.email().isBlank()) {
       final String email = req.email().strip().toLowerCase(Locale.ROOT);
-      if (!demandesParAdresse.autoriser(email)) {
-        signalerDepassement("adresse");
-      } else if (!demandesCommunes.autoriser(CLE_PLAFOND)) {
-        signalerDepassement("plafond horaire");
-      } else {
-        envoi.execute(() -> envoyer(email));
-      }
+      accepter(email);
     }
     return ResponseEntity.ok(Map.of("succes", true));
+  }
+
+  private void accepter(final String email) {
+    if (!demandesParAdresse.autoriser(email)) {
+      signalerDepassement("adresse");
+      return;
+    }
+    if (!demandesCommunes.autoriser(CLE_PLAFOND)) {
+      signalerDepassement("plafond horaire");
+      return;
+    }
+    envoi.execute(() -> envoyer(email));
   }
 
   /** Laisse finir les envois en cours à l'arrêt, sans en accepter de nouveaux. */

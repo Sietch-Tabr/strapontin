@@ -195,8 +195,8 @@ public class SecurityConfiguration {
         .permitAll()
         .requestMatchers(HttpMethod.POST, "/api/webhooks/resend")
         .permitAll()
-        // Les pages d'authentification rapportent aussi leurs erreurs : le contrôleur borne le
-        // volume d'un appel sans session.
+        // Les pages d'authentification rapportent leurs erreurs : le volume est borné
+        // par le contrôleur.
         .requestMatchers(HttpMethod.POST, "/api/client/erreur")
         .permitAll()
         .requestMatchers(HttpMethod.POST, ROUTES_INTERNES_POST)

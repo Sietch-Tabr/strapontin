@@ -19,6 +19,19 @@ final class TitreDuLieu {
 
   private TitreDuLieu() {}
 
+  /**
+   * L'application ne couvre que la France : Eventim publie aussi les lieux voisins.
+   *
+   * @param location lieu du produit, null si absent
+   * @return vrai si son code postal est renseigné sans être français
+   */
+  /* package-private : appelé par MapeurProduitEventim (même package). */
+  static boolean estHorsDeFrance(final Map<String, Object> location) {
+    return location != null
+        && location.get("postalCode") instanceof String codePostal
+        && Normalisation.estCodePostalEtranger(codePostal);
+  }
+
   // Un titre réduit au nom du lieu n'est pas un artiste : la première
   // attraction du produit (l'ensemble qui joue) le remplace quand elle existe.
   /* package-private : appelé par MapeurProduitEventim (même package). */

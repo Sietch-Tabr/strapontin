@@ -7,6 +7,7 @@ package fr.strapontin.worker.sante;
 import fr.strapontin.core.Normalisation;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -33,7 +34,7 @@ final class ControleClesNormalisees {
   }
 
   /**
-   * @return nombre de fiches à venir dont le nom perd une lettre latine à la normalisation
+   * @return nombre de fiches à venir dont le nom perd une lettre à la normalisation
    */
   /* package-private : appelé par ControleInvariantsDonnees. */
   int verifier() {
@@ -64,7 +65,7 @@ final class ControleClesNormalisees {
   }
 
   private static String lettresPerdues(final String nom) {
-    final TreeSet<String> perdues = new TreeSet<>();
+    final SortedSet<String> perdues = new TreeSet<>();
     nom.codePoints()
         .filter(Character::isLetter)
         .filter(point -> Character.UnicodeScript.of(point) == Character.UnicodeScript.LATIN)

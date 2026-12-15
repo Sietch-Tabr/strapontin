@@ -95,6 +95,12 @@ final class TexteRapide {
       case 'ł', 'Ł' -> "l";
       case 'đ', 'Đ' -> "d";
       case 'ŋ', 'Ŋ' -> "n";
+      default -> ligature(caractere);
+    };
+  }
+
+  private static String ligature(final char caractere) {
+    return switch (caractere) {
       case 'œ', 'Œ' -> "oe";
       case 'æ', 'Æ' -> "ae";
       default -> null;

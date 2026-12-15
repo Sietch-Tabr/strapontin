@@ -219,7 +219,7 @@ class ClientControllerTest {
 
   @Test
   void signalerErreur_sansSessionAuDelaDuPlafondCommun_retourne429EtTraceLaPerteUneFois() {
-    for (int i = 0; i < ClientController.MAX_ERREURS_ANONYMES_PAR_HEURE; i++) {
+    for (int i = 0; i < PlafondErreursAnonymes.MAX_PAR_HEURE; i++) {
       when(request.getRemoteAddr()).thenReturn("192.0.2." + i);
       assertEquals(
           201,
@@ -238,8 +238,7 @@ class ClientControllerTest {
 
     verify(logAdminService, times(1))
         .logAdmin(eq("warn"), eq("client-js"), contains("Plafond"), anyMap());
-    assertTrue(
-        ClientController.MAX_ERREURS_ANONYMES_PAR_HEURE > ClientController.MAX_ERREURS_PAR_HEURE);
+    assertTrue(PlafondErreursAnonymes.MAX_PAR_HEURE > ClientController.MAX_ERREURS_PAR_HEURE);
   }
 
   @Test

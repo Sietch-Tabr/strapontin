@@ -108,8 +108,7 @@ public class EmailServiceSecurite {
       LOG.info(
           "Email identifiant oublié envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
-      // Seule la classe de l'erreur est consignée : la pile d'un client d'envoi peut citer le
-      // destinataire.
+      // Seule la classe de l'erreur est consignée : sa pile peut citer le destinataire.
       LOG.error(
           "Échec envoi identifiant oublié : emailHash={} cause={}",
           EmpreinteJournal.empreinteDe(email),

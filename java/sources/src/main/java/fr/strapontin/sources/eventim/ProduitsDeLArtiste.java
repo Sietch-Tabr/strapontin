@@ -115,10 +115,8 @@ final class ProduitsDeLArtiste {
   }
 
   /**
-   * Faux pour « Autres artistes - Festival » sans l'artiste recherché (nommé à
-   * n'importe quelle position du titre, il est gardé), et pour un hommage
-   * (« tribute ») à l'artiste recherché ; vrai si le titre nomme
-   * l'événement lui-même (« Les Voix de Carmen »).
+   * Faux pour un festival sans l'artiste recherché dans son titre, et pour un
+   * hommage (« tribute ») à cet artiste ; vrai si le titre nomme l'événement.
    * @param produit produit Eventim sous forme de Map imbriquée
    * @param artiste nom de l'artiste recherché
    * @return {@code false} si le titre désigne un autre artiste
