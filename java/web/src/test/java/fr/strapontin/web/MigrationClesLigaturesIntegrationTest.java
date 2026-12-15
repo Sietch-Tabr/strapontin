@@ -1,0 +1,140 @@
+/*
+ * Strapontin — concert finder
+ * Copyright (C) 2025-2026 Kwaite
+ */
+package fr.strapontin.web;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.UUID;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+/**
+ * Recalcul des clés normalisées des ligatures de {@code V116__cles_normalisees_ligatures.sql},
+ * rejoué (idempotent) sur des fiches représentatives après migration complète.
+ *
+ * @since 3.2.5
+ * @author Kwaite
+ */
+class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
+
+  private static final LocalDate DATE = LocalDate.of(2027, 3, 5);
+
+  private static NamedParameterJdbcTemplate jdbc;
+
+  @BeforeAll
+  static void migrerBase() {
+    final DriverManagerDataSource dataSource = new DriverManagerDataSource();
+    dataSource.setDriverClassName("org.postgresql.Driver");
+    dataSource.setUrl(postgres.getJdbcUrl());
+    dataSource.setUsername(postgres.getUsername());
+    dataSource.setPassword(postgres.getPassword());
+    Flyway.configure().dataSource(dataSource).load().migrate();
+    jdbc = new NamedParameterJdbcTemplate(dataSource);
+  }
+
+  @BeforeEach
+  void nettoyer() {
+    jdbc.update("DELETE FROM evenements", Map.of());
+    jdbc.update("DELETE FROM artistes WHERE nom LIKE '%œ%' OR nom LIKE '%Coeur%'", Map.of());
+  }
+
+  private UUID fiche(final String cle, final String brut, final LocalDate date) {
+    final UUID id =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm) VALUES (:cle, :date, 'usine')"
+                + " RETURNING id",
+            new MapSqlParameterSource("cle", cle).addValue("date", date),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, url, artiste_brut, salle_brut)"
+            + " VALUES (:id, 'eventim', :url, :brut, 'Usine')",
+        new MapSqlParameterSource("id", id)
+            .addValue("url", "https://exemple.test/" + id)
+            .addValue("brut", brut));
+    return id;
+  }
+
+  private String cle(final UUID id) {
+    return jdbc.queryForObject(
+        "SELECT artiste_norm FROM evenements WHERE id = :id", Map.of("id", id), String.class);
+  }
+
+  @Test
+  void migration_ficheAvecLigature_prendLaCleDeveloppee() throws IOException {
+    final UUID boeuf = fiche("b uf a l usine", "Bœuf à l’Usine", DATE);
+    final UUID aeden = fiche("anyma presents den", "Anyma Presents ÆDEN", DATE);
+    final UUID oedipus = fiche("dipus rex", "Œdipus Rex", DATE);
+
+    rejouerMigration();
+
+    assertEquals("boeuf a l usine", cle(boeuf));
+    assertEquals("anyma presents aeden", cle(aeden));
+    assertEquals("oedipus rex", cle(oedipus));
+  }
+
+  @Test
+  void migration_cleDUneAutreOrigine_resteInchangee() throws IOException {
+    final UUID personnalisee = fiche("cle posee a la main", "Cœur de Pirate", DATE);
+    final UUID sansLigature = fiche("coeur de pirate", "Coeur de Pirate", DATE);
+
+    rejouerMigration();
+
+    assertEquals("cle posee a la main", cle(personnalisee));
+    assertEquals("coeur de pirate", cle(sansLigature));
+  }
+
+  @Test
+  void migration_collisionAvecUneFicheExistante_laisseLaCleActuelle() throws IOException {
+    final UUID doublon = fiche("franc ur", "Francœur", DATE);
+    final UUID existante = fiche("francoeur", "Francoeur", DATE);
+
+    rejouerMigration();
+
+    assertEquals("franc ur", cle(doublon));
+    assertEquals("francoeur", cle(existante));
+  }
+
+  @Test
+  void migration_ligatureDansLeReferentielEtLesInvites_recalculeLesDeuxCles() throws IOException {
+    jdbc.update(
+        "INSERT INTO artistes (nom, nom_norm) VALUES ('Cœur de Pirate', 'c ur de pirate')",
+        Map.of());
+    final UUID id = fiche("boeuf", "Boeuf", DATE);
+    jdbc.update(
+        "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom)"
+            + " VALUES (:id, 'j ai dit a ma s ur', 'J''ai dit à ma sœur')",
+        Map.of("id", id));
+
+    rejouerMigration();
+
+    assertEquals(
+        "coeur de pirate",
+        jdbc.queryForObject(
+            "SELECT nom_norm FROM artistes WHERE nom = 'Cœur de Pirate'", Map.of(), String.class));
+    assertEquals(
+        "j ai dit a ma soeur",
+        jdbc.queryForObject(
+            "SELECT artiste_norm FROM evenement_artistes WHERE evenement_id = :id",
+            Map.of("id", id),
+            String.class));
+  }
+
+  private static void rejouerMigration() throws IOException {
+    final String sql =
+        new ClassPathResource("db/migration/V116__cles_normalisees_ligatures.sql")
+            .getContentAsString(StandardCharsets.UTF_8);
+    jdbc.getJdbcOperations().execute(sql);
+  }
+}

@@ -60,6 +60,13 @@ final class TexteRapide {
   }
 
   /* package-private : utilisé par Normalisation (même package).
+   * Les ligatures n'ont pas de décomposition NFD : sans ce développement, la clé
+   * de salle les perd. */
+  static String developperLigatures(final String texte) {
+    return texte.replace("œ", "oe").replace("æ", "ae");
+  }
+
+  /* package-private : utilisé par Normalisation (même package).
    * Clé d'un nom ASCII en une passe ; null si un caractère n'est pas ASCII. */
   static String cleDepuisAscii(final String nom) {
     final int longueur = nom.length();
@@ -88,6 +95,8 @@ final class TexteRapide {
       case 'ł', 'Ł' -> "l";
       case 'đ', 'Đ' -> "d";
       case 'ŋ', 'Ŋ' -> "n";
+      case 'œ', 'Œ' -> "oe";
+      case 'æ', 'Æ' -> "ae";
       default -> null;
     };
   }

@@ -1048,4 +1048,38 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     controle.verifier();
     assertEquals(List.of(), actifs());
   }
+
+  @Test
+  void verifier_nomQuiPerdUneLettreLatineALaNormalisation_signaleEtRefermeUneFoisCorrige() {
+    final UUID salle = creerSalle();
+    final UUID fiche = evenementHeure(salle, "stra e", "20:00");
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, url, artiste_brut, salle_brut)"
+            + " VALUES (:id, 'eventim', 'u-lettre', 'Straße', 's')",
+        Map.of("id", fiche));
+
+    controle.verifier();
+
+    assertTrue(actifs().contains("cle_normalisee_lettre_perdue"));
+
+    jdbc.update(
+        "UPDATE observations SET artiste_brut = 'Strasse' WHERE url = 'u-lettre'", Map.of());
+    controle.verifier();
+
+    assertTrue(!actifs().contains("cle_normalisee_lettre_perdue"));
+  }
+
+  @Test
+  void verifier_nomAvecLigatureEtAccents_neSignaleAucuneLettrePerdue() {
+    final UUID salle = creerSalle();
+    final UUID fiche = evenementHeure(salle, "boeuf a l usine", "20:00");
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, url, artiste_brut, salle_brut)"
+            + " VALUES (:id, 'eventim', 'u-ligature', 'Bœuf à l’Usine', 's')",
+        Map.of("id", fiche));
+
+    controle.verifier();
+
+    assertTrue(!actifs().contains("cle_normalisee_lettre_perdue"));
+  }
 }

@@ -27,7 +27,19 @@ final class NormalisationReference {
   private static final Pattern DOLLAR = Pattern.compile("\\$");
   private static final Pattern ESPERLUETTE = Pattern.compile(" & ");
   private static final Map<Character, String> SUBSTITUTIONS_NFD =
-      Map.of('ø', "o", 'Ø', "o", 'ł', "l", 'Ł', "l", 'đ', "d", 'Đ', "d", 'ŋ', "n", 'Ŋ', "n");
+      Map.ofEntries(
+          Map.entry('ø', "o"),
+          Map.entry('Ø', "o"),
+          Map.entry('ł', "l"),
+          Map.entry('Ł', "l"),
+          Map.entry('đ', "d"),
+          Map.entry('Đ', "d"),
+          Map.entry('ŋ', "n"),
+          Map.entry('Ŋ', "n"),
+          Map.entry('œ', "oe"),
+          Map.entry('Œ', "oe"),
+          Map.entry('æ', "ae"),
+          Map.entry('Æ', "ae"));
 
   private NormalisationReference() {}
 
@@ -47,7 +59,10 @@ final class NormalisationReference {
   }
 
   static String normaliserSalleCle(final String nom) {
-    final String nfd = Normalizer.normalize(nom.toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+    final String nfd =
+        Normalizer.normalize(
+            nom.toLowerCase(Locale.ROOT).replace("œ", "oe").replace("æ", "ae"),
+            Normalizer.Form.NFD);
     return NON_ALPHANUM_STRICT.matcher(ACCENTS.matcher(nfd).replaceAll("")).replaceAll("");
   }
 

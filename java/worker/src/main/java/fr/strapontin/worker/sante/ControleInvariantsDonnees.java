@@ -30,6 +30,7 @@ final class ControleInvariantsDonnees {
   private final NamedParameterJdbcTemplate jdbc;
   private final PublicationAnomalies publication;
   private final ControleInvariantsComplementaires complementaires;
+  private final ControleClesNormalisees clesNormalisees;
 
   /* package-private : instancié par ControleIntegriteService. */
   ControleInvariantsDonnees(
@@ -37,6 +38,7 @@ final class ControleInvariantsDonnees {
     this.jdbc = jdbc;
     this.publication = new PublicationAnomalies(signalements);
     this.complementaires = new ControleInvariantsComplementaires(jdbc, signalements);
+    this.clesNormalisees = new ControleClesNormalisees(jdbc, signalements);
   }
 
   /**
@@ -63,6 +65,7 @@ final class ControleInvariantsDonnees {
         + publication.publier("salle_sans_ville", SALLE, sallesSansVille())
         + publication.publier(
             "artistes_meme_nom_sans_espaces", "artiste", artistesMemeNomSansEspaces())
+        + clesNormalisees.verifier()
         + complementaires.verifier();
   }
 

@@ -94,8 +94,7 @@ public class DeriveVolumeFetchService {
       return;
     }
 
-    LOG.warn(
-        "derive:volume typeJob={} volume={} mediane={}", typeJob, volumeCourant, mediane);
+    LOG.warn("derive:volume typeJob={} volume={} mediane={}", typeJob, volumeCourant, mediane);
     logsAdminWorker.inserer(
         "warn",
         "derive-volume",

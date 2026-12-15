@@ -81,7 +81,9 @@ public final class Normalisation {
     if (ascii != null) {
       return ascii;
     }
-    final String nfd = Normalizer.normalize(nom.toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+    final String nfd =
+        Normalizer.normalize(
+            TexteRapide.developperLigatures(nom.toLowerCase(Locale.ROOT)), Normalizer.Form.NFD);
     return NON_ALPHANUM_STRICT.matcher(ACCENTS.matcher(nfd).replaceAll("")).replaceAll("");
   }
 

@@ -204,4 +204,28 @@ class NormalisationTest {
   void normaliserCasse_articleEnMinuscule_conserveMinuscule() {
     assertEquals("Orchestre de Paris", Normalisation.normaliserCasse("ORCHESTRE DE PARIS"));
   }
+
+  @Test
+  void normaliserTexte_ligatures_developpeesEnDeuxLettres() {
+    assertEquals("boeuf a l usine", Normalisation.normaliserTexte("Bœuf à l’Usine"));
+    assertEquals("francoeur", Normalisation.normaliserTexte("Francœur"));
+    assertEquals("anyma presents aeden", Normalisation.normaliserTexte("Anyma Presents ÆDEN"));
+    assertEquals("oedipus rex", Normalisation.normaliserTexte("Œdipus Rex"));
+  }
+
+  @Test
+  void normaliserTexte_ligatureEtEcritureSansLigature_donnentLaMemeCle() {
+    assertEquals(
+        Normalisation.normaliserTexte("Cœur de Pirate"),
+        Normalisation.normaliserTexte("Coeur de Pirate"));
+    assertEquals(
+        Normalisation.normaliserTexte("Choeur et orchestre"),
+        Normalisation.normaliserTexte("Chœur et orchestre"));
+  }
+
+  @Test
+  void normaliserSalleCle_ligature_developpeeEnDeuxLettres() {
+    assertEquals("lecoeurdesvignes", Normalisation.normaliserSalleCle("Le Cœur des Vignes"));
+    assertEquals("aeroclub", Normalisation.normaliserSalleCle("Æroclub"));
+  }
 }
