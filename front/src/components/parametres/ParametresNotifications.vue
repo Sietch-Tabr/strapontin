@@ -61,13 +61,13 @@
           </div>
         </div>
 
-        <div v-if="pushSupporte" class="param-bloc">
+        <div v-if="push.pushSupporte" class="param-bloc">
           <h3 class="param-libelle">Push</h3>
-          <p v-if="!vapidDisponible" class="param-aide">
+          <p v-if="!push.vapidDisponible" class="param-aide">
             Les notifications push ne sont pas configurées (clé VAPID manquante
             dans la configuration admin).
           </p>
-          <p v-else-if="pushPermission === 'denied'" class="param-aide">
+          <p v-else-if="push.pushPermission === 'denied'" class="param-aide">
             Les notifications sont bloquées dans votre navigateur. Pour les
             activer, modifiez les permissions du site dans les paramètres de
             votre navigateur.
@@ -78,13 +78,13 @@
                 <input
                   type="checkbox"
                   :checked="canalPush"
-                  :disabled="pushEnCours"
+                  :disabled="push.pushEnCours"
                   @change="basculerPush($event)"
                 />
                 <span>Recevoir les notifications push</span>
               </label>
             </div>
-            <p v-if="nbAppareilsAbonnes === 0" class="param-aide">
+            <p v-if="push.nbAppareilsAbonnes === 0" class="param-aide">
               Aucun appareil n'est abonné : en cochant, vous activez les
               notifications sur cet appareil.
             </p>
@@ -106,8 +106,8 @@
                 <span>Concerts des salles suivies</span>
               </label>
             </div>
-            <p v-if="messagePush" class="alerte alerte-info" role="status">
-              {{ messagePush }}
+            <p v-if="push.messagePush" class="alerte alerte-info" role="status">
+              {{ push.messagePush }}
             </p>
           </template>
         </div>
@@ -146,17 +146,17 @@
       </form>
 
       <AppareilsPush
-        v-if="pushSupporte && vapidDisponible"
-        :abonnements="abonnements"
-        :endpoint-navigateur="endpointNavigateur"
-        :push-abonne="pushAbonne"
-        :push-non-enregistre="pushNonEnregistre"
-        :push-permission="pushPermission"
-        :push-en-cours="pushEnCours"
-        :test-en-cours="testEnCours"
-        @revoquer="revoquerAppareil"
+        v-if="push.pushSupporte && push.vapidDisponible"
+        :abonnements="push.abonnements"
+        :endpoint-navigateur="push.endpointNavigateur"
+        :push-abonne="push.pushAbonne"
+        :push-non-enregistre="push.pushNonEnregistre"
+        :push-permission="push.pushPermission"
+        :push-en-cours="push.pushEnCours"
+        :test-en-cours="push.testEnCours"
+        @revoquer="push.revoquerAppareil"
         @activer="activerSurCetAppareil"
-        @tester="testerPush"
+        @tester="push.testerPush"
       />
     </template>
     <DialogueConfirmation ref="dialogueConfirmation" />
@@ -167,18 +167,15 @@
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "ParametresNotifications" });
 
-import { ref, computed, watch, onMounted, onUnmounted } from "vue";
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
 import { useToasts } from "../../composables/useToasts.js";
 import DialogueConfirmation from "../DialogueConfirmation.vue";
 import EtatChargement from "../EtatChargement.vue";
 import AppareilsPush from "./AppareilsPush.vue";
 import { FREQUENCES, PLAGE_SILENCIEUSE } from "../../utils/notifications.js";
-import {
-  abonnerAppareil,
-  lireVapid,
-  pushPrisEnCharge,
-} from "../../composables/useAbonnementPush.js";
+import { lireVapid } from "../../composables/useAbonnementPush.js";
+import { useAppareilsPush } from "../../composables/useAppareilsPush.js";
 
 const { afficherToast } = useToasts();
 
@@ -218,27 +215,13 @@ watch(frequence, (valeur) => {
   }
 });
 
-const pushSupporte = ref(false);
-const vapidDisponible = ref(false);
-const pushPermission = ref("default");
-const endpointNavigateur = ref(null);
-// Appareils abonnés du compte, tous navigateurs confondus.
-const abonnements = ref([]);
-const nbAppareilsAbonnes = computed(() => abonnements.value.length);
-const pushAbonne = computed(
-  () =>
-    endpointNavigateur.value !== null &&
-    abonnements.value.some((a) => a.endpoint === endpointNavigateur.value),
-);
-const pushNonEnregistre = computed(
-  () => endpointNavigateur.value !== null && !pushAbonne.value,
-);
-const messagePush = ref("");
-const pushEnCours = ref(false);
-const testEnCours = ref(false);
-let swRegistration = null;
-let cleVapidPublique = null;
 const controleur = new AbortController();
+const push = reactive(
+  useAppareilsPush({
+    signal: controleur.signal,
+    apresRetrait: () => retirerPushSiAucunAppareil(),
+  }),
+);
 
 // Écart entre le formulaire et les dernières préférences enregistrées.
 const modifie = computed(
@@ -263,7 +246,7 @@ async function charger() {
     const [repConfig, vapid] = await Promise.all([
       appelApi("/api/user/config", { signal: controleur.signal }),
       lireVapid(controleur.signal),
-      chargerAbonnements(),
+      push.chargerAbonnements(),
     ]);
     if (repConfig.ok) {
       const config = await lireJson(repConfig);
@@ -276,47 +259,13 @@ async function charger() {
       notifNouvelleVersion.value = config.notifNouvelleVersion ?? false;
       enregistrees = instantane();
     }
-    vapidDisponible.value = vapid.disponible;
-    cleVapidPublique = vapid.clePublique;
-    await initialiserPush();
+    await push.initialiserPush(vapid);
   } catch (e) {
     if (e.name !== "AbortError") {
       afficherToast("Impossible de charger les notifications.", "erreur");
     }
   } finally {
     chargement.value = false;
-  }
-}
-
-async function chargerAbonnements() {
-  try {
-    const rep = await appelApi("/api/push/abonnements", {
-      signal: controleur.signal,
-    });
-    if (rep.ok) abonnements.value = await lireJson(rep);
-  } catch (e) {
-    if (e.name !== "AbortError") {
-      afficherToast("Impossible de charger les appareils push.", "erreur");
-    }
-  }
-}
-
-async function initialiserPush() {
-  if (!pushPrisEnCharge()) {
-    pushSupporte.value = false;
-    return;
-  }
-  pushSupporte.value = true;
-  pushPermission.value = Notification.permission;
-
-  if (vapidDisponible.value && pushPermission.value !== "denied") {
-    try {
-      swRegistration = await navigator.serviceWorker.ready;
-      const abonnement = await swRegistration.pushManager.getSubscription();
-      endpointNavigateur.value = abonnement?.endpoint ?? null;
-    } catch (_) {
-      endpointNavigateur.value = null;
-    }
   }
 }
 
@@ -340,10 +289,16 @@ async function sauvegarderNotifications() {
       return true;
     }
     const corps = await lireJson(rep);
-    afficherToast(corps.erreur || "Impossible d'enregistrer vos notifications.", "erreur");
+    afficherToast(
+      corps.erreur || "Impossible d'enregistrer vos notifications.",
+      "erreur",
+    );
   } catch (e) {
     if (e.name === "AbortError") return false;
-    afficherToast("Impossible d'enregistrer vos notifications. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible d'enregistrer vos notifications. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
   return false;
 }
@@ -378,31 +333,31 @@ function retirerPushDuFormulaire() {
 // reste cochée qu'une fois l'abonnement réussi ; décocher propose de révoquer cet appareil.
 async function basculerPush(evenement) {
   const coche = evenement.target.checked;
-  messagePush.value = "";
+  push.messagePush = "";
   if (coche) {
     const abouti = await activerPush();
     if (!abouti) evenement.target.checked = false;
     return;
   }
   retirerPushDuFormulaire();
-  if (pushAbonne.value) {
+  if (push.pushAbonne) {
     const confirme = await dialogueConfirmation.value?.demander({
       titre: "Révoquer aussi cet appareil ?",
       message:
         "Les notifications push sont décochées. Révoquer cet appareil le désabonne aussi ; sinon il reste abonné sans rien recevoir.",
       action: "Révoquer cet appareil",
     });
-    if (confirme) await desabonnerCetAppareil();
-  } else if (nbAppareilsAbonnes.value > 0) {
-    messagePush.value =
+    if (confirme) await push.desabonnerCetAppareil();
+  } else if (push.nbAppareilsAbonnes > 0) {
+    push.messagePush =
       "D'autres appareils restent abonnés : révoquez-les dans la liste ci-dessous pour les désabonner.";
   }
 }
 
 async function activerPush() {
   if (frequence.value === "jamais") frequence.value = "hebdomadaire";
-  if (nbAppareilsAbonnes.value === 0) {
-    const abonne = await abonnerPush();
+  if (push.nbAppareilsAbonnes === 0) {
+    const abonne = await push.abonnerPush();
     if (!abonne) return false;
   }
   notifArtistesPush.value = true;
@@ -411,7 +366,7 @@ async function activerPush() {
 }
 
 async function activerSurCetAppareil() {
-  const abonne = await abonnerPush();
+  const abonne = await push.abonnerPush();
   if (abonne && !canalPush.value) {
     afficherToast(
       "Cet appareil est abonné. Cochez « Recevoir les notifications push » pour choisir les contenus.",
@@ -420,133 +375,9 @@ async function activerSurCetAppareil() {
   }
 }
 
-async function abonnerPush() {
-  if (!swRegistration || !cleVapidPublique) {
-    messagePush.value =
-      "Les notifications push ne sont pas disponibles sur cet appareil.";
-    return false;
-  }
-  pushEnCours.value = true;
-  try {
-    const resultat = await abonnerAppareil(cleVapidPublique, controleur.signal);
-    if (resultat.statut === "refuse") {
-      pushPermission.value = resultat.permission;
-      return false;
-    }
-    if (resultat.statut === "ok") {
-      endpointNavigateur.value = resultat.endpoint;
-      await chargerAbonnements();
-      afficherToast("Notifications push activées.", "succes");
-      return true;
-    }
-    afficherToast(
-      resultat.message ||
-        "Impossible d'activer les notifications push sur cet appareil.",
-      "erreur",
-    );
-    return false;
-  } catch (_) {
-    afficherToast(
-      "Impossible d'activer les notifications push sur cet appareil.",
-      "erreur",
-    );
-    return false;
-  } finally {
-    pushEnCours.value = false;
-  }
-}
-
-/**
- * transmettre l'endpoint de l'appareil courant plutôt que de laisser le serveur
- * sélectionner arbitrairement le plus récent — sinon un utilisateur abonné sur plusieurs
- * appareils cliquant "Test" depuis l'un d'eux pouvait recevoir la notification sur un autre.
- */
-async function testerPush() {
-  testEnCours.value = true;
-  try {
-    let endpoint = null;
-    if (swRegistration) {
-      const abonnement = await swRegistration.pushManager.getSubscription();
-      endpoint = abonnement?.endpoint ?? null;
-    }
-    const rep = await appelApi("/api/push/tester", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ endpoint }),
-      signal: controleur.signal,
-    });
-    if (rep.ok) {
-      afficherToast("Notification de test envoyée.", "succes");
-    } else {
-      const corps = await lireJson(rep);
-      afficherToast(corps.erreur || "L'envoi n'a pas abouti.", "erreur");
-    }
-    await chargerAbonnements();
-    await retirerPushSiAucunAppareil();
-  } catch (_) {
-    afficherToast("Impossible d'envoyer la notification de test. Vérifiez votre connexion et réessayez.", "erreur");
-  } finally {
-    testEnCours.value = false;
-  }
-}
-
-async function desabonnerCetAppareil() {
-  pushEnCours.value = true;
-  try {
-    const abonnement = await swRegistration?.pushManager.getSubscription();
-    if (abonnement) {
-      await appelApi("/api/push", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endpoint: abonnement.endpoint }),
-        signal: controleur.signal,
-      });
-      await abonnement.unsubscribe();
-    }
-    endpointNavigateur.value = null;
-    document.cookie = "push_opt_in=; path=/; max-age=0; SameSite=Strict";
-    await chargerAbonnements();
-    await retirerPushSiAucunAppareil();
-    afficherToast("Cet appareil est désabonné.", "succes");
-  } catch (_) {
-    afficherToast(
-      "Impossible de désactiver les notifications push sur cet appareil.",
-      "erreur",
-    );
-  } finally {
-    pushEnCours.value = false;
-  }
-}
-
-async function revoquerAppareil(abonnement) {
-  try {
-    const rep = await appelApi("/api/push", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ endpoint: abonnement.endpoint }),
-      signal: controleur.signal,
-    });
-    if (!rep.ok) {
-      afficherToast("Impossible de révoquer cet appareil.", "erreur");
-      return;
-    }
-    if (abonnement.endpoint === endpointNavigateur.value) {
-      const local = await swRegistration?.pushManager.getSubscription();
-      await local?.unsubscribe();
-      endpointNavigateur.value = null;
-    }
-    await chargerAbonnements();
-    afficherToast("Appareil révoqué.", "succes");
-    await retirerPushSiAucunAppareil();
-  } catch (e) {
-    if (e.name === "AbortError") return;
-    afficherToast("Impossible de révoquer l'appareil. Vérifiez votre connexion et réessayez.", "erreur");
-  }
-}
-
 // Sans appareil, les cases push n'ont plus d'effet : elles sont décochées et enregistrées.
 async function retirerPushSiAucunAppareil() {
-  if (nbAppareilsAbonnes.value > 0 || !enregistrees) return;
+  if (push.nbAppareilsAbonnes > 0 || !enregistrees) return;
   const avait =
     enregistrees.notifArtistesPush ||
     enregistrees.notifSallesPush ||
@@ -560,7 +391,7 @@ async function retirerPushSiAucunAppareil() {
     notifNouvelleVersion: false,
   });
   if (rep.ok) {
-    messagePush.value =
+    push.messagePush =
       "Plus aucun appareil n'est abonné : les notifications push ont été désactivées.";
   }
 }
