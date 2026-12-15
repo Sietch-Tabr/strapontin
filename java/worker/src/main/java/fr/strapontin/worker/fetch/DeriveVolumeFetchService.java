@@ -36,9 +36,9 @@ public class DeriveVolumeFetchService {
   private static final int NB_EXECUTIONS_MOYENNE = 5;
 
   /**
-   * Profondeur de l'historique relu. La référence est la plus haute des médianes
-   * glissantes de cette période : une baisse qui dure ne devient pas la norme tant
-   * que le niveau d'avant la baisse reste dans la période.
+   * Profondeur de l'historique relu. La référence est la médiane de toute cette
+   * période : un cycle exceptionnel ne la relève pas, et une baisse reste signalée
+   * tant que les cycles d'avant la baisse font plus de la moitié de la période.
    */
   private static final int JOURS_HISTORIQUE = 14;
 
@@ -72,9 +72,9 @@ public class DeriveVolumeFetchService {
   }
 
   /**
-   * Compare le volume du cycle qui vient de réussir à la plus haute médiane
-   * glissante ({@value #NB_EXECUTIONS_MOYENNE} exécutions réussies consécutives)
-   * des {@value #JOURS_HISTORIQUE} derniers jours.
+   * Compare le volume du cycle qui vient de réussir à la médiane des exécutions
+   * réussies des {@value #JOURS_HISTORIQUE} derniers jours (au moins
+   * {@value #NB_EXECUTIONS_MOYENNE} exécutions requises).
    * @param typeJob type de job (ex. "fetch:region")
    * @param volumeCourant insertions + mises à jour du cycle qui réussit
    * @param avant horodatage du cycle courant (exclu de la moyenne)
@@ -86,7 +86,7 @@ public class DeriveVolumeFetchService {
       return;
     }
 
-    final double mediane = medianeDeReference(historique);
+    final double mediane = calculerMediane(historique);
     if (mediane < VOLUME_MOYEN_MIN_SIGNIFICATIF) {
       return;
     }
@@ -95,11 +95,7 @@ public class DeriveVolumeFetchService {
     }
 
     LOG.warn(
-        "derive:volume typeJob={} volume={} mediane{}={}",
-        typeJob,
-        volumeCourant,
-        NB_EXECUTIONS_MOYENNE,
-        mediane);
+        "derive:volume typeJob={} volume={} mediane={}", typeJob, volumeCourant, mediane);
     logsAdminWorker.inserer(
         "warn",
         "derive-volume",
@@ -107,23 +103,9 @@ public class DeriveVolumeFetchService {
             + typeJob
             + " volume="
             + volumeCourant
-            + " mediane"
-            + NB_EXECUTIONS_MOYENNE
-            + "="
+            + " mediane="
             + mediane,
         Map.of("typeJob", typeJob, "volume", volumeCourant, "medianeRecente", mediane));
-  }
-
-  // Historique du plus récent au plus ancien : une médiane par fenêtre de
-  // cycles consécutifs.
-  private static double medianeDeReference(final List<Integer> volumes) {
-    double reference = 0;
-    for (int debut = 0; debut + NB_EXECUTIONS_MOYENNE <= volumes.size(); debut++) {
-      reference =
-          Math.max(
-              reference, calculerMediane(volumes.subList(debut, debut + NB_EXECUTIONS_MOYENNE)));
-    }
-    return reference;
   }
 
   private static double calculerMediane(final List<Integer> volumes) {
