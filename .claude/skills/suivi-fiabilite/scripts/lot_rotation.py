@@ -55,7 +55,7 @@ def executer_sql(requete: str) -> str:
         fichier = Path(dossier) / f"requete_{os.getpid()}_{time.time_ns()}.sql"
         fichier.write_text(requete)
         resultat = subprocess.run(
-            [str(ACCES), "prod", "psql", str(fichier)],
+            [str(ACCES), "prod", "sql-lecture", str(fichier)],
             capture_output=True,
             text=True,
             timeout=90,

@@ -62,7 +62,7 @@ def executer_check(nom: str, borne: str | None = None) -> str:
 def _lancer(sql_local: Path, nom: str) -> str:
     if not ACCES.is_file():
         raise SystemExit(f"accès non configuré : {ACCES} introuvable (voir acces.exemple.sh)")
-    push_et_exec = run([str(ACCES), "prod", "psql", str(sql_local)])
+    push_et_exec = run([str(ACCES), "prod", "sql-lecture", str(sql_local)])
     if push_et_exec.returncode != 0:
         raise RuntimeError(
             f"exécution échouée pour {nom} : {push_et_exec.stderr.strip()}"

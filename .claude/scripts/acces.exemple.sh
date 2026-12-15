@@ -10,16 +10,29 @@
 #   acces.local.sh <cible> copier <fichier> <cible-dest> <fichier-dest>
 #                                                copie un fichier d'un conteneur à un autre
 #
+#   acces.local.sh <cible> lire "<commande>"     lecture seule : liste blanche de commandes (journalctl,
+#                                                grep, head, tail, sort, uniq, wc, cut, df, ls, systemctl
+#                                                list-timers, pct exec <conteneur> -- ...), tubes seuls,
+#                                                chemins limités aux journaux et au dossier applicatif
+#   acces.local.sh <cible> sql-lecture <f.sql>   SQL de lecture seule (mots-clés d'écriture refusés,
+#                                                transaction PostgreSQL en lecture seule)
+#   acces.local.sh prod api-eventim <json-b64>   recherche publique Eventim depuis le conteneur
+#   acces.local.sh prod tm-attractions <id>...   noms d'attractions Ticketmaster ; la clé est déchiffrée
+#                                                dans le conteneur et n'en sort jamais
+#
+# Les opérations lire, sql-lecture, api-eventim et tm-attractions n'écrivent rien : elles sont
+# autorisées d'avance dans .claude/settings.local.json. exec, psql et copier restent gardées.
+#
 # Cibles : prod, dev (et hote pour l'hôte lui-même).
 
 set -euo pipefail
 
 cible="${1:?cible manquante (prod, dev, hote)}"
-operation="${2:?opération manquante (exec, psql, copier)}"
+operation="${2:?opération manquante (exec, psql, copier, lire, sql-lecture, api-eventim, tm-attractions)}"
 shift 2
 
 case "$operation" in
-  exec | psql | copier)
+  exec | psql | copier | lire | sql-lecture | api-eventim | tm-attractions)
     echo "acces.local.sh non configuré : implémenter '$operation' pour la cible '$cible'." >&2
     exit 2
     ;;

@@ -21,30 +21,30 @@ from pathlib import Path
 
 ACCES = Path(__file__).resolve().parents[3] / "scripts" / "acces.local.sh"
 
-# Exécuté sur le LXC prod : curl par défaut, jamais urllib ni un UA personnalisé.
-SCRIPT_DISTANT = r"""
-import json, subprocess, sys, urllib.parse
-p = json.loads(sys.argv[1])
-q = urllib.parse.urlencode({"webId": "web__eventim-fr", "language": "fr", "search_term": p["terme"],
-                            "date_from": p["du"], "date_to": p["au"], "sort": "DateAsc", "top": 50})
-sortie = subprocess.run(["curl", "-s", "--max-time", "30",
-    "https://public-api.eventim.com/websearch/search/api/exploration/v1/products?" + q],
-    capture_output=True, text=True).stdout
-try:
-    r = json.loads(sortie)
-except Exception:
-    print(json.dumps({"erreur": sortie[:120]})); sys.exit(0)
-produits = []
-for x in r.get("products", []):
-    # L'API range désormais date et lieu sous typeAttributes.liveEntertainment (constaté le 30/11/2026).
-    spectacle = (x.get("typeAttributes") or {}).get("liveEntertainment") or {}
-    nom_lieu = (spectacle.get("location") or {}).get("name")
-    lieux = [nom_lieu] if nom_lieu else [v.get("name") for v in x.get("venues", []) if v.get("name")]
-    produits.append({"id": str(x.get("productId")), "nom": x.get("name"), "statut": x.get("status"),
-                     "debut": spectacle.get("startDate") or x.get("startDate"), "lieux": lieux,
-                     "lien": str(x.get("link"))})
-print(json.dumps({"total": r.get("totalResults"), "produits": produits}))
-"""
+def interroger_api(terme: str, du: str, au: str) -> dict:
+    """Recherche Eventim via l'opération api-eventim (exécutée depuis le LXC prod)."""
+    if not ACCES.is_file():
+        raise SystemExit(f"accès non configuré : {ACCES} introuvable")
+    parametres = json.dumps({"terme": terme, "du": du, "au": au})
+    # Paramètres en base64 : l'opération api-eventim n'accepte qu'un jeton sans guillemets.
+    parametres_b64 = base64.b64encode(parametres.encode()).decode()
+    resultat = subprocess.run(
+        [str(ACCES), "prod", "api-eventim", parametres_b64],
+        capture_output=True,
+        text=True,
+        timeout=90,
+        stdin=subprocess.DEVNULL,
+        check=False,
+    )
+    try:
+        donnees = json.loads(resultat.stdout.strip().splitlines()[-1])
+    except (IndexError, json.JSONDecodeError) as erreur:
+        raise RuntimeError(
+            f"réponse illisible : {resultat.stdout[:200]} {resultat.stderr[:200]}"
+        ) from erreur
+    if "erreur" in donnees:
+        raise RuntimeError(f"API Eventim : {donnees['erreur']}")
+    return donnees
 
 
 def main() -> int:
@@ -59,29 +59,10 @@ def main() -> int:
 
     if not ACCES.is_file():
         raise SystemExit(f"accès non configuré : {ACCES} introuvable")
-    parametres = json.dumps({"terme": args.terme, "du": args.du, "au": args.au})
-    code = base64.b64encode(SCRIPT_DISTANT.encode()).decode()
-    # Paramètres en base64 : une apostrophe dans le terme casserait les guillemets du shell distant.
-    parametres_b64 = base64.b64encode(parametres.encode()).decode()
-    commande = (
-        f"echo {code} | base64 -d > /tmp/eventim_produits.py && "
-        f'python3 /tmp/eventim_produits.py "$(echo {parametres_b64} | base64 -d)"; '
-        "rm -f /tmp/eventim_produits.py"
-    )
-    resultat = subprocess.run(
-        [str(ACCES), "prod", "exec", commande],
-        capture_output=True,
-        text=True,
-        timeout=90,
-        stdin=subprocess.DEVNULL,
-    )
     try:
-        donnees = json.loads(resultat.stdout.strip().splitlines()[-1])
-    except (IndexError, json.JSONDecodeError):
-        print("réponse illisible :", resultat.stdout[:200], resultat.stderr[:200])
-        return 1
-    if "erreur" in donnees:
-        print("API Eventim :", donnees["erreur"])
+        donnees = interroger_api(args.terme, args.du, args.au)
+    except RuntimeError as erreur:
+        print(erreur)
         return 1
     print(f"{donnees['total']} résultat(s) pour « {args.terme} »")
     for p in donnees["produits"]:

@@ -66,7 +66,7 @@ def executer_lot(nom: str, curseur: str, lot: int) -> str:
     fichier_tmp.write_text(requete)
     if not ACCES.is_file():
         raise SystemExit(f"accès non configuré : {ACCES} introuvable (voir acces.exemple.sh)")
-    push_et_exec = run([str(ACCES), "prod", "psql", str(fichier_tmp)])
+    push_et_exec = run([str(ACCES), "prod", "sql-lecture", str(fichier_tmp)])
     if push_et_exec.returncode != 0:
         raise RuntimeError(
             f"exécution échouée pour {nom} : {push_et_exec.stderr.strip()}"

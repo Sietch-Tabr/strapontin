@@ -3,7 +3,7 @@
 
 Artistes : libellé Wikidata (fr, en ou mul, lu sur WDQS v2 en une requête par lot) et nom Deezer comparés au nom suivi ;
 un identifiant Deezer à moins de 2 000 fans est signalé (cas Sellig : homonyme
-exact peu suivi). Salles : libellé Wikidata et écart entre la position stockée
+exact peu suivi). Salles : libellé Wikidata, entité administrative P131 et écart entre la position stockée
 et le P625 (signalé au-delà de 500 m, sans position Wikidata comparable = A VOIR).
 
 Usage :
@@ -124,6 +124,35 @@ def distance_metres(lat1: float, lon1: float, lat2: float, lon2: float) -> float
     return 12742000 * math.asin(math.sqrt(a))
 
 
+def communes_p131(identifiants: list[str]) -> dict[str, list[str]]:
+    """Libellés (fr) de l'entité administrative P131 de chaque entité, en une requête WDQS v2."""
+    valeurs = " ".join(f"wd:{i}" for i in sorted(set(identifiants)) if re.fullmatch(r"Q[0-9]+", i))
+    if not valeurs:
+        return {}
+    requete = (
+        "SELECT ?item ?lab WHERE { VALUES ?item { " + valeurs + " } ?item wdt:P131 ?p . "
+        'OPTIONAL { ?p rdfs:label ?lab . FILTER(LANG(?lab)="fr") } }'
+    )
+    for tentative in range(3):
+        sortie = subprocess.run(
+            ["curl", "-s", "--max-time", "40", "-A", AGENT, "-G", URL_WDQS_V2,
+             "--data-urlencode", f"query={requete}", "-H", "Accept: application/sparql-results+json"],
+            capture_output=True, text=True, check=False,
+        )
+        try:
+            lignes = json.loads(sortie.stdout)["results"]["bindings"]
+            break
+        except (ValueError, KeyError):
+            time.sleep(3 * (tentative + 1))
+    else:
+        return {}
+    resultat: dict[str, list[str]] = {}
+    for ligne in lignes:
+        identifiant = ligne["item"]["value"].rsplit("/", 1)[-1]
+        resultat.setdefault(identifiant, []).append(ligne.get("lab", {}).get("value", "?"))
+    return resultat
+
+
 def verifier_artistes(lignes: list[list[str]]) -> None:
     entites = entites_wikidata([c[2] for c in lignes if len(c) >= 4 and c[2]])
     for cellules in lignes:
@@ -168,6 +197,7 @@ def positions_salles(identifiants: list[str]) -> dict[str, tuple[float, float]]:
 def verifier_salles(lignes: list[list[str]]) -> None:
     positions = positions_salles([c[0] for c in lignes if len(c) >= 5])
     entites = entites_wikidata([c[4] for c in lignes if len(c) >= 5 and c[4]])
+    communes = communes_p131([c[4] for c in lignes if len(c) >= 5 and c[4]])
     for cellules in lignes:
         if len(cellules) < 5:
             continue
@@ -185,10 +215,16 @@ def verifier_salles(lignes: list[list[str]]) -> None:
             motifs.append("position non comparable")
         elif ecart > SEUIL_POSITION_METRES:
             motifs.append(f"écart de position {round(ecart)} m")
+        labels_p131 = communes.get(wikidata, []) if wikidata else []
+        mots_ville = {m for m in normaliser(ville).split() if len(m) > 3}
+        if wikidata and labels_p131 and not any(
+            mots_ville & set(normaliser(label).split()) for label in labels_p131
+        ):
+            motifs.append("P131 sans mot commun avec la ville (à relire)")
         etat = "OK " if not motifs else "A VOIR "
         texte_ecart = "?" if ecart is None else round(ecart)
         print(
-            f"{etat}{nom} | {ville} {dept} | wd {wikidata}={nom_wikidata} | écart {texte_ecart} m {'; '.join(motifs)}",
+            f"{etat}{nom} | {ville} {dept} | wd {wikidata}={nom_wikidata} | P131={labels_p131} | écart {texte_ecart} m {'; '.join(motifs)}",
             flush=True,
         )
 

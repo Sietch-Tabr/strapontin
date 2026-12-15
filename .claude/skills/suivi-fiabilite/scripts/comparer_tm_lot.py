@@ -3,29 +3,23 @@
 nom de l'attraction Ticketmaster (GET /attractions/{id}.json).
 
 Usage :
-    python3 decrypt_config.py TICKETMASTER_API_KEY "$TMPDIR/cle_tm.txt"   # accord explicite requis
-    python3 comparer_tm_lot.py "$TMPDIR/cle_tm.txt"                        # lot du snapshot
-    python3 comparer_tm_lot.py "$TMPDIR/cle_tm.txt" --disjoint             # lot disjoint (subagent)
+    python3 comparer_tm_lot.py             # lot du snapshot
+    python3 comparer_tm_lot.py --disjoint  # lot disjoint (subagent)
 
-La clé n'est jamais affichée et le fichier de clé est supprimé à la fin, y compris
-en cas d'erreur. Cadence : 300 ms entre deux appels.
+La clé TM est déchiffrée et utilisée sur le LXC prod par l'opération tm-attractions de
+acces.local.sh : elle n'arrive jamais sur ce poste (ni affichée, ni écrite dans un fichier).
+Cadence : 300 ms entre deux appels, côté LXC.
 """
 
 import argparse
-import json
-import sys
 import re
-import time
+import subprocess
+import sys
 import unicodedata
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # lancement possible avec python3 -I
 import lot_rotation as lot
-
-DELAI_SECONDES = 0.3
 
 
 def normaliser(texte: str) -> str:
@@ -43,51 +37,46 @@ def identifiants_tm(noms: list[str]) -> list[tuple[str, str]]:
     return [(c[0], c[1]) for c in lot.lignes_psql(sortie) if len(c) == 2 and c[1]]
 
 
-def nom_attraction(identifiant: str, cle: str) -> str:
-    adresse = (
-        f"https://app.ticketmaster.com/discovery/v2/attractions/{identifiant}.json"
-        f"?apikey={urllib.parse.quote(cle)}&locale=*"
+def noms_attractions(identifiants: list[str]) -> dict[str, str]:
+    """Nom Ticketmaster de chaque attraction, lu sur le LXC (une seule connexion)."""
+    resultat = subprocess.run(
+        [str(lot.ACCES), "prod", "tm-attractions", *identifiants],
+        capture_output=True,
+        text=True,
+        timeout=60 + 2 * len(identifiants),
+        stdin=subprocess.DEVNULL,
+        check=False,
     )
-    for _ in range(3):
-        try:
-            with urllib.request.urlopen(adresse, timeout=30) as reponse:
-                return json.load(reponse).get("name") or ""
-        except urllib.error.HTTPError as erreur:
-            if erreur.code == 429:
-                time.sleep(3)
-                continue
-            return f"HTTP {erreur.code}"
-        except Exception as erreur:
-            return "erreur " + str(erreur)[:40]
-    return "HTTP 429"
+    if resultat.returncode != 0:
+        raise SystemExit(f"tm-attractions a échoué : {resultat.stderr.strip()[:200]}")
+    noms = {}
+    for ligne in resultat.stdout.splitlines():
+        identifiant, _, nom = ligne.partition("|")
+        noms[identifiant] = nom
+    return noms
 
 
 def main() -> None:
     parseur = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parseur.add_argument("fichier_cle", type=Path)
     parseur.add_argument(
         "--disjoint",
         action="store_true",
         help="comparer le lot suivant celui du snapshot",
     )
     arguments = parseur.parse_args()
-    try:
-        cle = arguments.fichier_cle.read_text().strip()
-        lignes = (
-            lot.lot_disjoint("artistes")
-            if arguments.disjoint
-            else lot.lot_snapshot("artistes")
-        )
-        noms = [c[1] for c in lignes if len(c) >= 2]
-        paires = identifiants_tm(noms)
-        print(f"{len(paires)} artistes avec identifiant TM sur {len(noms)}")
-        for nom, identifiant in paires:
-            nom_tm = nom_attraction(identifiant, cle)
-            etat = "OK " if normaliser(nom_tm) == normaliser(nom) else "A VOIR "
-            print(f"{etat}{nom} | {identifiant} | TM={nom_tm}")
-            time.sleep(DELAI_SECONDES)
-    finally:
-        arguments.fichier_cle.unlink(missing_ok=True)
+    lignes = (
+        lot.lot_disjoint("artistes")
+        if arguments.disjoint
+        else lot.lot_snapshot("artistes")
+    )
+    noms = [c[1] for c in lignes if len(c) >= 2]
+    paires = identifiants_tm(noms)
+    print(f"{len(paires)} artistes avec identifiant TM sur {len(noms)}")
+    noms_tm = noms_attractions([identifiant for _, identifiant in paires]) if paires else {}
+    for nom, identifiant in paires:
+        nom_tm = noms_tm.get(identifiant, "absent de la réponse")
+        etat = "OK " if normaliser(nom_tm) == normaliser(nom) else "A VOIR "
+        print(f"{etat}{nom} | {identifiant} | TM={nom_tm}")
 
 
 if __name__ == "__main__":
