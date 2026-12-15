@@ -54,6 +54,9 @@
     <p class="auth-lien-secondaire">
       <RouterLink to="/forgot-password">Mot de passe oublié ?</RouterLink>
     </p>
+    <p class="auth-lien-secondaire">
+      <RouterLink to="/forgot-username">Identifiant oublié ?</RouterLink>
+    </p>
   </AuthLayout>
 </template>
 

@@ -158,4 +158,18 @@ class RateLimitingLoginFilterTest {
     verify(respLogin, never()).setStatus(429);
     verify(respReset, never()).setStatus(429);
   }
+
+  @Test
+  void doFilter_identifiantOublieAuDelaDeQuinzeDemandes_retourne429() throws Exception {
+    final FilterChain chain = mock(FilterChain.class);
+    final String ip = "10.0.0.31";
+    for (int i = 0; i < 15; i++) {
+      filtre.doFilter(requete("POST", "/api/auth/forgot-username", ip), reponse(), chain);
+    }
+
+    final HttpServletResponse resp = reponse();
+    filtre.doFilter(requete("POST", "/api/auth/forgot-username", ip), resp, chain);
+
+    verify(resp).setStatus(429);
+  }
 }

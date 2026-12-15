@@ -47,6 +47,21 @@ public class VerificationRepository {
   }
 
   /**
+   * @param email adresse déjà normalisée (minuscules)
+   * @return l'identifiant de connexion du compte de cette adresse, s'il existe
+   */
+  public Optional<String> identifiantPourEmail(final String email) {
+    Objects.requireNonNull(email);
+    return jdbc
+        .queryForList(
+            "SELECT username FROM users WHERE lower(email) = :email AND username IS NOT NULL",
+            Map.of(CLE_EMAIL, email),
+            String.class)
+        .stream()
+        .findFirst();
+  }
+
+  /**
    * Supprime les entrées de vérification pour un identifiant donné.
    *
    * @param identifiant préfixe/identifiant de la vérification (ex. {@code

@@ -185,6 +185,14 @@ class SecurityConfigurationRoutesDevTest {
   }
 
   @Test
+  void identifiantOublie_sansSession_traverseLaSecurite() throws Exception {
+    final MockMvc mvc = mvc(ChaineSansProfilDev.class);
+
+    assertTraverse(mvc, post("/api/auth/forgot-username").with(csrf()));
+    assertTraverse(mvc, get("/forgot-username"));
+  }
+
+  @Test
   void administrationEtApi_surToutProfil_restentProtegees() throws Exception {
     for (final Class<?> configuration :
         new Class<?>[] {ChaineSansProfilDev.class, ChaineProfilDev.class}) {

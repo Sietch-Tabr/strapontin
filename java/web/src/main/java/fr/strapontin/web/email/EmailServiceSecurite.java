@@ -72,6 +72,48 @@ public class EmailServiceSecurite {
   }
 
   /**
+   * Rappelle son identifiant de connexion à l'utilisateur qui l'a oublié.
+   *
+   * @param email l'adresse du compte
+   * @param identifiant l'identifiant de connexion
+   */
+  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  public void envoyerIdentifiantOublie(final String email, final String identifiant) {
+    final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
+    if (ctx.isEmpty()) {
+      LOG.warn("RESEND_API_KEY absent — email identifiant oublié non envoyé");
+      return;
+    }
+
+    final String corps = EmailTemplatesSecurite.identifiantOublie(identifiant, ctx.get().baseUrl());
+
+    final String texte =
+        """
+        Votre identifiant
+
+        Vous avez demandé à retrouver votre identifiant de connexion à Strapontin :
+
+        %s
+
+        Connexion : %s/login
+
+        Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.
+        """
+            .formatted(identifiant, ctx.get().baseUrl());
+
+    try {
+      emailSender.envoyer(
+          ctx.get(), email, ctx.get().expediteur(), "Votre identifiant de connexion", corps, texte);
+      LOG.info(
+          "Email identifiant oublié envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
+    } catch (Exception e) {
+      LOG.error(
+          "Échec envoi identifiant oublié : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
+    }
+  }
+
+  /**
    * Alerte un utilisateur qu'une connexion depuis un appareil jamais vu a
    * été détectée sur son compte.
    *

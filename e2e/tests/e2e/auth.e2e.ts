@@ -184,6 +184,53 @@ test.describe("Scénario: API auth — endpoints Vue", () => {
     await ctx.close();
   });
 
+  test("api_forgot_username_retourne_200_email_inconnu", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: undefined });
+    const rep = await ctx.request.post("/api/auth/forgot-username", {
+      data: { email: "inconnu@inexistant.fr" },
+    });
+    expect(rep.status()).toBe(200);
+    expect(await rep.json()).toEqual({ succes: true });
+    await ctx.close();
+  });
+
+  test("login_lienIdentifiantOublie_ouvreLaPageDeRecuperation", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ storageState: undefined });
+    const page = await ctx.newPage();
+    await page.goto("/login");
+    await page.getByRole("link", { name: "Identifiant oublié ?" }).click();
+    await expect(page).toHaveURL(/forgot-username/);
+    await expect(page.getByRole("heading", { name: "Identifiant oublié" })).toBeVisible();
+    await ctx.close();
+  });
+
+  test("forgotUsername_soumissionNormale_afficheSucces", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: undefined });
+    const page = await ctx.newPage();
+    await page.goto("/forgot-username");
+    await page.fill("#email", "inconnu@inexistant.fr");
+    await page.click('button[type="submit"]');
+    await expect(page.locator(".alerte-succes")).toBeVisible();
+    await expect(page.locator(".alerte-erreur")).not.toBeVisible();
+    await ctx.close();
+  });
+
+  test("forgotUsername_echecReseau_afficheErreurDistinctDuSucces", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ storageState: undefined });
+    const page = await ctx.newPage();
+    await page.goto("/forgot-username");
+    await page.route("**/api/auth/forgot-username", (route) => route.abort());
+    await page.fill("#email", "quelconque@exemple.fr");
+    await page.click('button[type="submit"]');
+    await expect(page.locator(".alerte-erreur")).toBeVisible();
+    await expect(page.locator(".alerte-succes")).not.toBeVisible();
+    await ctx.close();
+  });
+
   test("page_reset_password_sans_token_redirige_vers_forgot", async ({
     browser,
   }) => {

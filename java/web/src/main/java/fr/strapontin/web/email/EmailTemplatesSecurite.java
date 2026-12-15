@@ -53,6 +53,35 @@ final class EmailTemplatesSecurite {
   }
 
   /**
+   * Rappel de l'identifiant de connexion à son titulaire.
+   *
+   * @param identifiant l'identifiant de connexion du compte
+   * @param baseUrl l'URL publique de base de l'application
+   * @return le HTML de l'email de rappel
+   */
+  /* package-private : appelé par EmailServiceSecurite (même package). */
+  static String identifiantOublie(final String identifiant, final String baseUrl) {
+    final String corps =
+        """
+        <p style="color: %s; margin: 0 0 24px">
+          Vous avez demandé à retrouver votre identifiant de connexion :
+        </p>
+        <p style="color: %s; font-size: 20px; font-weight: bold; margin: 0 0 24px">%s</p>
+        %s
+        <p style="color: %s; font-size: 13px; margin-top: 24px">
+          Si vous n'êtes pas à l'origine de cette demande, ignorez cet email.
+        </p>
+        """
+            .formatted(
+                EmailTemplates.C_TEXTE,
+                EmailTemplates.C_TEXTE,
+                EmailTemplates.e(identifiant),
+                EmailTemplates.bouton(baseUrl + "/login", "Me connecter →"),
+                EmailTemplates.C_MUTE);
+    return EmailTemplates.envelopper("Votre identifiant", corps, baseUrl);
+  }
+
+  /**
    * @param instant moment à décrire
    * @return la date et l'heure de Paris, lisibles dans un e-mail
    */

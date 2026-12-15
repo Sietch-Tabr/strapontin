@@ -184,10 +184,12 @@ public class SecurityConfiguration {
         .requestMatchers(
             "/api/auth/login",
             "/api/auth/forgot-password",
+            "/api/auth/forgot-username",
             "/api/auth/reset-password",
             "/api/auth/type-token")
         .permitAll()
-        .requestMatchers("/login", "/forgot-password", "/reset-password", "/setup")
+        .requestMatchers(
+            "/login", "/forgot-password", "/forgot-username", "/reset-password", "/setup")
         .permitAll()
         .requestMatchers("/api/setup")
         .permitAll()
