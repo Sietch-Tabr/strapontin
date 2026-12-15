@@ -65,9 +65,8 @@ test.describe("Toasts (Popover API)", () => {
 
   test("toast auto-dismiss après 4 s", async ({ page }) => {
     await soumettreDepartements(page);
-    // Délai réel du toast succès : 5000ms (useToasts.js delaiParType) — marge portée à 12s
-    // (au lieu de 8s) pour absorber la latence réseau/rendu sous charge parallèle complète de la
-    // suite (jalon 2.6.4, volume de tests fortement accru), sans changer le comportement vérifié.
+    // Délai réel du toast succès : 5000ms (useToasts.js delaiParType) ; marge de 12s pour absorber
+    // la latence réseau/rendu d'une suite complète en parallèle.
     await expect(page.locator(".alerte-succes").first()).toBeHidden({
       timeout: 12000,
     });

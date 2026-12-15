@@ -4,8 +4,8 @@ import { test, expect } from "@playwright/test";
 // mais le bundle JS principal échoue (service worker pas encore actif / réseau coupé juste
 // après). Sans le filet de secours inline (front/index.html), #app reste vide indéfiniment :
 // écran noir sans message. Simulé ici en bloquant les assets JS tout en laissant le document
-// charger normalement — reproduit fidèlement l'échec de fetch décrit dans le ticket sans
-// dépendre du cache réel du service worker (non déterministe en E2E).
+// charger normalement : reproduit l'échec de fetch sans dépendre du cache réel du service worker
+// (non déterministe en E2E).
 test.describe("Scénario: PWA — filet de secours hors-ligne au premier lancement", () => {
   test("pwa_bundleJsInaccessible_afficheMessageHorsLigneApresDelai", async ({
     page,
@@ -18,9 +18,8 @@ test.describe("Scénario: PWA — filet de secours hors-ligne au premier lanceme
     // #app doit rester vide tant que le délai n'est pas écoulé (pas de faux positif immédiat)
     await expect(page.locator("#app")).toBeEmpty();
 
-    // Délai réel du filet de secours : 4000ms (offline-fallback.js) — marge portée à 10s (au
-    // lieu de 6s) pour absorber la contention CPU/réseau sous charge parallèle complète de la
-    // suite (jalon 2.6.4, volume de tests fortement accru), sans changer le comportement vérifié.
+    // Délai réel du filet de secours : 4000ms (offline-fallback.js) ; marge de 10s pour absorber
+    // la contention CPU/réseau d'une suite complète en parallèle.
     await expect(
       page.getByRole("heading", { name: "Vous êtes hors ligne" }),
     ).toBeVisible({ timeout: 10000 });

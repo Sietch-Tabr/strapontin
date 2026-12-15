@@ -312,13 +312,8 @@ test.describe("Scénario: catalogue — signalement salle manquante", () => {
 });
 
 test.describe("Scénario: découverte — rate-limit fetch global", () => {
-  // POST /api/decouverte/fetcher est déjà restreint à ROLE_ADMIN (SecurityConfiguration, depuis
-  // 2.5.0) — ce n'est donc pas n'importe quel utilisateur qui pouvait le déclencher, contrairement
-  // à la description initiale du ticket. Le rate-limit reste une défense en profondeur utile :
-  // ignore requete.depts() et déclenche le même fetch global que le bouton admin "Relance
-  // manuelle globale", sans quoi un admin cliquant plusieurs fois de suite (ou un script)
-  // pouvait consommer le quota TM inutilement. Bucket partagé par tous les appelants (pas par
-  // IP) : restreint à chromium pour ne pas l'épuiser depuis plusieurs navigateurs en parallèle.
+  // Le fetch global lancé par cet appel (comme « Relance manuelle globale ») consommerait le quota
+  // TM à chaque clic : bucket partagé par tous les appelants, donc chromium seul pour ne pas l'épuiser.
   test.use({ storageState: FICHIER_AUTH_ADMIN });
 
   test("api_decouverte_fetcher_appelsRepetes_retourne429", async ({

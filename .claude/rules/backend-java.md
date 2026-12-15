@@ -21,7 +21,7 @@ paths:
 
 - Le hook de formatage post-Edit strip les imports inutilisés au moment exact de l'Edit — ne jamais ajouter un import dans un Edit séparé de son usage (l'un avant que l'usage existe, l'un après sans le réajouter).
 - `@Autowired` explicite dès qu'une classe Spring a plus d'un constructeur.
-- `CAST(:param AS uuid)` avec `NamedParameterJdbcTemplate` — jamais `::uuid` (non supporté par le driver de paramètres nommés).
+- `CAST(:param AS uuid)` avec `NamedParameterJdbcTemplate` par convention : Spring 7.1.0 laisse `::type` intact (`:v::uuid` devient `?::uuid`, mesuré avec `NamedParameterUtils`), et le code contient déjà `role::text`.
 
 ## Paramètres nuls et empreintes de journal (3.2.2)
 
@@ -30,7 +30,7 @@ paths:
 
 ## JDBC, Spring et conception
 
-- **Paramètres nommés** : `NamedParameterJdbcTemplate` lit `::type` comme le paramètre `:type`. Écrire `CAST(col AS type)` et `CAST(:param AS type)` ; une comparaison d'enum est `col = CAST(:param AS mon_enum)`, jamais un `String` nu contre une colonne enum. `IN (:ids)` contre une colonne `uuid` reçoit une `List<UUID>` ou un `Set<UUID>`, jamais `.map(UUID::toString)` (`uuid = character varying`). Un test qui ne seed aucune ligne réelle avant ce `DELETE` ne prouve rien.
+- **Paramètres nommés** : écrire `CAST(col AS type)` et `CAST(:param AS type)` (convention de lisibilité, voir plus haut) ; une comparaison d'enum est `col = CAST(:param AS mon_enum)`, jamais un `String` nu contre une colonne enum. `IN (:ids)` contre une colonne `uuid` reçoit une `List<UUID>` ou un `Set<UUID>`, jamais `.map(UUID::toString)` (`uuid = character varying`). Un test qui ne seed aucune ligne réelle avant ce `DELETE` ne prouve rien.
 - **Requête modifiée ou ajoutée dans un job** : la chronométrer sur la copie de prod du dev (`.claude/scripts/acces.local.sh dev psql fichier.sql`, `\timing on`, `SET statement_timeout`), version d'origine puis nouvelle ; les tests Java ne voient pas les volumes (une fonction de fenêtre sur une jointure est passée de 3,8 s à plus de 280 s). Préférer filtrer ou compter en Java. Déclencher les jobs un par un, en attendant la fin de chacun (`fetch_jobs.derniere_exec`).
 - **Cycle de beans** : une classe `@Configuration` qui porte un bean d'infrastructure très partagé (`ObjectMapper`, `RestClient`, `NamedParameterJdbcTemplate`) et une dépendance de constructeur risque un cycle (`BeanCurrentlyInCreationException`, invisible des tests sans `@SpringBootTest` complet) : extraire le bean dans une `@Configuration` sans constructeur. Seul le déploiement dev, avec lecture des logs de démarrage, le révèle.
 - **Constructeur de plus de 7 arguments environ** : sous-records cohérents (`LieuBrut`, `InfosVente`) ou constructeur nommé, fabrique de test plutôt qu'un constructeur de commodité ; migrer les appelants, jamais une surcharge pour éviter de toucher les tests.
