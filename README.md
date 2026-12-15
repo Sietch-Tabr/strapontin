@@ -24,7 +24,7 @@ Ne ratez plus les concerts de vos artistes préférés. Strapontin agrège autom
 
 **Notifications**
 
-- Email ou notification push, à chaque nouvelle date ou en récapitulatif quotidien (8h)
+- Email ou notification push, à chaque nouvelle date ou en récapitulatif quotidien (12h) ou hebdomadaire (dimanche 12h)
 
 **Interface**
 
