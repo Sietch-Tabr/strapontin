@@ -138,6 +138,20 @@
   font-weight: 500;
   margin-bottom: var(--espace-2);
 }
+.param-libelle-ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-4);
+  margin-bottom: var(--espace-2);
+}
+.param-libelle-ligne .param-libelle {
+  margin-bottom: 0;
+}
+.config-groupe-item {
+  border-top: 1px solid var(--border);
+  margin-top: var(--espace-6);
+  padding-top: var(--espace-6);
+}
 .param-aide {
   font-size: var(--texte-xs);
   color: var(--fg-muted);
