@@ -13,6 +13,7 @@ TM SEUL (aucune observation Eventim : à corroborer sur le site de la salle). Le
 """
 
 import argparse
+import datetime
 import re
 import sys
 import unicodedata
@@ -77,7 +78,27 @@ def observations(identifiants: list[str]) -> dict[str, dict]:
 
 def termes(titre: str) -> list[str]:
     mots = [m for m in titre.split() if len(m) > 1]
-    return [" ".join(mots)[:40], " ".join(mots[:2])]
+    utiles = [m for m in mots if m not in {"and", "et", "the"}]  # le « & » du titre disparaît
+    return [" ".join(mots)[:40], " ".join(utiles)[:40], " ".join(mots[:2])]
+
+
+def fenetres(date: str) -> list[tuple[str, str]]:
+    """Jour exact, puis jour précédent et suivant : la recherche par titre est plafonnée à
+    50 résultats et un terme trop large noie le produit (faux ABSENT du 15/12/2026)."""
+    jour = datetime.date.fromisoformat(date)
+    un_jour = datetime.timedelta(days=1)
+    return [(date, date), ((jour - un_jour).isoformat(), (jour + un_jour).isoformat())]
+
+
+def chercher_produit(produit: str, titre: str, date: str) -> dict | None:
+    """Cherche le produit par chaque terme dans chaque fenêtre avant de le dire absent."""
+    for debut, fin in fenetres(date):
+        for terme in termes(titre):
+            donnees = eventim.interroger_api(terme, debut, fin)
+            trouve = next((p for p in donnees["produits"] if p["id"] == produit), None)
+            if trouve:
+                return trouve
+    return None
 
 
 def lire_page_salle(fiche: dict) -> str:
@@ -93,7 +114,11 @@ def lire_page_salle(fiche: dict) -> str:
     heure = fiche["heure"]
     formes = {heure, heure.replace(":", "h"), heure.replace(":00", "")}
     trouvee = any(forme in texte for forme in formes)
-    etat = "OK PAGE SALLE" if statut == 200 and trouvee else "ECART PAGE SALLE (heure absente)"
+    etat = (
+        "OK PAGE SALLE"
+        if statut == 200 and trouvee
+        else "ECART PAGE SALLE (heure absente)"
+    )
     return f"{etat} {url} HTTP {statut}"
 
 
@@ -105,12 +130,7 @@ def verifier(identifiant: str, fiche: dict) -> str:
         return f"SANS EVENTIM (à corroborer au site) {resume}"
     resultats = []
     for produit in fiche["produits"]:
-        trouve = None
-        for terme in termes(fiche["titre"]):
-            donnees = eventim.interroger_api(terme, fiche["date"], fiche["date"])
-            trouve = next((p for p in donnees["produits"] if p["id"] == produit), None)
-            if trouve:
-                break
+        trouve = chercher_produit(produit, fiche["titre"], fiche["date"])
         if not trouve:
             resultats.append(f"ABSENT {produit}")
             continue
@@ -119,7 +139,7 @@ def verifier(identifiant: str, fiche: dict) -> str:
         meme_heure = debut[11:16] == fiche["heure"]
         lieu = normaliser(" ".join(trouve["lieux"]))
         meme_lieu = any(
-            m in lieu for m in normaliser(fiche["salle"]).split() if len(m) > 3
+            m in lieu for m in normaliser(fiche["salle"]).split() if len(m) >= 3
         )
         etat = "OK" if meme_jour and meme_heure and meme_lieu else "ECART"
         resultats.append(
