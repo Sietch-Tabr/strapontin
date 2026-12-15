@@ -165,6 +165,49 @@ class EventimSourceTest {
             Map.of("name", "AC/DC Tribute - Live au Balajo"), "AC/DC Tribute"));
   }
 
+  // Produits réels : l'artiste suivi est nommé après une autre tête d'affiche.
+  @Test
+  void concerneArtiste_artisteNommeApresUneAutreTeteDAffiche_estGarde() {
+    final List<Map<String, Object>> attractions =
+        List.of(
+            Map.of("name", "Hollysiz"),
+            Map.of("name", "Drag Race France"),
+            Map.of("name", "Cerrone"),
+            Map.of("name", "Festival Soeurs Jumelles"));
+    final Map<String, Object> produit =
+        Map.of(
+            "name",
+            "Hollysiz - Drag Race France - Cerrone - Festival Soeurs Jumelles",
+            "attractions",
+            attractions);
+
+    assertTrue(ProduitsDeLArtiste.concerneArtiste(produit, "Drag Race France"));
+    assertFalse(ProduitsDeLArtiste.concerneArtiste(produit, "Chimène Badi"));
+  }
+
+  @Test
+  void retenir_artisteNommeEnSuiteDeTitreDUnFestival_gardeLeProduit() {
+    final List<Map<String, Object>> attractions =
+        List.of(
+            Map.of("name", "Vianney"),
+            Map.of("name", "Grand Corps Malade"),
+            Map.of("name", "Zazie"),
+            Map.of("name", "Pierre de Maere"));
+    final Map<String, Object> produit =
+        Map.of(
+            "name",
+            "Vianney - Grand Corps Malade - Zazie - Pierre de Maere",
+            "attractions",
+            attractions);
+    final List<Map<String, Object>> ecartes = new java.util.ArrayList<>();
+
+    final List<Map<String, Object>> retenus =
+        ProduitsDeLArtiste.retenir(List.of(produit), "Zazie", ecartes::add);
+
+    assertEquals(List.of(produit), retenus);
+    assertTrue(ecartes.isEmpty());
+  }
+
   // Titre tronqué par Eventim : la suite reste un préfixe du festival.
   @Test
   void concerneArtiste_titreTronque_dateDUnAutreArtisteEcartee() {
