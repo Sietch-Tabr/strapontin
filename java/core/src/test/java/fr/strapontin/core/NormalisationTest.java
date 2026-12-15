@@ -5,7 +5,9 @@
 package fr.strapontin.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -227,5 +229,21 @@ class NormalisationTest {
   void normaliserSalleCle_ligature_developpeeEnDeuxLettres() {
     assertEquals("lecoeurdesvignes", Normalisation.normaliserSalleCle("Le Cœur des Vignes"));
     assertEquals("aeroclub", Normalisation.normaliserSalleCle("Æroclub"));
+  }
+
+  @Test
+  void estCodePostalEtranger_formatNonFrancais_retourneVrai() {
+    assertTrue(Normalisation.estCodePostalEtranger("4361"));
+    assertTrue(Normalisation.estCodePostalEtranger("L-4361"));
+    assertTrue(Normalisation.estCodePostalEtranger("1000 BE"));
+  }
+
+  @Test
+  void estCodePostalEtranger_codePostalFrancaisOuAbsent_retourneFaux() {
+    assertFalse(Normalisation.estCodePostalEtranger("75012"));
+    assertFalse(Normalisation.estCodePostalEtranger(" 97400 "));
+    assertFalse(Normalisation.estCodePostalEtranger("93"));
+    assertFalse(Normalisation.estCodePostalEtranger(null));
+    assertFalse(Normalisation.estCodePostalEtranger("  "));
   }
 }

@@ -123,6 +123,17 @@ public final class Normalisation {
   }
 
   /**
+   * Indique si un code postal renseigné n'est pas au format français : lieu
+   * hors de France (Rockhal, « 4361 »).
+   * @param codePostal peut être null ou vide
+   * @return {@code true} si le code postal est renseigné et ne donne aucun
+   *     département français
+   */
+  public static boolean estCodePostalEtranger(final String codePostal) {
+    return codePostal != null && !codePostal.isBlank() && extraireDeptFrancais(codePostal) == null;
+  }
+
+  /**
    * Convertit un nom tout-majuscule en title case français, articles en
    * minuscules sauf en début de chaîne. equalsIgnoreCase ne convient pas : le
    * test porte sur le nom lui-même.

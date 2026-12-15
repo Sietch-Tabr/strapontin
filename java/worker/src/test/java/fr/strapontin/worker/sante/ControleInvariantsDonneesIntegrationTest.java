@@ -43,8 +43,8 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
   private UUID creerSalle() {
     return jdbc.queryForObject(
-        "INSERT INTO salles (salle_cle, nom, nom_norm, ville) VALUES ('l embarcadere',"
-            + " 'L''Embarcadère', 'l embarcadere', 'Paris') RETURNING id",
+        "INSERT INTO salles (salle_cle, nom, nom_norm, ville, dept) VALUES ('l embarcadere',"
+            + " 'L''Embarcadère', 'l embarcadere', 'Paris', '75') RETURNING id",
         Map.of(),
         UUID.class);
   }
@@ -142,8 +142,8 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     final UUID alhambra = creerSalle();
     final UUID bataclan =
         jdbc.queryForObject(
-            "INSERT INTO salles (salle_cle, nom, nom_norm, ville) VALUES ('bataclan', 'Bataclan',"
-                + " 'bataclan', 'Paris') RETURNING id",
+            "INSERT INTO salles (salle_cle, nom, nom_norm, ville, dept) VALUES ('bataclan',"
+                + " 'Bataclan', 'bataclan', 'Paris', '75') RETURNING id",
             Map.of(),
             UUID.class);
     observer(evenementHeure(alhambra, "dead poet society", "20:00"), "ticketmaster");
@@ -156,8 +156,8 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
   private UUID salleAvecPosition(final String cle, final double latitude, final double longitude) {
     return jdbc.queryForObject(
-        "INSERT INTO salles (salle_cle, nom, nom_norm, ville, latitude, longitude)"
-            + " VALUES (:cle, :cle, :cle, 'Paris', :lat, :lon) RETURNING id",
+        "INSERT INTO salles (salle_cle, nom, nom_norm, ville, dept, latitude, longitude)"
+            + " VALUES (:cle, :cle, :cle, 'Paris', '75', :lat, :lon) RETURNING id",
         Map.of("cle", cle, "lat", latitude, "lon", longitude),
         UUID.class);
   }
@@ -383,8 +383,8 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     final UUID galabru = creerSalle();
     final UUID elysee =
         jdbc.queryForObject(
-            "INSERT INTO salles (salle_cle, nom, nom_norm, ville) VALUES ('elysee',"
-                + " 'Élysée Montmartre', 'elysee montmartre', 'Paris') RETURNING id",
+            "INSERT INTO salles (salle_cle, nom, nom_norm, ville, dept) VALUES ('elysee',"
+                + " 'Élysée Montmartre', 'elysee montmartre', 'Paris', '75') RETURNING id",
             Map.of(),
             UUID.class);
     jdbc.update(
@@ -630,8 +630,8 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
   private UUID creerSalleNommee(final String cle) {
     return jdbc.queryForObject(
-        "INSERT INTO salles (salle_cle, nom, nom_norm, ville) VALUES (:cle, :cle, :cle, 'Lyon')"
-            + " RETURNING id",
+        "INSERT INTO salles (salle_cle, nom, nom_norm, ville, dept)"
+            + " VALUES (:cle, :cle, :cle, 'Lyon', '69') RETURNING id",
         Map.of("cle", cle),
         UUID.class);
   }
@@ -1081,5 +1081,32 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     controle.verifier();
 
     assertTrue(!actifs().contains("cle_normalisee_lettre_perdue"));
+  }
+
+  @Test
+  void verifier_salleSansDepartementAvecFicheAVenir_signaleEtRefermeUneFoisSituee() {
+    final UUID salle = creerSalle();
+    jdbc.update("UPDATE salles SET dept = NULL WHERE id = :id", Map.of("id", salle));
+    evenementHeure(salle, "marguerite", "20:00");
+
+    controle.verifier();
+
+    assertTrue(actifs().contains("salle_sans_departement"));
+
+    jdbc.update("UPDATE salles SET dept = '57' WHERE id = :id", Map.of("id", salle));
+    controle.verifier();
+
+    assertTrue(!actifs().contains("salle_sans_departement"));
+  }
+
+  @Test
+  void verifier_salleAvecDepartement_neSignaleRien() {
+    final UUID salle = creerSalle();
+    jdbc.update("UPDATE salles SET dept = '75' WHERE id = :id", Map.of("id", salle));
+    evenementHeure(salle, "suzane", "20:00");
+
+    controle.verifier();
+
+    assertTrue(!actifs().contains("salle_sans_departement"));
   }
 }

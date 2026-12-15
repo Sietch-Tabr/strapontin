@@ -401,6 +401,36 @@ class EventimSourceTest {
     assertNull(EventimSource.mapProduit(produit, null));
   }
 
+  private static Map<String, Object> produitAvecCodePostal(final String codePostal) {
+    return produitEventimRaw(
+        Map.of(
+            "typeAttributes",
+            Map.of(
+                "liveEntertainment",
+                Map.of(
+                    "startDate",
+                    "2025-09-15T20:30:00",
+                    "location",
+                    Map.of(
+                        "name",
+                        "Rockhal",
+                        "city",
+                        "Esch sur Alzette",
+                        "postalCode",
+                        codePostal)))));
+  }
+
+  @Test
+  void mapProduit_codePostalLuxembourgeois_retourneNull() {
+    assertNull(EventimSource.mapProduit(produitAvecCodePostal("4361"), null));
+    assertNull(EventimSource.mapProduit(produitAvecCodePostal("L-4361"), null));
+  }
+
+  @Test
+  void mapProduit_codePostalFrancais_estGarde() {
+    assertNotNull(EventimSource.mapProduit(produitAvecCodePostal("75012"), null));
+  }
+
   @Test
   void mapProduit_nomAbsent_retourneNull() {
     final Map<String, Object> produit = new HashMap<>(produitEventimRaw());

@@ -153,6 +153,12 @@ final class MapeurProduitEventim {
 
       final String[] datHeure = parseDateEventim(dateStr);
       final Map<String, Object> location = JsonExterne.tableOuNull(liveEnt.get("location"));
+      // L'application ne couvre que la France : Eventim publie aussi les lieux voisins.
+      if (location != null
+          && location.get("postalCode") instanceof String codePostal
+          && Normalisation.estCodePostalEtranger(codePostal)) {
+        return null;
+      }
       final String artiste =
           artisteFallback != null
               ? InvitesEventim.principalDuPlateau(
