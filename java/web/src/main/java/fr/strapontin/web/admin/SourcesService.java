@@ -283,6 +283,7 @@ public class SourcesService {
       case "triton" -> "Le Triton";
       case "emb" -> "EMB Sannois";
       case "usine" -> "Usine à Chapeaux";
+      case "kilowatt" -> "Le Kilowatt";
       case "allmol" -> "Allmol Tickets";
       default -> site.isEmpty() ? site : Character.toUpperCase(site.charAt(0)) + site.substring(1);
     };
