@@ -49,7 +49,7 @@ class AideRestControllerTest {
   }
 
   @Test
-  void config_retourneResendDisponibleContactEmailEtSignalLien() {
+  void config_configurationComplete_retourneResendDisponibleContactEmailEtSignalLien() {
     when(emailService.estDisponible()).thenReturn(true);
     when(configService.lireConfig("CONTACT_EMAIL")).thenReturn(Optional.of("contact@test.fr"));
     when(configService.lireConfig("SIGNAL_LIEN")).thenReturn(Optional.of("https://signal.me/x"));

@@ -55,7 +55,7 @@ class ReconciliateurSallesTest {
   }
 
   @Test
-  void reconcilierSalles_delegueAReconciliationNomsSalles() {
+  void reconcilierSalles_appelNominal_delegueAReconciliationNomsSalles() {
     final List<ValeurConcert> lot = List.of(concert());
     when(reconciliationNoms.reconcilierSalles(lot)).thenReturn(lot);
 
@@ -66,7 +66,7 @@ class ReconciliateurSallesTest {
   }
 
   @Test
-  void absorberRenommagesSalles_delegueAReconciliationNomsSalles() {
+  void absorberRenommagesSalles_appelNominal_delegueAReconciliationNomsSalles() {
     final List<ValeurConcert> concerts = List.of(concert());
     final Map<String, UUID> caches = Map.of("tm:1", UUID.randomUUID());
     final Map<UUID, String> deptsConnus = Map.of();
@@ -77,7 +77,7 @@ class ReconciliateurSallesTest {
   }
 
   @Test
-  void upsertSalleSource_delegueAuResolveur() {
+  void upsertSalleSource_appelNominal_delegueAuResolveur() {
     final ValeurConcert c = concert();
     final UUID salleId = UUID.randomUUID();
     when(resolveurSalle.upsertSalleSource(c)).thenReturn(salleId);
@@ -88,7 +88,7 @@ class ReconciliateurSallesTest {
   }
 
   @Test
-  void chercherSalleParTokens_delegueAuResolveur() {
+  void chercherSalleParTokens_appelNominal_delegueAuResolveur() {
     final UUID salleId = UUID.randomUUID();
     when(resolveurSalle.chercherSalleParTokens("Salle", "75")).thenReturn(salleId);
 
@@ -98,7 +98,7 @@ class ReconciliateurSallesTest {
   }
 
   @Test
-  void chercherSalleParCleForte_delegueAuResolveur() {
+  void chercherSalleParCleForte_appelNominal_delegueAuResolveur() {
     final ValeurConcert c = concert();
     final UUID salleId = UUID.randomUUID();
     when(resolveurSalle.chercherSalleParCleForte(c)).thenReturn(salleId);
@@ -109,7 +109,7 @@ class ReconciliateurSallesTest {
   }
 
   @Test
-  void raccrocherSallesParNomNorm_delegueAuResolveur() {
+  void raccrocherSallesParNomNorm_appelNominal_delegueAuResolveur() {
     final List<ValeurConcert> concerts = List.of(concert());
     when(resolveurSalle.raccrocherSallesParNomNorm(concerts)).thenReturn(concerts);
 
@@ -119,7 +119,7 @@ class ReconciliateurSallesTest {
   }
 
   @Test
-  void deptsConnus_delegueAuResolveur() {
+  void deptsConnus_appelNominal_delegueAuResolveur() {
     final UUID salleId = UUID.randomUUID();
     when(resolveurSalle.deptsConnus(Set.of(salleId))).thenReturn(Map.of(salleId, "75"));
 
@@ -129,7 +129,7 @@ class ReconciliateurSallesTest {
   }
 
   @Test
-  void retenterSallesOrphelines_delegueAuReconciliateurOrphelines() {
+  void retenterSallesOrphelines_appelNominal_delegueAuReconciliateurOrphelines() {
     when(reconciliateurOrphelines.retenterSallesOrphelines()).thenReturn(3);
 
     final int resultat = reconciliateur.retenterSallesOrphelines();

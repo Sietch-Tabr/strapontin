@@ -37,7 +37,7 @@ class SchemaClesEtrangeresIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void chaqueCleEtrangereEstIndexee() {
+  void schemaMigre_chaqueCleEtrangere_estIndexee() {
     final List<String> nonIndexees =
         jdbc.getJdbcOperations()
             .queryForList(

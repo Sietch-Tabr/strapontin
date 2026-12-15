@@ -54,12 +54,12 @@ class ReglesRedactionEmailsTest {
   }
 
   @Test
-  void sources_sontTrouvees() throws IOException {
+  void sources_dossiersDEmails_sontTrouvees() throws IOException {
     assertTrue(sources().size() > 10, "dossiers d'emails introuvables : " + DOSSIERS);
   }
 
   @Test
-  void sujets_aucunPrefixeStrapontinAvecTiretCadratin() throws IOException {
+  void sujets_codeSource_aucunPrefixeStrapontinAvecTiretCadratin() throws IOException {
     final List<String> ecarts = new ArrayList<>();
     for (final Path source : sources()) {
       for (final String ligne : Files.readAllLines(source)) {
@@ -72,7 +72,7 @@ class ReglesRedactionEmailsTest {
   }
 
   @Test
-  void sujets_leNomDeLApplicationNEstJamaisUnComplement() throws IOException {
+  void sujets_codeSource_leNomDeLApplicationNEstJamaisUnComplement() throws IOException {
     final Pattern complement =
         Pattern.compile(
             "\"(Votre|Vos|Vous|Confirmez|Réinitialisation|Nouvelle|Échecs)[^\".]*\\bStrapontin\\b[^\".]*\"");
@@ -88,7 +88,7 @@ class ReglesRedactionEmailsTest {
   }
 
   @Test
-  void boutons_tousDesVerbesALInfinitif() throws IOException {
+  void boutons_codeSource_tousDesVerbesALInfinitif() throws IOException {
     final List<String> ecarts = new ArrayList<>();
     int controles = 0;
     for (final Path source : sources()) {
@@ -112,7 +112,7 @@ class ReglesRedactionEmailsTest {
   }
 
   @Test
-  void piedDePage_toujoursGererMesPreferencesVersParametres() throws IOException {
+  void piedDePage_codeSource_toujoursGererMesPreferencesVersParametres() throws IOException {
     final List<String> ecarts = new ArrayList<>();
     for (final Path source : sources()) {
       for (final String ligne : Files.readAllLines(source)) {
@@ -125,7 +125,7 @@ class ReglesRedactionEmailsTest {
   }
 
   @Test
-  void texte_aucunSigle2FaCoteUtilisateur() throws IOException {
+  void texte_codeSource_aucunSigle2FaCoteUtilisateur() throws IOException {
     final List<String> ecarts = new ArrayList<>();
     for (final Path source : sources()) {
       for (final String ligne : Files.readAllLines(source)) {

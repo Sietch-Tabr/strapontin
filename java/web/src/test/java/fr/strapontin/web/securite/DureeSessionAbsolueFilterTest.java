@@ -55,7 +55,7 @@ class DureeSessionAbsolueFilterTest {
   }
 
   @Test
-  void estTropAncienne_distingueLesDeuxCotesDeLaLimite() {
+  void estTropAncienne_deuxCotesDeLaLimite_distingueLesDeux() {
     final long limite = Instant.now().minus(DureeSessionAbsolueFilter.DUREE_MAX).toEpochMilli();
 
     assertTrue(DureeSessionAbsolueFilter.estTropAncienne(limite - 60_000));

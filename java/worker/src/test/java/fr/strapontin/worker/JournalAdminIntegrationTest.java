@@ -47,7 +47,7 @@ class JournalAdminIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
-  void ecrire_ecritNiveauSourceMessageEtMetaJsonb() {
+  void ecrire_entreeComplete_ecritNiveauSourceMessageEtMetaJsonb() {
     journal.ecrire("error", "web", "un message", Map.of("cle", "valeur"));
     final Map<String, Object> ligne =
         jdbc.queryForMap(
@@ -104,7 +104,7 @@ class JournalAdminIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
-  void ecrireDansLaTransaction_partageLeSortDeLaTransaction() {
+  void ecrireDansLaTransaction_ecritureDansUneTransaction_partageLeSortDeLaTransaction() {
     final TransactionTemplate transaction = new TransactionTemplate(transactions);
     assertThrows(
         IllegalStateException.class,

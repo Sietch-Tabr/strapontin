@@ -25,7 +25,7 @@ import org.mockito.ArgumentCaptor;
 class EmailServiceAdminTest {
 
   @Test
-  void envoyerPreavisRevocationAdmin_construitLeSujetEtLeTexteAvecLaDate() {
+  void envoyerPreavisRevocationAdmin_dateDeRevocation_construitLeSujetEtLeTexteAvecLaDate() {
     final EmailSender emailSender = mock(EmailSender.class);
     final EmailSender.ContexteEmail contexte =
         new EmailSender.ContexteEmail(null, "expediteur@exemple.fr", "https://exemple.fr");

@@ -43,7 +43,7 @@ class WikidataArtisteSourceTest {
   }
 
   @Test
-  void nom_retourneWikidata() {
+  void nom_sourceInstanciee_retourneWikidata() {
     assertEquals("wikidata", new WikidataArtisteSource(IDENTITE).nom());
   }
 

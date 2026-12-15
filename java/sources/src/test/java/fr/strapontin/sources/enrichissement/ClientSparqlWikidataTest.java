@@ -206,7 +206,7 @@ class ClientSparqlWikidataTest {
   }
 
   @Test
-  void valeursCandidats_donneUnRangParCandidat() {
+  void valeursCandidats_deuxCandidats_donneUnRangParCandidat() {
     assertEquals(
         "VALUES (?item ?num) { (wd:Q1 1) (wd:Q2 2) }",
         RechercheEntitesWikidata.valeursCandidats(List.of("Q1", "Q2")));
@@ -229,7 +229,7 @@ class ClientSparqlWikidataTest {
   }
 
   @Test
-  void motifCommune_suitUnSeulNiveauDAncetre() {
+  void motifCommune_motifSparql_suitUnSeulNiveauDAncetre() {
     assertTrue(ClientSparqlWikidata.MOTIF_COMMUNE.contains("?parent wdt:P131 ?communeAncetre"));
     assertTrue(!ClientSparqlWikidata.MOTIF_COMMUNE.contains("wdt:P131/wdt:P131?"));
   }

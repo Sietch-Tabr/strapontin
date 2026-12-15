@@ -274,7 +274,7 @@ class UserConfigServiceTest {
   }
 
   @Test
-  void marquerOnboardingVu_metAJourLaConfig() {
+  void marquerOnboardingVu_utilisateurFourni_metAJourLaConfig() {
     service.marquerOnboardingVu("user-1");
 
     verify(jdbc).update(anyString(), anyMap());

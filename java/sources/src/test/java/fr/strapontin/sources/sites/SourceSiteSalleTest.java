@@ -69,12 +69,12 @@ class SourceSiteSalleTest {
   }
 
   @Test
-  void nom_prefixeLIdentifiantDuSite() {
+  void nom_siteDeTest_prefixeLIdentifiantDuSite() {
     assertEquals("site-test", site(false).nom());
   }
 
   @Test
-  void accepteIdentifiantSalle_neSeFetchePasParLesCyclesDeSallesSuivies() {
+  void accepteIdentifiantSalle_identifiantSiteSalle_neSeFetchePasParLesCyclesDeSallesSuivies() {
     assertFalse(site(false).accepteIdentifiantSalle("site_salle:test"));
   }
 }

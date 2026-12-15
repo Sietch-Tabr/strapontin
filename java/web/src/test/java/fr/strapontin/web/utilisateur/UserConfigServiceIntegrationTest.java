@@ -66,7 +66,7 @@ class UserConfigServiceIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void departementsSansConcert_seulsLesConcertsAVenirComptent() {
+  void departementsSansConcert_concertsPassesEtAVenir_seulsLesConcertsAVenirComptent() {
     evenement("75", "10");
     evenement("13", "-3");
 

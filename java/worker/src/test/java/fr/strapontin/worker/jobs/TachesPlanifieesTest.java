@@ -87,12 +87,12 @@ class TachesPlanifieesTest {
   }
 
   @Test
-  void exclusives_sontToutesAuRegistre() {
+  void exclusives_registreDesTaches_sontToutesAuRegistre() {
     assertTrue(taches.noms().containsAll(TachesPlanifiees.EXCLUSIVES));
   }
 
   @Test
-  void tacheExclusive_portelExclusionDeConcurrence() {
+  void tacheExclusive_classeDeTache_porteLExclusionDeConcurrence() {
     assertTrue(TacheExclusive.class.isAnnotationPresent(DisallowConcurrentExecution.class));
     assertEquals(false, TacheSimple.class.isAnnotationPresent(DisallowConcurrentExecution.class));
   }

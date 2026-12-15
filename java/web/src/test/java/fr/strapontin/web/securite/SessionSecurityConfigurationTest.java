@@ -150,7 +150,7 @@ class SessionSecurityConfigurationTest {
   // --- passwordEncoder ---
 
   @Test
-  void passwordEncoder_estBCrypt() {
+  void passwordEncoder_beanConfigure_estBCrypt() {
     final PasswordEncoder encodeur = config.passwordEncoder();
     assertInstanceOf(BCryptPasswordEncoder.class, encodeur);
   }

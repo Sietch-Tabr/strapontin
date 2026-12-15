@@ -150,7 +150,7 @@ class ReauthentificationAdminTest {
   }
 
   @Test
-  void totpActif_litLaBaseEtNonLaSession() {
+  void totpActif_sessionEtBaseDivergentes_litLaBaseEtNonLaSession() {
     assertTrue(reauthentification.totpActif(admin(false)));
     when(utilisateurs.deuxFacteursActif("id-1")).thenReturn(false);
     assertFalse(reauthentification.totpActif(admin(true)));

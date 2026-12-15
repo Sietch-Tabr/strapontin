@@ -38,7 +38,7 @@ class ReferentielSallesControllerTest {
   }
 
   @Test
-  void lister_delegueAuServiceAvecLesParametres() {
+  void lister_parametresFournis_delegueAuService() {
     when(service.lister(
             new ReferentielSallesService.FiltresRechercheSalles(
                 0, "Zenith", null, null, null, false)))

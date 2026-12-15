@@ -143,7 +143,7 @@ class RepartitionSalleServiceIntegrationTest extends AbstractWebIntegrationTest 
   }
 
   @Test
-  void listerLibelles_comptelesEvenementsParLibelle() {
+  void listerLibelles_evenementsDeLibellesVoisins_compteLesEvenementsParLibelle() {
     evenement(bastille, "artiste a", "Comedie de Paris");
     evenement(bastille, "artiste b", "Comedie de Paris");
     evenement(bastille, "artiste c", "La Comedie Bastille");

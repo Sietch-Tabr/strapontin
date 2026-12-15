@@ -35,7 +35,7 @@ class ResendWebhooksAdminControllerTest {
   }
 
   @Test
-  void listerEvenements_delegueAuService() {
+  void listerEvenements_appelNominal_delegueAuService() {
     final var evenement =
         new ResendWebhooksAdminService.EvenementWebhook(
             "evt_1", "email.bounced", "failed", "2026-09-01T00:00:00Z");
@@ -68,7 +68,7 @@ class ResendWebhooksAdminControllerTest {
   }
 
   @Test
-  void listerTentatives_delegueAuService() {
+  void listerTentatives_appelNominal_delegueAuService() {
     final var tentative =
         new ResendWebhooksAdminService.TentativeWebhook("att_1", 200, "OK", "2026-09-01T00:00:00Z");
     when(service.listerTentatives("evt_1")).thenReturn(List.of(tentative));
@@ -99,7 +99,7 @@ class ResendWebhooksAdminControllerTest {
   }
 
   @Test
-  void listerSuppressions_delegueAuService() {
+  void listerSuppressions_appelNominal_delegueAuService() {
     final var entree =
         new ResendWebhooksAdminService.EntreeSuppression(
             "sup_1", "bounced@exemple.fr", "bounce", "2026-09-01T00:00:00Z");

@@ -41,7 +41,7 @@ class AppareilsServiceTest {
   }
 
   @Test
-  void enregistrerAppareil_delegueAuJdbc() {
+  void enregistrerAppareil_appareilFourni_delegueAuJdbc() {
     service.enregistrerAppareil("sess-1", "u1", "Mozilla/5.0", "navigateur");
 
     org.mockito.Mockito.verify(jdbc)
@@ -65,7 +65,7 @@ class AppareilsServiceTest {
    */
   @Test
   @SuppressWarnings("unchecked")
-  void listerAppareils_marqueLaSessionCouranteEtNExposePasLeSessionId() {
+  void listerAppareils_sessionCourante_marqueLaSessionCouranteEtNExposePasLeSessionId() {
     final UUID appareilId = UUID.randomUUID();
     when(jdbc.query(anyString(), anyMap(), org.mockito.ArgumentMatchers.any(RowMapper.class)))
         .thenAnswer(

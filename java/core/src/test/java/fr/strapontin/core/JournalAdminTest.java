@@ -54,7 +54,7 @@ class JournalAdminTest {
   }
 
   @Test
-  void ecrire_transmetNiveauSourceMessageEtMetaEnJson() {
+  void ecrire_entreeComplete_transmetNiveauSourceMessageEtMetaEnJson() {
     journal.ecrire("warn", "web", "message", Map.of("cle", "valeur"));
     final Map<String, Object> p = parametres("VALUES (:ts");
     assertEquals("warn", p.get("niveau"));
@@ -71,7 +71,7 @@ class JournalAdminTest {
   }
 
   @Test
-  void ecrireSansRepetition_utiliseLaRequeteQuiIgnoreLesAvertissementsRecents() {
+  void ecrireSansRepetition_metaVide_utiliseLaRequeteQuiIgnoreLesAvertissementsRecents() {
     journal.ecrireSansRepetition("warn", "worker", "message", Map.of());
     final Map<String, Object> p = parametres("NOT EXISTS");
     assertEquals("{}", p.get("meta"));

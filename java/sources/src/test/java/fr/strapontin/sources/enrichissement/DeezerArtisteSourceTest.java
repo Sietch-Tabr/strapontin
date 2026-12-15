@@ -19,7 +19,7 @@ import org.springframework.web.client.RestClient;
 class DeezerArtisteSourceTest {
 
   @Test
-  void nom_retourneDeezer() {
+  void nom_sourceInstanciee_retourneDeezer() {
     assertEquals("deezer", new DeezerArtisteSource().nom());
   }
 

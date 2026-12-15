@@ -47,7 +47,7 @@ class WikidataSalleSourceTest {
   }
 
   @Test
-  void nom_retourneWikidata() {
+  void nom_sourceInstanciee_retourneWikidata() {
     assertEquals("wikidata", new WikidataSalleSource(IDENTITE).nom());
   }
 
@@ -418,7 +418,7 @@ class WikidataSalleSourceTest {
    * envoyée le porte (vérifié par enrichirLot_salleSansWikidataId_utiliseDecouverteMwapi).
    */
   @Test
-  void construireRequeteDecouverte_contientLeFiltrePaysFrance() {
+  void construireRequeteDecouverte_requeteGeneree_contientLeFiltrePaysFrance() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
@@ -448,7 +448,7 @@ class WikidataSalleSourceTest {
   // La recherche par nom peut retourner une entité administrative homonyme (région, département,
   // commune) plutôt que le lieu physique recherché — la requête doit les exclure explicitement.
   @Test
-  void construireRequeteDecouverte_excluLesEntitesAdministratives() {
+  void construireRequeteDecouverte_requeteGeneree_excluLesEntitesAdministratives() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
@@ -829,7 +829,7 @@ class WikidataSalleSourceTest {
   // Une gare/un arrêt de tram homonyme du nom recherché ne doit jamais être proposé comme
   // candidat — constaté en production (gare de Villepinte, arrêt de tram bordelais).
   @Test
-  void construireRequeteDecouverte_excluLesInfrastructuresDeTransport() {
+  void construireRequeteDecouverte_requeteGeneree_excluLesInfrastructuresDeTransport() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
@@ -865,7 +865,7 @@ class WikidataSalleSourceTest {
    * Royale, distinct du monument éponyme accueillant les concerts).
    */
   @Test
-  void construireRequeteDecouverte_excluLesCommerces() {
+  void construireRequeteDecouverte_requeteGeneree_excluLesCommerces() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();
@@ -902,7 +902,7 @@ class WikidataSalleSourceTest {
    * salle de concert » (Q1060829) sert d'alternative vérifiée aux coordonnées.
    */
   @Test
-  void construireRequeteDecouverte_accepteLeTypeBatimentSalleDeConcertSansCoordonnees() {
+  void construireRequeteDecouverte_typeBatimentSalleDeConcert_accepteLeTypeSansCoordonnees() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = serveur(builder);
     final RestClient restClient = builder.build();

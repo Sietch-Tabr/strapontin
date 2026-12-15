@@ -66,7 +66,7 @@ class RegleQuotaResendTest {
   }
 
   @Test
-  void apresEnvoi_incrementeJourEtMoisSansToucherAuxAlertes() {
+  void apresEnvoi_alerteJourDejaEnvoyee_incrementeJourEtMoisSansToucherAuxAlertes() {
     final CompteurEnvoisResend apres =
         RegleQuotaResend.apresEnvoi(
             new CompteurEnvoisResend("2026-11-10", 5, "2026-11", 50, true, false));

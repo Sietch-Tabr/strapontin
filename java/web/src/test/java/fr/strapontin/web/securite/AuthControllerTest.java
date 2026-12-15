@@ -382,7 +382,7 @@ class AuthControllerTest {
   }
 
   @Test
-  void login_verrouillageInsensibleALaCasse() {
+  void login_identifiantAvecCasseDifferente_verrouillageInsensibleALaCasse() {
     echouerDixFois("Alice");
 
     final var erreur =

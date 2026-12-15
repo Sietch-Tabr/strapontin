@@ -45,7 +45,8 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
   @Autowired private WorkerPurgeService service;
 
   @Test
-  void executerGererComptesInactifs_neRelanceQueLesComptesActivesInactifsDate() {
+  void
+      executerGererComptesInactifs_comptesVariesEnActivite_neRelanceQueLesComptesActivesInactifsDate() {
     creerCompte("inactif", ilYA(210), false);
     creerCompte("actif", ilYA(1), false);
     creerCompte("sansDate", null, false);

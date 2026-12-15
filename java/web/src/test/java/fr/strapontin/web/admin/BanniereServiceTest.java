@@ -31,7 +31,7 @@ class BanniereServiceTest {
   }
 
   @Test
-  void publierBanniere_sauvegardeMessageTypeEtId() {
+  void publierBanniere_banniereComplete_sauvegardeMessageTypeEtId() {
     service.publierBanniere("Maintenance prévue", "warning");
 
     verify(configService).sauvegarderConfig("BANNER_MESSAGE", "Maintenance prévue");
@@ -43,7 +43,7 @@ class BanniereServiceTest {
   }
 
   @Test
-  void effacerBanniere_effaceLesTroisClesEtLogue() {
+  void effacerBanniere_banniereExistante_effaceLesTroisClesEtLogue() {
     service.effacerBanniere();
 
     verify(configService).sauvegarderConfig("BANNER_MESSAGE", null);

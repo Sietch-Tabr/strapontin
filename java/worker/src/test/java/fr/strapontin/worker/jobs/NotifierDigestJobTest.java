@@ -18,7 +18,8 @@ import org.quartz.JobExecutionContext;
 class NotifierDigestJobTest {
 
   @Test
-  void executeInternal_delegueANotificationDigestServiceAvecCycleQuotidien() {
+  void
+      executeInternal_declenchementParDefaut_delegueANotificationDigestServiceAvecCycleQuotidien() {
     final NotificationDigestService notificationDigestService =
         mock(NotificationDigestService.class);
     final NotifierDigestJob job = new NotifierDigestJob();

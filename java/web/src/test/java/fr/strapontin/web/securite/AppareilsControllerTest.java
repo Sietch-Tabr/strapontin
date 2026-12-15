@@ -42,7 +42,7 @@ class AppareilsControllerTest {
   }
 
   @Test
-  void lister_delegueAuServiceAvecLaSessionCourante() {
+  void lister_sessionCourante_delegueAuService() {
     final HttpServletRequest httpRequest = mock(HttpServletRequest.class);
     final HttpSession session = mock(HttpSession.class);
     when(session.getId()).thenReturn("sess-1");

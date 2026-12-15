@@ -56,7 +56,7 @@ class LogAdminServiceIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void logAdminPuisLireLogs_conserveUnTsCoherentEnEpochMillis() {
+  void logAdmin_ecriturePuisLecture_conserveUnTsCoherentEnEpochMillis() {
     final long avant = Instant.now().toEpochMilli();
 
     service.logAdmin("info", "test", "message d'intégration");

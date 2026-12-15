@@ -98,7 +98,7 @@ class NormalisationEquivalenceTest {
   }
 
   @Test
-  void corpus_estAssezLargePourComparerLesTroisFonctions() throws IOException {
+  void entrees_corpusDeReference_depasseMilleEntrees() throws IOException {
     assertThat(entrees()).hasSizeGreaterThan(1000);
   }
 }

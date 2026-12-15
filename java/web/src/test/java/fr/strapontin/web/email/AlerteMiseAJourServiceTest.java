@@ -101,7 +101,7 @@ class AlerteMiseAJourServiceTest {
   }
 
   @Test
-  void alerteMiseAJour_echapperLeMessage() {
+  void alerteMiseAJour_messageContenantDuHtml_echappeLeMessage() {
     final String html =
         EmailTemplatesAlertes.alerteMiseAJour(false, "3.2.0", "<script>x</script>", "https://a.fr");
 

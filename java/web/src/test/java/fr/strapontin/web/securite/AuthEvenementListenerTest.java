@@ -56,7 +56,7 @@ class AuthEvenementListenerTest {
   }
 
   @Test
-  void surSuccesAuthentification_consigneEnInfo() {
+  void surSuccesAuthentification_connexionReussie_consigneEnInfo() {
     final UtilisateurDetails details =
         new UtilisateurDetails("u1", "alice", "alice@test.fr", "", "user", false, false, false);
     final AuthenticationSuccessEvent event =

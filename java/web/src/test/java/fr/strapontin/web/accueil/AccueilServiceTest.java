@@ -52,7 +52,7 @@ class AccueilServiceTest {
    * match. Le SQL doit désormais restreindre aux concerts dont l'artiste est suivi.
    */
   @Test
-  void marquerVus_construitUneRequeteRestreinteAuxMatchsArtiste() {
+  void marquerVus_artisteFourni_construitUneRequeteRestreinteAuxMatchsArtiste() {
     final ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
 
     service.marquerVus("user-1");

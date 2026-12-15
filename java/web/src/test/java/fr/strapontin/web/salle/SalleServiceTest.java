@@ -243,7 +243,7 @@ class SalleServiceTest {
   }
 
   @Test
-  void lireIdentifiantsSources_retourneCSV() {
+  void lireIdentifiantsSources_plusieursSources_retourneCSV() {
     final UUID uuid = UUID.randomUUID();
     when(salleRepository.lireIdentifiantsSources(uuid)).thenReturn("eventim:internal:lempreinte");
     assertEquals("eventim:internal:lempreinte", salleService.lireIdentifiantsSources(uuid));

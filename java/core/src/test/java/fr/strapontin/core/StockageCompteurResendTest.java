@@ -67,7 +67,7 @@ class StockageCompteurResendTest {
   }
 
   @Test
-  void ecrire_stockeLeCompteurEnJsonSousLaCleDuQuota() {
+  void ecrire_compteurValide_stockeLeJsonSousLaCleDuQuota() {
     stockage.ecrire(new CompteurEnvoisResend("2026-11-17", 1, "2026-11", 2, false, false));
     final ArgumentCaptor<Map<String, ?>> parametres = ArgumentCaptor.forClass(Map.class);
     verify(jdbc).update(anyString(), parametres.capture());

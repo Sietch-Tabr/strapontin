@@ -36,7 +36,7 @@ class ConcertsAdminControllerTest {
   }
 
   @Test
-  void lister_delegueAuService() {
+  void lister_appelNominal_delegueAuService() {
     when(service.lister(0)).thenReturn(new ReponseConcertsAConfirmer(List.of(), 0, 1, 0));
 
     final ResponseEntity<ReponseConcertsAConfirmer> reponse = controller.lister(0);

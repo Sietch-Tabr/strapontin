@@ -75,7 +75,7 @@ class EchecPushTest {
   }
 
   @Test
-  void masquerEndpoint_retireLeCheminIdentifiantLAppareil() {
+  void masquerEndpoint_urlAvecCheminEtNul_retireLeCheminOuDitAucun() {
     assertEquals(
         "https://fcm.googleapis.com/…",
         EchecPush.masquerEndpoint("https://fcm.googleapis.com/fcm/send/identifiant-secret"));

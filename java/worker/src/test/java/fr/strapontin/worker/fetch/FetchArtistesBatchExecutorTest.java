@@ -173,7 +173,7 @@ class FetchArtistesBatchExecutorTest {
 
   // L'ajout d'un artiste ne récupère que lui : ni cycle complet, ni remontée d'échec de lot.
   @Test
-  void fetchUnArtiste_recupereLeSeulArtisteSansBilanDeCycle() throws Exception {
+  void fetchUnArtiste_artisteUnique_recupereLeSeulArtisteSansBilanDeCycle() throws Exception {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(ligneArtiste("a1")));
     final TicketmasterSource tm = mock(TicketmasterSource.class);

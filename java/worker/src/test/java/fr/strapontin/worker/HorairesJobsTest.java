@@ -75,7 +75,7 @@ class HorairesJobsTest {
   // Le 25 octobre la plage 02:00-02:59 existe deux fois, le 28 mars jamais : un job quotidien
   // y serait manqué, doublé ou reporté à 03:00 contre un autre.
   @Test
-  void horaires_aucunJobQuotidienDansLaPlageDuChangementDHeure() {
+  void horaires_jobsDuWorker_aucunJobQuotidienDansLaPlageDuChangementDHeure() {
     for (final HorairesJobs.Horaire h : HorairesJobs.WORKER) {
       final String[] champs = h.cron().split(" ");
       final boolean quotidien = !"*".equals(champs[2]) && !champs[2].contains("/");

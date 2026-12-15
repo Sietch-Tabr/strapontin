@@ -193,7 +193,7 @@ class SpectacleServiceTest {
   // par source, pouvant diverger entre concerts d'un même artiste réel).
   @Test
   @SuppressWarnings("unchecked")
-  void masquerArtiste_executeMiseAJourAvecArtisteId() {
+  void masquerArtiste_artisteIdFourni_executeMiseAJour() {
     final UUID artisteId = UUID.randomUUID();
 
     service.masquerArtiste("u1", artisteId);
@@ -382,7 +382,7 @@ class SpectacleServiceTest {
 
   @Test
   @SuppressWarnings("unchecked")
-  void demasquerArtiste_executeMiseAJourAvecArtisteId() {
+  void demasquerArtiste_artisteIdFourni_executeMiseAJour() {
     final UUID artisteId = UUID.randomUUID();
 
     service.demasquerArtiste("u1", artisteId);

@@ -65,7 +65,7 @@ class ChangelogRestControllerTest {
   }
 
   @Test
-  void marquerVue_ecritLaVersionCouranteDynamique() {
+  void marquerVue_versionDuBuild_ecritLaVersionCouranteDynamique() {
     controller.marquerVue(authPour("u1"));
 
     verify(changelogService).marquerVue("u1", "2.6.4");

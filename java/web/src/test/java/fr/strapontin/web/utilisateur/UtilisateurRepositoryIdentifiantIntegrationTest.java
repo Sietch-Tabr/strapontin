@@ -81,7 +81,7 @@ class UtilisateurRepositoryIdentifiantIntegrationTest extends AbstractWebIntegra
   }
 
   @Test
-  void majIdentifiant_deplaceLesSessionsDuCompteEtLaisseLesAutres() {
+  void majIdentifiant_compteAvecSessions_deplaceLesSessionsDuCompteEtLaisseLesAutres() {
     session("alice");
     session("alice");
     session("bob");

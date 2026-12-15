@@ -30,7 +30,7 @@ class ConfigCipherTest {
   }
 
   @Test
-  void chiffrer_produitResultatDifferentAChaqueFois() {
+  void chiffrer_memeValeurDeuxFois_produitDeuxResultatsDifferents() {
     final ConfigCipher cipher = new ConfigCipher("mon-secret-de-test-32-chars-ok!!");
     final String valeur = "meme-valeur";
     final String chiffre1 = cipher.chiffrer(valeur);
@@ -64,7 +64,7 @@ class ConfigCipherTest {
   }
 
   @Test
-  void deuxCiphersMemeSecret_produisentUneCleCompatible() {
+  void dechiffrer_deuxCiphersMemeSecret_lisentLaValeurChiffreeParLAutre() {
     // Web et worker dérivent chacun leur propre ConfigCipher depuis le même APP_CONFIG_SECRET —
     // les deux doivent pouvoir déchiffrer une valeur chiffrée par l'autre.
     final ConfigCipher cipherWeb = new ConfigCipher("secret-partage-32-caracteres-ok");

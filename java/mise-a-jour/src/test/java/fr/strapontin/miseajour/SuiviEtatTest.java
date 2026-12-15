@@ -39,7 +39,7 @@ class SuiviEtatTest {
   }
 
   @Test
-  void demarrer_ecritUnEtatEnCours() throws IOException {
+  void demarrer_etatInitial_ecritUnEtatEnCours() throws IOException {
     new SuiviEtat(dossier, HORLOGE).demarrer(Version.analyser("3.2.0"));
     final JsonNode etat = lire();
     assertEquals("EN_COURS", etat.get("resultat").asString());
@@ -69,7 +69,7 @@ class SuiviEtatTest {
   }
 
   @Test
-  void reussir_ecritUnResultatReussi() throws IOException {
+  void reussir_etatEnCours_ecritUnResultatReussi() throws IOException {
     final SuiviEtat etat = new SuiviEtat(dossier, HORLOGE);
     etat.demarrer(Version.analyser("3.2.0"));
     etat.reussir();

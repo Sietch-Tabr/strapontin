@@ -167,7 +167,7 @@ class ParametresRestControllerTest {
   }
 
   @Test
-  void stats_delegueAuServiceAvecIdUtilisateur() {
+  void stats_idUtilisateurFourni_delegueAuService() {
     when(parametresService.stats("u1")).thenReturn(Map.of("nbArtistes", 3, "nbSalles", 1));
 
     final var reponse = controller.stats(auth);

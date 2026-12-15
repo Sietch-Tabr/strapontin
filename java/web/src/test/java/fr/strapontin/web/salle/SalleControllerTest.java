@@ -60,7 +60,7 @@ class SalleControllerTest {
   }
 
   @Test
-  void listerSalles_delegueAuServiceAvecUserIdEtQ() {
+  void listerSalles_userIdEtRecherche_delegueAuService() {
     final ReponseSalles attendu = new ReponseSalles(List.of(), List.of(), false);
     when(salleService.lister("user-1", "zenith")).thenReturn(attendu);
 
@@ -115,7 +115,7 @@ class SalleControllerTest {
   }
 
   @Test
-  void supprimerSalle_delegueAuServiceEtRetourne204() {
+  void supprimerSalle_salleExistante_delegueAuServiceEtRetourne204() {
     final UUID salleId = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
     final ResponseEntity<Void> rep = controller.supprimerSalle(salleId, auth);

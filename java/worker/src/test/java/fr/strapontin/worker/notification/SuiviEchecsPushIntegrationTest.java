@@ -209,7 +209,7 @@ class SuiviEchecsPushIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
-  void succes_datePuisReinitialiseLaSerie() {
+  void succes_serieEnEchec_datePuisReinitialiseLaSerie() {
     vieillirSerie(3, 2);
 
     suivi.succes(abonnement);

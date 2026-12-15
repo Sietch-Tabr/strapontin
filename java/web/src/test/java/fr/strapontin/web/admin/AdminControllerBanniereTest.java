@@ -59,7 +59,7 @@ class AdminControllerBanniereTest {
   }
 
   @Test
-  void effacerBanniere_delegueAuService() {
+  void effacerBanniere_appelNominal_delegueAuService() {
     final ResponseEntity<Map<String, Object>> rep = controller.effacerBanniere();
 
     assertEquals(200, rep.getStatusCode().value());

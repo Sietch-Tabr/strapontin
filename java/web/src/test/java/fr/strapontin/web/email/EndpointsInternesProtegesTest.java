@@ -30,7 +30,7 @@ class EndpointsInternesProtegesTest {
       Pattern.compile("@(Post|Get|Put|Delete|Request)Mapping\\(\"/api/interne/");
 
   @Test
-  void endpointsInternes_utilisentTousLeJetonInterne() throws IOException {
+  void endpointsInternes_codeSource_utilisentTousLeJetonInterne() throws IOException {
     final List<String> sansControle = new ArrayList<>();
     try (Stream<Path> fichiers = Files.walk(RACINE)) {
       for (final Path fichier : fichiers.filter(f -> f.toString().endsWith(".java")).toList()) {

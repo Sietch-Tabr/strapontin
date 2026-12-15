@@ -37,7 +37,7 @@ class ReferentielArtistesControllerTest {
   }
 
   @Test
-  void lister_delegueAuServiceAvecLesParametres() {
+  void lister_parametresFournis_delegueAuService() {
     when(service.lister(0, "Jain", null, false))
         .thenReturn(new ReponseReferentielArtistes(List.of(), 0, 1, 0));
 

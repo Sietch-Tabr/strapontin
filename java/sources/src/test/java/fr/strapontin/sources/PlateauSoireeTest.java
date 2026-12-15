@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class PlateauSoireeTest {
 
   @Test
-  void sansArtistePrincipal_retireLePrincipalEtLesDoublons() {
+  void sansArtistePrincipal_plateauAvecDoublons_retireLePrincipalEtLesDoublons() {
     assertEquals(
         List.of("Alain Chamfort"),
         PlateauSoiree.sansArtistePrincipal(

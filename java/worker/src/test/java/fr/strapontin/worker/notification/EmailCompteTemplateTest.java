@@ -53,14 +53,14 @@ class EmailCompteTemplateTest {
   }
 
   @Test
-  void relanceInactivite_donneLaDateLimiteAbsolue() {
+  void relanceInactivite_compteInactif_donneLaDateLimiteAbsolue() {
     final Courrier courrier = EmailCompteTemplate.relanceInactivite(LIMITE, BASE);
 
     assertTrue(courrier.consigne().contains("avant le 22 décembre 2026 inclus"));
   }
 
   @Test
-  void relanceInvitation_texteBrutPorteLeLienDActivation() {
+  void relanceInvitation_invitationEnAttente_texteBrutPorteLeLienDActivation() {
     final String lien = BASE + "/setup?token=abc";
 
     assertTrue(
@@ -70,7 +70,7 @@ class EmailCompteTemplateTest {
   }
 
   @Test
-  void avertissementCanalPerdu_causeEchappeeDansLHtmlEtBruteDansLeTexte() {
+  void avertissementCanalPerdu_causeContenantDuHtml_causeEchappeeDansLHtmlEtBruteDansLeTexte() {
     final Courrier courrier = EmailCompteTemplate.avertissementCanalPerdu(BASE, "a & b");
 
     assertTrue(courrier.html(BASE).contains("a &amp; b"));
@@ -78,7 +78,7 @@ class EmailCompteTemplateTest {
   }
 
   @Test
-  void sujets_lesEmailsUtilisateurNeCommencentPasParLeNomDeLApplication() {
+  void sujets_emailsUtilisateur_neCommencentPasParLeNomDeLApplication() {
     for (final Courrier courrier : tous()) {
       assertFalse(courrier.sujet().startsWith("Strapontin —"), courrier.sujet());
     }

@@ -57,7 +57,7 @@ class UserConfigControllerTest {
   }
 
   @Test
-  void majNotifications_delegueAuServiceAvecUserId() {
+  void majNotifications_userIdFourni_delegueAuService() {
     final RequeteNotifications requete =
         new RequeteNotifications("quotidien", true, false, false, false, false);
 
@@ -67,14 +67,14 @@ class UserConfigControllerTest {
   }
 
   @Test
-  void majFiltres_delegueAuServiceAvecUserId() {
+  void majFiltres_userIdFourni_delegueAuService() {
     controller.majFiltres(new RequeteFiltres(false), authPour("u1"));
 
     verify(userConfigService).majFiltres("u1", false);
   }
 
   @Test
-  void majTheme_delegueAuServiceEtRetourneLaValeur() {
+  void majTheme_themeFourni_delegueAuServiceEtRetourneLaValeur() {
     final var rep = controller.majTheme(new RequeteTheme("sombre"), authPour("u1"));
 
     verify(userConfigService).majTheme("u1", "sombre");
@@ -82,7 +82,7 @@ class UserConfigControllerTest {
   }
 
   @Test
-  void lireConfig_delegueAuServiceAvecUserId() {
+  void lireConfig_userIdFourni_delegueAuService() {
     final ConfigUtilisateur config =
         new ConfigUtilisateur(
             List.of(), true, "jamais", false, false, false, false, false, "auto", false);
@@ -94,7 +94,7 @@ class UserConfigControllerTest {
   }
 
   @Test
-  void onboarding_delegueAuServiceAvecUserId() {
+  void onboarding_userIdFourni_delegueAuService() {
     when(userConfigService.onboardingNonVu("u1")).thenReturn(true);
 
     final var rep = controller.onboarding(authPour("u1"));
@@ -103,7 +103,7 @@ class UserConfigControllerTest {
   }
 
   @Test
-  void marquerOnboardingVu_delegueAuServiceAvecUserId() {
+  void marquerOnboardingVu_userIdFourni_delegueAuService() {
     controller.marquerOnboardingVu(authPour("u1"));
 
     verify(userConfigService).marquerOnboardingVu("u1");

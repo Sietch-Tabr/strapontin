@@ -42,7 +42,7 @@ class ParametresServiceTest {
   }
 
   @Test
-  void stats_retourneNbArtistesEtSalles() {
+  void stats_utilisateurAvecSuivis_retourneNbArtistesEtSalles() {
     when(jdbc.queryForObject(contains("user_artistes"), anyMap(), eq(Integer.class))).thenReturn(3);
     when(jdbc.queryForObject(contains("user_salles"), anyMap(), eq(Integer.class))).thenReturn(5);
 
@@ -80,7 +80,7 @@ class ParametresServiceTest {
   }
 
   @Test
-  void emailDisponible_delegueSurEmailService() {
+  void emailDisponible_adresseFournie_delegueSurEmailService() {
     when(emailService.estDisponible()).thenReturn(true);
 
     assertTrue(service.emailDisponible());
@@ -88,7 +88,7 @@ class ParametresServiceTest {
   }
 
   @Test
-  void demanderChangementEmail_insereVerificationEtEnvoieEmail() {
+  void demanderChangementEmail_nouvelleAdresse_insereVerificationEtEnvoieEmail() {
     when(details.id()).thenReturn("u1");
     when(jdbc.update(anyString(), anyMap())).thenReturn(1);
 
@@ -186,7 +186,7 @@ class ParametresServiceTest {
   }
 
   @Test
-  void compterNouveauxMatchesArtistes_delegueAuRepository() {
+  void compterNouveauxMatchesArtistes_utilisateurFourni_delegueAuRepository() {
     when(utilisateurRepository.compterNouveauxMatchesArtistes("u1")).thenReturn(7);
 
     assertEquals(7, service.compterNouveauxMatchesArtistes("u1"));

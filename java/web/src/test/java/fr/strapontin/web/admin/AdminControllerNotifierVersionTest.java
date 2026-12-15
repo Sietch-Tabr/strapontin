@@ -45,7 +45,7 @@ class AdminControllerNotifierVersionTest {
   }
 
   @Test
-  void lireInfo_exposeLaVersionCourante() {
+  void lireInfo_versionDuBuild_exposeLaVersionCourante() {
     when(buildProperties.getVersion()).thenReturn("3.0.0");
 
     final ResponseEntity<Map<String, Object>> rep = controller.lireInfo();

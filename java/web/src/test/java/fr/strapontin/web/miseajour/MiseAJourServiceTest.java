@@ -130,7 +130,8 @@ class MiseAJourServiceTest {
   }
 
   @Test
-  void demanderVersionProposee_deposeLaVersionProposeeSansLaNommer() throws IOException {
+  void demanderVersionProposee_versionProposee_deposeLaVersionProposeeSansLaNommer()
+      throws IOException {
     final String version = service.demanderVersionProposee("api-dev");
 
     assertEquals("3.2.0", version);

@@ -25,7 +25,7 @@ class RequeteSignalementSalleValidationTest {
       Validation.buildDefaultValidatorFactory().getValidator();
 
   @Test
-  void nomSeul_estValide() {
+  void validate_nomSeul_estValide() {
     final Set<ConstraintViolation<RequeteSignalementSalle>> violations =
         VALIDATOR.validate(new RequeteSignalementSalle("La Cigale", null, null, null));
     assertTrue(violations.isEmpty());

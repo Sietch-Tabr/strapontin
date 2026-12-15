@@ -90,7 +90,7 @@ class SignalementsSallesIntegrationTest extends AbstractWorkerIntegrationTest {
   // Une salle fusionnée ou purgée laissait le doublon signalé sur l'autre salle pointer vers un
   // UUID mort : la suppression doit lever la référence, quel que soit le chemin de suppression.
   @Test
-  void suppressionDeLaSalleReferencee_leveLeDoublonSignale() {
+  void suppressionSalle_salleReferenceeParDoublonSignale_leveLeDoublonSignale() {
     final UUID salleA = insererSalle("le tube", null, null);
     final UUID salleB = insererSalle("le tube seignosse", null, null);
     jdbc.update(

@@ -263,7 +263,7 @@ class SourceGithubTest {
   }
 
   @Test
-  void configurationGithub_estEnHttpsSurLesHotesDeGithubSeulement() {
+  void configurationGithub_configurationDeProduction_estEnHttpsSurLesHotesDeGithubSeulement() {
     final ConfigurationSource production = ConfigurationSource.github("proprio/depot", "agent");
     assertTrue(production.httpsExige());
     assertEquals(URI.create("https://api.github.com"), production.apiBase());

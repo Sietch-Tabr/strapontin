@@ -38,7 +38,7 @@ class ProtectionCsrfFilterTest {
   }
 
   @Test
-  void requeteDuFrontMemeOrigine_laissePasser() throws Exception {
+  void doFilter_requeteDuFrontMemeOrigine_laissePasser() throws Exception {
     final MockHttpServletRequest requete = requeteDuFront("POST", "/api/preferences/importer");
     requete.addHeader("Origin", "http://localhost");
 
@@ -57,7 +57,7 @@ class ProtectionCsrfFilterTest {
   }
 
   @Test
-  void requeteAutreOrigine_refuse403() throws Exception {
+  void doFilter_requeteAutreOrigine_refuse403() throws Exception {
     final MockHttpServletRequest requete = requeteDuFront("DELETE", "/api/salles/1");
     requete.addHeader("Origin", "https://domotique.kwaite.fr");
 
@@ -65,7 +65,7 @@ class ProtectionCsrfFilterTest {
   }
 
   @Test
-  void requeteOriginePubliqueDerriereLeProxy_laissePasser() throws Exception {
+  void doFilter_requeteOriginePubliqueDerriereLeProxy_laissePasser() throws Exception {
     final MockHttpServletRequest requete = requeteDuFront("POST", "/api/push");
     requete.addHeader("Origin", "https://strapontin.kwaite.fr");
 
@@ -85,12 +85,12 @@ class ProtectionCsrfFilterTest {
   }
 
   @Test
-  void lectureGet_neFiltrePas() throws Exception {
+  void doFilter_lectureGet_neFiltrePas() throws Exception {
     assertNotNull(executer(new MockHttpServletRequest("GET", "/api/salles")).getRequest());
   }
 
   @Test
-  void webhookServeurAServeur_neFiltrePas() throws Exception {
+  void doFilter_webhookServeurAServeur_neFiltrePas() throws Exception {
     assertNotNull(
         executer(new MockHttpServletRequest("POST", "/api/webhooks/resend")).getRequest());
   }

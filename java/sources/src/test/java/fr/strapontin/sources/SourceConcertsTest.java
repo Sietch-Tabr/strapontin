@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 class SourceConcertsTest {
 
   @Test
-  void methodesParDefaut_retournentListeVide() {
+  void methodesParDefaut_sourceMinimale_retournentListeVide() {
     final SourceConcerts source =
         new SourceConcerts() {
           @Override

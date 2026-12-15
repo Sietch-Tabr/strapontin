@@ -32,7 +32,7 @@ class EmailTemplatesSecuriteTest {
   }
 
   @Test
-  void alerteNouvelAppareil_donneLaDateEtLHeureDeLaConnexion() {
+  void alerteNouvelAppareil_connexionDatee_donneLaDateEtLHeureDeLaConnexion() {
     final String html =
         EmailTemplatesSecurite.alerteNouvelAppareil(
             "PWA", "UA", "6 décembre 2026 à 14 h 05", "https://exemple.fr");
@@ -41,7 +41,7 @@ class EmailTemplatesSecuriteTest {
   }
 
   @Test
-  void alerteEchecsConnexion_donneLeNombreDeTentativesEtLaPlage() {
+  void alerteEchecsConnexion_plageDeTentatives_donneLeNombreDeTentativesEtLaPlage() {
     final String html =
         EmailTemplatesSecurite.alerteEchecsConnexion(
             5, "entre 14 h 05 et 14 h 20", "https://exemple.fr");
@@ -51,7 +51,7 @@ class EmailTemplatesSecuriteTest {
   }
 
   @Test
-  void quandEtPlage_formatentEnHeureDeParis() {
+  void quandEtPlage_instantsUtc_formatentEnHeureDeParis() {
     final java.time.Instant instant = java.time.Instant.parse("2026-12-06T13:20:00Z");
 
     assertEquals("6 décembre 2026 à 14 h 20", EmailTemplatesSecurite.quand(instant));

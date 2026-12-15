@@ -165,7 +165,7 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
   }
 
   @Test
-  void annuler_libereLeCreneauMaisLesEnvoisRestentComptesDansLaCadence() {
+  void annuler_invitationEnvoyee_libereLeCreneauMaisLesEnvoisRestentComptesDansLaCadence() {
     for (int i = 1; i <= 5; i++) {
       service.inviter(parrain, "ami" + i + "@exemple.fr", BASE);
       final UUID id = service.etat(parrain).invitations().get(0).id();

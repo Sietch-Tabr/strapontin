@@ -121,7 +121,7 @@ class EventimSourceTest {
   }
 
   @Test
-  void parseDateEventim_extraitHHMMSeulement() {
+  void parseDateEventim_dateAvecHeure_extraitHHMMSeulement() {
     final String[] r = EventimSource.parseDateEventim("2025-09-15T21:45:30");
     assertEquals("21:45", r[1]);
   }

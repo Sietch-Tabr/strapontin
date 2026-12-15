@@ -115,19 +115,19 @@ class MiseAJourInterneControllerTest {
   }
 
   @Test
-  void profilDev_leControleurExiste() {
+  void contexteSpring_profilDev_leControleurExiste() {
     contexte("dev")
         .run(c -> assertEquals(1, c.getBeansOfType(MiseAJourInterneController.class).size()));
   }
 
   @Test
-  void profilProd_leControleurNExistePas() {
+  void contexteSpring_profilProd_leControleurNExistePas() {
     contexte("prod")
         .run(c -> assertEquals(0, c.getBeansOfType(MiseAJourInterneController.class).size()));
   }
 
   @Test
-  void sansProfil_leControleurNExistePas() {
+  void contexteSpring_sansProfil_leControleurNExistePas() {
     new ApplicationContextRunner()
         .withUserConfiguration(Configuration.class)
         .withBean(MiseAJourService.class, () -> service)

@@ -21,7 +21,8 @@ import org.junit.jupiter.api.Test;
 class JournalAccesSansJetonTest {
 
   @Test
-  void motifDuJournalDAcces_neContientNiLaRequeteCompleteNiLaChaineDeRequete() throws IOException {
+  void motifDuJournalDAcces_motifConfigure_neContientNiLaRequeteCompleteNiLaChaineDeRequete()
+      throws IOException {
     final Properties proprietes = new Properties();
     try (InputStream flux = getClass().getResourceAsStream("/application.properties")) {
       assertNotNull(flux);

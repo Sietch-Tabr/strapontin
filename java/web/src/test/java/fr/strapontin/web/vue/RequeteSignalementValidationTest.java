@@ -25,7 +25,7 @@ class RequeteSignalementValidationTest {
       Validation.buildDefaultValidatorFactory().getValidator();
 
   @Test
-  void messageValide_estValide() {
+  void validate_messageValide_estValide() {
     final Set<ConstraintViolation<RequeteSignalement>> violations =
         VALIDATOR.validate(new RequeteSignalement("bug", "message test"));
     assertTrue(violations.isEmpty());

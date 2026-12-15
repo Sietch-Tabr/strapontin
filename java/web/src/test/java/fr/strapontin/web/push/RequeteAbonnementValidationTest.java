@@ -29,7 +29,7 @@ class RequeteAbonnementValidationTest {
   }
 
   @Test
-  void requeteComplete_estValide() {
+  void validate_requeteComplete_estValide() {
     assertTrue(VALIDATOR.validate(requeteValide()).isEmpty());
   }
 

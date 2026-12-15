@@ -60,7 +60,7 @@ class ReglesDefiniesUneFoisTest {
               "FusionSallesSql.java"));
 
   @Test
-  void valeursPartagees_sontDeclareesUneSeuleFois() throws IOException {
+  void valeursPartagees_codeSource_sontDeclareesUneSeuleFois() throws IOException {
     final List<String> copies = new ArrayList<>();
     for (final Path racine : RACINES) {
       try (Stream<Path> fichiers = Files.walk(racine)) {
@@ -81,7 +81,7 @@ class ReglesDefiniesUneFoisTest {
   // Seul chemin de lecture et d'écriture de app_config : la rotation du secret, qui réécrit toute
   // la table, est la seule autre classe à l'interroger.
   @Test
-  void tableAppConfig_estAccedeeParAccesAppConfigSeulement() throws IOException {
+  void tableAppConfig_codeSource_estAccedeeParAccesAppConfigSeulement() throws IOException {
     final Pattern acces = Pattern.compile("(FROM|INTO|UPDATE)\\s+app_config");
     final List<String> copies = new ArrayList<>();
     for (final Path racine : RACINES) {

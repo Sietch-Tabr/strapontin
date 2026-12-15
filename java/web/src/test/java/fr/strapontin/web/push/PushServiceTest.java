@@ -105,7 +105,7 @@ class PushServiceTest {
 
   @Test
   @SuppressWarnings("unchecked")
-  void listerAbonnements_delegueAuJdbcAvecLUserId() {
+  void listerAbonnements_utilisateurFourni_delegueAuJdbc() {
     final Instant creeLe = Instant.now();
     final OffsetDateTime horodatage = creeLe.atOffset(ZoneOffset.UTC);
     when(jdbc.query(anyString(), anyMap(), org.mockito.ArgumentMatchers.any(RowMapper.class)))

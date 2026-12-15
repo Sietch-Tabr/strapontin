@@ -51,7 +51,7 @@ class SommesControleTest {
   }
 
   @Test
-  void analyser_accepteLeMarqueurBinaireEtIgnoreLesLignesVides() {
+  void analyser_marqueurBinaireEtLignesVides_accepteLeMarqueurEtIgnoreLesLignesVides() {
     final SommesControle sommes = SommesControle.analyser("\n" + SOMME_A + " *web.jar\n\n");
     assertDoesNotThrow(() -> sommes.verifier(telechargement("web.jar", SOMME_A)));
   }

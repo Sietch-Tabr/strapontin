@@ -172,7 +172,7 @@ class SourcesServiceTest {
   }
 
   @Test
-  void testerLieuEventim_delegueAuComptageEventim() {
+  void testerLieuEventim_lieuFourni_delegueAuComptageEventim() {
     when(eventim.compterConcertsLieu("Accor Arena")).thenReturn(12);
 
     assertEquals(12, sourcesService.testerLieuEventim("Accor Arena"));

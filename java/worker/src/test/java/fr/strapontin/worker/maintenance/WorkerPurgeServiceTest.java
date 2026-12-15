@@ -71,7 +71,7 @@ class WorkerPurgeServiceTest {
   }
 
   @Test
-  void executerPurgerConcerts_supprimeConcertsPassesEtEnregistreStat() {
+  void executerPurgerConcerts_concertsPasses_supprimeConcertsPassesEtEnregistreStat() {
     when(jdbc.update(anyString(), anyMap())).thenReturn(5);
 
     service.executerPurgerConcerts();
@@ -84,7 +84,7 @@ class WorkerPurgeServiceTest {
   // 10× le seuil de simple signalement "à vérifier" (WorkerFetchService.SEUIL_ABSENCES_CONSECUTIVES
   // = 5) — un état signalé ne doit pas rester affiché indéfiniment sans jamais évoluer.
   @Test
-  void executerPurgerConcertsNonConfirmes_seuilCorrespondADixFoisLeSeuilDeSignalement() {
+  void executerPurgerConcertsNonConfirmes_seuilDePurge_correspondADixFoisLeSeuilDeSignalement() {
     assertEquals(50, WorkerPurgeService.SEUIL_PURGE_ABSENCES);
   }
 
@@ -96,7 +96,8 @@ class WorkerPurgeServiceTest {
    * devient une action manuelle (onglet admin Concerts).
    */
   @Test
-  void executerPurgerConcertsNonConfirmes_signaleConcertsJamaisReconfirmesEtEnregistreStat() {
+  void
+      executerPurgerConcertsNonConfirmes_concertsJamaisReconfirmes_signaleLesConcertsEtEnregistreStat() {
     when(jdbc.update(anyString(), anyMap())).thenReturn(3);
 
     service.executerPurgerConcertsNonConfirmes();
@@ -135,7 +136,8 @@ class WorkerPurgeServiceTest {
    * executerPurgerConcertsNonConfirmes. Le seuil calendaire indépendant sert de substitut.
    */
   @Test
-  void executerPurgerConcertsHorsPortee_signaleConcertsSansSalleNiArtisteEtEnregistreStat() {
+  void
+      executerPurgerConcertsHorsPortee_concertsSansSalleNiArtiste_signaleLesConcertsEtEnregistreStat() {
     when(jdbc.update(anyString(), anyMap())).thenReturn(2);
 
     service.executerPurgerConcertsHorsPortee();
@@ -153,7 +155,7 @@ class WorkerPurgeServiceTest {
   }
 
   @Test
-  void executerPurgerSalles_supprimeSallesOrphelinesEtEnregistreStat() {
+  void executerPurgerSalles_sallesOrphelines_supprimeLesSallesEtEnregistreStat() {
     final List<UUID> candidats = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
     when(jdbc.query(
             contains("SELECT id FROM salles"),
@@ -217,7 +219,7 @@ class WorkerPurgeServiceTest {
   }
 
   @Test
-  void executerPurgerArtistes_supprimeArtistesOrphelinsEtEnregistreStat() {
+  void executerPurgerArtistes_artistesOrphelins_supprimeLesArtistesEtEnregistreStat() {
     when(jdbc.update(anyString(), anyMap())).thenReturn(2);
 
     service.executerPurgerArtistes();
@@ -228,7 +230,7 @@ class WorkerPurgeServiceTest {
   }
 
   @Test
-  void executerPurgerLogsAdmin_supprimeTroisTablesEtEnregistreStat() {
+  void executerPurgerLogsAdmin_logsAnciens_supprimeLesTroisTablesEtEnregistreStat() {
     when(jdbc.update(anyString(), anyMap())).thenReturn(1);
 
     service.executerPurgerLogsAdmin();

@@ -82,7 +82,7 @@ class RobotsTxtTest {
   }
 
   @Test
-  void libre_nInterditRien() {
+  void autorise_reglesLibres_nInterditRien() {
     assertTrue(RobotsTxt.LIBRE.autorise("/tout"));
   }
 

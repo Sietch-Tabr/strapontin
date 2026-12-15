@@ -292,7 +292,7 @@ class NotificationDigestServiceTest {
    * deux cas), seule url doit désormais être un chemin relatif.
    */
   @Test
-  void construirePayloadPush_urlEstRelativeMemeAvecBaseUrlConfiguree() throws Exception {
+  void construirePayloadPush_baseUrlConfiguree_urlEstRelativeMemeAvecBaseUrl() throws Exception {
     final var concert =
         new NotificationDigestService.ConcertNotif(
             "Stromae",

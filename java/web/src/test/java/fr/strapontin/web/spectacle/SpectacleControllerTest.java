@@ -53,7 +53,7 @@ class SpectacleControllerTest {
   }
 
   @Test
-  void listerSpectacles_delegueAuServiceAvecUserId() {
+  void listerSpectacles_userIdFourni_delegueAuService() {
     stubPrincipal();
     final ReponseSpectacles attendu =
         new ReponseSpectacles(List.of(), 0, 1, 0, List.of(), List.of(), List.of(), true, 0, false);
@@ -71,7 +71,7 @@ class SpectacleControllerTest {
   }
 
   @Test
-  void modifierMatch_delegueAuService() {
+  void modifierMatch_appelNominal_delegueAuService() {
     stubPrincipal();
     controller.modifierMatch("concert-1", new RequeteMasque(true), auth);
 

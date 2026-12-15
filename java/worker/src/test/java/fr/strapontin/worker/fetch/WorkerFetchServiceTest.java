@@ -595,7 +595,7 @@ class WorkerFetchServiceTest {
   }
 
   @Test
-  void executerFetchSalle_appelleSuiviSanteSourcesAvecLeResultat() {
+  void executerFetchSalle_fetchReussi_appelleSuiviSanteSourcesAvecLeResultat() {
     when(gestionQuotaTM.verifier("fetch:salle")).thenReturn(true);
     when(tm.accepteIdentifiantSalle("tm:venue-42")).thenReturn(true);
     when(tm.fetchSalle("tm:venue-42", null)).thenReturn(List.of());
@@ -762,7 +762,7 @@ class WorkerFetchServiceTest {
   }
 
   @Test
-  void executerFetchSallesAll_appelleSuiviSanteSourcesAvecLeResultat() {
+  void executerFetchSallesAll_fetchReussi_appelleSuiviSanteSourcesAvecLeResultat() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
     when(jdbc.queryForList(anyString(), anyMap()))
         .thenReturn(List.of(ligneSalle(UUID.randomUUID().toString(), "ticketmaster", "venue-99")));

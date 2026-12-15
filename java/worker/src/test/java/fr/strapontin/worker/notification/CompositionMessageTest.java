@@ -100,7 +100,7 @@ class CompositionMessageTest {
   }
 
   @Test
-  void motif_distingueArtisteSuiviEtSalleSuivie() {
+  void motif_concertsDeDeuxOrigines_distingueArtisteSuiviEtSalleSuivie() {
     final ConcertNotif deSalle =
         new ConcertNotif(
             "B", "2027-06-01", "Olympia", "Paris", null, "id", "norm", "SALLE", null, false);
@@ -110,7 +110,7 @@ class CompositionMessageTest {
   }
 
   @Test
-  void construireTexteEmail_listeLesConcertsAvecLeurMotifEtLeLien() {
+  void construireTexteEmail_plusieursConcerts_listeLesConcertsAvecLeurMotifEtLeLien() {
     final ConcertNotif avecLien =
         new ConcertNotif(
             "A",

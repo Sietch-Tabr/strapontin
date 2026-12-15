@@ -58,7 +58,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void gererRessourceDejaExistante_retourne409AvecMessageException() {
+  void gererRessourceDejaExistante_exceptionLevee_retourne409AvecMessageException() {
     final var ex = new RessourceDejaExistante("Cet artiste est déjà dans votre liste.");
     final Map<String, Object> rep = handler.gererRessourceDejaExistante(ex);
     assertEquals("Cet artiste est déjà dans votre liste.", rep.get("erreur"));
@@ -119,14 +119,14 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void gererRessourceIntrouvable_retourne404() {
+  void gererRessourceIntrouvable_exceptionLevee_retourne404() {
     final Map<String, Object> rep =
         handler.gererRessourceIntrouvable(mock(NoResourceFoundException.class));
     assertEquals("Ressource introuvable.", rep.get("erreur"));
   }
 
   @Test
-  void gererMethodeNonSupportee_retourne405() {
+  void gererMethodeNonSupportee_exceptionLevee_retourne405() {
     final Map<String, Object> rep =
         handler.gererMethodeNonSupportee(new HttpRequestMethodNotSupportedException("DELETE"));
     assertEquals("Méthode non supportée.", rep.get("erreur"));
@@ -142,7 +142,7 @@ class GlobalExceptionHandlerTest {
   }
 
   @Test
-  void gererErreurAuthentification_retourne401() {
+  void gererErreurAuthentification_exceptionLevee_retourne401() {
     final Map<String, Object> rep =
         handler.gererErreurAuthentification(new BadCredentialsException("identifiants invalides"));
     assertEquals("Authentification requise.", rep.get("erreur"));

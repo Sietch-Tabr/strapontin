@@ -32,7 +32,7 @@ class EmailTemplatesTest {
   // ---- invitation() ----
 
   @Test
-  void invitation_contientLienEtBouton() {
+  void invitation_lienFourni_contientLienEtBouton() {
     final String html = EmailTemplates.invitation("https://exemple.fr/reset/abc", "https://app.fr");
     assertThat(html).contains("href=\"https://exemple.fr/reset/abc\"");
     assertThat(html).contains("Créer mon compte");
@@ -46,7 +46,7 @@ class EmailTemplatesTest {
   // ---- resetMotDePasse() ----
 
   @Test
-  void resetMotDePasse_contientLienReset() {
+  void resetMotDePasse_lienFourni_contientLienReset() {
     final String html =
         EmailTemplates.resetMotDePasse("https://exemple.fr/reset/xyz", "https://app.fr");
     assertThat(html).contains("href=\"https://exemple.fr/reset/xyz\"");
@@ -57,7 +57,7 @@ class EmailTemplatesTest {
   // ---- confirmationEmail() ----
 
   @Test
-  void confirmationEmail_contientLienEtMessage() {
+  void confirmationEmail_lienFourni_contientLienEtMessage() {
     final String html =
         EmailTemplates.confirmationEmail("https://exemple.fr/confirm/abc", "https://app.fr");
     assertThat(html).contains("href=\"https://exemple.fr/confirm/abc\"");
@@ -68,7 +68,7 @@ class EmailTemplatesTest {
   // ---- signalement() ----
 
   @Test
-  void signalement_contientToutesLesDonnees() {
+  void signalement_signalementComplet_contientToutesLesDonnees() {
     final String html =
         EmailTemplates.signalement(
             "Bug", "alice@exemple.fr", "Le bouton ne fonctionne pas.", "https://app.fr");
@@ -119,7 +119,7 @@ class EmailTemplatesTest {
   // ---- alerteIntegrite() ----
 
   @Test
-  void alerteIntegrite_afficheLeDetailEtTitreRouge() {
+  void alerteIntegrite_detailFourni_afficheLeDetailEtTitreRouge() {
     final String html =
         EmailTemplatesAlertes.alerteIntegrite("web.jar : md5 modifié", "https://app.fr");
     assertThat(html).contains("web.jar : md5 modifié");
@@ -136,7 +136,7 @@ class EmailTemplatesTest {
   // ---- alerteBounce() ----
 
   @Test
-  void alerteBounce_contientEmailEtCta() {
+  void alerteBounce_adresseEnRebond_contientEmailEtCta() {
     final String html = EmailTemplatesAlertes.alerteBounce("user@exemple.fr", "https://app.fr");
     assertThat(html).contains("user@exemple.fr");
     assertThat(html).contains("l&#39;administration");
@@ -152,7 +152,7 @@ class EmailTemplatesTest {
   // ---- alerteWorker() ----
 
   @Test
-  void alerteWorker_contientDetailEtCta() {
+  void alerteWorker_detailFourni_contientDetailEtCta() {
     final String html =
         EmailTemplatesAlertes.alerteWorker(
             "Dernière tâche terminée le 5 juin 2026 à 02 h 00.", 3, "https://app.fr");
@@ -165,7 +165,7 @@ class EmailTemplatesTest {
   // ---- alerteLogsAdmin() ----
 
   @Test
-  void alerteLogsAdmin_afficheToutesLesEntreesEtLeCompte() {
+  void alerteLogsAdmin_plusieursEntrees_afficheToutesLesEntreesEtLeCompte() {
     final List<fr.strapontin.web.admin.LogAdminService.EntreeLogAdmin> erreurs =
         List.of(
             new fr.strapontin.web.admin.LogAdminService.EntreeLogAdmin(
@@ -203,7 +203,7 @@ class EmailTemplatesTest {
   // ---- signalementSalleManquante() ----
 
   @Test
-  void signalementSalleManquante_contientToutesLesDonnees() {
+  void signalementSalleManquante_signalementComplet_contientToutesLesDonnees() {
     final String html =
         EmailTemplates.signalementSalleManquante(
             "La Cigale",
@@ -242,7 +242,7 @@ class EmailTemplatesTest {
   // ---- confirmationSignalementSalle() ----
 
   @Test
-  void confirmationSignalementSalle_contientNomEtMessage() {
+  void confirmationSignalementSalle_salleSignalee_contientNomEtMessage() {
     final String html = EmailTemplates.confirmationSignalementSalle("La Cigale", "https://app.fr");
     assertThat(html).contains("La Cigale");
     assertThat(html).contains("transmis");
@@ -260,7 +260,7 @@ class EmailTemplatesTest {
   // ---- Structure commune ----
 
   @Test
-  void tousLesEmails_contiennentLienGererPreferences() {
+  void gabarits_tousLesEmails_contiennentLienGererPreferences() {
     final String baseUrl = "https://app.fr";
     assertThat(EmailTemplates.invitation("https://reset", baseUrl))
         .contains(baseUrl + "/parametres");
@@ -273,7 +273,7 @@ class EmailTemplatesTest {
   }
 
   @Test
-  void emailsAlerte_ontTitreRouge() {
+  void gabarits_emailsAlerte_ontTitreRouge() {
     assertThat(EmailTemplatesAlertes.alerteBackup("ts", "", "https://app.fr"))
         .contains("color: #c00");
     assertThat(EmailTemplatesAlertes.alerteIntegrite("detail", "https://app.fr"))
@@ -285,7 +285,7 @@ class EmailTemplatesTest {
   }
 
   @Test
-  void emailsNormaux_ontTitreNoir() {
+  void gabarits_emailsNormaux_ontTitreNoir() {
     assertThat(EmailTemplates.invitation("https://reset", "https://app.fr"))
         .contains("color: #111");
     assertThat(EmailTemplates.resetMotDePasse("https://reset", "https://app.fr"))
@@ -295,14 +295,14 @@ class EmailTemplatesTest {
   }
 
   @Test
-  void alerteBounce_nommeLOngletEtLAction() {
+  void alerteBounce_adresseEnRebond_nommeLOngletEtLAction() {
     assertThat(EmailTemplatesAlertes.alerteBounce("x@y.fr", "https://app.fr"))
         .contains("onglet Utilisateurs")
         .contains("corrigez l'adresse");
   }
 
   @Test
-  void alerteQuotaResend_nommeLaLimiteCeQuiEstSuspenduEtLEcheance() {
+  void alerteQuotaResend_limiteAtteinte_nommeLaLimiteCeQuiEstSuspenduEtLEcheance() {
     final String html =
         EmailTemplatesAlertes.alerteQuotaResend(85, 100, 200, 3000, "https://app.fr");
 

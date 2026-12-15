@@ -159,7 +159,7 @@ class NotificationVersionPushServiceTest {
   }
 
   @Test
-  void construirePayload_nommeLaMarqueEtLaVersionEtDitQuoiFaire() {
+  void construirePayload_versionEtUrl_nommeLaMarqueEtLaVersionEtDitQuoiFaire() {
     final String payload =
         NotificationVersionPushService.construirePayload("3.2.3", "https://strapontin.exemple.fr");
 

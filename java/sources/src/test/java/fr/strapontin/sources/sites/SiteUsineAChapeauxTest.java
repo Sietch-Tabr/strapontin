@@ -41,7 +41,7 @@ class SiteUsineAChapeauxTest {
   }
 
   @Test
-  void extraire_chaqueDateEstAssocieeAuBonTitre() {
+  void extraire_pageAvecPlusieursDates_associeChaqueDateAuBonTitre() {
     final ConcertBrut spoink =
         concerts.stream().filter(c -> c.artiste().equals("Spoink")).findFirst().orElseThrow();
     final ConcertBrut cafetera =

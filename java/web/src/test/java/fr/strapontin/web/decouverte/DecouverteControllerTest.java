@@ -51,7 +51,7 @@ class DecouverteControllerTest {
   }
 
   @Test
-  void decouvrir_construitLeFiltreEtDelegueAuServiceAvecUserId() {
+  void decouvrir_criteresEtUtilisateur_construitLeFiltreEtDelegueAuService() {
     final ReponseDecouverte attendu =
         new ReponseDecouverte(
             List.of(), 0, 1, 0, List.of(), List.of(), List.of(), List.of(), null, List.of());
@@ -78,7 +78,7 @@ class DecouverteControllerTest {
   }
 
   @Test
-  void decouvrir_transmetLesCriteresDansLeFiltre() {
+  void decouvrir_criteresFournis_transmetLesCriteresDansLeFiltre() {
     final ReponseDecouverte vide =
         new ReponseDecouverte(
             List.of(), 0, 1, 0, List.of(), List.of(), List.of(), List.of(), null, List.of());

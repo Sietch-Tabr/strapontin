@@ -70,7 +70,7 @@ class SessionsCompteIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void supprimerToutes_neToucheQueLeCompteVise() {
+  void supprimerToutes_deuxComptesAvecSessions_neToucheQueLeCompteVise() {
     session("alice", 1000);
     session("alice", 2000);
     session("bob", 3000);
@@ -82,7 +82,7 @@ class SessionsCompteIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void limiter_laisseUnePlaceALaSessionEnCoursDOuverture() {
+  void limiter_plafondAtteint_laisseUnePlaceALaSessionEnCoursDOuverture() {
     final int total = SessionsCompte.MAX_SESSIONS + 3;
     for (int i = 1; i <= total; i++) {
       session("alice", i * 1000L);

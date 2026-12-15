@@ -33,7 +33,7 @@ class SignalementsAdminControllerTest {
   }
 
   @Test
-  void lister_delegueAuService() {
+  void lister_appelNominal_delegueAuService() {
     when(service.lister(0)).thenReturn(new ReponseSignalements(List.of(), 0, 1, 0, List.of()));
 
     final ResponseEntity<ReponseSignalements> reponse = controller.lister(0);

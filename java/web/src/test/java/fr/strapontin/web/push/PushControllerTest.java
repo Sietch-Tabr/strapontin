@@ -54,7 +54,7 @@ class PushControllerTest {
   }
 
   @Test
-  void obtenirCleVapid_delegueAuService() {
+  void obtenirCleVapid_appelNominal_delegueAuService() {
     final ReponseVapid attendu = new ReponseVapid(true, "clepublique");
     when(pushService.obtenirCleVapid()).thenReturn(attendu);
 

@@ -55,7 +55,7 @@ class MiseAJourAdminControllerTest {
   }
 
   @Test
-  void lire_retourneLEtatAvecLeTotpDeLAdministrateur() {
+  void lire_administrateurAuthentifie_retourneLEtatAvecLeTotpDeLAdministrateur() {
     final EtatMiseAJourWeb etat = new EtatMiseAJourWeb("3.1.5", "3.2.0", null, false, false, true);
     when(reauthentification.totpActif(ADMIN)).thenReturn(true);
     when(service.etat(true)).thenReturn(etat);

@@ -31,7 +31,7 @@ class JetonInterneTest {
   }
 
   @Test
-  void refus_retourneUne403() {
+  void refus_appelDirect_retourneUne403() {
     assertEquals(403, JetonInterne.refus().getStatusCode().value());
   }
 }

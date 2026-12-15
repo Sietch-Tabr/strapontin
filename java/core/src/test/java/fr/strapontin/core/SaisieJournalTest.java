@@ -49,7 +49,7 @@ class SaisieJournalTest {
   }
 
   @Test
-  void sansRequete_retireLaRequeteEtLeFragment() {
+  void sansRequete_urlAvecRequeteOuFragment_retireLaRequeteEtLeFragment() {
     assertEquals("/reset-password", SaisieJournal.sansRequete("/reset-password?token=abc#x"));
     assertEquals("/a", SaisieJournal.sansRequete("/a#frag?pas=requete"));
     assertEquals("/a", SaisieJournal.sansRequete("/a"));

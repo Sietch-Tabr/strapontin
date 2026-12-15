@@ -45,7 +45,7 @@ class AccueilControllerTest {
   }
 
   @Test
-  void marquerVus_delegueAuServiceEtRetourne204() {
+  void marquerVus_requeteValide_delegueAuServiceEtRetourne204() {
     final ResponseEntity<Void> rep = controller.marquerVus(auth);
 
     assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());

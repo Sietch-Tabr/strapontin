@@ -45,7 +45,7 @@ class LogAdminServiceTest {
   // important est absorbé sur plusieurs cycles de 15 min plutôt que de charger un lot non borné.
   @Test
   @SuppressWarnings("unchecked")
-  void lireErreursDepuis_plafonneLeLotAMilleEntrees() {
+  void lireErreursDepuis_lotVolumineux_plafonneLeLotAMilleEntrees() {
     when(jdbc.query(anyString(), anyMap(), any(RowMapper.class))).thenReturn(List.of());
 
     service.lireErreursDepuis(1000L);
@@ -68,7 +68,7 @@ class LogAdminServiceTest {
   }
 
   @Test
-  void compterEchecsConnexionRecents_delegueAuJdbcAvecIdentifiantEtBorne() {
+  void compterEchecsConnexionRecents_identifiantEtBorne_delegueAuJdbc() {
     when(jdbc.queryForObject(anyString(), anyMap(), eq(Long.class))).thenReturn(5L);
 
     final long total = service.compterEchecsConnexionRecents("alice", 1000L);

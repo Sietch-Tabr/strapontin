@@ -43,7 +43,7 @@ class IdentiteHttpTest {
   }
 
   @Test
-  void urlProjet_retourneLAdresseDuProjet() {
+  void urlProjet_identiteConstruite_retourneLAdresseDuProjet() {
     assertEquals(URL, new IdentiteHttp("3.1.5", URL, () -> "").urlProjet());
   }
 }

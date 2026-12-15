@@ -66,7 +66,7 @@ class ChangelogServiceTest {
   }
 
   @Test
-  void marquerVue_ecritLaVersionCouranteDynamique() {
+  void marquerVue_versionDuBuild_ecritLaVersionCouranteDynamique() {
     service.marquerVue("u1", "2.6.4");
 
     verify(jdbc)

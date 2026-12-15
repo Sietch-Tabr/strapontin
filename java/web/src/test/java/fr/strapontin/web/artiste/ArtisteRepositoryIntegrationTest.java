@@ -111,7 +111,7 @@ class ArtisteRepositoryIntegrationTest extends AbstractWebIntegrationTest {
   }
 
   @Test
-  void rechercherEnBase_espacesIgnoresDesDeuxCotes() {
+  void rechercherEnBase_nomAvecEtSansEspaces_ignoreLesEspacesDesDeuxCotes() {
     creerConcert("Krashkarma", "krashkarma", 5);
     creerConcert("Krash Karma", "krash karma", 6);
 
