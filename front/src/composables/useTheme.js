@@ -1,9 +1,11 @@
 import { onMounted, onUnmounted } from "vue";
 import { attributSecure } from "../utils/liens.js";
 
-// Valeur littérale imposée par la spec CSS media queries ("light"/"dark" uniquement) — jamais
-// traduisible, contrairement aux classes applicatives. Exportée pour rester vérifiable par un test
-// sans monter de composant (cf. useTheme.test.js).
+/**
+ * Valeur littérale imposée par la spec CSS media queries ("light"/"dark" uniquement) — jamais
+ * traduisible, contrairement aux classes applicatives. Exportée pour rester vérifiable par un test
+ * sans monter de composant (cf. useTheme.test.js).
+ */
 export const MEDIA_QUERY_PREFERENCE_SOMBRE = "(prefers-color-scheme: dark)";
 
 const prefSombre =

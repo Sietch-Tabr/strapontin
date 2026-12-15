@@ -49,9 +49,8 @@ export function useListeConcertsFiltree({
     triLocal.value = route.query.tri ?? "date";
   }
 
-  // Un nouvel appel (changement de filtre pendant qu'un chargement précédent est en cours)
-  // annule le précédent plutôt que de laisser deux requêtes concurrentes risquer d'appliquer
-  // leurs résultats dans le désordre.
+  // Un nouvel appel (changement de filtre pendant un chargement) annule le précédent : deux
+  // requêtes concurrentes pourraient appliquer leurs résultats dans le désordre.
   let controleurActuel = null;
 
   async function charger() {

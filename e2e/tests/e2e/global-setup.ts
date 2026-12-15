@@ -150,16 +150,18 @@ function listerPidsPlaywrightMcp(): string[] {
     .filter((pid): pid is string => !!pid);
 }
 
-// Une session playwright-mcp (debug manuel) active en parallèle d'une suite E2E automatisée
-// ralentit fortement l'ensemble (facteur ~4x observé en session, faux timeouts en cascade sur
-// des tests sans rapport) sans jamais faire échouer clairement le run — juste le rendre très
-// lent, ce qui masque la vraie cause pendant potentiellement des dizaines de minutes. Échouer
-// immédiatement avec un message explicite plutôt que de laisser la suite tourner en silence.
-//
-// Un process playwright-mcp peut aussi apparaître de façon transitoire (reconnexion MCP,
-// quelques centaines de ms) sans jamais interférer réellement — un seul instantané `ps aux`
-// bloquerait alors des runs parfaitement sains. On ne retient donc que les PID encore présents
-// après un court délai, seule signature d'une session réellement soutenue.
+/**
+ * Une session playwright-mcp (debug manuel) active en parallèle d'une suite E2E automatisée
+ * ralentit fortement l'ensemble (facteur ~4x observé en session, faux timeouts en cascade sur
+ * des tests sans rapport) sans jamais faire échouer clairement le run — juste le rendre très
+ * lent, ce qui masque la vraie cause pendant potentiellement des dizaines de minutes. Échouer
+ * immédiatement avec un message explicite plutôt que de laisser la suite tourner en silence.
+ *
+ * Un process playwright-mcp peut aussi apparaître de façon transitoire (reconnexion MCP,
+ * quelques centaines de ms) sans jamais interférer réellement — un seul instantané `ps aux`
+ * bloquerait alors des runs parfaitement sains. On ne retient donc que les PID encore présents
+ * après un court délai, seule signature d'une session réellement soutenue.
+ */
 async function verifierAucunProcessAutomationParallele(): Promise<void> {
   const premierReleve = listerPidsPlaywrightMcp();
   if (premierReleve.length === 0) return;

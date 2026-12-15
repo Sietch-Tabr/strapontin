@@ -36,16 +36,18 @@ test.describe("Scénario: service worker — présence et accessibilité", () =>
     expect(cacheControl).toContain("public");
   });
 
-  // Jalon 2.6.6 : ce test était un faux positif — `page.waitForFunction()` avec un prédicat
-  // async résout immédiatement dès que la fonction retourne un objet (la Promise elle-même,
-  // toujours "truthy"), sans attendre sa valeur résolue. Il "passait" en ~100ms quel que soit
-  // l'état réel du service worker. Corrigé par un polling manuel qui attend explicitement la
-  // valeur résolue à chaque itération — révèle alors que `navigator.serviceWorker` n'existe
-  // jamais dans cet environnement : le LXC dev est servi en HTTP sur une IP privée
-  // (192.168.20.78), donc `window.isSecureContext` est `false` et l'API Service Worker n'est
-  // jamais exposée par le navigateur (elle exige HTTPS ou `localhost`). Limitation
-  // d'environnement de test, pas un bug applicatif (prod sert bien en HTTPS) — testé à la place
-  // en Vitest (`useMiseAJourServiceWorker.test.js`) avec un conteneur service worker simulé.
+  /**
+   * Jalon 2.6.6 : ce test était un faux positif — `page.waitForFunction()` avec un prédicat
+   * async résout immédiatement dès que la fonction retourne un objet (la Promise elle-même,
+   * toujours "truthy"), sans attendre sa valeur résolue. Il "passait" en ~100ms quel que soit
+   * l'état réel du service worker. Corrigé par un polling manuel qui attend explicitement la
+   * valeur résolue à chaque itération — révèle alors que `navigator.serviceWorker` n'existe
+   * jamais dans cet environnement : le LXC dev est servi en HTTP sur une IP privée
+   * (192.168.20.78), donc `window.isSecureContext` est `false` et l'API Service Worker n'est
+   * jamais exposée par le navigateur (elle exige HTTPS ou `localhost`). Limitation
+   * d'environnement de test, pas un bug applicatif (prod sert bien en HTTPS) — testé à la place
+   * en Vitest (`useMiseAJourServiceWorker.test.js`) avec un conteneur service worker simulé.
+   */
   test("sw_enregistre_et_actif_apres_chargement", async ({
     page,
     browserName,
@@ -163,10 +165,12 @@ test.describe("Scénario: PWA — manifest et installabilité", () => {
 });
 
 test.describe("Scénario: bannière d'installation PWA (usePwaInstall.js)", () => {
-  // beforeinstallprompt n'est réellement déclenché par aucun navigateur de test Playwright
-  // (heuristiques d'engagement Chrome) — un Event synthétique dispatché après chargement
-  // reproduit fidèlement le comportement du listener (preventDefault + logique de seuil), sans
-  // dépendre de .prompt()/.userChoice (propres à l'événement natif, hors périmètre ici).
+  /**
+   * beforeinstallprompt n'est réellement déclenché par aucun navigateur de test Playwright
+   * (heuristiques d'engagement Chrome) — un Event synthétique dispatché après chargement
+   * reproduit fidèlement le comportement du listener (preventDefault + logique de seuil), sans
+   * dépendre de .prompt()/.userChoice (propres à l'événement natif, hors périmètre ici).
+   */
   function dispatcherEvenementDiffere(page: import("@playwright/test").Page) {
     return page.evaluate(() => {
       window.dispatchEvent(

@@ -112,10 +112,12 @@ watch(
   },
 );
 
-// Fermeture synchrone, avant naviguer() : un close() différé par setTimeout(0) s'exécute
-// pendant la capture d'état de document.startViewTransition (utilisé par naviguer() sur les
-// navigateurs compatibles), ce qui fait avorter silencieusement la transition — router.push()
-// ne résout alors jamais et la navigation reste bloquée sur la page courante.
+/**
+ * Fermeture synchrone, avant naviguer() : un close() différé par setTimeout(0) s'exécute
+ * pendant la capture d'état de document.startViewTransition (utilisé par naviguer() sur les
+ * navigateurs compatibles), ce qui fait avorter silencieusement la transition — router.push()
+ * ne résout alors jamais et la navigation reste bloquée sur la page courante.
+ */
 function naviguerEtFermer(href) {
   dialogRef.value?.close();
   naviguer(href);
@@ -136,14 +138,16 @@ onBeforeUnmount(() =>
 let touchDepart = 0;
 let swipeAbortController = null;
 
-// Écouteurs posés sur la poignée uniquement, pas sur le dialog entier : un touchend sur un
-// lien (bulle jusqu'au dialog) pouvait sinon être interprété comme un swipe et fermer le menu
-// pendant le clic, rendant la navigation vers ce lien intermittente.
-//
-// AbortController plutôt que { once: true } seul : un drawer ouvert puis refermé sans swipe
-// abouti (backdrop, navigation) ne déclenche jamais les écouteurs "once" — ils s'accumulaient
-// sur la poignée à chaque ouverture. retirerSwipe() les annule explicitement à la fermeture,
-// quel que soit son déclencheur.
+/**
+ * Écouteurs posés sur la poignée uniquement, pas sur le dialog entier : un touchend sur un
+ * lien (bulle jusqu'au dialog) pouvait sinon être interprété comme un swipe et fermer le menu
+ * pendant le clic, rendant la navigation vers ce lien intermittente.
+ *
+ * AbortController plutôt que { once: true } seul : un drawer ouvert puis refermé sans swipe
+ * abouti (backdrop, navigation) ne déclenche jamais les écouteurs "once" — ils s'accumulaient
+ * sur la poignée à chaque ouverture. retirerSwipe() les annule explicitement à la fermeture,
+ * quel que soit son déclencheur.
+ */
 function enregistrerSwipe() {
   const poignee = handleRef.value;
   if (!poignee) return;

@@ -10,9 +10,11 @@ function delaiParType(type) {
   return 5000;
 }
 
-// Sans données lisibles, l'écran hors ligne dit déjà l'essentiel : aucune erreur de chargement ne
-// s'y ajoute. `toujours` garde un message qui n'est pas une erreur de chargement (la perte de
-// connexion elle-même).
+/**
+ * Sans données lisibles, l'écran hors ligne dit déjà l'essentiel : aucune erreur de chargement ne
+ * s'y ajoute. `toujours` garde un message qui n'est pas une erreur de chargement (la perte de
+ * connexion elle-même).
+ */
 export function afficherToast(
   message,
   type = "info",

@@ -67,10 +67,8 @@ async function soumettre() {
   erreur.value = "";
   chargement.value = true;
   try {
-    // Le serveur répond toujours 200, que l'adresse corresponde ou non à un compte
-    // (anti-énumération) — seul un échec de la requête elle-même (hors ligne, timeout, avant
-    // d'atteindre le serveur) doit être distingué du succès, sans jamais révéler l'existence
-    // d'un compte.
+    // Le serveur répond toujours 200, adresse connue ou non (anti-énumération) : seul un échec de
+    // la requête elle-même (hors ligne, timeout) se distingue du succès.
     await appelApi("/api/auth/forgot-password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

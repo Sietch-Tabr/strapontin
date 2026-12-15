@@ -59,9 +59,11 @@ defineOptions({ name: "DialogueEditionReferentiel" });
 
 import { ref } from "vue";
 
-// Dialogue de modification du nom affiché d'une salle ou d'un artiste du référentiel. Le parent
-// l'ouvre et le ferme comme un <dialog> (showModal, close). Un seul référentiel est affiché à la
-// fois : l'identifiant du titre est unique.
+/**
+ * Dialogue de modification du nom affiché d'une salle ou d'un artiste du référentiel. Le parent
+ * l'ouvre et le ferme comme un <dialog> (showModal, close). Un seul référentiel est affiché à la
+ * fois : l'identifiant du titre est unique.
+ */
 defineProps({
   idChamp: { type: String, required: true },
   nomOriginal: { type: String, default: "" },

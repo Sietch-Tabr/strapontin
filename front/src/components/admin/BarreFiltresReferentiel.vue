@@ -40,9 +40,11 @@
 <script setup>
 defineOptions({ name: "BarreFiltresReferentiel" });
 
-// Barre de filtres commune aux référentiels des salles et des artistes : recherche par nom,
-// statut, « Sans Wikidata » et bouton de fusion ; les filtres propres à une entité passent par
-// les emplacements.
+/**
+ * Barre de filtres commune aux référentiels des salles et des artistes : recherche par nom,
+ * statut, « Sans Wikidata » et bouton de fusion ; les filtres propres à une entité passent par
+ * les emplacements.
+ */
 defineProps({
   libelleRecherche: { type: String, required: true },
   placeholderRecherche: { type: String, required: true },

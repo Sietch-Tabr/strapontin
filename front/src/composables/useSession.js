@@ -5,10 +5,12 @@ import { useRouter, useRoute } from "vue-router";
 
 export const sessionRef = ref(null);
 export const sessionInitialisee = ref(false);
-// distingue "jamais confirmé (réseau down)" de "confirmé non authentifié (401)" — sans
-// ça, un redémarrage PWA hors-ligne (shell servi depuis le cache SW, /api/session inatteignable)
-// finissait dans le même état que session.value=null après un vrai 401, et le garde-fou du
-// router ci-dessous redirigeait vers /login alors que le cookie de session reste valide.
+/**
+ * distingue "jamais confirmé (réseau down)" de "confirmé non authentifié (401)" — sans
+ * ça, un redémarrage PWA hors-ligne (shell servi depuis le cache SW, /api/session inatteignable)
+ * finissait dans le même état que session.value=null après un vrai 401, et le garde-fou du
+ * router ci-dessous redirigeait vers /login alors que le cookie de session reste valide.
+ */
 export const sessionErreurReseau = ref(false);
 const session = sessionRef;
 const chargement = ref(false);
@@ -37,11 +39,8 @@ export function useSession() {
       const repli = repliSansDroitAdmin(route, session.value);
       if (repli) router.replace(repli);
     } catch (_) {
-      // une exception ici (réseau coupé, DNS, etc.) ne signifie pas que la session est
-      // invalide côté serveur — contrairement à un 401 confirmé ci-dessus. Réinitialiser
-      // session.value à null forçait une redirection /login au prochain changement de route SPA
-      // alors que le cookie de session restait valide, déconnectant l'utilisateur sans raison
-      // réelle sur une simple coupure réseau transitoire. On garde la dernière valeur connue.
+      // Une exception (réseau coupé, DNS) ne dit rien de la session serveur, contrairement à un 401
+      // confirmé : on garde la dernière valeur connue, sans redirection /login ni déconnexion.
       sessionErreurReseau.value = true;
     } finally {
       chargement.value = false;

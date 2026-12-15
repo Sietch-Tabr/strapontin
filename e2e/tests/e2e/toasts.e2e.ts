@@ -72,14 +72,16 @@ test.describe("Toasts (Popover API)", () => {
     });
   });
 
-  // Vérification statique du fichier CSS livré (pas de comportement spécifique navigateur —
-  // Playwright ne permet pas de simuler env(safe-area-inset-bottom), cf. commentaire dans
-  // components.css). Restreint à chromium, même logique que les autres vérifications statiques de ce
-  // module (cf. catalogue.e2e.ts).
-  // Depuis le passage du CSS en mobile-first, la règle safe-area vit désormais dans la
-  // déclaration de base (mobile = comportement par défaut) et non plus dans un bloc
-  // @media (max-width: 1024px) — seule la surcharge desktop (min-width: 1025px, sans safe-area)
-  // reste dans un media query.
+  /**
+   * Vérification statique du fichier CSS livré (pas de comportement spécifique navigateur —
+   * Playwright ne permet pas de simuler env(safe-area-inset-bottom), cf. commentaire dans
+   * components.css). Restreint à chromium, même logique que les autres vérifications statiques de ce
+   * module (cf. catalogue.e2e.ts).
+   * Depuis le passage du CSS en mobile-first, la règle safe-area vit désormais dans la
+   * déclaration de base (mobile = comportement par défaut) et non plus dans un bloc
+   * @media (max-width: 1024px) — seule la surcharge desktop (min-width: 1025px, sans safe-area)
+   * reste dans un media query.
+   */
   test(
     "règle CSS bottom du toast mobile inclut la safe-area iOS",
     { tag: "@chromium-only" },

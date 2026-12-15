@@ -1,9 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { FICHIER_AUTH_ADMIN } from "./global-setup.js";
 
-// Pagination partagée (PaginationListe.vue) : variante publique, boutons masqués aux extrémités,
-// et variante d'administration, boutons désactivés. Les préconditions de données échouent
-// franchement : un test qui s'ignore en silence ne couvre rien.
+/**
+ * Pagination partagée (PaginationListe.vue) : variante publique, boutons masqués aux extrémités,
+ * et variante d'administration, boutons désactivés. Les préconditions de données échouent
+ * franchement : un test qui s'ignore en silence ne couvre rien.
+ */
 test.describe("Scénario: pagination des listes", () => {
   test("decouverte_pagination_suivantPuisPrecedent_changeLaPageEtLAdresse", async ({
     page,

@@ -1,8 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-// Protection contre les requêtes forgées (Fetch Metadata, Origin, en-tête applicatif) : une
-// requête modifiante qui ne vient pas du front de l'application est refusée en 403. L'endpoint
-// utilisé répond 400 dès que la requête atteint le contrôleur, sans rien modifier.
+/**
+ * Protection contre les requêtes forgées (Fetch Metadata, Origin, en-tête applicatif) : une
+ * requête modifiante qui ne vient pas du front de l'application est refusée en 403. L'endpoint
+ * utilisé répond 400 dès que la requête atteint le contrôleur, sans rien modifier.
+ */
 test.describe("Scénario: protection contre les requêtes forgées", () => {
   const DESABONNEMENT_INVALIDE = { data: { endpoint: "" } };
 

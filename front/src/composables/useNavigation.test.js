@@ -45,11 +45,8 @@ describe("naviguer", () => {
     expect(router.push).toHaveBeenCalledWith("/artistes");
   });
 
-  // Bug observé en production (logs admin, client-js) : "View transition update callback timed
-  // out" après un clic sur un lien juste après un déploiement, avant rechargement — le chunk JS
-  // lazy de la route ciblée peut échouer/traîner (hash de build obsolète), et le navigateur
-  // abandonne la transition sans que rien ne rattrape l'erreur. Le repli hors SPA permet de
-  // récupérer des assets à jour au lieu de laisser l'utilisateur bloqué sur la page courante.
+  // Bug en production : "View transition update callback timed out" après un clic juste après un
+  // déploiement (chunk lazy obsolète). Le repli hors SPA récupère des assets à jour.
   it("se replie sur naviguerHorsSpa si la transition échoue ou expire", async () => {
     const router = creerFauxRouter();
     const naviguerHorsSpa = vi.fn();

@@ -348,13 +348,8 @@ test.describe("Scénario: nudge notifications — premier ajout", () => {
       });
       expect(rep.ok()).toBe(true);
       await page.goto("/artistes");
-      // page.goto (rechargement complet) redéclenche la vérification onboarding à chaque fois
-      // tant que la modale n'a pas été fermée — un dialog natif ouvert rend le reste de la page
-      // inerte (formulaire de recherche inutilisable) sans elle.
-      // verifierOnboarding() (App.vue) est asynchrone : la modale peut s'ouvrir un instant après
-      // la résolution de page.goto — un simple isVisible() immédiat raterait la fenêtre où elle
-      // apparaît, laissant le dialog s'ouvrir APRÈS la tentative de clic/fill et la bloquer quand
-      // même. Attendre explicitement son apparition (ou son absence confirmée) avant de continuer.
+      // Un dialog natif ouvert rend la page inerte et verifierOnboarding() est asynchrone : la
+      // modale peut s'ouvrir après page.goto, d'où l'attente explicite.
       const dialogOnboarding = page.locator("dialog#dialog-onboarding");
       await dialogOnboarding
         .waitFor({ state: "visible", timeout: 3000 })

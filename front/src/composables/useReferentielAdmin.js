@@ -64,9 +64,8 @@ export function useReferentielAdmin({
   // controleur : durée de vie du composant, pour les mutations ponctuelles ci-dessous
   // (édition/réinitialisation/fusion), jamais rappelées en rafale contrairement à charger().
   const controleur = new AbortController();
-  // controleurActuel : recréé à chaque appel de charger() — un changement rapide de
-  // page/filtre (allerPage/rechargerPage0) annule sinon seulement la requête précédente au
-  // démontage, pas à la requête suivante, laissant deux réponses s'appliquer dans le désordre.
+  // controleurActuel est recréé à chaque charger() : un changement rapide de page ou de filtre
+  // annule la requête précédente, sinon deux réponses s'appliqueraient dans le désordre.
   let controleurActuel = null;
 
   async function charger() {
@@ -105,9 +104,8 @@ export function useReferentielAdmin({
     }
   }
 
-  // la sélection (UUID) ne référence que des éléments de la page courante — un changement
-  // de page/filtre sans réinitialisation laissait ouvrirFusion() chercher un UUID absent de la
-  // page rechargée, ouvrant un dialog de fusion vide sans aucun message explicite.
+  // La sélection (UUID) ne référence que la page courante : sans réinitialisation, ouvrirFusion()
+  // cherchait un UUID absent et ouvrait un dialog de fusion vide.
   function reinitialiserSelectionSiNonVide() {
     if (selection.length > 0) {
       selection.splice(0, selection.length);

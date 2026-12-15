@@ -1,7 +1,9 @@
-// Contenu du changelog utilisateur — historique des versions affichées sur /changelog.
-// La première entrée du tableau est affichée dépliée (<section>), toutes les suivantes
-// repliées (<details>) — voir ChangelogPage.vue. Ajouter une nouvelle version en tête de
-// tableau : aucune conversion manuelle n'est nécessaire.
+/**
+ * Contenu du changelog utilisateur — historique des versions affichées sur /changelog.
+ * La première entrée du tableau est affichée dépliée (<section>), toutes les suivantes
+ * repliées (<details>) — voir ChangelogPage.vue. Ajouter une nouvelle version en tête de
+ * tableau : aucune conversion manuelle n'est nécessaire.
+ */
 export const versionsChangelog = [
   {
     entete: "v 3.2.4 — 7 décembre 2026",

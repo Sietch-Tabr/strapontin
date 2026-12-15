@@ -117,12 +117,8 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       await expect(page).not.toHaveURL(/login|auth\/totp/, { timeout: 10000 });
       await expect(page.locator("main")).toBeVisible();
     } finally {
-      // 5. Cleanup robuste : un admin réinitialise la 2FA de e2euser (sans code TOTP).
-      //    Inconditionnel (pas de garde sur `secret`) : si /api/totp/setup échoue parce que
-      //    le compte a déjà une 2FA active (résidu d'un run précédent interrompu avant son
-      //    propre cleanup), `secret` reste vide et un cleanup gardé par `if (secret)` ne se
-      //    déclencherait jamais — l'échec s'auto-perpétuerait indéfiniment sur tous les runs
-      //    suivants au lieu de se corriger de lui-même dès la prochaine exécution.
+      // 5. Cleanup inconditionnel : si /api/totp/setup échoue car la 2FA est déjà active (run
+      // précédent interrompu), secret reste vide et un cleanup gardé ne se déclencherait jamais.
       const adminCtx = await browser.newContext({
         storageState: FICHIER_AUTH_ADMIN,
       });
@@ -230,9 +226,8 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       await expect(page).not.toHaveURL(/login|auth\/totp/, { timeout: 10000 });
       await expect(page.locator("main")).toBeVisible();
     } finally {
-      // Cleanup inconditionnel — même raison que le test précédent : sans lui, un run interrompu
-      // avant d'atteindre ce point laisse le compte partagé bloqué en 2FA active pour tous les
-      // runs suivants, sans rien pour se corriger de lui-même.
+      // Cleanup inconditionnel, comme ci-dessus : un run interrompu avant ce point laisserait le
+      // compte partagé bloqué en 2FA pour tous les runs suivants.
       const adminCtx = await browser.newContext({
         storageState: FICHIER_AUTH_ADMIN,
       });

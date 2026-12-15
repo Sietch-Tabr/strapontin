@@ -1,12 +1,14 @@
-// Vérifie le service worker construit (static/sw.js) en conditions réelles : enregistrement,
-// activation, précache, puis rechargement hors ligne. Les E2E ne peuvent pas le faire : le dev est
-// servi en HTTP sur une IP privée, contexte non sécurisé où l'API Service Worker n'existe pas.
-// Ici le dossier statique est servi sur localhost, contexte sécurisé.
-//
-// Usage (depuis e2e/, après `npm run build` dans front/) :
-//   node outils/verifier-service-worker.mjs [dossier-statique] [port]
-// Défaut : ../java/web/src/main/resources/static, port 18431. Comparer deux builds = deux appels
-// avec deux dossiers. Code de sortie 1 si le rechargement hors ligne échoue ou si le précache est vide.
+/**
+ * Vérifie le service worker construit (static/sw.js) en conditions réelles : enregistrement,
+ * activation, précache, puis rechargement hors ligne. Les E2E ne peuvent pas le faire : le dev est
+ * servi en HTTP sur une IP privée, contexte non sécurisé où l'API Service Worker n'existe pas.
+ * Ici le dossier statique est servi sur localhost, contexte sécurisé.
+ *
+ * Usage (depuis e2e/, après `npm run build` dans front/) :
+ * node outils/verifier-service-worker.mjs [dossier-statique] [port]
+ * Défaut : ../java/web/src/main/resources/static, port 18431. Comparer deux builds = deux appels
+ * avec deux dossiers. Code de sortie 1 si le rechargement hors ligne échoue ou si le précache est vide.
+ */
 import { chromium } from "@playwright/test";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";

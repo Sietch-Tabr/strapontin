@@ -182,9 +182,11 @@ import { useReferentielAdmin } from "../../composables/useReferentielAdmin.js";
 import { classeStatut, libelleStatut } from "../../utils/statutReferentiel.js";
 defineOptions({ name: "ListeReferentielAdmin" });
 
-// Page générique des référentiels de l'administration : tout ce que les salles et les
-// artistes partagent (filtres, tableau, pagination, édition du nom, fusion). Chaque entité
-// n'apporte, par emplacements, que ses colonnes, ses filtres et ses dialogues propres.
+/**
+ * Page générique des référentiels de l'administration : tout ce que les salles et les
+ * artistes partagent (filtres, tableau, pagination, édition du nom, fusion). Chaque entité
+ * n'apporte, par emplacements, que ses colonnes, ses filtres et ses dialogues propres.
+ */
 const CONFIGURATIONS = {
   salle: {
     idSection: "salles",

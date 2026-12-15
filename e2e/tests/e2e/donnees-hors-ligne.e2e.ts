@@ -1,9 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// Dernières données connues quand la connexion est absente ou lente. Le service worker n'est
-// pas actif en HTTP sur une IP privée : les scénarios coupent le réseau après un premier chargement
-// et naviguent dans l'application déjà chargée, ce qui exerce la couche de données gardées
-// (localStorage) dans les cinq navigateurs, WebKit compris.
+/**
+ * Dernières données connues quand la connexion est absente ou lente. Le service worker n'est
+ * pas actif en HTTP sur une IP privée : les scénarios coupent le réseau après un premier chargement
+ * et naviguent dans l'application déjà chargée, ce qui exerce la couche de données gardées
+ * (localStorage) dans les cinq navigateurs, WebKit compris.
+ */
 
 // Le lien s'appelle « Mes spectacles » sur ordinateur comme dans la barre mobile.
 const LIEN_SPECTACLES = /^Mes spectacles$/i;
@@ -34,9 +36,11 @@ async function ouvrirLien(page: Page, nom: string | RegExp) {
   await attendreFinDeChargement(page);
 }
 
-// Charge l'accueil puis Mes spectacles par navigation interne : les deux composants de page sont
-// en mémoire (aucun chargement de module à faire une fois le réseau coupé) et les deux listes
-// sont gardées. On revient sur l'accueil, d'où l'on rouvrira Mes spectacles hors ligne.
+/**
+ * Charge l'accueil puis Mes spectacles par navigation interne : les deux composants de page sont
+ * en mémoire (aucun chargement de module à faire une fois le réseau coupé) et les deux listes
+ * sont gardées. On revient sur l'accueil, d'où l'on rouvrira Mes spectacles hors ligne.
+ */
 async function preparerDeuxPagesGardees(page: Page) {
   await visiterEnLigne(page, "/");
   await ouvrirLien(page, LIEN_SPECTACLES);

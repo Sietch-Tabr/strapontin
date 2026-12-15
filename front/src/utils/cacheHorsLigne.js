@@ -1,7 +1,9 @@
-// Dernières données connues, gardées dans le navigateur pour s'afficher quand la connexion est
-// absente ou trop lente au lancement. Seules les listes de l'utilisateur sont conservées (jamais
-// une recherche), et tout est effacé à la déconnexion, sur un 401 et sur les pages de connexion :
-// un autre compte sur le même appareil ne voit jamais les données du précédent.
+/**
+ * Dernières données connues, gardées dans le navigateur pour s'afficher quand la connexion est
+ * absente ou trop lente au lancement. Seules les listes de l'utilisateur sont conservées (jamais
+ * une recherche), et tout est effacé à la déconnexion, sur un 401 et sur les pages de connexion :
+ * un autre compte sur le même appareil ne voit jamais les données du précédent.
+ */
 
 const PREFIXE = "strapontin:cache:";
 const MAX_ENTREES = 40;

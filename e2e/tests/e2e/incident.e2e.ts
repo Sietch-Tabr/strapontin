@@ -1,9 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { creerContexteAdmin, nettoyer } from "./helpers/admin.js";
 
-// La communication d'incident est un état global (une seule active, affichée à tous) : un seul
-// navigateur la publie, sinon les cinq projets se la retireraient mutuellement. Aucun email,
-// push ni changement de mot de passe forcé : ces canaux toucheraient les vrais comptes du dev.
+/**
+ * La communication d'incident est un état global (une seule active, affichée à tous) : un seul
+ * navigateur la publie, sinon les cinq projets se la retireraient mutuellement. Aucun email,
+ * push ni changement de mot de passe forcé : ces canaux toucheraient les vrais comptes du dev.
+ */
 test.describe("Communication d'incident", () => {
   test.afterEach(async () => {
     const ctx = await creerContexteAdmin();

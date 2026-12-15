@@ -22,9 +22,11 @@ function incrementerVisites() {
 // Compté une fois par chargement de l'application (état de module, singleton).
 const nbVisites = incrementerVisites();
 
-// beforeinstallprompt n'est déclenché que sur les navigateurs supportant l'installation PWA
-// (Chrome/Edge desktop notamment) — Safari/Firefox ne le déclenchent jamais, la bannière reste
-// simplement toujours masquée sans erreur.
+/**
+ * beforeinstallprompt n'est déclenché que sur les navigateurs supportant l'installation PWA
+ * (Chrome/Edge desktop notamment) — Safari/Firefox ne le déclenchent jamais, la bannière reste
+ * simplement toujours masquée sans erreur.
+ */
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   evenementDiffere = e;

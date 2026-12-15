@@ -22,9 +22,11 @@ export async function creerContexteAdmin(): Promise<APIRequestContext> {
   });
 }
 
-// Aucune API ne crée une salle hors suivi : la salle est créée en la suivant, puis désuivie
-// (le référentiel la conserve ; purger:salles la supprime ensuite, sans concert ni suivi).
-// Des noms sans racine commune sont requis : le suivi dédoublonne par similarité de nom.
+/**
+ * Aucune API ne crée une salle hors suivi : la salle est créée en la suivant, puis désuivie
+ * (le référentiel la conserve ; purger:salles la supprime ensuite, sans concert ni suivi).
+ * Des noms sans racine commune sont requis : le suivi dédoublonne par similarité de nom.
+ */
 export async function creerSalleReferentiel(
   ctx: APIRequestContext,
   nom: string,
@@ -48,11 +50,8 @@ export async function supprimerUtilisateurParEmail(
 ): Promise<void> {
   const ctx = await creerContexteAdmin();
   try {
-    // GET /api/admin/utilisateurs est paginé (50/page, trié par date de création croissante) —
-    // un compte de test tout juste créé est donc toujours en dernière page dès que le nombre
-    // total dépasse une page ; parcourt les pages jusqu'à trouver l'email plutôt que de ne
-    // vérifier que la première (silencieusement inefficace, cause réelle d'une accumulation de
-    // comptes de test jamais nettoyés).
+    // GET /api/admin/utilisateurs est paginé (50 par page, par date de création) : un compte tout
+    // juste créé est en dernière page, d'où le parcours jusqu'à trouver l'email.
     for (let page = 0; ; page++) {
       const reps = await ctx.get(`/api/admin/utilisateurs?page=${page}`);
       if (!reps.ok()) return;

@@ -339,9 +339,11 @@ test.describe("Scénario: admin — modification utilisateur", () => {
     ).not.toBeVisible({ timeout: 5000 });
   });
 
-  // Avant correctif, une rétrogradation admin→user passait par un endpoint dédié
-  // (/revoquer-admin) distinct du PATCH — toute modification nom/email saisie dans le même
-  // formulaire était silencieusement perdue.
+  /**
+   * Avant correctif, une rétrogradation admin→user passait par un endpoint dédié
+   * (/revoquer-admin) distinct du PATCH — toute modification nom/email saisie dans le même
+   * formulaire était silencieusement perdue.
+   */
   test("admin_retrogradationCombineeAvecNom_conserveLeNom", async ({
     page,
     isMobile,
@@ -373,10 +375,8 @@ test.describe("Scénario: admin — modification utilisateur", () => {
       timeout: 3000,
     });
     await page.click("button#dialog-confirmer-role-ok");
-    // Attendre le badge admin (reflète rechargerUtilisateurs() côté serveur) avant de recliquer
-    // « Modifier » — sinon la fermeture automatique du formulaire déclenchée par la sauvegarde
-    // précédente (encore en vol) peut arriver après ce reclic et refermer l'édition qui vient de
-    // rouvrir. Même pattern que le test sœur ci-dessus (ligne ~295).
+    // Attendre le badge admin avant de recliquer « Modifier » : sinon la fermeture du formulaire de
+    // la sauvegarde encore en vol referme l'édition rouverte.
     await expect(
       page
         .locator(".user-carte")
@@ -730,9 +730,11 @@ test.describe("Scénario: admin — API endpoints", () => {
     await ctx.close();
   });
 
-  // Aucun test ne vérifiait qu'un utilisateur authentifié mais non-admin (rôle
-  // insuffisant, distinct de l'absence totale de session) reçoit bien 403 sur /api/admin/**
-  // (SecurityConfiguration.java, .requestMatchers("/api/admin/**").hasRole("ADMIN")).
+  /**
+   * Aucun test ne vérifiait qu'un utilisateur authentifié mais non-admin (rôle
+   * insuffisant, distinct de l'absence totale de session) reçoit bien 403 sur /api/admin/**
+   * (SecurityConfiguration.java, .requestMatchers("/api/admin/**").hasRole("ADMIN")).
+   */
   test("api_admin_non_accessible_avec_role_utilisateur", async () => {
     const ctx = await playwrightRequest.newContext({
       baseURL: BASE_URL,
@@ -763,9 +765,8 @@ test.describe("Scénario: admin — API endpoints", () => {
     expect(ids).not.toContain("digitick");
     expect(ids).toContain("wikidata");
 
-    // TM/Eventim/Deezer doivent désormais exposer un décompte d'items suivis, comme
-    // Wikidata le faisait déjà — sans ça les cartes admin ne peuvent pas afficher
-    // le nombre de salles/artistes suivis via cette source.
+    // TM, Eventim et Deezer doivent exposer un décompte d'items suivis, comme Wikidata, pour que
+    // les cartes admin affichent le nombre de salles et d'artistes suivis.
     type Source = {
       id: string;
       nbSallesConfigurees: number | null;
@@ -817,9 +818,11 @@ test.describe("Scénario: admin — API endpoints", () => {
     expect(rep.status()).toBe(200);
   });
 
-  // Le worker retourne 400 (erreur cliente) pour un typeJob inconnu, jamais 503 — avant
-  // correctif, WorkerProxyService masquait tous les échecs (400, 5xx, injoignable) sous un 503
-  // générique, ce qui égarait le diagnostic d'un admin.
+  /**
+   * Le worker retourne 400 (erreur cliente) pour un typeJob inconnu, jamais 503 — avant
+   * correctif, WorkerProxyService masquait tous les échecs (400, 5xx, injoignable) sous un 503
+   * générique, ce qui égarait le diagnostic d'un admin.
+   */
   test("api_admin_jobsRelancer_typeJobInconnu_retourne400", async ({
     request,
   }) => {

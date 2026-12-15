@@ -76,10 +76,8 @@ test.describe("Scénario: catalogue — artistes", () => {
     await page.fill("input#q-artiste", "Nina Simone");
     await page.getByRole("button", { name: "Rechercher" }).click();
 
-    // Correspondance exacte plutôt que .first() : les suggestions Wikidata/Deezer combinées
-    // incluent désormais aussi des variantes non pertinentes (karaoké, tribute — cette
-    // dernière filtrée et provoquant une erreur si sélectionnée) classées avant le nom
-    // canonique selon la source.
+    // Correspondance exacte plutôt que .first() : les suggestions combinées incluent des variantes
+    // non pertinentes (karaoké, tribute) classées avant le nom canonique.
     const btnSuivre = page.getByRole("button", {
       name: "Suivre Nina Simone",
       exact: true,
@@ -113,9 +111,11 @@ test.describe("Scénario: catalogue — artistes", () => {
     artistesANettoyer.splice(0);
   });
 
-  // Suggestion Wikidata Search — badge + description affichés à l'autocomplete.
-  // Restreint à chromium : dépend de la disponibilité réelle de l'API Wikidata (pas de contrôle
-  // sur son rate-limit), éviter de le tester 5x en parallèle sur tous les navigateurs.
+  /**
+   * Suggestion Wikidata Search — badge + description affichés à l'autocomplete.
+   * Restreint à chromium : dépend de la disponibilité réelle de l'API Wikidata (pas de contrôle
+   * sur son rate-limit), éviter de le tester 5x en parallèle sur tous les navigateurs.
+   */
   test(
     "artistes_rechercheWikidata_afficheBadgeEtDescription",
     { tag: "@chromium-only" },
@@ -303,8 +303,7 @@ test.describe("Scénario: catalogue — signalement salle manquante", () => {
     await page.fill("input#q-salle", "SalleInexistanteXYZ987");
     await page.getByRole("button", { name: "Rechercher" }).click();
     // Même chemin de code (SalleService.lister, appel Nominatim/Ticketmaster) que
-    // salles_ajouterEtSupprimer_fluxComplet_toastSuccesAuDeux ci-dessus, qui utilise 25s — aligné
-    // pour la même marge, un budget plus court sur le même pire cas n'a pas de justification.
+    // salles_ajouterEtSupprimer_fluxComplet_toastSuccesAuDeux, d'où le même budget de 25 s.
     await expect(
       page.getByRole("button", { name: "Signaler cette salle" }),
     ).toBeVisible({ timeout: 25000 });
@@ -498,9 +497,11 @@ test.describe("Scénario: catalogue — masquage concerts", () => {
   });
 });
 
-// MasquerArtiste/demasquerArtiste filtrent désormais sur artisteId (référentiel) plutôt
-// qu'artisteNorm (texte par source) — vérifie que le flux group-level fonctionne toujours avec
-// le nouveau contrat API, et qu'un artisteId invalide est bien rejeté en 400.
+/**
+ * MasquerArtiste/demasquerArtiste filtrent désormais sur artisteId (référentiel) plutôt
+ * qu'artisteNorm (texte par source) — vérifie que le flux group-level fonctionne toujours avec
+ * le nouveau contrat API, et qu'un artisteId invalide est bien rejeté en 400.
+ */
 test.describe("Scénario: accueil — action Masquer reconnaissable", () => {
   // « Masquer » est une action secondaire : plus petite que « Billets », et soulignée pour
   // être reconnue comme cliquable sans survol (tactile).
@@ -616,10 +617,8 @@ test.describe("Scénario: accueil — nettoyage du paramètre ancre après scrol
     const idGroupe = await premierGroupe.getAttribute("id");
     expect(idGroupe).toBeTruthy();
 
-    // scrollVersAncre() retire l'ancre dès le premier scroll (onMounted) — pas seulement
-    // au changement de filtre suivant. On attend donc directement la disparition plutôt que
-    // d'asserter sa présence transitoire juste après le goto (racy : la suppression peut déjà
-    // avoir eu lieu au moment où l'assertion s'exécute, notamment sur Firefox).
+    // scrollVersAncre() retire l'ancre dès le premier scroll : attendre sa disparition plutôt que
+    // d'asserter sa présence juste après le goto (racy, notamment sur Firefox).
     await page.goto(`/?ancre=${idGroupe}`);
     await expect(page).not.toHaveURL(/ancre=/, { timeout: 5000 });
 

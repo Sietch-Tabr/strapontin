@@ -1,6 +1,8 @@
-// Mise à jour de l'application depuis l'administration : fonctions pures de l'onglet « Mise à jour »
-// (étapes, statuts, conditions d'installation). Les clés d'étape et de résultat sont celles que
-// le module de mise à jour écrit dans son état (Etape.java, Resultat.java).
+/**
+ * Mise à jour de l'application depuis l'administration : fonctions pures de l'onglet « Mise à jour »
+ * (étapes, statuts, conditions d'installation). Les clés d'étape et de résultat sont celles que
+ * le module de mise à jour écrit dans son état (Etape.java, Resultat.java).
+ */
 
 /** Étapes de la mise à jour, dans l'ordre où le module les exécute. */
 export const ETAPES = [

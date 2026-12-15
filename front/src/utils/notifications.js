@@ -1,6 +1,8 @@
-// Règles des canaux de notification, partagées entre la checklist « Premiers pas », l'onboarding
-// et le rappel affiché au premier suivi. Miroir du digest côté worker : une fréquence « jamais »
-// coupe tout, et le push n'atteint personne sans appareil abonné.
+/**
+ * Règles des canaux de notification, partagées entre la checklist « Premiers pas », l'onboarding
+ * et le rappel affiché au premier suivi. Miroir du digest côté worker : une fréquence « jamais »
+ * coupe tout, et le push n'atteint personne sans appareil abonné.
+ */
 
 /** Fréquences de notification, dans l'ordre d'affichage : un seul libellé pour Paramètres,
  * l'onboarding et l'Aide, qui changent donc ensemble. */

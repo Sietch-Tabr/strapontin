@@ -165,9 +165,11 @@ test.describe("Scénario: API auth — endpoints Vue", () => {
     await ctx.close();
   });
 
-  // Distingue un échec de la requête réseau elle-même (hors ligne, avant d'atteindre le
-  // serveur) du message de succès générique — sans jamais révéler l'existence d'un compte
-  // (même comportement pour un email inconnu, voir ci-dessus).
+  /**
+   * Distingue un échec de la requête réseau elle-même (hors ligne, avant d'atteindre le
+   * serveur) du message de succès générique — sans jamais révéler l'existence d'un compte
+   * (même comportement pour un email inconnu, voir ci-dessus).
+   */
   test("forgotPassword_echecReseau_afficheErreurDistinctDuSucces", async ({
     browser,
   }) => {

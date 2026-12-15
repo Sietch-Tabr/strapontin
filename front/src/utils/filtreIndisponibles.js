@@ -1,6 +1,8 @@
-// Filtre « Indisponibles » partagé par l'accueil et Mes spectacles : sans choix explicite dans
-// l'URL, le serveur applique la préférence de l'utilisateur, et seul son retour dit ce qui est
-// réellement affiché.
+/**
+ * Filtre « Indisponibles » partagé par l'accueil et Mes spectacles : sans choix explicite dans
+ * l'URL, le serveur applique la préférence de l'utilisateur, et seul son retour dit ce qui est
+ * réellement affiché.
+ */
 
 /// Valeur explicite de l'URL (« 1 » inclure, « 0 » exclure), sinon null.
 export function choixExplicite(valeurUrl) {

@@ -57,10 +57,12 @@ test.describe("Scénario: aide — contenu et formulaire de signalement", () => 
     await expect(page.locator("#form-signalement")).toBeVisible();
   });
 
-  // Le test ci-dessus n'exerce que l'ouverture du dialog, jamais une soumission réelle : le bug
-  // (message de succès jamais peint car le dialog se ferme dans la même fonction synchrone)
-  // n'était donc jamais détecté. La config et l'envoi sont simulés : l'affichage est seul en jeu,
-  // aucun email ni quota consommé. Chromium seulement (page.route instable sous WebKit).
+  /**
+   * Le test ci-dessus n'exerce que l'ouverture du dialog, jamais une soumission réelle : le bug
+   * (message de succès jamais peint car le dialog se ferme dans la même fonction synchrone)
+   * n'était donc jamais détecté. La config et l'envoi sont simulés : l'affichage est seul en jeu,
+   * aucun email ni quota consommé. Chromium seulement (page.route instable sous WebKit).
+   */
   test("aide_signalement_soumissionReussie_afficheAlerteAvantFermeture", async ({
     page,
   }, testInfo) => {
@@ -117,10 +119,12 @@ test.describe("Scénario: aide — contenu et formulaire de signalement", () => 
     await expect(page.locator("main")).not.toBeEmpty();
   });
 
-  // Le mécanisme "changelog lu" était entièrement mort (VERSION_COURANTE figée,
-  // changelog_version_vue jamais relue) — pilote désormais un badge "nouveautés", vérifié ici
-  // via l'API plutôt que le badge visuel (dépend de l'historique déjà vu de e2euser, non
-  // déterministe entre les runs).
+  /**
+   * Le mécanisme "changelog lu" était entièrement mort (VERSION_COURANTE figée,
+   * changelog_version_vue jamais relue) — pilote désormais un badge "nouveautés", vérifié ici
+   * via l'API plutôt que le badge visuel (dépend de l'historique déjà vu de e2euser, non
+   * déterministe entre les runs).
+   */
   test("api_changelog_nouveaute_retourneBooleenEtSeDesactiveApresMarquage", async ({
     page,
   }) => {
@@ -137,11 +141,13 @@ test.describe("Scénario: aide — contenu et formulaire de signalement", () => 
     expect(corpsApres.nonVu).toBe(false);
   });
 
-  // Garde-fou contre la récidive — sans repli automatique, chaque nouvelle version
-  // laissée en <section> non repliée fait grossir la page indéfiniment (12 versions dépliées
-  // d'affilée constatées avant ce correctif). Échoue si la convention documentée dans
-  // ChangelogPage.vue (convertir la <section> précédente en <details> à chaque nouvelle version)
-  // n'est pas respectée.
+  /**
+   * Garde-fou contre la récidive — sans repli automatique, chaque nouvelle version
+   * laissée en <section> non repliée fait grossir la page indéfiniment (12 versions dépliées
+   * d'affilée constatées avant ce correctif). Échoue si la convention documentée dans
+   * ChangelogPage.vue (convertir la <section> précédente en <details> à chaque nouvelle version)
+   * n'est pas respectée.
+   */
   test("changelog_versionsAnciennes_repliees", async ({ page }) => {
     await page.goto("/changelog");
     const sectionsOuvertes = await page.locator(".changelog > section").count();

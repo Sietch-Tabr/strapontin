@@ -87,9 +87,11 @@ const { dialogRef, ouvrir: ouvrirDialog, fermer: fermerDialog } = useDialog();
 const index = ref(0);
 const etapeCourante = computed(() => props.etapes[index.value]);
 
-// Le "Terminer" et le bouton de fermeture déclenchent tous deux la fermeture native du
-// <dialog> (close()), qui émet elle-même l'événement 'close' — ce drapeau évite de compter
-// une completion (terminer) comme un abandon (ferme) quand les deux se produisent ensemble.
+/**
+ * Le "Terminer" et le bouton de fermeture déclenchent tous deux la fermeture native du
+ * <dialog> (close()), qui émet elle-même l'événement 'close' — ce drapeau évite de compter
+ * une completion (terminer) comme un abandon (ferme) quand les deux se produisent ensemble.
+ */
 let viaTerminer = false;
 
 function suivant() {

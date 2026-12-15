@@ -202,9 +202,11 @@ test.describe("Scénario: admin — onglet Référentiel (salles et artistes)", 
     }
   });
 
-  // La sélection de fusion (UUID) ne référence que la page courante — un changement de
-  // filtre sans réinitialisation laissait ouvrirFusion() chercher un UUID absent de la nouvelle
-  // page chargée, ouvrant un dialog de fusion vide sans message explicite.
+  /**
+   * La sélection de fusion (UUID) ne référence que la page courante — un changement de
+   * filtre sans réinitialisation laissait ouvrirFusion() chercher un UUID absent de la nouvelle
+   * page chargée, ouvrant un dialog de fusion vide sans message explicite.
+   */
   test("admin_salles_changementFiltre_reinitialiseLaSelection", async ({
     page,
     isMobile,
@@ -231,9 +233,11 @@ test.describe("Scénario: admin — onglet Référentiel (salles et artistes)", 
     ).toBeVisible({ timeout: 5000 });
   });
 
-  // Tous les tests de fusion existants appellent l'API directement (POST
-  // .../fusionner/...), sans jamais piloter les cases à cocher et le dialog de confirmation —
-  // le bug de sélection cross-page ne pouvait donc jamais être détecté par la suite.
+  /**
+   * Tous les tests de fusion existants appellent l'API directement (POST
+   * .../fusionner/...), sans jamais piloter les cases à cocher et le dialog de confirmation —
+   * le bug de sélection cross-page ne pouvait donc jamais être détecté par la suite.
+   */
   test("admin_salles_fusionPiloteeParIhm_checkboxesEtDialogReels", async ({
     page,
     isMobile,
@@ -250,12 +254,8 @@ test.describe("Scénario: admin — onglet Référentiel (salles et artistes)", 
 
       await page.goto("/admin");
       await ouvrirReferentiel(page, "Salles");
-      // Recherche par le suffixe partagé (timestamp) — présent dans les deux noms de test.
-      // La saisie déclenche un fetch asynchrone (rechargerPage0) vers /api/admin/salles —
-      // attendre cette réponse avant de vérifier les lignes filtrées, plutôt qu'un simple
-      // timeout d'assertion, évite une course sur les navigateurs plus lents à réagir à
-      // l'événement input (constaté sur webkit : recherche saisie mais table pas encore
-      // rafraîchie au moment de l'assertion).
+      // Recherche par le suffixe partagé (timestamp) : attendre la réponse du fetch asynchrone vers
+      // /api/admin/salles plutôt qu'un timeout d'assertion (webkit réagit plus lentement à input).
       const [reponseFiltre] = await Promise.all([
         page.waitForResponse(
           (resp) =>
@@ -731,14 +731,16 @@ test.describe("Scénario: admin — API référentiel salles", () => {
     }
   });
 
-  // Aucun équivalent "flux complet" n'existait côté artistes (contrairement aux salles) —
-  // édition du nom affiché puis fusion, en vérifiant la disparition de la source absorbée.
-  //
-  // Noms délibérément sans substring partagé (pas de préfixe/suffixe commun, ex. timestamp) :
-  // POST /api/artistes passe par la dédup floue de suivi (CorrespondanceArtiste.estDoublonArtiste,
-  // Jaro ≥ 0.95 | containment ≥ 0.65) — deux noms de test qui ne diffèrent que par 1 caractère
-  // (ex. suffixe "-A"/"-B" sur un même préfixe long) sont détectés comme doublon du même artiste
-  // et le second POST échoue en 409 — même contrainte que creerSalleReferentiel côté salles.
+  /**
+   * Aucun équivalent "flux complet" n'existait côté artistes (contrairement aux salles) —
+   * édition du nom affiché puis fusion, en vérifiant la disparition de la source absorbée.
+   *
+   * Noms délibérément sans substring partagé (pas de préfixe/suffixe commun, ex. timestamp) :
+   * POST /api/artistes passe par la dédup floue de suivi (CorrespondanceArtiste.estDoublonArtiste,
+   * Jaro ≥ 0.95 | containment ≥ 0.65) — deux noms de test qui ne diffèrent que par 1 caractère
+   * (ex. suffixe "-A"/"-B" sur un même préfixe long) sont détectés comme doublon du même artiste
+   * et le second POST échoue en 409 — même contrainte que creerSalleReferentiel côté salles.
+   */
   test("api_admin_artistes_modifierEtFusionner_fluxComplet", async () => {
     const ctx = await creerContexteAdmin();
     const nomA = `Zzargonautfusiontest${Date.now()}`;
@@ -807,10 +809,12 @@ test.describe("Scénario: admin — API référentiel salles", () => {
     }
   });
 
-  // Intégrité post-fusion avec chevauchement réel de données préexistant — l'utilisateur
-  // admin suit les deux salles (user_salles en conflit potentiel) avant la fusion ; après fusion,
-  // le suivi doit être préservé sur la cible sans doublon ni exception (contrainte unique
-  // (user_id, salle_id)).
+  /**
+   * Intégrité post-fusion avec chevauchement réel de données préexistant — l'utilisateur
+   * admin suit les deux salles (user_salles en conflit potentiel) avant la fusion ; après fusion,
+   * le suivi doit être préservé sur la cible sans doublon ni exception (contrainte unique
+   * (user_id, salle_id)).
+   */
   test("api_admin_salles_fusion_chevauchementUserSalles_preserveLeSuiviSansDoublon", async () => {
     const ctx = await creerContexteAdmin();
     const suffixe = Date.now();

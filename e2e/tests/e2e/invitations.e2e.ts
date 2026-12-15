@@ -31,9 +31,11 @@ async function idUtilisateur(
 
 const LXC_DEV_HOTE = "root@192.168.20.78";
 
-// Les jetons ne sont stockés que hachés (SHA-256) : aucun endpoint ne rend le lien d'une invitation
-// d'utilisateur. Sur le dev uniquement, le jeton d'une invitation éphémère est remplacé par un
-// jeton connu, comme le fait invitation.e2e.ts pour antidater une expiration.
+/**
+ * Les jetons ne sont stockés que hachés (SHA-256) : aucun endpoint ne rend le lien d'une invitation
+ * d'utilisateur. Sur le dev uniquement, le jeton d'une invitation éphémère est remplacé par un
+ * jeton connu, comme le fait invitation.e2e.ts pour antidater une expiration.
+ */
 function poserJetonConnu(email: string, jeton: string): void {
   const hash = createHash("sha256").update(jeton, "utf8").digest("hex");
   const sql = `UPDATE invitations_utilisateurs SET token_hash = '${hash}' WHERE email = '${email}' AND active_le IS NULL AND annulee_le IS NULL;`;

@@ -107,10 +107,12 @@ test.describe("Scénario: découverte — robustesse des filtres", () => {
     await expect(page.locator("main")).toBeVisible();
   });
 
-  // "pas-une-date" ci-dessus ne matche même pas la regex de forme — ne reproduit donc
-  // jamais le crash réel. "2026-13" passe la regex (4 chiffres-tiret-2 chiffres) mais n'est pas
-  // un mois calendaire valide, faisant échouer LocalDate.parse avec une exception non interceptée
-  // avant correctif (500 générique au lieu du filtre ignoré documenté).
+  /**
+   * "pas-une-date" ci-dessus ne matche même pas la regex de forme — ne reproduit donc
+   * jamais le crash réel. "2026-13" passe la regex (4 chiffres-tiret-2 chiffres) mais n'est pas
+   * un mois calendaire valide, faisant échouer LocalDate.parse avec une exception non interceptée
+   * avant correctif (500 générique au lieu du filtre ignoré documenté).
+   */
   test("filtre_mois_calendaire_invalide_sans_erreur", async ({ page }) => {
     const response = await page.goto("/decouverte?mois=2026-13");
     expect(response?.status()).not.toBe(500);
@@ -165,9 +167,11 @@ test.describe("Scénario: spectacles — robustesse des filtres", () => {
     await expect(page.locator("main")).toBeVisible();
   });
 
-  // Le test existant spectacles_tri_nouveaute_sans_erreur ne vérifie que l'absence de
-  // 500 — jamais l'ordre réel retourné. Vérifié au niveau API (contenu déterministe, pas
-  // dépendant du rendu DOM ni des données réelles présentes sur l'instance de test).
+  /**
+   * Le test existant spectacles_tri_nouveaute_sans_erreur ne vérifie que l'absence de
+   * 500 — jamais l'ordre réel retourné. Vérifié au niveau API (contenu déterministe, pas
+   * dépendant du rendu DOM ni des données réelles présentes sur l'instance de test).
+   */
   test("api_spectacles_triNouveaute_ordreParFirstSeenDecroissant", async ({
     request,
   }) => {
@@ -305,11 +309,13 @@ test.describe("Scénario: navigation Vue Router sans rechargement complet", () =
   });
 });
 
-// Sous WebKit, une interception active fait passer toutes les requêtes de la page par
-// Playwright, qui attribue parfois à une URL la réponse d'une autre (CSS reçu en
-// text/javascript, navigation initiale jamais terminée : environ 1 fois sur 170, aucune sur
-// 600 sans interception). Les tests de l'indicateur ne l'activent donc qu'une fois
-// l'application et les modules de la page chargés, pour les seuls appels d'API.
+/**
+ * Sous WebKit, une interception active fait passer toutes les requêtes de la page par
+ * Playwright, qui attribue parfois à une URL la réponse d'une autre (CSS reçu en
+ * text/javascript, navigation initiale jamais terminée : environ 1 fois sur 170, aucune sur
+ * 600 sans interception). Les tests de l'indicateur ne l'activent donc qu'une fois
+ * l'application et les modules de la page chargés, pour les seuls appels d'API.
+ */
 
 // Clic sur le lien de navigation de l'application (barre latérale sur ordinateur ; barre du
 // bas ou tiroir « Plus » sur mobile) : navigation du routeur, sans rechargement du document.
@@ -435,19 +441,20 @@ test.describe("Scénario: indicateur de chargement admin", () => {
   });
 });
 
-// UseSession.js traitait une exception réseau générique (fetch échoué) exactement comme
-// un 401 confirmé — session.value passait à null dans les deux cas, ce qui redirigeait vers
-// /login au prochain re-appel de chargerSession() (ex. écouteur 'online') alors que le cookie de
-// session restait valide côté serveur. Après correctif, seul un 401 confirmé invalide la session.
+/**
+ * UseSession.js traitait une exception réseau générique (fetch échoué) exactement comme
+ * un 401 confirmé — session.value passait à null dans les deux cas, ce qui redirigeait vers
+ * /login au prochain re-appel de chargerSession() (ex. écouteur 'online') alors que le cookie de
+ * session restait valide côté serveur. Après correctif, seul un 401 confirmé invalide la session.
+ */
 test.describe("Scénario: garde de session — coupure réseau transitoire", () => {
   test.use({ storageState: FICHIER_AUTH_USER });
 
   test("erreurReseauSurChargerSession_neRedirigePasVersLogin", async ({
     page,
   }) => {
-    // Attendre la réponse du premier appel /api/session (déclenché par App.vue onMounted) avant
-    // de dispatcher 'online' — le listener 'online' n'est attaché qu'une fois ce premier appel
-    // résolu côté JS.
+    // Attendre la réponse du premier appel /api/session (App.vue onMounted) avant de dispatcher
+    // 'online' : le listener n'est attaché qu'une fois cet appel résolu.
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/session")),
       page.goto("/"),
@@ -460,13 +467,8 @@ test.describe("Scénario: garde de session — coupure réseau transitoire", () 
       await route.abort();
     });
 
-    // Le listener 'online' de App.vue rappelle chargerSession() — simule une coupure réseau
-    // brève suivie d'un retour de connectivité pendant que /api/session est encore instable.
-    // ChargerSession() ignore tout appel concurrent tant qu'un premier est en cours
-    // (garde chargement.value) — un dispatch immédiatement après waitForResponse ci-dessus peut
-    // encore tomber pendant la fenêtre où ce guard est actif (la réponse réseau et l'exécution du
-    // finally() côté JS ne sont pas synchronisées), rendant un dispatch unique flaky. Redispatcher
-    // en boucle jusqu'à interception plutôt que de deviner le bon délai.
+    // Le listener 'online' rappelle chargerSession(), qui ignore tout appel concurrent (garde
+    // chargement.value) : un seul dispatch serait flaky, d'où une boucle jusqu'à interception.
     await expect
       .poll(
         async () => {
@@ -484,9 +486,11 @@ test.describe("Scénario: garde de session — coupure réseau transitoire", () 
     await expect(page.locator("main")).toBeVisible();
   });
 
-  // Le pendant du test ci-dessus manquait — un 401 réellement confirmé par le serveur
-  // (distinct d'un échec réseau) doit, lui, rediriger vers /login. Sans ce test symétrique, un
-  // futur correctif pourrait supprimer la redirection 401 par erreur sans qu'aucun test n'échoue.
+  /**
+   * Le pendant du test ci-dessus manquait — un 401 réellement confirmé par le serveur
+   * (distinct d'un échec réseau) doit, lui, rediriger vers /login. Sans ce test symétrique, un
+   * futur correctif pourrait supprimer la redirection 401 par erreur sans qu'aucun test n'échoue.
+   */
   test("session401Confirme_rediriegeVersLogin", async ({ page }) => {
     await page.route("**/api/session", (route) =>
       route.fulfill({

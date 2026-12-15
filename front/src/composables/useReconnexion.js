@@ -1,6 +1,8 @@
-// Quand l'application n'affiche que des données gardées, elle guette le retour du serveur et se
-// recharge d'elle-même pour les remplacer par des données fraîches. Le sondage ne dépend pas des
-// événements `online`/`offline`, que iOS Safari ne déclenche pas de façon fiable.
+/**
+ * Quand l'application n'affiche que des données gardées, elle guette le retour du serveur et se
+ * recharge d'elle-même pour les remplacer par des données fraîches. Le sondage ne dépend pas des
+ * événements `online`/`offline`, que iOS Safari ne déclenche pas de façon fiable.
+ */
 
 const CLE_DERNIER_RECHARGEMENT = "strapontin:reconnexion";
 const DELAI_MIN_ENTRE_RECHARGEMENTS_MS = 60_000;
