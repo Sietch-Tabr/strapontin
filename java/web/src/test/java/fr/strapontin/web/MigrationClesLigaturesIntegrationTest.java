@@ -6,6 +6,7 @@ package fr.strapontin.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import fr.strapontin.core.Normalisation;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -82,6 +83,17 @@ class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
     assertEquals("boeuf a l usine", cle(boeuf));
     assertEquals("anyma presents aeden", cle(aeden));
     assertEquals("oedipus rex", cle(oedipus));
+  }
+
+  @Test
+  void migration_nomAvecAutresLettresSpeciales_donneLaMemeCleQueLeCodeJava() throws IOException {
+    final String brut = "Bœuf Møre Łódź";
+    final String attendue = Normalisation.normaliserTexte(brut);
+    final UUID fiche = fiche(attendue.replace("boeuf", "b uf"), brut, DATE);
+
+    rejouerMigration();
+
+    assertEquals(attendue, cle(fiche));
   }
 
   @Test

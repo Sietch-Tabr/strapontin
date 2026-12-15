@@ -13,8 +13,9 @@ export const versionsChangelog = [
         items: [
           "Les concerts du Kilowatt (Vitry-sur-Seine) sont maintenant repris depuis la page de la salle sur Placeminute.",
           "Un concert dont l'artiste que vous suivez est annoncé après une autre tête d'affiche (Eventim) est maintenant gardé.",
+          "Une série publiée sous deux titres par deux billetteries (le nom de l'artiste chez l'une, le titre du spectacle chez l'autre) n'apparaît plus en double une fois l'une des deux ne la renvoyant plus.",
           "Les noms avec une ligature (œ, æ) ne perdent plus de lettre dans la recherche et le regroupement des fiches.",
-          "Les lieux situés hors de France (par exemple au Luxembourg) ne sont plus publiés par Eventim, et ceux déjà présents sont retirés.",
+          "Les lieux situés hors de France (par exemple au Luxembourg) ne sont plus publiés par Eventim, et ceux déjà présents disparaissent sous quinze jours.",
         ],
       },
       {

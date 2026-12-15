@@ -6,6 +6,7 @@ package fr.strapontin.sources.sites;
 
 import fr.strapontin.core.ConcertBrut;
 import fr.strapontin.core.Normalisation;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -70,8 +71,10 @@ public class SiteKilowatt extends SourceSiteSalle {
       }
       final Matcher date = DATE_HEURE.matcher(quand.ownText());
       final LocalDate jour = date.find() ? jourOuNull(date.group(1)) : null;
-      if (jour == null) {
-        LOG.warn("Site Le Kilowatt : fiche ignorée, aucune date lisible pour {}", titre.text());
+      final String adresse = lien.attr("href");
+      if (jour == null || !adresse.startsWith("/") || adresse.startsWith("//")) {
+        LOG.warn(
+            "Site Le Kilowatt : fiche ignorée, date ou adresse illisible pour {}", titre.text());
         continue;
       }
       concerts.add(
@@ -80,12 +83,21 @@ public class SiteKilowatt extends SourceSiteSalle {
               "kilowatt",
               Normalisation.normaliserCasse(titre.text().strip()),
               jour,
-              date.group(2) == null
-                  ? null
-                  : LocalTime.of(Integer.parseInt(date.group(2)), Integer.parseInt(date.group(3))),
-              HOTE + lien.attr("href")));
+              heureOuNull(date.group(2), date.group(3)),
+              HOTE + adresse));
     }
     return concerts;
+  }
+
+  private static LocalTime heureOuNull(final String heures, final String minutes) {
+    if (heures == null) {
+      return null;
+    }
+    try {
+      return LocalTime.of(Integer.parseInt(heures), Integer.parseInt(minutes));
+    } catch (DateTimeException _) {
+      return null;
+    }
   }
 
   private static LocalDate jourOuNull(final String texte) {

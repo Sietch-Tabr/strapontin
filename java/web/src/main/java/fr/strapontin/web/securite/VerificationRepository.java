@@ -54,7 +54,8 @@ public class VerificationRepository {
     Objects.requireNonNull(email);
     return jdbc
         .queryForList(
-            "SELECT username FROM users WHERE lower(email) = :email AND username IS NOT NULL",
+            "SELECT username FROM users WHERE lower(email) = :email AND username IS NOT NULL"
+                + " ORDER BY username LIMIT 1",
             Map.of(CLE_EMAIL, email),
             String.class)
         .stream()

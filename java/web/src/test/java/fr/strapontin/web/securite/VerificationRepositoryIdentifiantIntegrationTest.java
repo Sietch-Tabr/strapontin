@@ -55,6 +55,17 @@ class VerificationRepositoryIdentifiantIntegrationTest extends AbstractWebIntegr
   }
 
   @Test
+  void identifiantPourEmail_deuxComptesDeCasseDifferente_retourneToujoursLeMemeOrdreAlphabetique() {
+    jdbc.update(
+        "INSERT INTO users (id, username, email) VALUES ('u2', 'zoe', 'Alice@Test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO users (id, username, email) VALUES ('u3', 'alice.d', 'alice@test.fr')",
+        Map.of());
+
+    assertEquals(Optional.of("alice.d"), repository.identifiantPourEmail("alice@test.fr"));
+  }
+
+  @Test
   void identifiantPourEmail_adresseInconnue_retourneVide() {
     assertTrue(repository.identifiantPourEmail("inconnu@test.fr").isEmpty());
   }

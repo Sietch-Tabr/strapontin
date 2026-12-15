@@ -44,7 +44,7 @@ final class ControleClesNormalisees {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
         """
-        SELECT DISTINCT e.id, e.artiste_norm, o.artiste_brut
+        SELECT e.id, e.artiste_norm, o.artiste_brut
         FROM evenements e JOIN observations o ON o.evenement_id = e.id
         WHERE e.date >= CURRENT_DATE AND o.artiste_brut ~ '[^ -~]'
         """,

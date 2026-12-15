@@ -130,7 +130,7 @@ final class MapeurProduitEventim {
    * @param artisteFallback nom recherché (fetchArtiste), null sinon
    * @param artisteSourceId identifiant préfixé (ex. "eventim:12345"), null
    *     si inconnu (fetch région ou salle)
-   * @return concert extrait, ou null si le produit est invalide
+   * @return concert extrait, ou null si le produit est invalide ou situé hors de France
    */
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par EventimSource (même package). */

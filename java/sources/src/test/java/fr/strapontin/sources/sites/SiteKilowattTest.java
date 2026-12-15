@@ -62,4 +62,28 @@ class SiteKilowattTest {
   void extraire_pageSansEvenement_donneUneListeVide() {
     assertTrue(SiteKilowatt.extraire("<html><body><h1>Le Kilowatt</h1></body></html>").isEmpty());
   }
+
+  private static String page(final String adresse, final String quand) {
+    return "<section id=\"events-list\"><div class=\"card\"><a href=\""
+        + adresse
+        + "\" class=\"card-infos\"><h5 class=\"card-title\">TEST</h5></a>"
+        + "<p class=\"card-text\">"
+        + quand
+        + "<br /></p></div></section>";
+  }
+
+  @Test
+  void extraire_heureInvalide_gardeLeConcertSansHeure() {
+    final List<ConcertBrut> extraits =
+        SiteKilowatt.extraire(page("/event/x,1.html", "Le 29/01/2027 à 99:99"));
+
+    assertEquals(1, extraits.size());
+    assertEquals(null, extraits.getFirst().heure());
+  }
+
+  @Test
+  void extraire_adresseQuiChangeDHote_ignoreLEvenement() {
+    assertTrue(SiteKilowatt.extraire(page("@hote-externe/x", "Le 29/01/2027 à 19:00")).isEmpty());
+    assertTrue(SiteKilowatt.extraire(page("//hote-externe/x", "Le 29/01/2027 à 19:00")).isEmpty());
+  }
 }
