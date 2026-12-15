@@ -177,6 +177,14 @@ class SecurityConfigurationRoutesDevTest {
   }
 
   @Test
+  void rapportDErreurClient_sansSession_traverseLaSecurite() throws Exception {
+    final MockMvc mvc = mvc(ChaineSansProfilDev.class);
+
+    assertTraverse(mvc, post("/api/client/erreur").with(csrf()));
+    assertRefusee(mvc, get("/api/client/erreur"));
+  }
+
+  @Test
   void administrationEtApi_surToutProfil_restentProtegees() throws Exception {
     for (final Class<?> configuration :
         new Class<?>[] {ChaineSansProfilDev.class, ChaineProfilDev.class}) {

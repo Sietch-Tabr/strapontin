@@ -193,6 +193,10 @@ public class SecurityConfiguration {
         .permitAll()
         .requestMatchers(HttpMethod.POST, "/api/webhooks/resend")
         .permitAll()
+        // Les pages d'authentification rapportent aussi leurs erreurs : le contrôleur borne le
+        // volume d'un appel sans session.
+        .requestMatchers(HttpMethod.POST, "/api/client/erreur")
+        .permitAll()
         .requestMatchers(HttpMethod.POST, ROUTES_INTERNES_POST)
         .permitAll();
   }
@@ -201,8 +205,6 @@ public class SecurityConfiguration {
       final AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
           auth) {
     auth.requestMatchers(HttpMethod.POST, "/api/auth/totp")
-        .authenticated()
-        .requestMatchers(HttpMethod.POST, "/api/client/erreur")
         .authenticated()
         .requestMatchers("/api/admin/**")
         .hasRole("ADMIN")

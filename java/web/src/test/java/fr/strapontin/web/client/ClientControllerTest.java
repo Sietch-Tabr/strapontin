@@ -5,8 +5,10 @@
 package fr.strapontin.web.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -14,12 +16,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.securite.UtilisateurDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 
 /**
  * Tests unitaires pour {@link ClientController} (plafonnement des clés meta, limitation de
@@ -41,16 +46,24 @@ class ClientControllerTest {
     controller = new ClientController(logAdminService);
   }
 
+  private static Authentication utilisateur() {
+    final UtilisateurDetails details =
+        new UtilisateurDetails(
+            "u-1", "alice", "alice@test.fr", "x", "ROLE_USER", false, false, false);
+    return new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities());
+  }
+
   @Test
   void signalerErreur_messageBlanc_retourne400() {
-    final var reponse = controller.signalerErreur(Map.of("message", "  "), null, request);
+    final var reponse = controller.signalerErreur(Map.of("message", "  "), utilisateur(), request);
 
     assertEquals(400, reponse.getStatusCode().value());
   }
 
   @Test
   void signalerErreur_messageValide_retourne201EtLogue() {
-    final var reponse = controller.signalerErreur(Map.of("message", "erreur JS"), null, request);
+    final var reponse =
+        controller.signalerErreur(Map.of("message", "erreur JS"), utilisateur(), request);
 
     assertEquals(201, reponse.getStatusCode().value());
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), anyMap());
@@ -63,7 +76,7 @@ class ClientControllerTest {
     final Map<String, Object> corps = new HashMap<>();
     corps.put("message", "erreur\nINFO faux");
 
-    controller.signalerErreur(corps, null, request);
+    controller.signalerErreur(corps, utilisateur(), request);
 
     final ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
     final ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
@@ -79,7 +92,7 @@ class ClientControllerTest {
     corps.put("message", "erreur JS");
     corps.put("url", "https://strapontin.kwaite.fr/reset-password?token=secret123#haut");
 
-    controller.signalerErreur(corps, null, request);
+    controller.signalerErreur(corps, utilisateur(), request);
 
     final ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), meta.capture());
@@ -95,7 +108,7 @@ class ClientControllerTest {
     corps.put("masquee", true);
     corps.put("page", "/decouverte");
 
-    controller.signalerErreur(corps, null, request);
+    controller.signalerErreur(corps, utilisateur(), request);
 
     final ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(eq("warn"), eq("client-js"), anyString(), meta.capture());
@@ -104,7 +117,8 @@ class ClientControllerTest {
 
   @Test
   void signalerErreur_erreurLocalisable_resteEnErreur() {
-    controller.signalerErreur(Map.of("message", "Boom", "type", "js-error"), null, request);
+    controller.signalerErreur(
+        Map.of("message", "Boom", "type", "js-error"), utilisateur(), request);
 
     verify(logAdminService).logAdmin(eq("error"), eq("client-js"), anyString(), anyMap());
   }
@@ -118,7 +132,7 @@ class ClientControllerTest {
       corps.put("cle" + i, "valeur" + i);
     }
 
-    controller.signalerErreur(corps, null, request);
+    controller.signalerErreur(corps, utilisateur(), request);
 
     final ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), captor.capture());
@@ -135,7 +149,7 @@ class ClientControllerTest {
     corps.put("message", "erreur JS");
     corps.put("cleArbitraire", "x".repeat(10_000));
 
-    controller.signalerErreur(corps, null, request);
+    controller.signalerErreur(corps, utilisateur(), request);
 
     final ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), captor.capture());
@@ -150,7 +164,7 @@ class ClientControllerTest {
     corps.put("message", "erreur JS");
     corps.put("pile", "p".repeat(5_000));
 
-    controller.signalerErreur(corps, null, request);
+    controller.signalerErreur(corps, utilisateur(), request);
 
     final ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
     verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), captor.capture());
@@ -163,7 +177,7 @@ class ClientControllerTest {
       assertEquals(
           201,
           controller
-              .signalerErreur(Map.of("message", "boucle"), null, request)
+              .signalerErreur(Map.of("message", "boucle"), utilisateur(), request)
               .getStatusCode()
               .value());
     }
@@ -174,13 +188,69 @@ class ClientControllerTest {
   @Test
   void signalerErreur_auDelaDuPlafondHoraire_retourne429SansJournaliser() {
     for (int i = 0; i < ClientController.MAX_ERREURS_PAR_HEURE; i++) {
+      controller.signalerErreur(Map.of("message", "erreur " + i), utilisateur(), request);
+    }
+
+    final var reponse =
+        controller.signalerErreur(Map.of("message", "une de trop"), utilisateur(), request);
+
+    assertEquals(429, reponse.getStatusCode().value());
+    verify(logAdminService, times(ClientController.MAX_ERREURS_PAR_HEURE))
+        .logAdmin(anyString(), anyString(), anyString(), anyMap());
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void signalerErreur_sansSession_journaliseEnWarnAvecSonContexte() {
+    when(request.getRemoteAddr()).thenReturn("192.0.2.10");
+    final Map<String, Object> corps =
+        Map.of("message", "Erreur à la connexion", "url", "https://exemple.test/login?jeton=abc");
+
+    final var reponse = controller.signalerErreur(corps, null, request);
+
+    assertEquals(201, reponse.getStatusCode().value());
+    final ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+    verify(logAdminService)
+        .logAdmin(
+            eq("warn"), eq("client-js"), eq("[js-error] Erreur à la connexion"), captor.capture());
+    assertEquals("https://exemple.test/login", captor.getValue().get("url"));
+    assertEquals(true, captor.getValue().get("sansSession"));
+  }
+
+  @Test
+  void signalerErreur_sansSessionAuDelaDuPlafondCommun_retourne429EtTraceLaPerteUneFois() {
+    for (int i = 0; i < ClientController.MAX_ERREURS_ANONYMES_PAR_HEURE; i++) {
+      when(request.getRemoteAddr()).thenReturn("192.0.2." + i);
+      assertEquals(
+          201,
+          controller
+              .signalerErreur(Map.of("message", "erreur " + i), null, request)
+              .getStatusCode()
+              .value());
+    }
+
+    for (int i = 0; i < 3; i++) {
+      when(request.getRemoteAddr()).thenReturn("198.51.100." + i);
+      final var reponse =
+          controller.signalerErreur(Map.of("message", "en trop " + i), null, request);
+      assertEquals(429, reponse.getStatusCode().value());
+    }
+
+    verify(logAdminService, times(1))
+        .logAdmin(eq("warn"), eq("client-js"), contains("Plafond"), anyMap());
+    assertTrue(
+        ClientController.MAX_ERREURS_ANONYMES_PAR_HEURE > ClientController.MAX_ERREURS_PAR_HEURE);
+  }
+
+  @Test
+  void signalerErreur_sansSessionMemeAdresseAuDelaDuPlafondIndividuel_retourne429() {
+    when(request.getRemoteAddr()).thenReturn("192.0.2.77");
+    for (int i = 0; i < ClientController.MAX_ERREURS_PAR_HEURE; i++) {
       controller.signalerErreur(Map.of("message", "erreur " + i), null, request);
     }
 
     final var reponse = controller.signalerErreur(Map.of("message", "une de trop"), null, request);
 
     assertEquals(429, reponse.getStatusCode().value());
-    verify(logAdminService, times(ClientController.MAX_ERREURS_PAR_HEURE))
-        .logAdmin(anyString(), anyString(), anyString(), anyMap());
   }
 }
