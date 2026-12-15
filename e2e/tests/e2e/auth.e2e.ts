@@ -184,7 +184,19 @@ test.describe("Scénario: API auth — endpoints Vue", () => {
     await ctx.close();
   });
 
-  test("api_forgot_username_retourne_200_email_inconnu", async ({ browser }) => {
+  test("page_forgot_username_accessible_sans_session", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: undefined });
+    const page = await ctx.newPage();
+    const rep = await page.goto("/forgot-username");
+    expect(rep?.status()).not.toBe(500);
+    await expect(page.locator("form")).toBeVisible();
+    await expect(page).toHaveTitle(/Identifiant oublié/);
+    await ctx.close();
+  });
+
+  test("api_forgot_username_retourne_200_email_inconnu", async ({
+    browser,
+  }) => {
     const ctx = await browser.newContext({ storageState: undefined });
     const rep = await ctx.request.post("/api/auth/forgot-username", {
       data: { email: "inconnu@inexistant.fr" },
@@ -202,11 +214,15 @@ test.describe("Scénario: API auth — endpoints Vue", () => {
     await page.goto("/login");
     await page.getByRole("link", { name: "Identifiant oublié ?" }).click();
     await expect(page).toHaveURL(/forgot-username/);
-    await expect(page.getByRole("heading", { name: "Identifiant oublié" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Identifiant oublié" }),
+    ).toBeVisible();
     await ctx.close();
   });
 
-  test("forgotUsername_soumissionNormale_afficheSucces", async ({ browser }) => {
+  test("forgotUsername_soumissionNormale_afficheSucces", async ({
+    browser,
+  }) => {
     const ctx = await browser.newContext({ storageState: undefined });
     const page = await ctx.newPage();
     await page.goto("/forgot-username");
@@ -287,6 +303,7 @@ test.describe("Scénario: API auth", () => {
   for (const chemin of [
     "/login",
     "/forgot-password",
+    "/forgot-username",
     "/reset-password",
     "/setup",
   ]) {
