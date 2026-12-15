@@ -37,8 +37,7 @@ class RepliMappingSalle {
   }
 
   // Un mapping salle_sources réutilisé contourne les garde-fous géographiques
-  // appliqués à la création d'un nouveau mapping — à valider avant de lui faire
-  // confiance.
+  // de la création d'un mapping : à valider avant confiance.
   /* package-private : appelé par PersisterConcerts (même package). */
   Map<String, UUID> resoudreSallesParNomFallback(
       final List<ValeurConcert> concerts,
@@ -62,10 +61,12 @@ class RepliMappingSalle {
     return cachesSallesParNom;
   }
 
-  // Mapping salle_sources rejeté sans repli flou disponible — traité comme absent :
-  // résolution/création complète plutôt qu'un salle_id indéfiniment null. Le mapping
-  // rejeté est ensuite réassigné à la salle cohérente trouvée, pour ne plus être
-  // recontourné à chaque cycle.
+  /**
+   * Mapping salle_sources rejeté sans repli flou disponible — traité comme absent :
+   * résolution/création complète plutôt qu'un salle_id indéfiniment null. Le mapping
+   * rejeté est ensuite réassigné à la salle cohérente trouvée, pour ne plus être
+   * recontourné à chaque cycle.
+   */
   private UUID resoudreSalleFallback(final ValeurConcert concert, final UUID salleRejetee) {
     UUID salleId = reconciliateurSalles.chercherSalleParTokens(concert.salle(), concert.dept());
     if (salleId == null) {

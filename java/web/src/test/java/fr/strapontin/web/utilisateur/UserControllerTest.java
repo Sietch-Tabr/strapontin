@@ -31,10 +31,11 @@ import org.springframework.session.Session;
 /**
  * Tests unitaires de {@link UserController}.
  *
- * <p>Couvre principalement la garde "dernier admin" sur la suppression de compte, et la
- * révocation multi-sessions au changement de mot de passe.
+ * <p>Couvre la garde "dernier admin" sur la suppression de compte et la révocation multi-sessions
+ * au changement de mot de passe.
  *
  * @since 2.2.6
+ *
  * @author Kwaite
  */
 @ExtendWith(MockitoExtension.class)
@@ -169,9 +170,11 @@ class UserControllerTest {
     verify(sessionRepository).deleteById("id-a");
   }
 
-  // le changement de mot de passe révoque toutes les sessions de l'utilisateur (pas
-  // seulement celle de la requête en cours) — sinon une session compromise sur un autre appareil
-  // survit jusqu'à expiration naturelle malgré le changement de mot de passe.
+  /**
+   * le changement de mot de passe révoque toutes les sessions de l'utilisateur (pas
+   * seulement celle de la requête en cours) — sinon une session compromise sur un autre appareil
+   * survit jusqu'à expiration naturelle malgré le changement de mot de passe.
+   */
   @Test
   void changerMotDePasse_motDePasseActuelCorrect_revoqueToutesLesSessions() {
     when(passwordEncoder.matches("actuel12345678", "")).thenReturn(true);

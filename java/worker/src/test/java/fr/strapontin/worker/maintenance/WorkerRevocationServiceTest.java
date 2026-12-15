@@ -84,9 +84,11 @@ class WorkerRevocationServiceTest {
     verify(jdbc).update(contains("INSERT INTO logs_admin"), anyMap());
   }
 
-  // après rétrogradation effective, les sessions Spring Session des comptes concernés
-  // sont supprimées — sinon un admin rétrogradé reste authentifié avec son ancien rôle jusqu'à
-  // expiration naturelle de sa session (30 jours).
+  /**
+   * après rétrogradation effective, les sessions Spring Session des comptes concernés
+   * sont supprimées — sinon un admin rétrogradé reste authentifié avec son ancien rôle jusqu'à
+   * expiration naturelle de sa session (30 jours).
+   */
   @Test
   void executerRevoquerAdmins_avecAdmins_revoqueLesSessions() {
     when(jdbc.queryForList(contains("SELECT username"), anyMap(), eq(String.class)))

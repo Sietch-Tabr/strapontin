@@ -37,21 +37,20 @@ public class WorkerPurgeService {
   private static final Logger LOG = LoggerFactory.getLogger(WorkerPurgeService.class);
   private static final String CLE_SEUIL = "seuil";
 
-  // Seuil de purge définitive d'un concert futur jamais reconfirmé — très
-  // supérieur au seuil de simple signalement "à vérifier"
-  // (WorkerFetchCommun.SEUIL_ABSENCES_CONSECUTIVES, une demi- journée de
-  // silence) : un état "à vérifier" posé par ce garde-fou anti-faux-positif ne
-  // doit pas rester affiché indéfiniment sans jamais évoluer. ×10 correspond à
-  // environ 5 jours de silence continu (cron ~11 cycles/jour), largement
-  // au-delà de toute panne transitoire de source déjà observée.
-  /** Absences consécutives avant la proposition de suppression d'une séance. */
+  /**
+   * Absences consécutives avant la proposition de suppression d'une séance :
+   * très au-dessus du seuil "à vérifier" (SEUIL_ABSENCES_CONSECUTIVES), pour
+   * que cet état ne reste pas affiché sans évoluer. ×10, environ 5 jours.
+   */
   public static final int SEUIL_PURGE_ABSENCES = WorkerFetchCommun.SEUIL_ABSENCES_CONSECUTIVES * 10;
 
-  // Un concert sans salle_id ni artiste_id n'est jamais retouché par aucun job
-  // de fetch (tous scopés par artiste suivi, salle suivie ou département suivi)
-  // — absences_consecutives reste figé à 0 et ne peut donc jamais atteindre
-  // SEUIL_PURGE_ABSENCES. 30 jours sans mise à jour signe une staleness réelle,
-  // indépendante de ce compteur inopérant pour ce cas.
+  /**
+   * Un concert sans salle_id ni artiste_id n'est jamais retouché par aucun job
+   * de fetch (tous scopés par artiste suivi, salle suivie ou département suivi)
+   * — absences_consecutives reste figé à 0 et ne peut donc jamais atteindre
+   * SEUIL_PURGE_ABSENCES. 30 jours sans mise à jour signe une staleness réelle,
+   * indépendante de ce compteur inopérant pour ce cas.
+   */
   private static final int SEUIL_JOURS_HORS_PORTEE = 30;
 
   // Purge de comptes : seuil d'inactivité, délai de grâce, et fenêtre de
@@ -126,9 +125,8 @@ public class WorkerPurgeService {
         LOG,
         "purger:concerts-non-confirmes",
         () -> {
-          // Un flag dont aucune des deux conditions de pose ne tient plus
-          // (concert reconfirmé, rattaché depuis, remis à zéro à la main) ne
-          // doit pas s'accumuler dans la file de revue manuelle.
+          // Un flag dont plus aucune condition de pose ne tient (reconfirmé,
+          // rattaché...) ne doit pas s'accumuler dans la revue manuelle.
           final int leves =
               jdbc.update(
                   "UPDATE evenements SET suppression_suggeree_le = NULL"

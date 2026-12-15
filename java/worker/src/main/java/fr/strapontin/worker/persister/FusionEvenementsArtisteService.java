@@ -311,15 +311,13 @@ public class FusionEvenementsArtisteService {
   }
 
   /**
-   * Choisit l'événement à conserver (cible) entre les deux membres de la
-   * paire : priorité à l'{@code artiste_id} déjà résolu (donnée coûteuse
-   * à reconstituer), puis au nombre d'observations, puis au nom d'artiste le
-   * plus court, puis à l'UUID le plus petit (résultat déterministe).
-   * @return [cible, source], ou {@code null} si l'un des deux n'existe plus
+   * Choisit l'événement à conserver : {@code artiste_id} déjà résolu, puis
+   * nombre d'observations, nom d'artiste le plus court, UUID le plus petit
+   * (déterministe). Tableau et non collection : null veut dire "événement
+   * disparu".
+   *
+   * @return [cible, source], ou {@code null} si l'un n'existe plus
    */
-  // Le tableau représente une paire cible/source, pas une collection à agréger
-  // — l'appelant teste explicitement null pour distinguer "événement disparu"
-  // d'un tableau vide, sémantiques différentes.
   @SuppressWarnings("PMD.ReturnEmptyCollectionRatherThanNull")
   private UUID[] choisirCibleEtSource(final UUID idA, final UUID idB) {
     final List<Map<String, Object>> lignes =
@@ -413,9 +411,8 @@ public class FusionEvenementsArtisteService {
         """,
         ids);
 
-    // 2. user_matches : conflits déjà côté cible supprimés, le reste
-    // réassigné — jamais laissé à la suppression CASCADE de la source
-    // (perdrait un match déjà notifié).
+    // 2. user_matches : conflits côté cible supprimés, le reste réassigné,
+    // jamais laissé au CASCADE de la source (perdrait un match déjà notifié).
     jdbc.update(
         """
         DELETE FROM user_matches um1

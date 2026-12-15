@@ -28,22 +28,24 @@ final class EvaluationCoherenceWikidata {
    * être comparée. */
   static final String COMMUNE_INCONNUE = "inconnue";
 
-  // une comparaison texte-à-texte stricte ville/commune Wikidata génère du
-  // bruit quasi systématique sur toute salle parisienne/lyonnaise/marseillaise
-  // (arrondissement ≠ ville mère), en zone urbaine dense (quartiers/districts
-  // informels sans commune propre, ex. Bercy, La Défense) ou sur une commune
-  // fusionnée/intercommunalité (Wikidata garde parfois l'ancien nom d'une des
-  // communes d'origine, ou référence l'intercommunalité). Cette normalisation
-  // est volontairement locale à ce contrôle *a posteriori* : {@code
-  // WikidataSalleSource} reste inchangé, il bloque le matching *au moment de
-  // l'enrichissement* où une comparaison plus permissive réduirait la couverture.
+  /**
+   * Une comparaison stricte ville/commune Wikidata fait du bruit sur les
+   * arrondissements parisiens, lyonnais ou marseillais, les quartiers sans
+   * commune propre (Bercy, La Défense) et les communes fusionnées. La
+   * normalisation reste locale à ce contrôle a posteriori : {@code
+   * WikidataSalleSource}, qui bloque à l'enrichissement, ne doit pas être
+   * assoupli.
+   */
   private static final Pattern ARRONDISSEMENT =
       Pattern.compile("^(\\d{1,2})(?:e|er|eme|ieme)? +arrondissement de (paris|lyon|marseille)$");
 
-  // Quartiers/districts informels ne correspondant à aucune commune
-  // administrative, rattachés à une ou plusieurs communes possibles (ex. La
-  // Défense chevauche Nanterre/Puteaux/Courbevoie).
+  /**
+   * Quartiers/districts informels ne correspondant à aucune commune
+   * administrative, rattachés à une ou plusieurs communes possibles (ex. La
+   * Défense chevauche Nanterre/Puteaux/Courbevoie).
+   */
   private static final String VILLE_PARIS = "paris";
+
   private static final Map<String, Set<String>> QUARTIERS_EQUIVALENTS =
       Map.of(
           "bercy", Set.of(VILLE_PARIS),
@@ -55,10 +57,12 @@ final class EvaluationCoherenceWikidata {
           // l'Opéra Bastille.
           "quinze vingts", Set.of(VILLE_PARIS));
 
-  // Longueur minimale pour le repli par containment (commune
-  // fusionnée/intercommunalité, ex. « Pierre-Bénite » ⊂ « Oullins-Pierre-Bénite
-  // », « Orange » ⊂ « communauté de communes du Pays d'Orange en Provence ») —
-  // évite un containment trivial sur un token court.
+  /**
+   * Longueur minimale pour le repli par containment (commune
+   * fusionnée/intercommunalité, ex. « Pierre-Bénite » ⊂ « Oullins-Pierre-Bénite
+   * », « Orange » ⊂ « communauté de communes du Pays d'Orange en Provence ») —
+   * évite un containment trivial sur un token court.
+   */
   private static final int LONGUEUR_MIN_CONTAINMENT = 5;
 
   /* package-private : partagé avec ControleDispersionGeo. Mesuré sur 163

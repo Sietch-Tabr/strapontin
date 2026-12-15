@@ -51,9 +51,11 @@ class ReconciliateurSallesOrphelinesTest {
             });
   }
 
-  // Un concert sans salle_id (TM a omis venue.id, aucune salle suffisamment proche au moment de
-  // l'insertion) doit pouvoir être résolu plus tard si une salle correspondante apparaît entre
-  // temps via une autre source.
+  /**
+   * Un concert sans salle_id (TM a omis venue.id, aucune salle suffisamment proche au moment de
+   * l'insertion) doit pouvoir être résolu plus tard si une salle correspondante apparaît entre
+   * temps via une autre source.
+   */
   @Test
   @SuppressWarnings("unchecked")
   void retenterSallesOrphelines_salleApparueEntreTemps_resoutLeConcert() {
@@ -94,9 +96,11 @@ class ReconciliateurSallesOrphelinesTest {
     verify(fusion, never()).fusionnerUnePaire(any(), any());
   }
 
-  // La salle candidate ferait doublon (même artiste_norm/date/heure) avec un événement déjà
-  // établi — l'UPDATE violerait uq_evenements (incident réel v3.0.0), la fusion doit prendre
-  // le relais plutôt que de planter le cycle nocturne entier.
+  /**
+   * La salle candidate ferait doublon (même artiste_norm/date/heure) avec un événement déjà
+   * établi — l'UPDATE violerait uq_evenements (incident réel v3.0.0), la fusion doit prendre
+   * le relais plutôt que de planter le cycle nocturne entier.
+   */
   @Test
   @SuppressWarnings("unchecked")
   void retenterSallesOrphelines_salleCandidateFeraitDoublon_fusionneAuLieuDePlanter() {

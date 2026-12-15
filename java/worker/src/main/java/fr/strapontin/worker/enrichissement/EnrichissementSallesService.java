@@ -40,10 +40,14 @@ public class EnrichissementSallesService {
   private static final Logger LOG = LoggerFactory.getLogger(EnrichissementSallesService.class);
 
   private static final int TAILLE_LOT_PERSISTANCE = 25;
-  // Délai entre deux lots de persistance, en plus du délai intra-source
-  // (cadenceurs de Nominatim et de WikidataSalleSource) — laisse ces services
-  // publics respirer entre deux lots plutôt que d'enchaîner immédiatement.
+
+  /**
+   * Délai entre deux lots de persistance, en plus du délai intra-source
+   * (cadenceurs de Nominatim et de WikidataSalleSource) — laisse ces services
+   * publics respirer entre deux lots plutôt que d'enchaîner immédiatement.
+   */
   private static final long DELAI_ENTRE_LOTS_MS = 2000;
+
   private static final String CLE_WIKIDATA_ID = "wikidataId";
   private static final String CLE_LATITUDE = "latitude";
   private static final String CLE_LONGITUDE = "longitude";
@@ -200,11 +204,13 @@ public class EnrichissementSallesService {
     return nbEnrichis;
   }
 
-  // Repli sur le département d'un concert déjà rattaché quand salles.dept est
-  // vide — même pattern que ResolveurSalleParConcert (module worker.persister),
-  // sans quoi une salle sans ville ni dept renseignés n'a aucun signal de
-  // localisation pour écarter un homonyme Wikidata d'une autre ville.
-  // Position géocodée exclue : celle d'un homonyme rejetait les bons candidats.
+  /**
+   * Repli sur le département d'un concert déjà rattaché quand salles.dept est
+   * vide — même pattern que ResolveurSalleParConcert (module worker.persister),
+   * sans quoi une salle sans ville ni dept renseignés n'a aucun signal de
+   * localisation pour écarter un homonyme Wikidata d'une autre ville.
+   * Position géocodée exclue : celle d'un homonyme rejetait les bons candidats.
+   */
   private List<SalleAEnrichir> selectionnerCandidats() {
     return jdbc.query(
         """
@@ -356,9 +362,11 @@ public class EnrichissementSallesService {
     return false;
   }
 
-  // Un élément dont le libellé ne désigne pas notre salle (Théâtre du Châtelet
-  // proposé au Théâtre du Chariot) est une proposition fausse : ni conflit à
-  // journaliser, ni doublon à signaler.
+  /**
+   * Un élément dont le libellé ne désigne pas notre salle (Théâtre du Châtelet
+   * proposé au Théâtre du Chariot) est une proposition fausse : ni conflit à
+   * journaliser, ni doublon à signaler.
+   */
   private static boolean libelleDesigneLaSalle(final String nomSalle, final String libelle) {
     if (libelle == null || libelle.isBlank()) {
       return true;
@@ -368,9 +376,11 @@ public class EnrichissementSallesService {
         nomNorm, Normalisation.normaliserTexte(libelle), nomNorm);
   }
 
-  // Retour null idiomatique (une entité unique trouvée ou non, pas une collection
-  // de plusieurs éléments) — Map.of() introduirait une ambiguïté avec une salle
-  // réellement vide de coordonnées.
+  /**
+   * Retour null idiomatique (une entité unique trouvée ou non, pas une collection
+   * de plusieurs éléments) — Map.of() introduirait une ambiguïté avec une salle
+   * réellement vide de coordonnées.
+   */
   @SuppressWarnings("PMD.ReturnEmptyCollectionRatherThanNull")
   private Map<String, Object> trouverPorteuseWikidataId(final String wikidataId) {
     final List<Map<String, Object>> lignes =
@@ -381,9 +391,11 @@ public class EnrichissementSallesService {
     return lignes.isEmpty() ? null : lignes.get(0);
   }
 
-  // Une porteuse positionnée par Wikidata est toujours proche de la salle qui
-  // reçoit le même élément : le Théâtre Montparnasse, porteur à tort de
-  // l'élément du Théâtre de Poche, a absorbé ce dernier.
+  /**
+   * Une porteuse positionnée par Wikidata est toujours proche de la salle qui
+   * reçoit le même élément : le Théâtre Montparnasse, porteur à tort de
+   * l'élément du Théâtre de Poche, a absorbé ce dernier.
+   */
   private boolean tenterFusionParCoordonnees(
       final UUID salleId, final Map<String, Object> porteuse) {
     final List<Map<String, Object>> lignes =

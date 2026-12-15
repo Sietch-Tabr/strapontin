@@ -106,10 +106,12 @@ public final class NomsDeLieu {
             fusionnerArticlesElides(nomNormA), fusionnerArticlesElides(nomNormB), contexteLieu);
   }
 
-  // « Théâtre des Cordeliers » / « Les Cordeliers Romans sur Isère » :
-  // le mot distinctif du plus court figure dans l'autre, qui n'ajoute que
-  // la ville ou des mots sans portée. Un nom qui n'a d'autre mot
-  // distinctif que sa ville ne désigne aucun lieu précis.
+  /**
+   * « Théâtre des Cordeliers » / « Les Cordeliers Romans sur Isère » :
+   * le mot distinctif du plus court figure dans l'autre, qui n'ajoute que
+   * la ville ou des mots sans portée. Un nom qui n'a d'autre mot
+   * distinctif que sa ville ne désigne aucun lieu précis.
+   */
   private static boolean memeCoeurDeNom(
       final String nomNormA, final String nomNormB, final String contexteLieu) {
     final Set<String> contexte =
@@ -239,11 +241,8 @@ public final class NomsDeLieu {
     return initiales.toString().equals(sigleObserve);
   }
 
-  // Containment par token complet plutôt que sous-chaîne brute : un
-  // containment de caractères validait à tort un article court ("les")
-  // trivialement présent dans un token du nom long ("lessaion") sans aucun
-  // rapport sémantique réel — même classe de faux positif que
-  // CorrespondanceSalle#estContainmentTokensPartiel.
+  // Containment par token complet, pas par sous-chaîne : "les" dans "lessaion"
+  // validait à tort (même faux positif que estContainmentTokensPartiel).
   /**
    * @param nomNormA premier nom normalisé
    * @param nomNormB second nom normalisé

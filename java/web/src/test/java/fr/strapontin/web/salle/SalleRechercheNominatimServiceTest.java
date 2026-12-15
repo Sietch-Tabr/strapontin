@@ -49,9 +49,11 @@ class SalleRechercheNominatimServiceTest {
             mock(CadenceurAppels.class));
   }
 
-  // une salle taguée leisure/tourism (pas amenity) mais dont extratags.amenity confirme
-  // une salle de concert ne doit plus être rejetée (cas réel : Plenitude Arena, Nanterre,
-  // class=leisure/type=stadium avec extratags.amenity=music_venue).
+  /**
+   * une salle taguée leisure/tourism (pas amenity) mais dont extratags.amenity confirme
+   * une salle de concert ne doit plus être rejetée (cas réel : Plenitude Arena, Nanterre,
+   * class=leisure/type=stadium avec extratags.amenity=music_venue).
+   */
   @Test
   void parseNominatimResultats_venueAvecExtratagsAmenity_estAcceptee() {
     final String json =
@@ -72,9 +74,11 @@ class SalleRechercheNominatimServiceTest {
     assertEquals("Q2860806", resultats.get(0).wikidataId());
   }
 
-  // class=amenity ne suffit plus à lui seul — un type amenity non pertinent (ex. borne de
-  // recharge électrique) doit être rejeté même si class=amenity (cas réel : recherche "plenitude"
-  // renvoyant une borne de recharge à Bourgoin-Jallieu avant ce correctif).
+  /**
+   * class=amenity ne suffit plus à lui seul — un type amenity non pertinent (ex. borne de
+   * recharge électrique) doit être rejeté même si class=amenity (cas réel : recherche "plenitude"
+   * renvoyant une borne de recharge à Bourgoin-Jallieu avant ce correctif).
+   */
   @Test
   void parseNominatimResultats_amenityNonPertinent_estRejetee() {
     final String json =

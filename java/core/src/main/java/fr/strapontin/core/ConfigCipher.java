@@ -36,14 +36,12 @@ public final class ConfigCipher {
   private final ConfigCipher precedent;
 
   /**
-   * Dérive la clé AES-256 depuis le secret applicatif.
+   * Dérive la clé AES-256 depuis le secret applicatif. Le sel SCrypt est fixe à
+   * dessein : le changer rendrait illisibles les valeurs app_config déjà
+   * chiffrées.
    *
    * @param secret secret applicatif (variable {@code APP_CONFIG_SECRET})
    */
-  // Le sel SCrypt est volontairement fixe (pas une clé de chiffrement secrète)
-  // : la clé réelle dérive de "secret" (APP_CONFIG_SECRET), jamais codé en dur
-  // — changer ce sel rendrait illisibles toutes les valeurs app_config déjà
-  // chiffrées, au même titre qu'un changement d'APP_CONFIG_SECRET.
   public ConfigCipher(final String secret) {
     this(secret, null);
   }

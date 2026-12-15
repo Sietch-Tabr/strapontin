@@ -182,9 +182,11 @@ public class ControleIntegriteService {
     return signalees;
   }
 
-  // Un signalement dont l'entité n'a plus de source sans événement (événement
-  // apparu depuis, mapping ou entité supprimés) est clos : il s'accumulait
-  // sinon jusqu'à une revue manuelle complète.
+  /**
+   * Un signalement dont l'entité n'a plus de source sans événement (événement
+   * apparu depuis, mapping ou entité supprimés) est clos : il s'accumulait
+   * sinon jusqu'à une revue manuelle complète.
+   */
   private void fermerSourcesOrphelinesResolues() {
     final int fermes =
         jdbc.update(
@@ -208,9 +210,11 @@ public class ControleIntegriteService {
     }
   }
 
-  // TypeEntiteSource exclut structurellement tout appel avec un couple
-  // table/colonne non constant — seule la requête SQL elle-même varie selon le
-  // type, jamais construite par concaténation d'une valeur passée en paramètre.
+  /**
+   * TypeEntiteSource exclut structurellement tout appel avec un couple
+   * table/colonne non constant — seule la requête SQL elle-même varie selon le
+   * type, jamais construite par concaténation d'une valeur passée en paramètre.
+   */
   private int verifierSourcesOrphelines(final TypeEntiteSource type) {
     final String sql =
         switch (type) {
@@ -244,9 +248,11 @@ public class ControleIntegriteService {
     return signalees;
   }
 
-  // Signalements posés au fil d'un événement (enrichissement, fetch) plutôt
-  // qu'énumérés à chaque passage : refermés ici dès que leur condition a
-  // disparu.
+  /**
+   * Signalements posés au fil d'un événement (enrichissement, fetch) plutôt
+   * qu'énumérés à chaque passage : refermés ici dès que leur condition a
+   * disparu.
+   */
   private void fermerSignalementsEvenementiels() {
     jdbc.update(
         """

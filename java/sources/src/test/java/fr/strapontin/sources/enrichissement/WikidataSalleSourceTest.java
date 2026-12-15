@@ -51,9 +51,11 @@ class WikidataSalleSourceTest {
     assertEquals("wikidata", new WikidataSalleSource(IDENTITE).nom());
   }
 
-  // Régression : la découverte par OpenStreetMap n'est pas un passage obligé pour les salles
-  // — sans wikidataId connu, la recherche par nom mwapi
-  // doit être tentée, pas une simple mise de côté silencieuse.
+  /**
+   * Régression : la découverte par OpenStreetMap n'est pas un passage obligé pour les salles
+   * — sans wikidataId connu, la recherche par nom mwapi
+   * doit être tentée, pas une simple mise de côté silencieuse.
+   */
   @Test
   void enrichirLot_salleSansWikidataId_utiliseDecouverteMwapi() {
     final RestClient.Builder builder = RestClient.builder();
@@ -164,10 +166,12 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // la recherche mwapi échoue quasi systématiquement sur les noms à suffixe de sous-salle
-  // ("Zenith Toulouse Metropole" → 0 résultat en direct, "Zenith de Toulouse" trouvé aussitôt).
-  // Ici : nom avec séparateur "-", premier appel (nom complet) sans résultat, repli sur le nom
-  // tronqué au séparateur qui, lui, trouve un candidat.
+  /**
+   * la recherche mwapi échoue quasi systématiquement sur les noms à suffixe de sous-salle
+   * ("Zenith Toulouse Metropole" → 0 résultat en direct, "Zenith de Toulouse" trouvé aussitôt).
+   * Ici : nom avec séparateur "-", premier appel (nom complet) sans résultat, repli sur le nom
+   * tronqué au séparateur qui, lui, trouve un candidat.
+   */
   @Test
   void enrichirLot_rechercheCompleteEchoue_replieSurNomTronqueAuSeparateur() {
     final RestClient.Builder builder = RestClient.builder();
@@ -217,9 +221,11 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Convention de nommage fréquente côté sources : la salle est suffixée de sa ville sans
-  // séparateur ("La Belle Electrique Grenoble") — vérifié en direct sur l'API Wikidata, la
-  // recherche mwapi échoue sur le nom complet mais trouve l'entité sur "La Belle Electrique" seul.
+  /**
+   * Convention de nommage fréquente côté sources : la salle est suffixée de sa ville sans
+   * séparateur ("La Belle Electrique Grenoble") — vérifié en direct sur l'API Wikidata, la
+   * recherche mwapi échoue sur le nom complet mais trouve l'entité sur "La Belle Electrique" seul.
+   */
   @Test
   void enrichirLot_rechercheCompleteEchoue_replieSansDernierMot() {
     final RestClient.Builder builder = RestClient.builder();
@@ -269,10 +275,12 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Régression : « La Nouvelle Vague » (Saint-Malo) ne doit jamais être rapprochée de « La
-  // Nouvelle République » (un journal), un candidat sans commune ni code postal connus qui ne
-  // matche que sur le pivot générique "nouvelle" — aucune donnée de localisation pour un contrôle
-  // croisé indépendant.
+  /**
+   * Régression : « La Nouvelle Vague » (Saint-Malo) ne doit jamais être rapprochée de « La
+   * Nouvelle République » (un journal), un candidat sans commune ni code postal connus qui ne
+   * matche que sur le pivot générique "nouvelle" — aucune donnée de localisation pour un contrôle
+   * croisé indépendant.
+   */
   @Test
   void enrichirLot_pivotGeneriqueSansLocalisation_rejetteLeCandidat() {
     final RestClient.Builder builder = RestClient.builder();
@@ -320,9 +328,11 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Garde-fou : un nom de deux mots ne doit jamais être tronqué à un seul mot générique — aucun
-  // second appel HTTP ne doit être tenté (vérifié par MockRestServiceServer : un appel non
-  // attendu ferait échouer le test).
+  /**
+   * Garde-fou : un nom de deux mots ne doit jamais être tronqué à un seul mot générique — aucun
+   * second appel HTTP ne doit être tenté (vérifié par MockRestServiceServer : un appel non
+   * attendu ferait échouer le test).
+   */
   @Test
   void enrichirLot_nomDeuxMots_nePasTronquerAUnMotUnique() {
     final RestClient.Builder builder = RestClient.builder();
@@ -402,14 +412,11 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Régression : un nom propre français perd son identité après suppression des accents et peut
-  // coïncider avec un nom anglais sans rapport — constaté en production : "Orléans Arena" (salle
-  // française) normalisé en "orleans arena", strictement identique à "Orleans Arena" (Q3356467,
-  // salle de Las Vegas, Nevada). Le filtre pays (P17=Q142 France) est la garantie qui empêche ce
-  // cas — vérifié ici via le mock : si le serveur ne recevait jamais ce filtre, ce test ne le
-  // détecterait pas puisque MockRestServiceServer ne fait aucune requête réelle ; la protection
-  // réelle vient de la présence du triple dans la requête envoyée (vérifiée par
-  // enrichirLot_salleSansWikidataId_utiliseDecouverteMwapi ci-dessus).
+  /**
+   * Régression : sans accents, "Orléans Arena" (France) devient identique à "Orleans Arena"
+   * (Q3356467, Las Vegas). Le filtre pays (P17=Q142) l'évite ; le mock ne le prouve pas, la requête
+   * envoyée le porte (vérifié par enrichirLot_salleSansWikidataId_utiliseDecouverteMwapi).
+   */
   @Test
   void construireRequeteDecouverte_contientLeFiltrePaysFrance() {
     final RestClient.Builder builder = RestClient.builder();
@@ -473,10 +480,12 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Régression : le label canonique Wikidata omet souvent l'article défini français porté par le
-  // nom Strapontin (ex. salle "L'Olympia" ↔ Wikidata "Olympia", Q915451, vérifié en juillet 2026).
-  // La correspondance floue (CorrespondanceSalle.estDoublonSalle, containment ratio) absorbe cet
-  // écart sans traitement spécifique de l'article.
+  /**
+   * Régression : le label canonique Wikidata omet souvent l'article défini français porté par le
+   * nom Strapontin (ex. salle "L'Olympia" ↔ Wikidata "Olympia", Q915451, vérifié en juillet 2026).
+   * La correspondance floue (CorrespondanceSalle.estDoublonSalle, containment ratio) absorbe cet
+   * écart sans traitement spécifique de l'article.
+   */
   @Test
   void enrichirLot_decouverte_ignoreArticleDefiniFrancaisPourLaComparaison() {
     final RestClient.Builder builder = RestClient.builder();
@@ -509,11 +518,13 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Régression : les grandes salles changent régulièrement de nom commercial (sponsoring) —
-  // Wikidata conserve souvent l'ancien nom comme libellé principal, le nom actuel n'étant qu'un
-  // alias (constaté en production : "Accor Arena" n'est qu'un alias de l'entité dont le libellé
-  // principal Wikidata est resté "Palais Omnisports de Paris-Bercy", Q537720). Sans vérifier les
-  // alias, ces salles ne seraient jamais enrichies malgré une entrée Wikidata existante.
+  /**
+   * Régression : les grandes salles changent régulièrement de nom commercial (sponsoring) —
+   * Wikidata conserve souvent l'ancien nom comme libellé principal, le nom actuel n'étant qu'un
+   * alias (constaté en production : "Accor Arena" n'est qu'un alias de l'entité dont le libellé
+   * principal Wikidata est resté "Palais Omnisports de Paris-Bercy", Q537720). Sans vérifier les
+   * alias, ces salles ne seraient jamais enrichies malgré une entrée Wikidata existante.
+   */
   @Test
   void enrichirLot_decouverte_matchSurAliasSiLibellePrincipalDifferent() {
     final RestClient.Builder builder = RestClient.builder();
@@ -548,10 +559,12 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Régression : les noms de salle Strapontin portent souvent un suffixe descriptif absent du
-  // libellé Wikidata (ex. "Zenith Paris - la Villette" côté TM/Eventim ↔ "Zénith Paris" côté
-  // Wikidata, constaté en production). Une correspondance exacte échouerait ; le Jaccard sur
-  // tokens de CorrespondanceSalle.estDoublonSalle absorbe ce cas (tokens communs "zenith"+"paris").
+  /**
+   * Régression : les noms de salle Strapontin portent souvent un suffixe descriptif absent du
+   * libellé Wikidata (ex. "Zenith Paris - la Villette" côté TM/Eventim ↔ "Zénith Paris" côté
+   * Wikidata, constaté en production). Une correspondance exacte échouerait ; le Jaccard sur
+   * tokens de CorrespondanceSalle.estDoublonSalle absorbe ce cas (tokens communs "zenith"+"paris").
+   */
   @Test
   void enrichirLot_decouverte_absorbeSuffixeDescriptifAbsentDeWikidata() {
     final RestClient.Builder builder = RestClient.builder();
@@ -591,12 +604,14 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // "Dôme de Paris" (nom Strapontin actuel) n'a ni libellé principal ("Palais des
-  // sports") ni alias exact correspondant sur Wikidata — l'alias le plus proche, "Dôme de Paris
-  // - Palais des Sports", combine ancien et nouveau nom et est trop long pour satisfaire le
-  // containment/Jaccard symétrique de estDoublonSalle (Jaccard=0.4, ratio de containment=0.41,
-  // tous deux sous les seuils 0.5). Reproduit avec les données réelles interrogées manuellement
-  // sur query-next.wikidata.org (Q2234305).
+  /**
+   * "Dôme de Paris" (nom Strapontin actuel) n'a ni libellé principal ("Palais des
+   * sports") ni alias exact correspondant sur Wikidata — l'alias le plus proche, "Dôme de Paris
+   * - Palais des Sports", combine ancien et nouveau nom et est trop long pour satisfaire le
+   * containment/Jaccard symétrique de estDoublonSalle (Jaccard=0.4, ratio de containment=0.41,
+   * tous deux sous les seuils 0.5). Reproduit avec les données réelles interrogées manuellement
+   * sur query-next.wikidata.org (Q2234305).
+   */
   @Test
   void enrichirLot_decouverte_absorbeAliasCombinantAncienEtNouveauNom() {
     final RestClient.Builder builder = RestClient.builder();
@@ -630,11 +645,13 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // constaté en production — le repli sur nom tronqué peut retenir un candidat au nom
-  // générique partagé par plusieurs communes ("Collegiale Saint" → "collégiale Saint-Agricol
-  // d'Avignon" en rang 0, alors que la salle recherchée "Collegiale Saint-Mexme Chinon" est à
-  // Chinon). Vérifié en direct sur l'API Wikidata (mwapi:search "Collegiale Saint") : ce candidat
-  // existe réellement et passe la correspondance de nom (tokens "collegiale"+"saint" communs).
+  /**
+   * constaté en production — le repli sur nom tronqué peut retenir un candidat au nom
+   * générique partagé par plusieurs communes ("Collegiale Saint" → "collégiale Saint-Agricol
+   * d'Avignon" en rang 0, alors que la salle recherchée "Collegiale Saint-Mexme Chinon" est à
+   * Chinon). Vérifié en direct sur l'API Wikidata (mwapi:search "Collegiale Saint") : ce candidat
+   * existe réellement et passe la correspondance de nom (tokens "collegiale"+"saint" communs).
+   */
   @Test
   void enrichirLot_decouverte_rejetteCandidatVilleIncompatible() {
     final RestClient.Builder builder = RestClient.builder();
@@ -693,10 +710,12 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Régression : la ville seule ne bloque rien quand elle est inconnue au moment de
-  // l'enrichissement (cas fréquent d'une salle nouvellement créée) — le département, connu dès la
-  // création de la salle à partir d'un concert réel, doit alors prendre le relais pour rejeter un
-  // candidat sans rapport (ex. une gare/un arrêt de tram matché par erreur, ville non renseignée).
+  /**
+   * Régression : la ville seule ne bloque rien quand elle est inconnue au moment de
+   * l'enrichissement (cas fréquent d'une salle nouvellement créée) — le département, connu dès la
+   * création de la salle à partir d'un concert réel, doit alors prendre le relais pour rejeter un
+   * candidat sans rapport (ex. une gare/un arrêt de tram matché par erreur, ville non renseignée).
+   */
   @Test
   void enrichirLot_decouverte_rejetteCandidatDeptIncompatibleVilleInconnue() {
     final RestClient.Builder builder = RestClient.builder();
@@ -840,9 +859,11 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Un bar/restaurant homonyme situé sur le même site qu'une vraie salle de spectacle ne doit
-  // jamais être proposé comme candidat — constaté en production (bar restaurant de la Saline
-  // Royale, distinct du monument éponyme accueillant les concerts).
+  /**
+   * Un bar/restaurant homonyme situé sur le même site qu'une vraie salle de spectacle ne doit
+   * jamais être proposé comme candidat — constaté en production (bar restaurant de la Saline
+   * Royale, distinct du monument éponyme accueillant les concerts).
+   */
   @Test
   void construireRequeteDecouverte_excluLesCommerces() {
     final RestClient.Builder builder = RestClient.builder();
@@ -874,10 +895,12 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Régression : une salle réelle sans coordonnées Wikidata (ex. « salle Paul-Fort », Nantes)
-  // était structurellement exclue par l'exigence de coordonnées seule, ne laissant qu'un
-  // homonyme sans rapport (« salle Paul Bouin ») comme candidat retourné. Le type « bâtiment de
-  // salle de concert » (Q1060829) sert d'alternative vérifiée aux coordonnées.
+  /**
+   * Régression : une salle réelle sans coordonnées Wikidata (ex. « salle Paul-Fort », Nantes)
+   * était structurellement exclue par l'exigence de coordonnées seule, ne laissant qu'un
+   * homonyme sans rapport (« salle Paul Bouin ») comme candidat retourné. Le type « bâtiment de
+   * salle de concert » (Q1060829) sert d'alternative vérifiée aux coordonnées.
+   */
   @Test
   void construireRequeteDecouverte_accepteLeTypeBatimentSalleDeConcertSansCoordonnees() {
     final RestClient.Builder builder = RestClient.builder();
@@ -1329,10 +1352,12 @@ class WikidataSalleSourceTest {
     serveur.verify();
   }
 
-  // Cas réel documenté en production : "Alhambra" (nom/ville/dept compatibles) matchait
-  // à tort l'ancien théâtre disparu du 11e (Q4724424) au lieu de la salle de concert active du
-  // 10e — ni la ville ni le département (identiques des deux côtés, Paris/75) ne peuvent détecter
-  // cette incohérence, seules les coordonnées GPS déjà connues de la salle le révèlent.
+  /**
+   * Cas réel documenté en production : "Alhambra" (nom/ville/dept compatibles) matchait
+   * à tort l'ancien théâtre disparu du 11e (Q4724424) au lieu de la salle de concert active du
+   * 10e — ni la ville ni le département (identiques des deux côtés, Paris/75) ne peuvent détecter
+   * cette incohérence, seules les coordonnées GPS déjà connues de la salle le révèlent.
+   */
   @Test
   void enrichirLot_decouverteCoordonneesDivergentes_rejetteEtSignaleAmbiguite() {
     final RestClient.Builder builder = RestClient.builder();

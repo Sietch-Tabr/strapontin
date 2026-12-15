@@ -28,10 +28,12 @@ public class WorkerSuiviCyclesService {
 
   private static final Logger LOG = LoggerFactory.getLogger(WorkerSuiviCyclesService.class);
 
-  // Fraîcheur maximale attendue par type de job, dérivée du cadencement réel de
-  // Planificateur (marge x2 sur l'écart maximal normal entre deux
-  // déclenchements consécutifs) — à réaligner si les cron expressions de
-  // Planificateur changent.
+  /**
+   * Fraîcheur maximale attendue par type de job, dérivée du cadencement réel de
+   * Planificateur (marge x2 sur l'écart maximal normal entre deux
+   * déclenchements consécutifs) — à réaligner si les cron expressions de
+   * Planificateur changent.
+   */
   private static final Map<String, Duration> FRAICHEUR_ATTENDUE =
       Map.ofEntries(
           Map.entry("fetch:artistes:batch", Duration.ofHours(8)),

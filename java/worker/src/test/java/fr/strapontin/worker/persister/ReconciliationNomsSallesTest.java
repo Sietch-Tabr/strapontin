@@ -52,12 +52,14 @@ class ReconciliationNomsSallesTest {
         .construire();
   }
 
-  // Cas réel documenté (wiki Sources-de-données, tick) : "zenith europe strasbourg" /
-  // "zenith de strasbourg europe" — Jaccard tokens = 1.0 (doublon flou, réordonnancement de
-  // mots). Sans ORDER BY sur la requête source, ce candidat flou peut apparaître avant un
-  // candidat exact dans le result set — avant, la boucle réécrivait à tort le salleNorm
-  // entrant avec l'orthographe du candidat flou trouvé en premier, ratant le candidat exact
-  // (littéralement identique, donc sans changement à apporter) plus loin dans la liste.
+  /**
+   * Cas réel documenté (wiki Sources-de-données, tick) : "zenith europe strasbourg" /
+   * "zenith de strasbourg europe" — Jaccard tokens = 1.0 (doublon flou, réordonnancement de
+   * mots). Sans ORDER BY sur la requête source, ce candidat flou peut apparaître avant un
+   * candidat exact dans le result set — avant, la boucle réécrivait à tort le salleNorm
+   * entrant avec l'orthographe du candidat flou trouvé en premier, ratant le candidat exact
+   * (littéralement identique, donc sans changement à apporter) plus loin dans la liste.
+   */
   @Test
   void reconcilierSalles_candidatFlouAvantCandidatExact_neReecritPasAvecLeFlou() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
@@ -85,9 +87,11 @@ class ReconciliationNomsSallesTest {
     assertEquals("zenith de strasbourg europe", resultat.get(0).salleNorm());
   }
 
-  // Cas réel documenté en production : un venueId TM déjà mappé vers une salle d'un
-  // autre département ne doit pas renommer cette salle avec le nom du concert entrant — le
-  // renommage court-circuiterait sinon le garde-fou géographique appliqué en aval.
+  /**
+   * Cas réel documenté en production : un venueId TM déjà mappé vers une salle d'un
+   * autre département ne doit pas renommer cette salle avec le nom du concert entrant — le
+   * renommage court-circuiterait sinon le garde-fou géographique appliqué en aval.
+   */
   @Test
   void absorberRenommagesSalles_mappingIncoherentGeographiquement_neRenommePas() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
@@ -114,9 +118,11 @@ class ReconciliationNomsSallesTest {
     verify(jdbc, never()).update(anyString(), anyMap());
   }
 
-  // Deux salles réellement distinctes (départements différents) partageant un pivot commun
-  // ("kursaal", déjà un doublon flou légitime pour deux salles du même lieu) ne doivent jamais
-  // fusionner entre elles au sein d'un même lot si elles ne sont pas dans le même département.
+  /**
+   * Deux salles réellement distinctes (départements différents) partageant un pivot commun
+   * ("kursaal", déjà un doublon flou légitime pour deux salles du même lieu) ne doivent jamais
+   * fusionner entre elles au sein d'un même lot si elles ne sont pas dans le même département.
+   */
   @Test
   void reconcilierSalles_memeArtisteDateDeptDifferent_neFusionnePasIntraLot() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);

@@ -130,12 +130,8 @@ public class ArtisteService {
               .collect(Collectors.toCollection(HashSet::new));
       nomsDejaPresents.addAll(nomsSuivisNorm);
 
-      // Wikidata et Deezer sont interrogés en parallèle (chacun jusqu'à 10 s de
-      // timeout côté RestClient partagé) plutôt que séquentiellement : un
-      // enchaînement séquentiel peut approcher les 20 s dans le pire cas (les
-      // deux appels au plafond de leur timeout), constaté en E2E (webkit,
-      // timeout d'assertion à 25 s dépassé). En parallèle, l'attente totale est
-      // bornée par le plus lent des deux, pas leur somme.
+      // Wikidata et Deezer en parallèle (10 s de timeout chacun) : en séquence,
+      // près de 20 s, au-delà du timeout E2E webkit ; borné par le plus lent.
       if (resultatsSuggestions.size() < NB_MIN_SUGGESTIONS_BASE_AVANT_EXTERNE) {
         final CompletableFuture<List<SuggestionArtiste>> futureWikidata =
             CompletableFuture.supplyAsync(() -> rechercherWikidata(recherche));

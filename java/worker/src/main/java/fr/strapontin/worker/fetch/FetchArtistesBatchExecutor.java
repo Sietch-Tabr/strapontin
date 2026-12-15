@@ -226,9 +226,8 @@ class FetchArtistesBatchExecutor {
     final String debutLot = OffsetDateTime.now().toString();
     final ResultatPersistance resultat = persisterConcerts.persisterConcerts(dedoublonnes);
     rapportage.enregistreurLieuxEventim().enregistrer();
-    // Un concert non revu faute de réponse ou d'interrogation de la source
-    // (Ticketmaster sauté) n'est pas absent : le comptage par artiste ne
-    // distingue pas les sources.
+    // Un concert non revu faute de réponse de la source (Ticketmaster sauté)
+    // n'est pas absent : le comptage par artiste ne distingue pas les sources.
     if (!echecs.reseau().get() && !echecs.incomplet().get() && ticketmasterAutorise) {
       final List<String> artisteIds =
           lot.stream().map(row -> (String) row.get(CLE_ARTISTE_ID_STR)).toList();
@@ -286,12 +285,14 @@ class FetchArtistesBatchExecutor {
     return resultats;
   }
 
-  // artiste_sources n'a pas de contrainte d'unicité sur artiste_id (PK =
-  // (source, identifiant_externe)) — une fusion mal dédupliquée peut laisser
-  // deux identifiants TM pour le même artiste, rendant le MAX() de la requête
-  // appelante arbitraire. Mieux vaut ne pas fetcher avec un identifiant
-  // potentiellement faux que de rapatrier silencieusement les concerts d'un
-  // autre artiste sous cette identité.
+  /**
+   * artiste_sources n'a pas de contrainte d'unicité sur artiste_id (PK =
+   * (source, identifiant_externe)) — une fusion mal dédupliquée peut laisser
+   * deux identifiants TM pour le même artiste, rendant le MAX() de la requête
+   * appelante arbitraire. Mieux vaut ne pas fetcher avec un identifiant
+   * potentiellement faux que de rapatrier silencieusement les concerts d'un
+   * autre artiste sous cette identité.
+   */
   private ResolutionAttractionIds resoudreAttractionIds(final List<Map<String, Object>> rows) {
     final List<String> attractionIds = new ArrayList<>();
     final List<String> nomsSansTmId = new ArrayList<>();

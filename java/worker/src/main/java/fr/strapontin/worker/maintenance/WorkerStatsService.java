@@ -153,10 +153,8 @@ public class WorkerStatsService {
     try {
       final Map<String, Object> params = new LinkedHashMap<>();
       params.put("typeJob", typeJob);
-      // pgjdbc n'infère pas le type SQL d'un java.time.Instant nu en paramètre
-      // de bind (contrairement à la lecture via getObject/queryForObject) —
-      // OffsetDateTime est le seul type JSR-310 supporté automatiquement en
-      // écriture par le driver.
+      // pgjdbc n'infère pas le type d'un Instant nu en bind : OffsetDateTime
+      // est le seul type JSR-310 géré automatiquement en écriture.
       params.put("now", maintenant.atOffset(ZoneOffset.UTC));
       params.put("dureeMs", (int) Math.min(dureeMs, Integer.MAX_VALUE));
       params.put("nbInseres", resultat.nbInseres());

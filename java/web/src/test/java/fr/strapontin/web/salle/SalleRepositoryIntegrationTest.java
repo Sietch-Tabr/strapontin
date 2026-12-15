@@ -23,12 +23,11 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 /**
  * Test d'intégration de {@link SalleRepository} avec PostgreSQL réel (Testcontainers).
  *
- * <p>Vérifie spécifiquement {@link SalleRepository#lireIdentifiantsSources} : le préfixe
- * Ticketmaster construit à partir de {@code salle_sources.source} doit être abrégé ({@code "tm"})
- * pour correspondre à ce qu'attend {@code TicketmasterSource.accepteIdentifiantSalle} — sans quoi
- * le fetch déclenché à l'ajout d'une salle TM ne fait jamais rien.
+ * <p>Vérifie {@link SalleRepository#lireIdentifiantsSources} : le préfixe Ticketmaster doit être
+ * abrégé ({@code "tm"}), sans quoi le fetch déclenché à l'ajout d'une salle TM ne fait rien.
  *
  * @since 2.7.1
+ *
  * @author Kwaite
  */
 class SalleRepositoryIntegrationTest extends AbstractWebIntegrationTest {
@@ -118,10 +117,12 @@ class SalleRepositoryIntegrationTest extends AbstractWebIntegrationTest {
     assertNull(repository.lireIdentifiantsSources(salleId));
   }
 
-  // upsertSalle écrivait nom_norm = salleCle (fonction
-  // normaliserSalleCle, sans espaces — ex. "lempreinte"), incompatible avec la tokenisation par
-  // espaces qu'attend CorrespondanceSalle.tokensSignificatifs, cassant le matching Wikidata pour
-  // toute salle ajoutée via le flux interactif (recherche Nominatim).
+  /**
+   * upsertSalle écrivait nom_norm = salleCle (fonction
+   * normaliserSalleCle, sans espaces — ex. "lempreinte"), incompatible avec la tokenisation par
+   * espaces qu'attend CorrespondanceSalle.tokensSignificatifs, cassant le matching Wikidata pour
+   * toute salle ajoutée via le flux interactif (recherche Nominatim).
+   */
   @Test
   void trouverParIdentifiants_lieuTicketmasterOuElementWikidata_retrouveLaSalle() {
     final UUID olympia = repository.upsertSalle("l olympia paris", "L'Olympia");
@@ -146,11 +147,12 @@ class SalleRepositoryIntegrationTest extends AbstractWebIntegrationTest {
     assertEquals("l empreinte", nomNorm);
   }
 
-  // rechercherEnBase filtrait sur regexp_replace(salle_norm/nom_norm, '[^a-z0-9]', '', 'g')
-  // sans le moindre index depuis la suppression de concerts.salle_cle (V24) — restauré par
-  // concerts.salle_cle/salles.nom_cle (colonnes générées indexées, V49). Ces tests valident que
-  // la requête retourne toujours les mêmes résultats après le passage aux nouvelles colonnes.
-
+  /**
+   * rechercherEnBase filtrait sur regexp_replace(salle_norm/nom_norm, '[^a-z0-9]', '', 'g')
+   * sans le moindre index depuis la suppression de concerts.salle_cle (V24) — restauré par
+   * concerts.salle_cle/salles.nom_cle (colonnes générées indexées, V49). Ces tests valident que
+   * la requête retourne toujours les mêmes résultats après le passage aux nouvelles colonnes.
+   */
   private void creerConcert(final String artiste, final String salle, final UUID salleId) {
     final UUID evenementId =
         jdbc.queryForObject(
@@ -180,9 +182,8 @@ class SalleRepositoryIntegrationTest extends AbstractWebIntegrationTest {
 
   @Test
   void rechercherEnBase_concertDejaResolu_neLeRetourneQueViaLeReferentiel() {
-    // Un concert déjà résolu (salle_id renseigné) n'est plus jamais trouvé via la branche
-    // "concerts non résolus" (salle_id IS NULL) — il ne peut apparaître que via la branche
-    // référentiel, une seule fois malgré le concert associé (DISTINCT sur l'union).
+    // Un concert déjà résolu n'apparaît que par la branche référentiel, une
+    // seule fois malgré le concert associé (DISTINCT sur l'union).
     final UUID salleId = creerSalle("zenithparis");
     creerConcert("Radiohead", "Zenith Paris", salleId);
 

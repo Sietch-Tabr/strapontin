@@ -147,10 +147,12 @@ class UserConfigServiceTest {
     return captor.getValue();
   }
 
-  // notifNouvelleVersion n'est pas un canal de contenu (matching artistes/salles) — activé seul
-  // sans aucun autre canal, il ne dispense pas de la règle "au moins un canal de contenu si
-  // fréquence != jamais" (sinon un utilisateur pourrait activer une fréquence email sans jamais
-  // rien recevoir de matching).
+  /**
+   * notifNouvelleVersion n'est pas un canal de contenu (matching artistes/salles) — activé seul
+   * sans aucun autre canal, il ne dispense pas de la règle "au moins un canal de contenu si
+   * fréquence != jamais" (sinon un utilisateur pourrait activer une fréquence email sans jamais
+   * rien recevoir de matching).
+   */
   @Test
   void majNotifications_notifNouvelleVersionSeulSansCanalDeContenu_leveErreurMetier() {
     final RequeteNotifications requete =

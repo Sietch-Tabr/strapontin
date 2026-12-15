@@ -119,9 +119,8 @@ public class TotpService {
     if (secret == null || code == null) {
       return false;
     }
-    // Retire tous les espaces (et non seulement aux extrémités) : les
-    // applications TOTP comme Bitwarden affichent le code par groupes (« 365
-    // 493 »), souvent collé tel quel.
+    // Retire tous les espaces, pas seulement aux extrémités : les applications
+    // TOTP affichent le code par groupes (« 365 493 »), souvent collé tel quel.
     final String codeNorm = code.replaceAll("\\s", "");
     if (!codeNorm.matches("\\d{6}")) {
       return false;

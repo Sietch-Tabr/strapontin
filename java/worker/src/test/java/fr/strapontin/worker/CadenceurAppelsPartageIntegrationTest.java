@@ -28,9 +28,11 @@ class CadenceurAppelsPartageIntegrationTest extends AbstractWorkerIntegrationTes
 
   private static final String CLE_TEST = "cadenceur-test";
 
-  // Le bean réel ticketmasterSource échoue au démarrage sans TICKETMASTER_API_KEY en base — ce
-  // test construit ses propres instances de CadenceurAppelsPartage indépendamment de ce bean, le
-  // mocker évite juste l'échec de contexte (même motif que WorkerFetchServiceIntegrationTest).
+  /**
+   * Le bean réel ticketmasterSource échoue au démarrage sans TICKETMASTER_API_KEY en base — ce
+   * test construit ses propres instances de CadenceurAppelsPartage indépendamment de ce bean, le
+   * mocker évite juste l'échec de contexte (même motif que WorkerFetchServiceIntegrationTest).
+   */
   @MockitoBean private TicketmasterSource ticketmasterSourceIgnore;
 
   @Autowired private NamedParameterJdbcTemplate jdbc;
@@ -57,9 +59,11 @@ class CadenceurAppelsPartageIntegrationTest extends AbstractWorkerIntegrationTes
     assertTrue(ecoule >= 180, "écart observé=" + ecoule + "ms, attendu ~200ms");
   }
 
-  // La coordination doit fonctionner entre deux instances distinctes partageant la même clé —
-  // c'est le scénario réel (une instance côté web, une côté worker, deux processus indépendants
-  // ne pouvant pas se coordonner en mémoire) que ce cadenceur existe pour résoudre.
+  /**
+   * La coordination doit fonctionner entre deux instances distinctes partageant la même clé —
+   * c'est le scénario réel (une instance côté web, une côté worker, deux processus indépendants
+   * ne pouvant pas se coordonner en mémoire) que ce cadenceur existe pour résoudre.
+   */
   @Test
   void attendre_deuxInstancesDistinctesMemeCle_respectentLeDelaiMinimalEntreLesDeux() {
     final CadenceurAppels cadenceurA = new CadenceurAppelsPartage(jdbc, CLE_TEST, 200);
@@ -73,9 +77,11 @@ class CadenceurAppelsPartageIntegrationTest extends AbstractWorkerIntegrationTes
     assertTrue(ecoule >= 180, "écart observé=" + ecoule + "ms, attendu ~200ms");
   }
 
-  // Contrairement au cadenceur en mémoire, chaque appel a un coût incompressible d'aller-retour
-  // JDBC — la marge (300ms d'écart naturel pour un délai minimal de 50ms) et le seuil de tolérance
-  // absorbent ce coût sans reproduire une attente artificielle de type délai-plein.
+  /**
+   * Contrairement au cadenceur en mémoire, chaque appel a un coût incompressible d'aller-retour
+   * JDBC — la marge (300ms d'écart naturel pour un délai minimal de 50ms) et le seuil de tolérance
+   * absorbent ce coût sans reproduire une attente artificielle de type délai-plein.
+   */
   @Test
   void attendre_appelsEspacesNaturellement_neBloquePasAuDelaDuNecessaire()
       throws InterruptedException {

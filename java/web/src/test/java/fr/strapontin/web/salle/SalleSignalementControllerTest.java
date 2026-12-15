@@ -93,11 +93,12 @@ class SalleSignalementControllerTest {
     assertEquals(HttpStatus.NO_CONTENT, rep.getStatusCode());
   }
 
-  // Validation nom/longueurs (blanc, null, trop long) : voir RequeteSignalementSalleValidationTest
-  // — @Valid s'exerce désormais avant même l'exécution de cette méthode (donc avant le
-  // rate-limiting ci-dessus, garantie plus forte que l'ancien contrôle manuel), mais ne s'exerce
-  // jamais sur un appel Java direct au contrôleur, seulement via Spring MVC.
-
+  /**
+   * Validation nom/longueurs (blanc, null, trop long) : voir RequeteSignalementSalleValidationTest
+   * — @Valid s'exerce désormais avant même l'exécution de cette méthode (donc avant le
+   * rate-limiting ci-dessus, garantie plus forte que l'ancien contrôle manuel), mais ne s'exerce
+   * jamais sur un appel Java direct au contrôleur, seulement via Spring MVC.
+   */
   @Test
   void signalerManquante_champsFacultatifsBlancs_passeEtStrip() {
     final var rep =

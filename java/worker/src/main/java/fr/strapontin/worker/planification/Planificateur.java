@@ -36,11 +36,13 @@ public class Planificateur {
   @Value("${worker.cron.fetch-artistes:" + HorairesJobs.FETCH_ARTISTES + "}")
   private String cronFetchArtistes;
 
-  // cron adaptatif (11x/jour) → 1 batch nocturne unique. DecouverteService est
-  // l'unique consommateur de fetch:region (browse-only, sans notification
-  // associée) — les artistes/salles suivis ont leurs propres mécanismes
-  // indépendants (fetch:artistes:batch, fetch:salles:all), non affectés par
-  // cette fréquence.
+  /**
+   * cron adaptatif (11x/jour) → 1 batch nocturne unique. DecouverteService est
+   * l'unique consommateur de fetch:region (browse-only, sans notification
+   * associée) — les artistes/salles suivis ont leurs propres mécanismes
+   * indépendants (fetch:artistes:batch, fetch:salles:all), non affectés par
+   * cette fréquence.
+   */
   @Value("${worker.cron.fetch-region:" + HorairesJobs.FETCH_REGION + "}")
   private String cronFetchRegion;
 

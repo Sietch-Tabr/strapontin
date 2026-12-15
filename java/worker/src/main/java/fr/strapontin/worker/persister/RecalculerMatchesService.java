@@ -223,10 +223,12 @@ public class RecalculerMatchesService {
     return jdbc.queryForList(sql, params, UUID.class);
   }
 
-  // Suivre le complexe (salle parent) doit aussi remonter les concerts de ses
-  // sous-salles — un nom sans qualificatif (voir ResolveurSalleParConcert)
-  // résout précisément vers ce parent, "site, salle non précisée". Suivre une
-  // sous-salle précise reste inchangé (pas de remontée aux frères).
+  /**
+   * Suivre le complexe (salle parent) doit aussi remonter les concerts de ses
+   * sous-salles — un nom sans qualificatif (voir ResolveurSalleParConcert)
+   * résout précisément vers ce parent, "site, salle non précisée". Suivre une
+   * sous-salle précise reste inchangé (pas de remontée aux frères).
+   */
   private List<UUID> rechercherConcertsParSalles(
       final List<UUID> salleIds, final String aujourdhui) {
     return jdbc.queryForList(

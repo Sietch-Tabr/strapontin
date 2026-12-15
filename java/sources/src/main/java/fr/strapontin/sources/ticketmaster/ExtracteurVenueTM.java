@@ -64,11 +64,8 @@ final class ExtracteurVenueTM {
 
   @SuppressWarnings(UNCHECKED)
   private static String extraireDeptTM(final Map<String, Object> venue) {
-    // Un code postal étranger dont les deux premiers chiffres collisionnent
-    // avec un département français existant (ex. Luxembourg 43xx / Haute-Loire
-    // 43) produirait sinon un dept français plausible mais faux — countryCode
-    // absent traité comme française par défaut (comportement historique, aucun
-    // cas contraire connu).
+    // Un code postal étranger collisionnant avec un département (Luxembourg
+    // 43xx, Haute-Loire 43) donnerait un dept faux ; sans countryCode, France.
     final Map<String, String> countryMap =
         venue != null ? (Map<String, String>) venue.get("country") : null;
     final String countryCode = countryMap != null ? countryMap.get("countryCode") : null;

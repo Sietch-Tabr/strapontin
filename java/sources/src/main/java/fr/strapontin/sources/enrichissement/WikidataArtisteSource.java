@@ -36,9 +36,11 @@ public class WikidataArtisteSource
 
   private static final Logger LOG = LoggerFactory.getLogger(WikidataArtisteSource.class);
 
-  // Rempli par decouvrir() sur ambiguïté humain/groupe, vidé par
-  // preleverAmbiguites() — même patron "prélever" que preleverBilan
-  // (BilanFetch), pas de dépendance JDBC dans ce module.
+  /**
+   * Rempli par decouvrir() sur ambiguïté humain/groupe, vidé par
+   * preleverAmbiguites() — même patron "prélever" que preleverBilan
+   * (BilanFetch), pas de dépendance JDBC dans ce module.
+   */
   private final Set<UUID> ambiguites = new HashSet<>();
 
   private static final int TAILLE_LOT_MAX = 50;
@@ -172,9 +174,8 @@ public class WikidataArtisteSource
             .filter(ClientSparqlWikidata::estQIdValide)
             .map(q -> "wd:" + q)
             .collect(Collectors.joining(" "));
-    // Un seul GROUP BY, libellés lus directement : la sous-requête groupée
-    // jointe au SERVICE label dépassait le délai de Wikidata (60 s) ou
-    // renvoyait des alias vides, et aucun alias n'était jamais enregistré.
+    // Un seul GROUP BY, libellés lus directement : la sous-requête groupée avec
+    // SERVICE label dépassait les 60 s de Wikidata ou rendait des alias vides.
     return """
     SELECT ?item (SAMPLE(COALESCE(?libelleFr, ?libelleEn)) AS ?itemLabel)
            (GROUP_CONCAT(DISTINCT ?deezer; separator="|") AS ?deezerId)
@@ -317,9 +318,11 @@ public class WikidataArtisteSource
         .collect(Collectors.joining("|"));
   }
 
-  // GROUP_CONCAT (séparateur "|") produit une chaîne vide, jamais absente,
-  // quand aucun alias n'est connu — filtrée explicitement plutôt que de
-  // produire une liste avec un unique élément vide.
+  /**
+   * GROUP_CONCAT (séparateur "|") produit une chaîne vide, jamais absente,
+   * quand aucun alias n'est connu — filtrée explicitement plutôt que de
+   * produire une liste avec un unique élément vide.
+   */
   private static List<String> extraireAlias(final Map<String, Object> binding) {
     final String aliases = ClientSparqlWikidata.valeurBinding(binding, "aliases");
     if (aliases == null || aliases.isBlank()) {

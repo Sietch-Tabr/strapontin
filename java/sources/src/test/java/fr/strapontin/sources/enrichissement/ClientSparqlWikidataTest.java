@@ -86,9 +86,11 @@ class ClientSparqlWikidataTest {
     serveur.verify();
   }
 
-  // constaté en production : une réponse content-type application/octet-stream au lieu de
-  // application/sparql-results+json (proxy intermédiaire) fait échouer la désérialisation
-  // Jackson sans que la requête SPARQL elle-même soit en cause — un retry la résout.
+  /**
+   * constaté en production : une réponse content-type application/octet-stream au lieu de
+   * application/sparql-results+json (proxy intermédiaire) fait échouer la désérialisation
+   * Jackson sans que la requête SPARQL elle-même soit en cause — un retry la résout.
+   */
   @Test
   void executer_contentTypeInattendu_retentePuisReussit() {
     final RestClient.Builder builder = RestClient.builder();

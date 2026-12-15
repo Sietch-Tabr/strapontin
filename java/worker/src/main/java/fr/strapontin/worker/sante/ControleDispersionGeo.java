@@ -72,10 +72,12 @@ final class ControleDispersionGeo {
         + horsDepartementSignalees;
   }
 
-  // Position Wikidata loin de tous les lieux sources : élément d'un homonyme («
-  // Espace des Arts » de Chalon) ou d'un lieu voisin (église luthérienne
-  // Saint-Pierre). Un lieu proche de l'élément, même accepté par un admin, le
-  // confirme : les lieux plus éloignés sont alors les faux.
+  /**
+   * Position Wikidata loin de tous les lieux sources : élément d'un homonyme («
+   * Espace des Arts » de Chalon) ou d'un lieu voisin (église luthérienne
+   * Saint-Pierre). Un lieu proche de l'élément, même accepté par un admin, le
+   * confirme : les lieux plus éloignés sont alors les faux.
+   */
   private int verifierPositionsWikidata() {
     final Map<UUID, Double> plusProche = new LinkedHashMap<>();
     final Map<UUID, String> elements = new LinkedHashMap<>();
@@ -230,9 +232,11 @@ final class ControleDispersionGeo {
     return paires;
   }
 
-  // Même position et noms compatibles : des salles voisines (La Cigale, La Boule
-  // Noire) et la position par défaut d'une billetterie (centre d'un parc, d'une
-  // ville) rapprochent sinon des lieux distincts.
+  /**
+   * Même position et noms compatibles : des salles voisines (La Cigale, La Boule
+   * Noire) et la position par défaut d'une billetterie (centre d'un parc, d'une
+   * ville) rapprochent sinon des lieux distincts.
+   */
   private static boolean deuxSallesAuMemeLieu(final LieuSource premier, final LieuSource second) {
     return !premier.salleId().equals(second.salleId())
         && distance(premier, second) <= DISTANCE_MEME_LIEU_METRES
@@ -272,10 +276,12 @@ final class ControleDispersionGeo {
     return exclues;
   }
 
-  // Une position publiée s'écarte de quelques km : lieux distincts si les
-  // codes postaux diffèrent aussi, ou s'ils sont dans deux villes. Sous 1 km,
-  // deux noms sans doublon fort (le mot pivot rapprochait Galabru et
-  // l'Élysée Montmartre) désignent deux lieux voisins.
+  /**
+   * Une position publiée s'écarte de quelques km : lieux distincts si les
+   * codes postaux diffèrent aussi, ou s'ils sont dans deux villes. Sous 1 km,
+   * deux noms sans doublon fort (le mot pivot rapprochait Galabru et
+   * l'Élysée Montmartre) désignent deux lieux voisins.
+   */
   private static boolean lieuxDistincts(
       final LieuSource premier, final LieuSource second, final double ecart) {
     final boolean codesPostauxDifferents =

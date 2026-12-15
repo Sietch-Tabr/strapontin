@@ -79,21 +79,28 @@ final class ClientSparqlWikidata {
             BIND(COALESCE(?cpDirect, ?cpAncetre) AS ?cp)
       """;
 
-  // 502 (nginx en amont de l'endpoint SPARQL) et un content-type inattendu
-  // (application/octet- stream au lieu de application/sparql-results+json —
-  // constaté en production, réponse vraisemblablement tronquée ou mal formée
-  // par un proxy intermédiaire) partagent le même caractère transitoire que 503
-  // : un simple retry les résout la plupart du temps.
+  /**
+   * 502 (nginx en amont de l'endpoint SPARQL) et un content-type inattendu
+   * (application/octet- stream au lieu de application/sparql-results+json —
+   * constaté en production, réponse vraisemblablement tronquée ou mal formée
+   * par un proxy intermédiaire) partagent le même caractère transitoire que 503
+   * : un simple retry les résout la plupart du temps.
+   */
   private static final int RETRY_TRANSITOIRE_MAX = 3;
+
   private static final int RETRY_TOTAL_MAX = 5;
   private static final Duration TIMEOUT_LECTURE = Duration.ofSeconds(60);
-  // espacement proactif entre appels — le retry réactif sur 429
-  // (Retry-After 120s constaté) a fait perdre ~4 des 5 minutes d'un cycle
-  // nocturne. Aucune politique de rate-limit publiée par Wikidata pour
-  // l'endpoint SPARQL ; valeur calibrée empiriquement, sans contrainte de temps
-  // réel (cycle nocturne unique). 2 s laissait un 429 par cycle de découverte
-  // (requêtes lourdes, budget de temps de calcul par IP partagé avec la prod).
+
+  /**
+   * espacement proactif entre appels — le retry réactif sur 429
+   * (Retry-After 120s constaté) a fait perdre ~4 des 5 minutes d'un cycle
+   * nocturne. Aucune politique de rate-limit publiée par Wikidata pour
+   * l'endpoint SPARQL ; valeur calibrée empiriquement, sans contrainte de temps
+   * réel (cycle nocturne unique). 2 s laissait un 429 par cycle de découverte
+   * (requêtes lourdes, budget de temps de calcul par IP partagé avec la prod).
+   */
   private static final int DELAI_MIN_ENTRE_APPELS_MS = 4000;
+
   private static final Pattern MOTIF_Q_ID = Pattern.compile("^Q[0-9]+$");
   // P625 en WKT « Point(lon lat) » sur Blazegraph, « POINT(lon lat) » sur QLever
   // (longitude puis latitude).
@@ -175,9 +182,8 @@ final class ClientSparqlWikidata {
   // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   Map<String, Object> executer(final String sparql) {
-    // un appel logique = un executer, quel que soit le nombre de retries
-    // internes — seul un échec définitif (retries épuisés) compte comme erreur
-    // pour le bilan de panne.
+    // Un appel logique compte pour un seul executer, retries internes compris :
+    // seul un échec définitif est une erreur du bilan de panne.
     compteurBilan.enregistrerAppel();
     cadenceur.attendre();
     int tentative = 0;
@@ -387,15 +393,13 @@ final class ClientSparqlWikidata {
   }
 
   /**
-   * Parse une valeur WKT Wikidata en {@code [longitude, latitude]} — partagé
-   * entre {@link WikidataSalleSource} et {@link WikidataSalleDecouverte} .
+   * Parse une valeur WKT Wikidata (tableau et non collection : null veut dire
+   * absent).
    *
-   * @param wkt valeur brute du binding {@code ?coord} , ou {@code null}
-   * @return {@code [longitude, latitude]} , ou {@code null} si absent/mal formé
+   * @param wkt valeur du binding {@code ?coord}, ou {@code null}
+   *
+   * @return {@code [longitude, latitude]}, ou {@code null}
    */
-  // Le tableau représente une paire de coordonnées, pas une collection à
-  // agréger — les appelants testent explicitement null pour distinguer "absent"
-  // d'un tableau vide, sémantiques différentes.
   @SuppressWarnings("PMD.ReturnEmptyCollectionRatherThanNull")
   /* package-private : appelé par WikidataSalleSource/WikidataArtisteSource
    * (même package). */

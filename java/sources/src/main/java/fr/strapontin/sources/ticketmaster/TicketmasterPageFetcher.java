@@ -114,9 +114,8 @@ final class TicketmasterPageFetcher {
       final QuotaTM quota = extraireQuotaTm(response.getHeaders());
       return construireResultatPage(response.getBody(), quota, artisteFallback);
     } catch (HttpClientErrorException httpEx) {
-      // Diagnostic 429 (Spike Arrest) : la durée réelle de l'appel objective un
-      // rejet après une latence réseau anormale plutôt qu'immédiat.
-      // Refus pour quota : ni panne ni erreur de la source, pas compté au bilan.
+      // 429 (Spike Arrest) : la durée réelle de l'appel révèle un rejet après
+      // latence anormale. Refus de quota : ni panne ni erreur, hors bilan.
       if (EtatFetchTM.estQuotaEpuise(httpEx)) {
         LOG.warn("Ticketmaster : quota du jour épuisé url={}", uriMasquee(uri));
         etatFetch.signalerQuotaEpuise();

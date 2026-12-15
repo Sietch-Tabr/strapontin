@@ -52,14 +52,11 @@ public class SystemeAdminController {
   private final BuildProperties buildProperties;
 
   /**
-   * Injection Spring : services admin (comptes, config, jobs, bannière,
-   * proxy worker, emails, VAPID) + métadonnées de build — paramètres
-   * homonymes des champs.
+   * Injection Spring : services admin (comptes, config, jobs, bannière, proxy
+   * worker, emails, VAPID) et métadonnées de build, paramètres homonymes des
+   * champs. Les 8 collaborateurs ont chacun leur responsabilité : le contrôleur
+   * est déjà extrait pour rester sous le seuil de couplage.
    */
-  // 8 collaborateurs Spring à responsabilité unique, chacun déjà justifié
-  // individuellement (contrôleur admin déjà extrait pour rester sous le
-  // seuil de couplage entre objets) — même traitement que
-  // WorkerStatsService/AdminService.
   @SuppressWarnings("PMD.ExcessiveParameterList")
   public SystemeAdminController(
       final AdminService adminService,

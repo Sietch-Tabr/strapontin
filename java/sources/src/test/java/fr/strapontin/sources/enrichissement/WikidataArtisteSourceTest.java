@@ -273,11 +273,13 @@ class WikidataArtisteSourceTest {
     assertNull(resultat.deezerId());
   }
 
-  // Régression : Muse (P31="groupe de rock", Q5741069) est une sous-classe de "groupe musical"
-  // (Q215380), pas une instance directe — un filtre de type strict (?item wdt:P31 wd:Q215380)
-  // élimine silencieusement la quasi-totalité des groupes réels. Constaté en production (dev,
-  // Muse et Feu! Chatterton sans deezerId) avant correction vers la fermeture transitive
-  // wdt:P31/wdt:P279*.
+  /**
+   * Régression : Muse (P31="groupe de rock", Q5741069) est une sous-classe de "groupe musical"
+   * (Q215380), pas une instance directe — un filtre de type strict (?item wdt:P31 wd:Q215380)
+   * élimine silencieusement la quasi-totalité des groupes réels. Constaté en production (dev,
+   * Muse et Feu! Chatterton sans deezerId) avant correction vers la fermeture transitive
+   * wdt:P31/wdt:P279*.
+   */
   @Test
   void enrichirLot_decouverte_utiliseFiltreTypeTransitifPourLesGroupes() {
     final RestClient.Builder builder = RestClient.builder();
@@ -337,9 +339,11 @@ class WikidataArtisteSourceTest {
     serveur.verify();
   }
 
-  // un humoriste (P106 humoriste, pas musicien) doit être rapprochable — avant correction,
-  // le filtre de découverte n'acceptait que "humain+musicien" ou "groupe", excluant
-  // structurellement des artistes légitimement suivis comme Pierre-Emmanuel Barré.
+  /**
+   * un humoriste (P106 humoriste, pas musicien) doit être rapprochable — avant correction,
+   * le filtre de découverte n'acceptait que "humain+musicien" ou "groupe", excluant
+   * structurellement des artistes légitimement suivis comme Pierre-Emmanuel Barré.
+   */
   @Test
   void enrichirLot_decouverteHumoriste_estRapproche() {
     final RestClient.Builder builder = RestClient.builder();
@@ -374,10 +378,12 @@ class WikidataArtisteSourceTest {
     serveur.verify();
   }
 
-  // un auteur comique (P106 = Q12406482, ex. Pierre-Emmanuel Barré dont la fiche réelle
-  // porte cette occupation plutôt que Q245068) doit aussi être rapprochable — la fermeture
-  // transitive P279* de Q12406482 ne remonte jamais vers Q245068/Q639669, un troisième
-  // branchement du filtre était nécessaire.
+  /**
+   * un auteur comique (P106 = Q12406482, ex. Pierre-Emmanuel Barré dont la fiche réelle
+   * porte cette occupation plutôt que Q245068) doit aussi être rapprochable — la fermeture
+   * transitive P279* de Q12406482 ne remonte jamais vers Q245068/Q639669, un troisième
+   * branchement du filtre était nécessaire.
+   */
   @Test
   void enrichirLot_decouverteAuteurComique_estRapproche() {
     final RestClient.Builder builder = RestClient.builder();
@@ -412,9 +418,11 @@ class WikidataArtisteSourceTest {
     serveur.verify();
   }
 
-  // homonymie groupe/personne (ex. Van Halen, groupe nommé du vrai nom de famille de son
-  // fondateur) — deux entités distinctes de types différents parmi les meilleurs candidats
-  // doivent bloquer tout rapprochement plutôt que de deviner celle en tête.
+  /**
+   * homonymie groupe/personne (ex. Van Halen, groupe nommé du vrai nom de famille de son
+   * fondateur) — deux entités distinctes de types différents parmi les meilleurs candidats
+   * doivent bloquer tout rapprochement plutôt que de deviner celle en tête.
+   */
   @Test
   void enrichirLot_decouverteAmbigueGroupeEtPersonne_neRapprocheRien() {
     final RestClient.Builder builder = RestClient.builder();

@@ -176,9 +176,11 @@ class EnrichissementArtistesServiceTest {
                     Arrays.equals(new String[] {"-M-"}, (String[]) params.get("aliasWikidata"))));
   }
 
-  // P7354 est un identifiant Ticketmaster legacy numérique, sans conversion fiable connue vers
-  // l'attractionId Discovery API réellement stocké — sa découverte ne doit jamais écrire ni lire
-  // artiste_sources, contrairement à l'ancien traitement P6262.
+  /**
+   * P7354 est un identifiant Ticketmaster legacy numérique, sans conversion fiable connue vers
+   * l'attractionId Discovery API réellement stocké — sa découverte ne doit jamais écrire ni lire
+   * artiste_sources, contrairement à l'ancien traitement P6262.
+   */
   @Test
   void enrichir_ticketmasterIdLegacyDecouvert_neContactePasArtisteSources() {
     final UUID artisteId = UUID.randomUUID();
@@ -223,9 +225,11 @@ class EnrichissementArtistesServiceTest {
         .update(org.mockito.ArgumentMatchers.contains("artiste_sources"), anyMap());
   }
 
-  // Régression : persister uniquement à la toute fin perdrait tout le travail déjà résolu en cas
-  // d'interruption avant la fin du cycle (découverte séquentielle, rate-limitée) — la persistance
-  // doit avoir lieu lot par lot.
+  /**
+   * Régression : persister uniquement à la toute fin perdrait tout le travail déjà résolu en cas
+   * d'interruption avant la fin du cycle (découverte séquentielle, rate-limitée) — la persistance
+   * doit avoir lieu lot par lot.
+   */
   @Test
   void enrichir_plusDeCandidatsQueLaTailleDeLot_persisteParLotAvantLeLotSuivant() {
     final List<ArtisteAEnrichir> candidats = new ArrayList<>();
@@ -267,9 +271,11 @@ class EnrichissementArtistesServiceTest {
         .update(org.mockito.ArgumentMatchers.contains("UPDATE artistes"), anyMap());
   }
 
-  // Régression prod (2 juillet 2026) : même classe de bug que côté salles — deux artistes
-  // distincts matchés sur le même wikidataId doivent voir le conflit isolé et loggé, sans tuer le
-  // reste du lot.
+  /**
+   * Régression prod (2 juillet 2026) : même classe de bug que côté salles — deux artistes
+   * distincts matchés sur le même wikidataId doivent voir le conflit isolé et loggé, sans tuer le
+   * reste du lot.
+   */
   @Test
   void enrichir_wikidataIdDejaAttribueAUnAutreArtiste_loggeLeConflitEtSauteLArtiste() {
     final UUID artisteEnConflit = UUID.randomUUID();

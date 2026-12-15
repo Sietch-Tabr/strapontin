@@ -20,39 +20,48 @@ import java.util.regex.Pattern;
  */
 public final class CorrespondanceSalle {
 
-  // Seuils Levenshtein ≥ 0.75 + containment ratio court/long ≥ 0.5. 0.75 évite
-  // les faux positifs entre villes ("zenith bordeaux"/"zenith caen" sim=0.61 →
-  // false) tout en couvrant les variantes légitimes ("l olympia"/"olympia"
-  // sim=0.78 → true).
+  /**
+   * Seuils Levenshtein ≥ 0.75 + containment ratio court/long ≥ 0.5. 0.75 évite
+   * les faux positifs entre villes ("zenith bordeaux"/"zenith caen" sim=0.61 →
+   * false) tout en couvrant les variantes légitimes ("l olympia"/"olympia"
+   * sim=0.78 → true).
+   */
   private static final Pattern SUFFIXE_ARRONDISSEMENT =
       Pattern.compile("\\s+(paris|lyon|marseille)\\s+\\d{1,2}$");
+
   private static final double SEUIL_SIMILARITE_SALLE = 0.75;
   private static final Pattern MENTION_CEDEX = Pattern.compile("\\s+cedex$");
-  // Mots-types trop répandus pour rapprocher seuls deux lieux (des dizaines de
-  // « Comédie » sans rapport), mais qui distinguent un nom dans le Jaccard :
-  // retirés, « casino de paris » et « comedie de paris » se réduiraient à la ville.
+
+  /**
+   * Mots-types trop répandus pour rapprocher seuls deux lieux (des dizaines de
+   * « Comédie » sans rapport), mais qui distinguent un nom dans le Jaccard :
+   * retirés, « casino de paris » et « comedie de paris » se réduiraient à la ville.
+   */
   private static final Set<String> MOTS_NON_PIVOTS = Set.of("comedie");
+
   private static final int LONGUEUR_MIN_CONTAINMENT_SALLE = 4;
   private static final double RATIO_MIN_CONTAINMENT_SALLE = 0.5;
   // Longueur minimale pour inclure un token dans le calcul Jaccard (filtre
   // "le", "de", "la"…).
   private static final int LONGUEUR_MIN_TOKEN_JACCARD = 3;
   private static final double SEUIL_JACCARD_SALLE = 0.5;
-  // Critère pivot : token commun ≥ LONGUEUR_MIN_PIVOT + Jaccard >
-  // SEUIL_JACCARD_PIVOT. Couvre les variantes Eventim "grand kursaal"/"kursaal
-  // besancon" (Jaccard=0.33, pivot≥7).
+
+  /**
+   * Critère pivot : token commun ≥ LONGUEUR_MIN_PIVOT + Jaccard >
+   * SEUIL_JACCARD_PIVOT. Couvre les variantes Eventim "grand kursaal"/"kursaal
+   * besancon" (Jaccard=0.33, pivot≥7).
+   */
   private static final int LONGUEUR_MIN_PIVOT = 7;
+
   private static final double SEUIL_JACCARD_PIVOT = 0.3;
-  // Mots-types de salle génériques en français, partagés nationalement par de
-  // nombreux lieux sans rapport (des dizaines de "Palais des
-  // Congrès"/"Zénith"/"Théâtre Municipal" existent en France) — exclus du
-  // calcul de similarité par tokens (Jaccard et pivot), qui doit porter sur ce
-  // qui distingue réellement deux salles, pas sur leur type architectural
-  // commun.
-  //
-  // Visibilité publique : réutilisé tel quel par la suggestion de mots
-  // génériques (worker), qui ne doit jamais re-suggérer un mot déjà connu de
-  // cette liste.
+
+  /**
+   * Mots-types génériques, partagés par de nombreux lieux sans rapport ("Palais
+   * des Congrès", "Zénith"...) : exclus de la similarité par tokens (Jaccard et
+   * pivot), qui doit porter sur ce qui distingue deux salles.
+   *
+   * Public : le worker s'en sert pour ne jamais re-suggérer un mot déjà connu.
+   */
   public static final Set<String> MOTS_GENERIQUES_SALLE =
       Set.of(
           "theatre",
@@ -73,20 +82,17 @@ public final class CorrespondanceSalle {
           "antique",
           "parc",
           "barriere",
-          // "eglise"/"saint"/"chapelle" : des dizaines d'édifices religieux
-          // français partagent ces tokens sans aucun rapport entre eux (ex.
-          // "Eglise Saint-Ephrem" / "Eglise Saint-Eustache", ou "La
-          // Sainte-Chapelle" / "Chapelle Saint-Symphorien", deux lieux
-          // parisiens réels et distincts fusionnés à tort via le seul pivot
-          // "chapelle") — leur seule présence gonflait le Jaccard spécifique
-          // bien au-delà du seuil entre deux salles réellement distinctes.
+          // "eglise"/"saint"/"chapelle" : des dizaines d'édifices distincts les
+          // partagent (Sainte-Chapelle fusionnée à tort via "chapelle").
           "eglise",
           "saint",
           "chapelle");
 
-  // Longueur minimale d'un token spécifique pour servir de base au containment
-  // partiel asymétrique — évite un containment trivial sur un token déjà très
-  // court.
+  /**
+   * Longueur minimale d'un token spécifique pour servir de base au containment
+   * partiel asymétrique — évite un containment trivial sur un token déjà très
+   * court.
+   */
   private static final int LONGUEUR_MIN_CONTAINMENT_TOKEN = 4;
 
   private CorrespondanceSalle() {}
@@ -101,11 +107,8 @@ public final class CorrespondanceSalle {
     if (nomA.equals(nomB)) {
       return true;
     }
-    // Le containment de caractères (un nom court entièrement préfixe/suffixe
-    // d'un nom plus long) n'a aucun pouvoir discriminant propre — "la prade"
-    // est un préfixe strict de "la pradella", deux lieux réels sans rapport —
-    // désactivé au même titre que le pivot quand aucun signal de localisation
-    // indépendant ne peut confirmer le candidat.
+    // Le containment de caractères ne discrimine rien seul ("la prade" préfixe
+    // de "la pradella") : désactivé comme le pivot sans signal de localisation.
     return DistanceTexte.similarite(nomA, nomB) >= seuilSimilarite
         || (containmentAutorise
             && UtilitairesChaine.estContainmentRatio(
@@ -180,10 +183,8 @@ public final class CorrespondanceSalle {
       if (tokenCourt.length() < LONGUEUR_MIN_CONTAINMENT_TOKEN) {
         return false;
       }
-      // La garde de longueur doit aussi s'appliquer au token du nom long : sans
-      // elle, un article court comme "les" (issu d'un nom mal désapostrophé,
-      // ex. "lessaion") valide trivialement un containment sans aucun rapport
-      // sémantique réel avec le nom recherché.
+      // Garde de longueur aussi sur le token du nom long : un article court
+      // ("les" dans "lessaion") validerait un containment sans rapport.
       final boolean couvert =
           specLong.stream()
               .filter(t -> t.length() >= LONGUEUR_MIN_CONTAINMENT_TOKEN)
@@ -271,9 +272,11 @@ public final class CorrespondanceSalle {
         || estContainmentPartielSuffisant(specA, specB);
   }
 
-  // Mots de fin identiques des deux noms : la ville qu'une source accole au
-  // lieu (« ... savigny le temple »), qui ne distingue aucun lieu de sa ville.
-  // Rien n'est retiré si un nom s'y réduit (c'est alors tout le nom).
+  /**
+   * Mots de fin identiques des deux noms : la ville qu'une source accole au
+   * lieu (« ... savigny le temple »), qui ne distingue aucun lieu de sa ville.
+   * Rien n'est retiré si un nom s'y réduit (c'est alors tout le nom).
+   */
   private static Set<String> finCommune(final String nomA, final String nomB) {
     final String[] motsA = MENTION_CEDEX.matcher(nomA).replaceFirst("").split("\\s+");
     final String[] motsB = MENTION_CEDEX.matcher(nomB).replaceFirst("").split("\\s+");
@@ -304,20 +307,24 @@ public final class CorrespondanceSalle {
     return union.isEmpty() ? 0.0 : (double) intersection.size() / union.size();
   }
 
-  // Au moins un token spécifique en commun requis — sans quoi deux noms
-  // entièrement génériques (déjà couverts par l'égalité stricte) ou sans mot
-  // distinctif partagé ne doivent jamais être déclarés doublons sur ce seul
-  // critère.
+  /**
+   * Au moins un token spécifique en commun requis — sans quoi deux noms
+   * entièrement génériques (déjà couverts par l'égalité stricte) ou sans mot
+   * distinctif partagé ne doivent jamais être déclarés doublons sur ce seul
+   * critère.
+   */
   private static boolean estJaccardSpecifiqueSuffisant(
       final Set<String> specA, final Set<String> specB, final double jaccardSpec) {
     return !(specA.isEmpty() && specB.isEmpty()) && jaccardSpec > SEUIL_JACCARD_SALLE;
   }
 
-  // Pivot : requiert ≥ 2 tokens dans chaque nom pour éviter les faux positifs
-  // de type "galaxie" (1 token) vs "le galaxie amneville", et ≥ 2 tokens
-  // spécifiques : un nom réduit au seul pivot après retrait des mots-types
-  // ("Théâtre Montparnasse") vaut sinon pour tout lieu qui le contient comme
-  // simple nom de quartier ("Théâtre de Poche Montparnasse").
+  /**
+   * Pivot : requiert ≥ 2 tokens dans chaque nom pour éviter les faux positifs
+   * de type "galaxie" (1 token) vs "le galaxie amneville", et ≥ 2 tokens
+   * spécifiques : un nom réduit au seul pivot après retrait des mots-types
+   * ("Théâtre Montparnasse") vaut sinon pour tout lieu qui le contient comme
+   * simple nom de quartier ("Théâtre de Poche Montparnasse").
+   */
   private static boolean estPivotSpecifique(
       final Set<String> tokA,
       final Set<String> tokB,
@@ -333,13 +340,12 @@ public final class CorrespondanceSalle {
         && pivotsPossibles.stream().anyMatch(t -> t.length() >= LONGUEUR_MIN_PIVOT);
   }
 
-  // Garde-fou sur le nombre de tokens SPÉCIFIQUES (pas bruts) de chaque côté —
-  // sans lui, un nom réduit à un unique token spécifique après retrait des
-  // mots-types génériques ("Casino de Paris" → seul "paris" reste après retrait
-  // de "casino") correspond trivialement à n'importe quel autre nom partageant
-  // ce token comme simple nom de ville ("Théâtre Rive Gauche Paris 14",
-  // "Cathédrale Américaine Paris 08"...), sans aucun rapport avec le lieu
-  // recherché.
+  /**
+   * Garde-fou sur les tokens spécifiques de chaque côté : un nom réduit à un
+   * seul token après retrait des mots-types ("Casino de Paris" donne "paris")
+   * correspondrait à tout nom qui partage cette ville ("Théâtre Rive Gauche
+   * Paris 14").
+   */
   private static boolean estContainmentPartielSuffisant(
       final Set<String> specA, final Set<String> specB) {
     if (specA.size() < 2 || specB.size() < 2) {

@@ -37,16 +37,22 @@ public class FusionSallesClePorteeService {
 
   private static final Logger LOG = LoggerFactory.getLogger(FusionSallesClePorteeService.class);
 
-  // Distance au-delà de laquelle deux salles ne peuvent structurellement pas
-  // être le même bâtiment, même en cas de coïncidence artiste+date+heure+dept
-  // et de nom similaire — un complexe multi-salles (La Seine Musicale)
-  // peut partager un nom quasi identique entre deux halls physiquement
-  // distincts de plusieurs centaines de mètres.
+  /**
+   * Distance au-delà de laquelle deux salles ne peuvent structurellement pas
+   * être le même bâtiment, même en cas de coïncidence artiste+date+heure+dept
+   * et de nom similaire — un complexe multi-salles (La Seine Musicale)
+   * peut partager un nom quasi identique entre deux halls physiquement
+   * distincts de plusieurs centaines de mètres.
+   */
   private static final double DISTANCE_MAX_FUSION_METRES = 500;
-  // Une position de billetterie peut être fausse de plusieurs kilomètres
-  // (centre-ville au lieu de la salle) : deux concerts identiques et des noms
-  // qui désignent le même lieu suffisent alors.
+
+  /**
+   * Une position de billetterie peut être fausse de plusieurs kilomètres
+   * (centre-ville au lieu de la salle) : deux concerts identiques et des noms
+   * qui désignent le même lieu suffisent alors.
+   */
   private static final double DISTANCE_MAX_FUSION_CONCERTS_PARTAGES_METRES = 5_000;
+
   private static final int NB_CONCERTS_PARTAGES_DISTANCE_ELARGIE = 2;
   // Une salle renommée garde deux noms sans rapport : à cette distance, une
   // même séance dans les deux ne laisse aucun doute, quels que soient les noms.
@@ -205,15 +211,12 @@ public class FusionSallesClePorteeService {
   }
 
   /**
-   * Choisit la salle à conserver (cible) entre les deux membres de la paire
-   * : priorité au wikidata_id déjà connu (donnée coûteuse à reconstituer),
-   * puis au nombre de concerts déjà rattachés, puis à l'UUID le plus petit
-   * pour un résultat déterministe entre deux cycles.
-   * @return [cible, source], ou {@code null} si l'une des deux n'existe plus
+   * Choisit la salle à conserver : wikidata_id déjà connu, puis nombre de
+   * concerts, UUID le plus petit (déterministe entre deux cycles). Tableau et
+   * non collection : null veut dire "salle disparue".
+   *
+   * @return [cible, source], ou {@code null} si l'une n'existe plus
    */
-  // Le tableau représente une paire cible/source, pas une collection à agréger
-  // — l'appelant teste explicitement null pour distinguer "salle disparue" d'un
-  // tableau vide, sémantiques différentes.
   @SuppressWarnings("PMD.ReturnEmptyCollectionRatherThanNull")
   private UUID[] choisirCibleEtSource(final UUID idA, final UUID idB) {
     final List<Map<String, Object>> lignes =
@@ -329,9 +332,8 @@ public class FusionSallesClePorteeService {
         nomCible,
         sourceId,
         nomSource);
-    // Fusion automatique et destructive (suppression d'une salle établie) :
-    // jamais silencieuse, contrairement au reste du cycle nocturne qui ne fait
-    // que journaliser un constat.
+    // Fusion automatique et destructive d'une salle établie : jamais
+    // silencieuse, contrairement au reste du cycle qui journalise un constat.
     logsAdminWorker.inserer(
         "info",
         "reconciliation-nocturne",

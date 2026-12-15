@@ -49,10 +49,8 @@ class PreferencesServiceTest {
     logAdminService = mock(LogAdminService.class);
     artisteService = mock(ArtisteService.class);
     salleService = mock(SalleService.class);
-    // stubé pour lever une exception nommée et réaliste (worker injoignable) plutôt que de
-    // laisser post() non stubé retourner null — une NPE accidentelle dans le fire-and-forget de
-    // WorkerTriggerUtils.declencherWorkerAsync serait sinon indistinguable d'un vrai bug au
-    // premier coup d'œil dans les logs de test.
+    // Exception nommée (worker injoignable) plutôt qu'un post() non stubé qui
+    // retourne null, indiscernable d'un vrai bug dans les logs.
     final RestClient restClient = mock(RestClient.class);
     when(restClient.post()).thenThrow(new RuntimeException("worker injoignable"));
     service =
@@ -96,10 +94,12 @@ class PreferencesServiceTest {
     assertThrows(ErreurMetier.class, () -> service.importer("u1", export, false, false));
   }
 
-  // importer un artiste dont le nom est un doublon flou d'un artiste déjà suivi
-  // ("The Rolling Stones" vs "Rolling Stones" déjà présent) doit réutiliser le même UUID via
-  // ArtisteService.resoudreArtisteId, plutôt qu'un ON CONFLICT exact sur nom_norm qui créerait un
-  // second artiste distinct.
+  /**
+   * importer un artiste dont le nom est un doublon flou d'un artiste déjà suivi
+   * ("The Rolling Stones" vs "Rolling Stones" déjà présent) doit réutiliser le même UUID via
+   * ArtisteService.resoudreArtisteId, plutôt qu'un ON CONFLICT exact sur nom_norm qui créerait un
+   * second artiste distinct.
+   */
   @Test
   void importerArtistes_doublonFlou_reutiliseUuidResoluParArtisteService() {
     final UUID artisteExistant = UUID.randomUUID();

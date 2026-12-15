@@ -19,9 +19,8 @@ final class TitreDuLieu {
 
   private TitreDuLieu() {}
 
-  // Un titre qui n'est que le nom du lieu (« Eglise St Germain des Prés »)
-  // n'est pas un artiste : la première attraction du produit (l'ensemble qui
-  // joue) le remplace quand elle existe.
+  // Un titre réduit au nom du lieu n'est pas un artiste : la première
+  // attraction du produit (l'ensemble qui joue) le remplace quand elle existe.
   /* package-private : appelé par MapeurProduitEventim (même package). */
   static String artisteHorsNomDuLieu(
       final String titre, final Map<String, Object> location, final Map<String, Object> produit) {

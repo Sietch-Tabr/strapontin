@@ -88,11 +88,13 @@ class WorkerPurgeServiceTest {
     assertEquals(50, WorkerPurgeService.SEUIL_PURGE_ABSENCES);
   }
 
-  // Depuis : les concerts jamais reconfirmés sont flagués (suppression_suggeree_le), plus
-  // jamais supprimés directement — un doublon de salle jamais fusionné entre sources, ou un
-  // concert catalogué sous une autre attraction que l'artiste suivi, peuvent faire grimper ce
-  // compteur pour un concert pourtant réel et toujours en vente. La suppression définitive
-  // devient une action manuelle (onglet admin Concerts).
+  /**
+   * Depuis : les concerts jamais reconfirmés sont flagués (suppression_suggeree_le), plus
+   * jamais supprimés directement — un doublon de salle jamais fusionné entre sources, ou un
+   * concert catalogué sous une autre attraction que l'artiste suivi, peuvent faire grimper ce
+   * compteur pour un concert pourtant réel et toujours en vente. La suppression définitive
+   * devient une action manuelle (onglet admin Concerts).
+   */
   @Test
   void executerPurgerConcertsNonConfirmes_signaleConcertsJamaisReconfirmesEtEnregistreStat() {
     when(jdbc.update(anyString(), anyMap())).thenReturn(3);
@@ -127,9 +129,11 @@ class WorkerPurgeServiceTest {
                         && "timeout".equals(p.get("erreur"))));
   }
 
-  // Un concert sans salle_id ni artiste_id n'est jamais retouché par aucun job de fetch —
-  // absences_consecutives reste figé à 0 et ne peut jamais déclencher
-  // executerPurgerConcertsNonConfirmes. Le seuil calendaire indépendant sert de substitut.
+  /**
+   * Un concert sans salle_id ni artiste_id n'est jamais retouché par aucun job de fetch —
+   * absences_consecutives reste figé à 0 et ne peut jamais déclencher
+   * executerPurgerConcertsNonConfirmes. Le seuil calendaire indépendant sert de substitut.
+   */
   @Test
   void executerPurgerConcertsHorsPortee_signaleConcertsSansSalleNiArtisteEtEnregistreStat() {
     when(jdbc.update(anyString(), anyMap())).thenReturn(2);

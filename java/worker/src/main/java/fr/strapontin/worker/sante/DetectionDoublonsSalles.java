@@ -117,9 +117,8 @@ final class DetectionDoublonsSalles {
     final UUID idB = (UUID) salleB.get("id");
     final UUID parentA = (UUID) salleA.get("salle_parent_id");
     final UUID parentB = (UUID) salleB.get("salle_parent_id");
-    // Un complexe et sa sous-salle déjà reliée ne sont jamais des doublons —
-    // leur nom qualifié ("X - Y") satisferait sinon le containment de tokens
-    // ci-dessous par construction.
+    // Un complexe et sa sous-salle reliée ne sont jamais des doublons : leur
+    // nom qualifié ("X - Y") passerait le containment par construction.
     if (idA.equals(parentB) || idB.equals(parentA) || distinctes.contains(clePaire(idA, idB))) {
       return false;
     }

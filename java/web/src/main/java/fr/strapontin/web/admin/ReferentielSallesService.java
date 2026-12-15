@@ -130,9 +130,8 @@ public class ReferentielSallesService {
     final PageSalles resultatPage = chargerPageSalles(filtres.where(), paramsPage);
 
     long total = resultatPage.total();
-    // page vide (offset au-delà du total) : total_filtre n'est renvoyé par
-    // aucune ligne, un second aller-retour reste alors nécessaire pour
-    // connaître le total réel.
+    // Page vide (offset au-delà du total) : aucune ligne ne porte total_filtre,
+    // d'où un second aller-retour pour le total réel.
     if (resultatPage.salles().isEmpty() && pageNum > 0) {
       total = compterSallesFiltrees(filtres.where(), filtres.params());
     }

@@ -199,9 +199,11 @@ final class ControleInvariantsComplementaires {
     return anomalies;
   }
 
-  // Fiche à venir suivie que ses sources ne renvoient plus depuis environ
-  // deux jours : son heure et sa salle, figées à la dernière lecture, ne sont
-  // plus garanties (une salle n'est signalée qu'à partir de plusieurs fiches).
+  /**
+   * Fiche à venir suivie que ses sources ne renvoient plus depuis environ
+   * deux jours : son heure et sa salle, figées à la dernière lecture, ne sont
+   * plus garanties (une salle n'est signalée qu'à partir de plusieurs fiches).
+   */
   private Map<UUID, Map<String, Object>> fichesSuiviesEnAbsence() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
@@ -280,9 +282,11 @@ final class ControleInvariantsComplementaires {
     return anomalies;
   }
 
-  // Une séance à venir annulée par une source alors qu'une autre la présente
-  // encore,
-  // observations de moins de trois jours des deux côtés.
+  /**
+   * Une séance à venir annulée par une source alors qu'une autre la présente
+   * encore,
+   * observations de moins de trois jours des deux côtés.
+   */
   private Map<UUID, Map<String, Object>> annulationsUneBilletterie() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
@@ -316,10 +320,12 @@ final class ControleInvariantsComplementaires {
     return anomalies;
   }
 
-  // Tous les envois vers un même service push échouent depuis des jours pour au
-  // moins deux
-  // comptes : la cause est côté application ou service, et aucun appareil n'est
-  // retiré.
+  /**
+   * Tous les envois vers un même service push échouent depuis des jours pour au
+   * moins deux
+   * comptes : la cause est côté application ou service, et aucun appareil n'est
+   * retiré.
+   */
   private Map<UUID, Map<String, Object>> envoisPushEnPanne() {
     final Map<String, Object> services = new LinkedHashMap<>();
     jdbc.query(
@@ -345,10 +351,12 @@ final class ControleInvariantsComplementaires {
     return PublicationAnomalies.globale("envois_push_en_panne", services);
   }
 
-  // Un secret chiffré est un base64 d'au moins 28 octets ; un Base32 brut ou
-  // toute autre
-  // forme est un secret resté en clair (ou corrompu). Le motif évite de
-  // déchiffrer.
+  /**
+   * Un secret chiffré est un base64 d'au moins 28 octets ; un Base32 brut ou
+   * toute autre
+   * forme est un secret resté en clair (ou corrompu). Le motif évite de
+   * déchiffrer.
+   */
   private Map<UUID, Map<String, Object>> secretsTotpNonChiffres() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
@@ -367,16 +375,14 @@ final class ControleInvariantsComplementaires {
     return anomalies;
   }
 
-  // Même concert sur deux salles déclarées distinctes (admin ou répartition) :
-  // un lieu resté sur la mauvaise salle l'a recréé. Le plus récent est signalé.
-  // Même artiste, même date, heures à moins de trois heures : dans une salle et
-  // sa sous-salle,
-  // dans deux salles d'une même commune (séance déplacée restée publiée sous
-  // l'ancienne) ou
-  // dans une même salle sous deux heures sans billetterie commune (deux séances
-  // d'une même billetterie sont deux séances réelles). Les paires
-  // déclarées distinctes
-  // relèvent de concert_double_salles_distinctes.
+  /**
+   * Même concert sur deux salles déclarées distinctes (admin ou répartition) :
+   * un lieu resté sur la mauvaise salle l'a recréé, le plus récent est signalé.
+   * Même artiste et même date, heures à moins de trois heures : salle et
+   * sous-salle, salles d'une même commune, ou même salle sans billetterie
+   * commune. Les paires déclarées distinctes relèvent de
+   * concert_double_salles_distinctes.
+   */
   private Map<UUID, Map<String, Object>> seancesDansDeuxSalles() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
@@ -403,11 +409,13 @@ final class ControleInvariantsComplementaires {
     return anomalies;
   }
 
-  // Deux fiches de la même billetterie au même créneau et dans la même salle,
-  // sans artiste reconnu : un seul lieu ne reçoit pas deux concerts à la fois,
-  // mais la billetterie peut vendre un même concert sous plusieurs programmes.
-  // Détecté seulement, jamais fusionné. Une salle qui en cumule plusieurs a
-  // plusieurs salles internes : ses créneaux doubles ne sont pas signalés.
+  /**
+   * Deux fiches de la même billetterie au même créneau et dans la même salle,
+   * sans artiste reconnu : un seul lieu ne reçoit pas deux concerts à la fois,
+   * mais la billetterie peut vendre un même concert sous plusieurs programmes.
+   * Détecté seulement, jamais fusionné. Une salle qui en cumule plusieurs a
+   * plusieurs salles internes : ses créneaux doubles ne sont pas signalés.
+   */
   private Map<UUID, Map<String, Object>> creneauxDoublesMemeSource() {
     final List<Map<String, Object>> paires =
         jdbc.queryForList(

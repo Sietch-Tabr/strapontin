@@ -219,9 +219,8 @@ public class NotificationDigestService {
           res.sansCanal(
               pushDigestService.serviceDisponible() && pushDigestService.aUnAbonnement(userId),
               emailDigestService.serviceDisponible());
-      // Seuls les concerts du canal effectivement en succès sont marqués
-      // notifiés : un digest mixte email+push où un seul canal échoue ne doit
-      // pas marquer à tort les concerts du canal en échec comme notifiés.
+      // Seuls les concerts du canal en succès sont marqués notifiés : ne pas
+      // marquer à tort ceux du canal en échec d'un digest mixte.
       concertIdsNotifies = res.concertIdsNotifies();
     } catch (Exception e) {
       erreur = true;

@@ -141,9 +141,8 @@ public class SalleController {
       @Valid @RequestBody final RequeteSignalementSalle requete, final Authentication auth) {
     final UtilisateurDetails utilisateur = utilisateur(auth);
 
-    // @Valid rejette une requête invalide avant l'exécution de cette méthode —
-    // le rate-limiting ci-dessous n'est donc jamais consommé par une requête
-    // invalide.
+    // @Valid rejette une requête invalide avant cette méthode : le
+    // rate-limiting ci-dessous n'est donc jamais consommé par elle.
     final String nom = requete.nom().strip();
     final String ville = requete.ville() == null ? "" : requete.ville().strip();
     final String urlSite = requete.urlSite() == null ? "" : requete.urlSite().strip();

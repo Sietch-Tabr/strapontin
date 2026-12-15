@@ -42,16 +42,11 @@ public class WorkerFetchCommun {
 
   private static final int DELAI_ENTRE_ARTISTES_MS = 250;
 
-  // Nombre d'absences consécutives (cycles
-  // fetch:artistes:batch/fetch:salles:all successifs sans qu'un concert
-  // précédemment vu ne réapparaisse) à partir duquel il est marqué comme non
-  // confirmé récemment — évite un faux positif sur un simple aléa réseau isolé,
-  // tout en restant assez bas pour signaler une disparition réelle dans un
-  // délai raisonnable (cron ~11 cycles/jour — 5 absences correspond à environ
-  // une demi-journée de silence continu). Package-private : référencé par
-  // WorkerPurgeService pour dériver le seuil de purge définitive (voir
-  // WorkerPurgeService.SEUIL_PURGE_ABSENCES).
-  /** Absences consécutives à partir desquelles un concert est marqué non confirmé. */
+  /**
+   * Absences consécutives (cycles sans revoir le concert) avant de le marquer
+   * non confirmé : évite un faux positif sur un aléa réseau isolé (environ une
+   * demi-journée de cron). WorkerPurgeService en dérive son seuil de purge.
+   */
   public static final int SEUIL_ABSENCES_CONSECUTIVES = 5;
 
   private static final String SQL_ABSENCES_BASE =
@@ -62,9 +57,8 @@ public class WorkerFetchCommun {
           + "   WHEN updated_at >= CAST(:debut AS timestamptz) THEN NULL"
           + "   WHEN absences_consecutives + 1 >= :seuil THEN COALESCE(absence_detectee_le, now())"
           + "   ELSE absence_detectee_le END,"
-          // Un concert flagué pour suppression puis effectivement reconfirmé
-          // (ex. après fusion d'un doublon de salle) n'a plus de raison de
-          // rester marqué suppression_suggeree_le.
+          // Un concert flagué pour suppression puis reconfirmé (ex. fusion d'un
+          // doublon de salle) ne doit pas garder suppression_suggeree_le.
           + " suppression_suggeree_le = CASE"
           + "   WHEN updated_at >= CAST(:debut AS timestamptz) THEN NULL"
           + "   ELSE suppression_suggeree_le END"
@@ -75,9 +69,11 @@ public class WorkerFetchCommun {
 
   private static final String SQL_ABSENCES_ARTISTE = SQL_ABSENCES_BASE.formatted("artiste_id");
 
-  // Par salle, une absence n'est comptée que si l'événement est observé par une
-  // source qui garantit avoir couvert sa date (fenêtre de requête, plafond de
-  // pagination) et son classement : au-delà, il est hors de portée, pas disparu.
+  /**
+   * Par salle, une absence n'est comptée que si l'événement est observé par une
+   * source qui garantit avoir couvert sa date (fenêtre de requête, plafond de
+   * pagination) et son classement : au-delà, il est hors de portée, pas disparu.
+   */
   private static final String SQL_ABSENCES_SALLE =
       SQL_ABSENCES_BASE.formatted("salle_id")
           + " AND EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = evenements.id AND (  "

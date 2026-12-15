@@ -53,13 +53,13 @@ class FetchSallesExecutor {
           + FICHE_A_VENIR_D_UN_DEPARTEMENT_SUIVI
           + ")";
 
-  // Salle d'un département suivi dont une fiche à venir n'a plus été revue
-  // depuis plusieurs jours : le fetch de région borne catégories et date (6
-  // mois). Interrogée par lieu, sans filtre. Le lieu n'est jamais réinterrogé
-  // avant le même délai, que ses fiches soient revues ou non : une fiche que le
-  // lieu ne renvoie plus le fait réinterroger à ce rythme et non à chaque
-  // cycle, une fiche encore en vente que personne ne revoit (absences
-  // accumulées avant le premier passage) est rattrapée.
+  /**
+   * Salle d'un département suivi dont une fiche à venir n'a plus été revue
+   * depuis plusieurs jours (le fetch de région borne catégories et date),
+   * interrogée par lieu sans filtre. Un lieu n'est réinterrogé qu'après le même
+   * délai, fiches revues ou non : une fiche encore en vente que personne ne
+   * revoit est ainsi rattrapée.
+   */
   private static final String CONDITION_SALLE_A_RAFRAICHIR =
       "((ss.source = 'ticketmaster' AND "
           + fichePasRevueDepuis(JOURS_AVANT_RAFRAICHISSEMENT_TICKETMASTER)
@@ -287,13 +287,13 @@ class FetchSallesExecutor {
         .toList();
   }
 
-  // Le préfixe émis ici doit correspondre à celui attendu par
-  // TicketmasterSource.accepteIdentifiantSalle ("tm", pas la valeur canonique
-  // "ticketmaster" de salle_sources.source) — sans cette traduction, fetchSalle
-  // n'est jamais invoqué pour aucune salle TM (mismatch silencieux, aucune
-  // exception, aucun log d'erreur). Un lieu Eventim sans libellé connu ne peut
-  // pas être interrogé. Restreint aux salles suivies (user_salles) — voir
-  // Javadoc de executerToutes.
+  /**
+   * Le préfixe émis doit être celui de
+   * TicketmasterSource.accepteIdentifiantSalle ("tm", pas "ticketmaster") :
+   * sinon fetchSalle n'est jamais invoqué pour une salle TM, sans erreur ni
+   * log. Un lieu Eventim sans libellé connu ne peut pas être interrogé.
+   * Restreint aux salles suivies (voir executerToutes).
+   */
   private List<SalleAFetcher> recupererIdentifiantsSallesSuivies(
       final List<String> salleIdsCibles) {
     final boolean filtre = salleIdsCibles != null;

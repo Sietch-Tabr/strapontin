@@ -171,9 +171,11 @@ final class ControleInvariantsDonnees {
     return anomalies;
   }
 
-  // Fiche à venir du périmètre d'un utilisateur (département, artiste, salle ou
-  // correspondance) dont aucune observation n'a été revue depuis deux semaines et
-  // dont aucune absence n'est comptée : aucun fetch ne la voit.
+  /**
+   * Fiche à venir du périmètre d'un utilisateur (département, artiste, salle ou
+   * correspondance) dont aucune observation n'a été revue depuis deux semaines et
+   * dont aucune absence n'est comptée : aucun fetch ne la voit.
+   */
   private Map<UUID, Map<String, Object>> fichesFigees() {
     final Map<String, Object> details = new LinkedHashMap<>();
     jdbc.query(
@@ -210,12 +212,14 @@ final class ControleInvariantsDonnees {
     return PublicationAnomalies.globale("fiches_figees", details);
   }
 
-  // Produit Eventim sur plusieurs fiches du même jour, salle et d'heures
-  // voisines après la fusion : artistes différents ou plus de deux fiches. Deux
-  // séances d'un produit (matinée, soirée) ne comptent pas. Promesse du
-  // changelog : un produit de prestation, d'hospitalité ou d'accès prioritaire
-  // n'est jamais pris pour un séance. Toute fiche à venir qui en porte encore
-  // un est signalée, quelle que soit la billetterie.
+  /**
+   * Produit Eventim sur plusieurs fiches du même jour, salle et d'heures
+   * voisines après la fusion : artistes différents ou plus de deux fiches. Deux
+   * séances d'un produit (matinée, soirée) ne comptent pas. Promesse du
+   * changelog : un produit de prestation, d'hospitalité ou d'accès prioritaire
+   * n'est jamais pris pour un séance. Toute fiche à venir qui en porte encore
+   * un est signalée, quelle que soit la billetterie.
+   */
   private Map<UUID, Map<String, Object>> produitsPrestationVisibles() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
@@ -234,9 +238,11 @@ final class ControleInvariantsDonnees {
     return anomalies;
   }
 
-  // Une fiche que la fusion nocturne reçoit trois nuits sur sept est recréée
-  // chaque jour : la résolution à l'écriture ne la rattache pas, la fusion ne
-  // fait que corriger après coup.
+  /**
+   * Une fiche que la fusion nocturne reçoit trois nuits sur sept est recréée
+   * chaque jour : la résolution à l'écriture ne la rattache pas, la fusion ne
+   * fait que corriger après coup.
+   */
   private Map<UUID, Map<String, Object>> fusionsNocturnesRepetees() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
@@ -292,11 +298,13 @@ final class ControleInvariantsDonnees {
     return anomalies;
   }
 
-  // Deux artistes dont le nom ne diffère que par les espaces (« Krash Karma » /
-  // « Krashkarma ») : doublon probable, créé quand une variante a été suivie
-  // sans retrouver l'artiste existant. Détecté seulement : deux artistes
-  // distincts peuvent s'écrire ainsi, un admin tranche. Une paire déjà examinée
-  // (signalement clos) n'est plus signalée.
+  /**
+   * Deux artistes dont le nom ne diffère que par les espaces (« Krash Karma » /
+   * « Krashkarma ») : doublon probable, créé quand une variante a été suivie
+   * sans retrouver l'artiste existant. Détecté seulement : deux artistes
+   * distincts peuvent s'écrire ainsi, un admin tranche. Une paire déjà examinée
+   * (signalement clos) n'est plus signalée.
+   */
   private Map<UUID, Map<String, Object>> artistesMemeNomSansEspaces() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(
@@ -318,12 +326,14 @@ final class ControleInvariantsDonnees {
     return anomalies;
   }
 
-  // Match éligible (préférence active, suivi) jamais notifié un jour après
-  // l'apparition du concert : digest bloqué pour cet utilisateur.
-  // Seuls les comptes joignables sont signalés : un compte sans canal relève de
-  // l'utilisateur, déjà averti par email et par le bandeau de l'application.
-  // Le délai part du rapprochement du concert avec le compte, pas de sa
-  // première détection, qui peut précéder de loin le suivi.
+  /**
+   * Match éligible (préférence active, suivi) jamais notifié un jour après
+   * l'apparition du concert : digest bloqué pour cet utilisateur.
+   * Seuls les comptes joignables sont signalés : un compte sans canal relève de
+   * l'utilisateur, déjà averti par email et par le bandeau de l'application.
+   * Le délai part du rapprochement du concert avec le compte, pas de sa
+   * première détection, qui peut précéder de loin le suivi.
+   */
   private Map<UUID, Map<String, Object>> notificationsNonEnvoyees() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
     jdbc.query(

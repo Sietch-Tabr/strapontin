@@ -276,9 +276,8 @@ class PersisterConcertsTest {
 
   @Test
   void estDoublonArtiste_dollarStyleArtisteTM_retourneTrue() {
-    // "Chri$tian Gate$" → norm "chritian gate" ($ supprimé sans espace)
-    //        "Christian Gates" → norm "christian gates"
-    // Jaro("chritian gate", "christian gates") ≈ 0.956 ≥ 0.95
+    // "Chri$tian Gate$" donne "chritian gate" ($ supprimé sans espace) : Jaro
+    // avec "christian gates" ≈ 0.956, au-dessus du seuil de 0.95.
     assertTrue(PersisterConcerts.estDoublonArtiste("chritian gate", "christian gates"));
   }
 

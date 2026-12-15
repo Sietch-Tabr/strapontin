@@ -222,9 +222,11 @@ public class SourcesService {
     return pct < 10 ? "critique" : pct < 20 ? "attention" : "ok";
   }
 
-  // Dernière observation mise à jour par la source, propre à chacune (le dernier
-  // job réussi est commun à toutes les sources de concerts).
-  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  /**
+   * Dernière observation mise à jour par la source, propre à chacune (le dernier
+   * job réussi est commun à toutes les sources de concerts).
+   * Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+   */
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private Instant lireDernierPassage(final String source) {
     try {

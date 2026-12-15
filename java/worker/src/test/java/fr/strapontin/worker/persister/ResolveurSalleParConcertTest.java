@@ -52,9 +52,11 @@ class ResolveurSalleParConcertTest {
         .construire();
   }
 
-  // "L'Olympia" (TM, nom_norm="l olympia") déjà en base, Eventim fetch "LOlympia" (sans
-  // apostrophe, nom_norm="lolympia"). Le préfiltre par tokens seul ratait ce candidat (l'espace
-  // dans "l olympia" casse le LIKE sur le token "lolympia") — la clause squash doit le retrouver.
+  /**
+   * "L'Olympia" (TM, nom_norm="l olympia") déjà en base, Eventim fetch "LOlympia" (sans
+   * apostrophe, nom_norm="lolympia"). Le préfiltre par tokens seul ratait ce candidat (l'espace
+   * dans "l olympia" casse le LIKE sur le token "lolympia") — la clause squash doit le retrouver.
+   */
   @Test
   void chercherSalleParTokens_apostropheOmiseParUneAutreSource_retrouveLaSalleExistante() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
@@ -86,11 +88,13 @@ class ResolveurSalleParConcertTest {
     assertNull(resolveur.chercherSalleParTokens("Salle inédite", null));
   }
 
-  // Cas réel documenté (La Seine Musicale) : un nom générique de complexe multi-salles
-  // validait autrefois deux salles physiquement distinctes du même complexe via le seul critère
-  // pivot ("musicale"), départagées arbitrairement par le score Jaccard. qualificatifsDivergents
-  // rejette désormais les deux candidats dès que leurs qualificatifs de sous-salle bruts diffèrent
-  // — ni l'un ni l'autre halls ne doit être choisi au hasard.
+  /**
+   * Cas réel documenté (La Seine Musicale) : un nom générique de complexe multi-salles
+   * validait autrefois deux salles physiquement distinctes du même complexe via le seul critère
+   * pivot ("musicale"), départagées arbitrairement par le score Jaccard. qualificatifsDivergents
+   * rejette désormais les deux candidats dès que leurs qualificatifs de sous-salle bruts diffèrent
+   * — ni l'un ni l'autre halls ne doit être choisi au hasard.
+   */
   @Test
   void chercherSalleParTokens_complexeMultiSallesQualificatifsDivergents_retourneNull() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
@@ -116,9 +120,11 @@ class ResolveurSalleParConcertTest {
         resultat, "aucun des deux halls existants ne doit être choisi pour un qualificatif tiers");
   }
 
-  // Le score Jaccard départage toujours deux candidats dont le qualificatif correspond bel et
-  // bien (variantes de casse/ponctuation de la même sous-salle) — ordre volontairement inversé
-  // pour prouver l'indépendance à l'ordre SQL.
+  /**
+   * Le score Jaccard départage toujours deux candidats dont le qualificatif correspond bel et
+   * bien (variantes de casse/ponctuation de la même sous-salle) — ordre volontairement inversé
+   * pour prouver l'indépendance à l'ordre SQL.
+   */
   @Test
   void chercherSalleParTokens_memeQualificatifPlusieursVariantes_retientLeMeilleurScore() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
@@ -146,9 +152,11 @@ class ResolveurSalleParConcertTest {
     assertEquals(meilleur, resultat);
   }
 
-  // Cas réel confirmé en production (Vincent Dedienne/Fréjus) : "Theatre le Forum Frejus"
-  // (Eventim) et "Le Forum - Salle Gounod" (TM) ne partagent aucun token — la clé forte
-  // artiste+date+heure+dept doit rattacher malgré l'absence totale de rapport textuel.
+  /**
+   * Cas réel confirmé en production (Vincent Dedienne/Fréjus) : "Theatre le Forum Frejus"
+   * (Eventim) et "Le Forum - Salle Gounod" (TM) ne partagent aucun token — la clé forte
+   * artiste+date+heure+dept doit rattacher malgré l'absence totale de rapport textuel.
+   */
   @SuppressWarnings("unchecked")
   @Test
   void chercherSalleParCleForte_memeArtisteDateHeureDept_retourneLaSalleExistante() {
@@ -294,10 +302,12 @@ class ResolveurSalleParConcertTest {
     assertNull(resolveur.chercherSalleParCleForte(entrant));
   }
 
-  // (rattrapage) : raccrocherSallesParNomNorm faisait un rattachement par égalité exacte de
-  // nom_norm sans aucun filtre dept, défaisant silencieusement le filtre dept ajouté à
-  // chercherSalleParTokens — deux salles homonymes au texte strictement identique (ex. "Casino -
-  // Barriere" Toulouse/Lille) se faisaient quand même fusionner via ce repli en aval.
+  /**
+   * (rattrapage) : raccrocherSallesParNomNorm faisait un rattachement par égalité exacte de
+   * nom_norm sans aucun filtre dept, défaisant silencieusement le filtre dept ajouté à
+   * chercherSalleParTokens — deux salles homonymes au texte strictement identique (ex. "Casino -
+   * Barriere" Toulouse/Lille) se faisaient quand même fusionner via ce repli en aval.
+   */
   @Test
   void raccrocherSallesParNomNorm_candidatDeptDifferent_neRattachePas() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);

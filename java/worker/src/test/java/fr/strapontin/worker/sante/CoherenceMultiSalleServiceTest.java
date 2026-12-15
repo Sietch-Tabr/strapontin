@@ -140,10 +140,12 @@ class CoherenceMultiSalleServiceTest {
     verify(logsAdminWorker, never()).inserer(anyString(), anyString(), anyString(), anyMap());
   }
 
-  // Cas réel documenté en production : "L'Astrada" (nom_norm "l astrada") / identifiant
-  // Eventim interne "lastrada marciac" — l'apostrophe élidée devient un espace côté nom_norm
-  // ("l astrada", token "l" filtré par longueur) mais est absente côté source synthétique
-  // ("lastrada"), aucun token commun sans ce fix.
+  /**
+   * Cas réel documenté en production : "L'Astrada" (nom_norm "l astrada") / identifiant
+   * Eventim interne "lastrada marciac" — l'apostrophe élidée devient un espace côté nom_norm
+   * ("l astrada", token "l" filtré par longueur) mais est absente côté source synthétique
+   * ("lastrada"), aucun token commun sans ce fix.
+   */
   @Test
   void detecterContamination_apostropheElidee_neJournalisePas() {
     final UUID salleId = UUID.randomUUID();

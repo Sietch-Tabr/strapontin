@@ -323,9 +323,11 @@ class WorkerStatsServiceTest {
                         && params.get("message").toString().contains("containment")));
   }
 
-  // le streak de chronicité (persisté dans app_config, cf. SuiviChroniciteService) doit survivre
-  // entre deux appels à enregistrerStatJob — simulé ici par un stockage en mémoire derrière le
-  // jdbc mocké, fidèle au comportement réel (INSERT ... ON CONFLICT DO UPDATE).
+  /**
+   * le streak de chronicité (persisté dans app_config, cf. SuiviChroniciteService) doit survivre
+   * entre deux appels à enregistrerStatJob — simulé ici par un stockage en mémoire derrière le
+   * jdbc mocké, fidèle au comportement réel (INSERT ... ON CONFLICT DO UPDATE).
+   */
   private void simulerPersistanceAppConfig() {
     final AtomicReference<String> valeur = new AtomicReference<>();
     when(jdbc.queryForList(

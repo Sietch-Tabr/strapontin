@@ -71,9 +71,11 @@ class ResolveurArtisteParUrlTest {
     assertSame(concerts, resultat);
   }
 
-  // page festival Eventim : "Solidays 2026" (2ème fetch, region) partage l'URL de "Yael Naim"
-  // (1er fetch, batch artiste) déjà en base — l'artiste_norm du 2ème fetch doit s'aligner sur
-  // celui déjà persisté pour ne pas créer une seconde ligne.
+  /**
+   * page festival Eventim : "Solidays 2026" (2ème fetch, region) partage l'URL de "Yael Naim"
+   * (1er fetch, batch artiste) déjà en base — l'artiste_norm du 2ème fetch doit s'aligner sur
+   * celui déjà persisté pour ne pas créer une seconde ligne.
+   */
   @Test
   void resoudreParUrl_urlExistanteArtisteDifferent_uniformiseVersLArtisteExistant() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);

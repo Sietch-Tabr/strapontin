@@ -107,9 +107,11 @@ class ConfigAdminServiceTest {
     verify(configService).sauvegarderConfig("VAPID_PRIVATE_KEY", clePrivee);
   }
 
-  // Ticketmaster est aussi appelé directement par le worker (processus indépendant) : sans passer
-  // par le cadenceur partagé avant l'appel HTTP, les deux processus ne peuvent pas coordonner leur
-  // rythme d'appel et le rate-limit TM (Spike Arrest) reste exposé.
+  /**
+   * Ticketmaster est aussi appelé directement par le worker (processus indépendant) : sans passer
+   * par le cadenceur partagé avant l'appel HTTP, les deux processus ne peuvent pas coordonner leur
+   * rythme d'appel et le rate-limit TM (Spike Arrest) reste exposé.
+   */
   @Test
   void testerApiTm_cleConfiguree_attendLeCadenceurAvantLAppelHttp() {
     when(configService.lireConfig("TICKETMASTER_API_KEY")).thenReturn(Optional.of("fake-key"));

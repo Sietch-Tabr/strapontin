@@ -39,12 +39,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * Tests d'intégration de [WorkerFetchService] avec PostgreSQL réel (Testcontainers).
- *
- * <p>Couvre spécifiquement la restriction de {@code fetch:salles:all} aux salles suivies le filtre
- * {@code EXISTS (... FROM user_salles...)} de la requête SQL ne peut être vérifié qu'avec une
- * vraie base, les tests unitaires de {@link WorkerFetchServiceTest} mockant {@code jdbc} avec un
- * matcher {@code anyString()} qui ne distingue pas les variantes de la requête.
+ * Tests d'intégration de [WorkerFetchService] avec PostgreSQL réel : le filtre
+ * {@code EXISTS (... FROM user_salles...)} de {@code fetch:salles:all} ne se
+ * vérifie qu'avec une vraie base.
  *
  * @since 2.7.3
  * @author Kwaite
@@ -257,9 +254,11 @@ class WorkerFetchServiceIntegrationTest extends AbstractWorkerIntegrationTest {
         Map.of("id", evenementId.toString(), "artiste", artisteNorm));
   }
 
-  // Un concert précédemment vu mais absent de la réponse fraîche de ce cycle doit voir son
-  // compteur d'absences consécutives incrémenté — pas seulement en théorie (mock), mais avec la
-  // vraie syntaxe SQL exécutée contre PostgreSQL.
+  /**
+   * Un concert précédemment vu mais absent de la réponse fraîche de ce cycle doit voir son
+   * compteur d'absences consécutives incrémenté — pas seulement en théorie (mock), mais avec la
+   * vraie syntaxe SQL exécutée contre PostgreSQL.
+   */
   @Test
   void executerFetchArtistesBatch_concertNonReconfirme_incrementeLesAbsencesConsecutives() {
     insererUser("u1");
@@ -451,9 +450,11 @@ class WorkerFetchServiceIntegrationTest extends AbstractWorkerIntegrationTest {
         Map.of("userId", userId, "dept", dept));
   }
 
-  // Un concert découvert par fetch:region (browse-only) et jamais suivi (ni par artiste, ni par
-  // salle) doit quand même voir son compteur d'absences évoluer — sans quoi il reste
-  // indéfiniment invisible à toute détection de péremption.
+  /**
+   * Un concert découvert par fetch:region (browse-only) et jamais suivi (ni par artiste, ni par
+   * salle) doit quand même voir son compteur d'absences évoluer — sans quoi il reste
+   * indéfiniment invisible à toute détection de péremption.
+   */
   @Test
   void executerFetchRegion_concertNiArtisteNiSalleSuivi_incrementeLesAbsencesConsecutives() {
     insererUser("u1");
@@ -586,9 +587,11 @@ class WorkerFetchServiceIntegrationTest extends AbstractWorkerIntegrationTest {
             .addValue("libelle", libelle));
   }
 
-  // Eventim n'expose aucun identifiant de lieu : il s'interroge par libellé exact, et un lieu
-  // dont le libellé est encore inconnu n'est pas interrogé — le libellé relevé lors d'un fetch
-  // est ensuite enregistré pour les cycles suivants.
+  /**
+   * Eventim n'expose aucun identifiant de lieu : il s'interroge par libellé exact, et un lieu
+   * dont le libellé est encore inconnu n'est pas interrogé — le libellé relevé lors d'un fetch
+   * est ensuite enregistré pour les cycles suivants.
+   */
   @Test
   void executerFetchSallesAll_lieuEventim_interrogeParLibelleEtReleveLesLieuxObserves() {
     insererUser("u1");

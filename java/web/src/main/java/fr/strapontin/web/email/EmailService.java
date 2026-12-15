@@ -255,9 +255,11 @@ public class EmailService {
     envoyerConfirmationSignalement(ctx.get(), emailUtilisateur, corpsUser, texteUser);
   }
 
-  // Extrait pour rester sous la limite de 50 lignes/méthode — comportement
-  // inchangé, uniquement déplacé hors de envoyerSignalementSalleManquante.
-  // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+  /**
+   * Extrait pour rester sous la limite de 50 lignes/méthode — comportement
+   * inchangé, uniquement déplacé hors de envoyerSignalementSalleManquante.
+   * Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
+   */
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private boolean envoyerSignalementAdmin(
       final EmailSender.ContexteEmail ctx,

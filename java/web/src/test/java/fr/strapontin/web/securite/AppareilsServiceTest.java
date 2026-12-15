@@ -58,9 +58,11 @@ class AppareilsServiceTest {
         () -> service.enregistrerAppareil("sess-1", "u1", "Mozilla/5.0", "navigateur"));
   }
 
-  // L'identifiant exposé côté client (appareilId) doit être l'UUID opaque, jamais le session_id
-  // réel — vérifié en s'assurant que sessionCourante est déterminé par comparaison interne au
-  // session_id, sans jamais renvoyer ce dernier dans le DTO.
+  /**
+   * L'identifiant exposé côté client (appareilId) doit être l'UUID opaque, jamais le session_id
+   * réel — vérifié en s'assurant que sessionCourante est déterminé par comparaison interne au
+   * session_id, sans jamais renvoyer ce dernier dans le DTO.
+   */
   @Test
   @SuppressWarnings("unchecked")
   void listerAppareils_marqueLaSessionCouranteEtNExposePasLeSessionId() {

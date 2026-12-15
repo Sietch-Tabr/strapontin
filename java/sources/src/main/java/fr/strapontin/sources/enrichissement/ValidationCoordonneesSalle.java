@@ -18,11 +18,13 @@ import java.util.Set;
  */
 final class ValidationCoordonneesSalle {
 
-  // Distance au-delà de laquelle un candidat Wikidata ne peut structurellement
-  // pas être la salle déjà connue, même en cas de nom/ville/dept compatibles
-  // — même seuil que FusionSallesClePorteeService (worker.persister), un
-  // arrondissement différent peut partager dept et nom approximatif
-  // (Alhambra Paris, ancien théâtre 11e vs salle de concert active 10e).
+  /**
+   * Distance au-delà de laquelle un candidat Wikidata ne peut structurellement
+   * pas être la salle déjà connue, même en cas de nom/ville/dept compatibles
+   * — même seuil que FusionSallesClePorteeService (worker.persister), un
+   * arrondissement différent peut partager dept et nom approximatif
+   * (Alhambra Paris, ancien théâtre 11e vs salle de concert active 10e).
+   */
   private static final double DISTANCE_MAX_METRES = 500;
 
   // Même commune sans arrondissements : la position approximative d'une

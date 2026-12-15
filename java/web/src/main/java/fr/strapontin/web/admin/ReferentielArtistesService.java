@@ -86,9 +86,8 @@ public class ReferentielArtistesService {
     final PageArtistes resultatPage = chargerPageArtistes(filtres.where(), paramsPage);
 
     long total = resultatPage.total();
-    // page vide (offset au-delà du total) : total_filtre n'est renvoyé par
-    // aucune ligne, un second aller-retour reste alors nécessaire pour
-    // connaître le total réel.
+    // Page vide (offset au-delà du total) : aucune ligne ne porte total_filtre,
+    // d'où un second aller-retour pour le total réel.
     if (resultatPage.artistes().isEmpty() && pageNum > 0) {
       total = compterArtistesFiltres(filtres.where(), filtres.params());
     }
@@ -328,9 +327,8 @@ public class ReferentielArtistesService {
             + " AS uuid)",
         ids);
 
-    // Dédoublonnage préalable des conflits par type de source (sans lui, deux
-    // identifiants du même type, ex. deux ticketmaster, coexistent indéfiniment
-    // sur l'artiste fusionné).
+    // Dédoublonnage préalable par type de source : sinon deux identifiants du
+    // même type (deux ticketmaster) coexistent sur l'artiste fusionné.
     dedupliquerArtisteSourcesAvantFusion(cibleId, sourceId);
     jdbc.update(
         "UPDATE artiste_sources SET artiste_id = CAST(:cible AS uuid) WHERE artiste_id ="

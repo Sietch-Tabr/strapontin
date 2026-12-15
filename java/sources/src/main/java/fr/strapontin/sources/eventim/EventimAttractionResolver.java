@@ -43,12 +43,16 @@ final class EventimAttractionResolver {
   private final CompteurBilanFetch compteurBilan;
   private final String baseUrl;
   private final String webId;
-  // correspondances par containment acceptées depuis le dernier prélèvement —
-  // un containment n'est pas nécessairement une erreur (ex. "-M-" → "-M-
-  // Matthieu Chedid" est correct) mais reste un signal à vérifier manuellement,
-  // jusque-là invisible (log SLF4J niveau INFO uniquement, jamais dans
-  // logs_admin).
+
+  /**
+   * correspondances par containment acceptées depuis le dernier prélèvement —
+   * un containment n'est pas nécessairement une erreur (ex. "-M-" → "-M-
+   * Matthieu Chedid" est correct) mais reste un signal à vérifier manuellement,
+   * jusque-là invisible (log SLF4J niveau INFO uniquement, jamais dans
+   * logs_admin).
+   */
   private final List<String> containmentsAcceptes = new ArrayList<>();
+
   private final ReentrantLock verrouContainments = new ReentrantLock();
 
   /**
@@ -215,12 +219,12 @@ final class EventimAttractionResolver {
 
   /**
    * Meilleure correspondance : égalité exacte d'abord, puis containment,
-   * restreint aux autres noms connus si l'identité est confirmée.
+   * restreint aux autres noms connus si l'identité est confirmée. Map et non
+   * collection : l'appelant teste null pour distinguer "aucune correspondance"
+   * d'une map vide.
+   *
    * @return l'attraction retenue, ou null si aucune correspondance
    */
-  // La map représente une attraction unique (un enregistrement), pas une
-  // collection à agréger — l'appelant teste explicitement null pour distinguer
-  // "aucune correspondance" d'une map vide.
   @SuppressWarnings("PMD.ReturnEmptyCollectionRatherThanNull")
   private Map<String, Object> selectionnerAttraction(
       final List<Map<String, Object>> attractions,
@@ -253,18 +257,22 @@ final class EventimAttractionResolver {
     return null;
   }
 
-  // Egalité sans espaces : couvre une contraction de nom propre ("N'Dour" → "n
-  // dour") qu'une source omet ("NDour"). Non gaté par identiteConfirmee, plus
-  // strict que le containment.
+  /**
+   * Egalité sans espaces : couvre une contraction de nom propre ("N'Dour" → "n
+   * dour") qu'une source omet ("NDour"). Non gaté par identiteConfirmee, plus
+   * strict que le containment.
+   */
   private static boolean estCorrespondanceExacte(final String nomNorm, final String termeNorm) {
     return nomNorm.equals(termeNorm) || UtilitairesChaine.estEgaliteSansEspaces(nomNorm, termeNorm);
   }
 
-  // Accepte "terme" contenu dans le nom Eventim (ex. "-M-" dans "-M- Matthieu
-  // Chedid"). Pour une identité déjà confirmée, le reste du nom doit être un
-  // autre nom connu de l'artiste : un containment libre a accepté à répétition
-  // un mauvais rapprochement ("Furies" dans "Love & Furies"). Seuil sur la
-  // longueur brute pour éviter les faux positifs sur un seul caractère.
+  /**
+   * Accepte "terme" contenu dans le nom Eventim (ex. "-M-" dans "-M- Matthieu
+   * Chedid"). Pour une identité déjà confirmée, le reste du nom doit être un
+   * autre nom connu de l'artiste : un containment libre a accepté à répétition
+   * un mauvais rapprochement ("Furies" dans "Love & Furies"). Seuil sur la
+   * longueur brute pour éviter les faux positifs sur un seul caractère.
+   */
   private static boolean estContainmentEligible(
       final String terme,
       final String termeNorm,

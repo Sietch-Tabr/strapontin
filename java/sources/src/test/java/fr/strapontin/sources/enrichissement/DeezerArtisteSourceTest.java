@@ -23,9 +23,11 @@ class DeezerArtisteSourceTest {
     assertEquals("deezer", new DeezerArtisteSource().nom());
   }
 
-  // Régression : le P2722 (deezerId) Wikidata est fréquemment absent en pratique (constaté en
-  // production sur Yelle, Mademoiselle K, Ycare) alors que Deezer référence bien ces artistes —
-  // la découverte par nom ne doit donc pas dépendre uniquement de Wikidata.
+  /**
+   * Régression : le P2722 (deezerId) Wikidata est fréquemment absent en pratique (constaté en
+   * production sur Yelle, Mademoiselle K, Ycare) alors que Deezer référence bien ces artistes —
+   * la découverte par nom ne doit donc pas dépendre uniquement de Wikidata.
+   */
   @Test
   void enrichirLot_deezerIdAbsent_decouvreParNom() {
     final RestClient.Builder builder = RestClient.builder();

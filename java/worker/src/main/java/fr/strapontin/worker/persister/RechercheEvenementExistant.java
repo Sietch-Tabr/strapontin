@@ -26,10 +26,13 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
  */
 final class RechercheEvenementExistant {
 
-  // Écart d'heure toléré entre deux fiches TM d'un même événement, très en
-  // dessous de tout écart matinée/soirée réel.
-  // Écart d'heure toléré pour un même produit Eventim : au-delà, deux séances.
+  /**
+   * Écart d'heure toléré entre deux fiches TM d'un même événement, très en
+   * dessous de tout écart matinée/soirée réel.
+   * Écart d'heure toléré pour un même produit Eventim : au-delà, deux séances.
+   */
   private static final int ECART_MAX_PRODUIT_MINUTES = 60;
+
   private static final String CLE_SALLE_ID = "salleId";
   private static final String CLE_DATE = "date";
   private static final String CLE_HEURE = "heure";
@@ -154,9 +157,11 @@ final class RechercheEvenementExistant {
         || Math.abs(Duration.between(existante, entrante).toMinutes()) <= ECART_MAX_PRODUIT_MINUTES;
   }
 
-  // return en dernière position de boucle nécessaire : arrête la recherche au
-  // premier candidat compatible plutôt que de poursuivre l'itération sans effet
-  // utile.
+  /**
+   * return en dernière position de boucle nécessaire : arrête la recherche au
+   * premier candidat compatible plutôt que de poursuivre l'itération sans effet
+   * utile.
+   */
   @SuppressWarnings("PMD.AvoidBranchingStatementAsLastInLoop")
   /* package-private : appelé par PersisteurConcertsDb. */
   UUID parSalleEtDate(final ValeurConcert concert) {

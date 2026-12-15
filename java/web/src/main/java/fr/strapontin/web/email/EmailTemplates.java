@@ -368,15 +368,13 @@ final class EmailTemplates {
   }
 
   /**
-   * Échappe les caractères HTML spéciaux d'une valeur variable.
+   * Échappe les caractères HTML spéciaux d'une valeur variable. Nom court à
+   * dessein : appelé des dizaines de fois dans des lignes de gabarit déjà
+   * denses.
    *
    * @param valeur la valeur à échapper (null retourne une chaîne vide)
-   * @return la valeur échappée, sûre pour insertion dans un attribut ou un nœud
-   *     HTML
+   * @return la valeur échappée, sûre pour un attribut ou un nœud HTML
    */
-  // Nom volontairement court : appelé des dizaines de fois dans des lignes de
-  // formatage HTML déjà denses (voir les gabarits ci-dessus) — un nom plus long
-  // nuirait à leur lisibilité.
   @SuppressWarnings("PMD.ShortMethodName")
   /* package-private : appelé par EmailTemplates/EmailTemplatesAlertes. */
   static String e(final Object valeur) {

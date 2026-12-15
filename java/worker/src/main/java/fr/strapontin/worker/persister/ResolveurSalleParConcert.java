@@ -96,10 +96,8 @@ class ResolveurSalleParConcert {
       return null;
     }
 
-    // salles.dept n'était écrit qu'à la création puis jamais mis à jour —
-    // 281/284 salles sans dept en prod avaient pourtant l'info via un concert
-    // déjà lié. COALESCE : n'écrase jamais une valeur déjà connue, même pattern
-    // que wikidata_id/nom_affiche (EnrichissementSallesService).
+    // salles.dept n'était écrit qu'à la création (281 salles sur 284 sans dept
+    // en prod). COALESCE : jamais d'écrasement.
     if (concert.dept() != null) {
       jdbc.update(
           "UPDATE salles SET dept = COALESCE(dept, :dept) WHERE id = CAST(:uuid AS uuid)",
@@ -194,9 +192,11 @@ class ResolveurSalleParConcert {
     return candidat;
   }
 
-  // Salle portant exactement ce nom, dans le département du concert : des
-  // dizaines de salles distinctes partagent un nom générique ("Palais des
-  // Congrès") ; sans ce filtre, la première trouvée ailleurs était retenue.
+  /**
+   * Salle portant exactement ce nom, dans le département du concert : des
+   * dizaines de salles distinctes partagent un nom générique ("Palais des
+   * Congrès") ; sans ce filtre, la première trouvée ailleurs était retenue.
+   */
   private UUID chercherSalleParNomExact(final String nom, final String dept) {
     final List<UUID> existants =
         jdbc.query(
@@ -262,11 +262,8 @@ class ResolveurSalleParConcert {
     params.addValue("nomNormSquash", nomNormSquash);
     params.addValue(CLE_DEPT, dept, Types.VARCHAR);
 
-    // salles.dept n'est écrit qu'à la création et n'est jamais mis à jour
-    // ensuite, contrairement à concerts.dept (fiablement renseigné à chaque
-    // ingestion) — un simple "dept IS NULL" désactivait le filtre pour la
-    // quasi-totalité des salles existantes. Repli sur le département d'un
-    // concert déjà rattaché à la salle candidate quand salles.dept est vide.
+    // salles.dept n'est écrit qu'à la création : "dept IS NULL" désactivait le
+    // filtre. Repli sur le dept d'un concert rattaché.
     return jdbc.queryForList(
         "SELECT s.id AS id, s.nom AS nom, s.nom_norm AS nom_norm FROM salles s"
             + " WHERE "

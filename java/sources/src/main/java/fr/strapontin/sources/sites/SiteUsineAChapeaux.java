@@ -95,9 +95,11 @@ public class SiteUsineAChapeaux extends SourceSiteSalle {
         .toList();
   }
 
-  // Les éléments de la page se suivent : une date ouvre un événement, dont
-  // le titre et les étiquettes viennent ensuite. Renvoie l'événement en
-  // cours après cet élément.
+  /**
+   * Les éléments de la page se suivent : une date ouvre un événement, dont
+   * le titre et les étiquettes viennent ensuite. Renvoie l'événement en
+   * cours après cet élément.
+   */
   private static Brouillon lireElement(
       final Element element, final Brouillon courant, final List<Brouillon> evenements) {
     if (element.is(".elementor-widget-dce-rawphp span")) {

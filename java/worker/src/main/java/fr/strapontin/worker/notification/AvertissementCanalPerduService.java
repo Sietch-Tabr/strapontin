@@ -24,9 +24,11 @@ public class AvertissementCanalPerduService {
 
   private static final Logger LOG = LoggerFactory.getLogger(AvertissementCanalPerduService.class);
 
-  // Un push jamais abonné n'est signalé qu'une fois une notification réellement
-  // manquée : l'abonnement suit de quelques secondes l'activation, et l'accueil
-  // ne doit pas déclencher d'email.
+  /**
+   * Un push jamais abonné n'est signalé qu'une fois une notification réellement
+   * manquée : l'abonnement suit de quelques secondes l'activation, et l'accueil
+   * ne doit pas déclencher d'email.
+   */
   private static final String MATCH_EN_ATTENTE_SQL =
       "EXISTS (SELECT 1 FROM user_matches um WHERE um.user_id = uc.user_id"
           + " AND um.notification_envoyee_le IS NULL AND um.masque_le IS NULL"

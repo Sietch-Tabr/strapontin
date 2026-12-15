@@ -53,10 +53,11 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Tests unitaires pour {@link WorkerFetchService} (extrait de {@code WorkerService}).
  *
- * <p>Les tests du bilan de panne (Eventim/Deezer/TM concerts manqués) sont dans {@code
- * WorkerStatsServiceTest}, testés directement au niveau où cette logique vit désormais.
+ * <p>Les tests du bilan de panne sont dans {@code WorkerStatsServiceTest}, au niveau où cette
+ * logique vit.
  *
  * @since 2.2.3 (extrait dans sa forme actuelle en 2.7.0)
+ *
  * @author Kwaite
  */
 class WorkerFetchServiceTest {
@@ -90,9 +91,8 @@ class WorkerFetchServiceTest {
     jdbc = mock(NamedParameterJdbcTemplate.class);
     suiviSanteSourcesService = mock(SuiviSanteSourcesService.class);
     retryLotsService = mock(RetryLotsService.class);
-    // Instance réelle de WorkerStatsService (adossée au jdbc mocké) : le bloc finally
-    // enregistrerStatJob doit s'exécuter sans lever d'exception, mais son détail est testé dans
-    // WorkerStatsServiceTest.
+    // Instance réelle de WorkerStatsService sur jdbc mocké : le bloc finally ne
+    // doit pas lever, son détail est testé dans WorkerStatsServiceTest.
     logsAdminWorker = new LogsAdminWorker(jdbc, new ObjectMapper());
     final WorkerStatsService workerStatsService =
         new WorkerStatsService(
@@ -139,9 +139,11 @@ class WorkerFetchServiceTest {
     verify(persisterConcerts, never()).persisterConcerts(any());
   }
 
-  // Régression : persister uniquement à la toute fin perdrait tout le travail de fetch déjà
-  // effectué (quota TM consommé) en cas d'interruption avant la fin du cycle — la persistance doit
-  // avoir lieu lot par lot (taille 20), pas en un seul bloc final.
+  /**
+   * Régression : persister uniquement à la toute fin perdrait tout le travail de fetch déjà
+   * effectué (quota TM consommé) en cas d'interruption avant la fin du cycle — la persistance doit
+   * avoir lieu lot par lot (taille 20), pas en un seul bloc final.
+   */
   @Test
   void executerFetchArtistesBatch_plusDeVingtCinqArtistes_persisteParLotDeVingt() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
@@ -276,10 +278,12 @@ class WorkerFetchServiceTest {
                     ((List<?>) params.get("ids")).contains("artiste-123")));
   }
 
-  // artiste_sources n'a pas de contrainte d'unicité sur artiste_id — deux identifiant_externe
-  // ticketmaster pour le même artiste rendent le MAX() de la requête SQL arbitraire. Mieux vaut
-  // ignorer le fetch TM pour cet artiste ce cycle que d'envoyer un identifiant potentiellement
-  // faux, et flaguer necessite_intervention_le pour une résolution manuelle admin.
+  /**
+   * artiste_sources n'a pas de contrainte d'unicité sur artiste_id — deux identifiant_externe
+   * ticketmaster pour le même artiste rendent le MAX() de la requête SQL arbitraire. Mieux vaut
+   * ignorer le fetch TM pour cet artiste ce cycle que d'envoyer un identifiant potentiellement
+   * faux, et flaguer necessite_intervention_le pour une résolution manuelle admin.
+   */
   @Test
   void executerFetchArtistesBatch_identifiantTmAmbigu_ignoreLeFetchEtFlagueIntervention() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
@@ -300,9 +304,11 @@ class WorkerFetchServiceTest {
             eq(Map.of("artisteId", "artiste-ambigu")));
   }
 
-  // deezer_id/wikidata_id doivent être transmis à fetchArtiste(nom, deezerId,
-  // wikidataId) — condition nécessaire pour qu'EventimSource puisse désactiver le repli par
-  // containment dès qu'une identité indépendante est déjà connue.
+  /**
+   * deezer_id/wikidata_id doivent être transmis à fetchArtiste(nom, deezerId,
+   * wikidataId) — condition nécessaire pour qu'EventimSource puisse désactiver le repli par
+   * containment dès qu'une identité indépendante est déjà connue.
+   */
   @Test
   void executerFetchArtistesBatch_artisteAvecDeezerIdConnu_transmisAFetchArtiste() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
@@ -344,9 +350,11 @@ class WorkerFetchServiceTest {
     verify(persisterConcerts).persisterConcerts(any());
   }
 
-  // Deezer ne référence pas les humoristes — la résolution de nom canonique ne doit
-  // jamais être appliquée à un concert classification="theatre" (ex. Deezer renverrait "Fabrice
-  // Aboulker" pour la recherche "Fabrice Éboué").
+  /**
+   * Deezer ne référence pas les humoristes — la résolution de nom canonique ne doit
+   * jamais être appliquée à un concert classification="theatre" (ex. Deezer renverrait "Fabrice
+   * Aboulker" pour la recherche "Fabrice Éboué").
+   */
   @Test
   void executerFetchSalle_concertClassificationTheatre_nAppliquePasLaResolutionDeezer() {
     when(gestionQuotaTM.verifier("fetch:salle")).thenReturn(true);
@@ -438,9 +446,11 @@ class WorkerFetchServiceTest {
     assertEquals(position, persiste.position());
   }
 
-  // "divers" (spectacles non musicaux type Holiday On Ice) et "sports" ne correspondent
-  // structurellement à aucun contenu musical référençable sur Deezer, au même titre que
-  // "theatre" — la résolution ne doit pas s'y appliquer non plus.
+  /**
+   * "divers" (spectacles non musicaux type Holiday On Ice) et "sports" ne correspondent
+   * structurellement à aucun contenu musical référençable sur Deezer, au même titre que
+   * "theatre" — la résolution ne doit pas s'y appliquer non plus.
+   */
   @Test
   void executerFetchSalle_concertClassificationDiversOuSports_nAppliquePasLaResolutionDeezer() {
     when(gestionQuotaTM.verifier("fetch:salle")).thenReturn(true);
@@ -479,9 +489,11 @@ class WorkerFetchServiceTest {
         .resoudreNomCanonique(eq("artiste"), eq("Equipe de France de basket-ball"));
   }
 
-  // Eventim omet fréquemment sa classification y compris pour des spectacles non
-  // musicaux (ex. "Paris is Magique", comédie musicale) — la résolution Deezer ne doit pas
-  // s'appliquer à un concert Eventim sans classification.
+  /**
+   * Eventim omet fréquemment sa classification y compris pour des spectacles non
+   * musicaux (ex. "Paris is Magique", comédie musicale) — la résolution Deezer ne doit pas
+   * s'appliquer à un concert Eventim sans classification.
+   */
   @Test
   void executerFetchSalle_concertEventimSansClassification_nAppliquePasLaResolutionDeezer() {
     when(gestionQuotaTM.verifier("fetch:salle")).thenReturn(true);
@@ -543,10 +555,12 @@ class WorkerFetchServiceTest {
         captor.getValue().stream().allMatch(c -> "Nino Arial".equals(c.concert().artiste())));
   }
 
-  // Un nom_affiche connu cosmétiquement identique (casse/espace) au candidat Deezer ne doit pas
-  // bloquer la résolution — seule une vraie divergence (via
-  // CorrespondanceArtiste.estDoublonArtiste)
-  // rejette le candidat.
+  /**
+   * Un nom_affiche connu cosmétiquement identique (casse/espace) au candidat Deezer ne doit pas
+   * bloquer la résolution — seule une vraie divergence (via
+   * CorrespondanceArtiste.estDoublonArtiste)
+   * rejette le candidat.
+   */
   @Test
   void executerFetchSalle_candidatDeezerCoherentAvecNomAfficheWikidataConnu_accepteLeNomDeezer() {
     when(gestionQuotaTM.verifier("fetch:salle")).thenReturn(true);
@@ -725,9 +739,11 @@ class WorkerFetchServiceTest {
     verify(persisterConcerts).persisterConcerts(any());
   }
 
-  // la requête SQL réelle agrège salle_sources.source ("ticketmaster", la valeur
-  // canonique), jamais l'abréviation "tm" — sans traduction, TicketmasterSource.fetchSalle
-  // n'est jamais invoqué (accepteIdentifiantSalle rejette silencieusement le préfixe long).
+  /**
+   * la requête SQL réelle agrège salle_sources.source ("ticketmaster", la valeur
+   * canonique), jamais l'abréviation "tm" — sans traduction, TicketmasterSource.fetchSalle
+   * n'est jamais invoqué (accepteIdentifiantSalle rejette silencieusement le préfixe long).
+   */
   @Test
   void executerFetchSallesAll_identifiantSourceTicketmaster_traduitEnPrefixeTmAvantFetch() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);

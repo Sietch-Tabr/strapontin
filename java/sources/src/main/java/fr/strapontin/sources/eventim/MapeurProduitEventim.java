@@ -254,9 +254,8 @@ final class MapeurProduitEventim {
     ville = corrigerVilleEventim(ville, dept, salle);
 
     final String url = extraireUrlProduit(produit);
-    // inStock=false couvre à la fois les concerts complets et les préventes :
-    // impossible à distinguer via l'API Eventim. Seul le statut explicite
-    // Cancelled est retenu.
+    // inStock=false mêle concerts complets et préventes, indistinguables via
+    // l'API Eventim : seul le statut explicite Cancelled est retenu.
     final String statut =
         "Cancelled".equalsIgnoreCase((String) produit.get("status")) ? "cancelled" : null;
     // Eventim n'expose pas de venueId stable : identifiant interne tiré du nom

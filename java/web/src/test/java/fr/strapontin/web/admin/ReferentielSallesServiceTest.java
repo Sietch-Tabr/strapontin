@@ -163,9 +163,11 @@ class ReferentielSallesServiceTest {
                 p -> p.get("nomAffiche") == null));
   }
 
-  // Régression : corrige une mauvaise correspondance automatique (ex. homonyme international,
-  // "Orléans Arena" ↔ Q3356467 "Orleans Arena" Las Vegas) — l'enrichissement ne peut jamais
-  // s'auto-corriger via COALESCE, il faut explicitement effacer pour redevenir candidat.
+  /**
+   * Régression : corrige une mauvaise correspondance automatique (ex. homonyme international,
+   * "Orléans Arena" ↔ Q3356467 "Orleans Arena" Las Vegas) — l'enrichissement ne peut jamais
+   * s'auto-corriger via COALESCE, il faut explicitement effacer pour redevenir candidat.
+   */
   @Test
   void reinitialiserEnrichissement_salleExistante_effaceLesTroisChamps() {
     final UUID id = UUID.randomUUID();
@@ -285,9 +287,11 @@ class ReferentielSallesServiceTest {
     verify(logAdminService).logAdmin(eq("warn"), eq("admin"), any());
   }
 
-  // Une salle a souvent plusieurs lieux d'une même source (forme historique et forme
-  // qualifiée) : la fusion les garde tous, la clé (source, identifiant) ne dépendant pas
-  // de la salle.
+  /**
+   * Une salle a souvent plusieurs lieux d'une même source (forme historique et forme
+   * qualifiée) : la fusion les garde tous, la clé (source, identifiant) ne dépendant pas
+   * de la salle.
+   */
   @Test
   void fusionner_lieuxDeMemeSourceSurLesDeuxSalles_neSupprimeAucunLieuEtLesJournalise() {
     when(jdbc.queryForObject(anyString(), anyMap(), eq(Long.class))).thenReturn(2L);

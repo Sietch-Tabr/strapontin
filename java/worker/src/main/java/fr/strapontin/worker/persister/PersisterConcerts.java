@@ -115,9 +115,11 @@ public class PersisterConcerts {
     return ReconciliateurSalles.jaccardTokens(nomA, nomB);
   }
 
-  // equalsIgnoreCase ne convient pas ici : le test porte sur chaque nom
-  // lui-même (déjà entièrement majuscule ou non), pas sur une comparaison
-  // insensible à la casse entre deux chaînes distinctes.
+  /**
+   * equalsIgnoreCase ne convient pas ici : le test porte sur chaque nom
+   * lui-même (déjà entièrement majuscule ou non), pas sur une comparaison
+   * insensible à la casse entre deux chaînes distinctes.
+   */
   private static int scoreArtisteSalle(final String artiste, final String salle) {
     final int artisteDiacr =
         Normalizer.normalize(artiste, Normalizer.Form.NFD).length() - artiste.length();

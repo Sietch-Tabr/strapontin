@@ -12,20 +12,13 @@ import fr.strapontin.worker.persister.ReconciliateurSalles;
 import org.springframework.stereotype.Service;
 
 /**
- * Orchestrateur du job nocturne de réconciliation des sources
- * salles/artistes — 2 phases (health-check/redécouverte IDs TM,
- * enrichissement Wikidata/OSM/Deezer), détail : CLAUDE.md,
- * Santé/référentiel admin.
+ * Orchestrateur du job nocturne de réconciliation des salles et artistes :
+ * health-check TM, puis enrichissement Wikidata, OSM et Deezer. Les 13
+ * collaborateurs sont des vérifications autonomes, sans regroupement naturel.
+ *
  * @since 2.6.0
  * @author Kwaite
  */
-// 13 collaborateurs indépendants : chacun est une vérification/un
-// enrichissement autonome du job nocturne, sans regroupement thématique naturel
-// (contrairement à FetchRapportage côté fetch) — un tel regroupement serait un
-// simple contournement du seuil, pas une amélioration de conception.
-// HealthCheckArtistesTM/HealthCheckSallesTM (déjà des beans Spring, voir leur
-// propre Javadoc) ont réduit le compte de 12 à 11 ; CompleteurVillesSalles et
-// CouvertureDepartements le remontent à 13.
 @SuppressWarnings("PMD.ExcessiveParameterList")
 @Service
 public class ReconciliationNocturneService {

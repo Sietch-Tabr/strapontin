@@ -100,10 +100,12 @@ class ArtisteServiceTest {
     verify(artisteRepository).ajouter("u1", "Radiohead", artisteId);
   }
 
-  // Régression : "Krash Karma" / "KrashKarma" ont historiquement créé deux artistes distincts en
-  // base (fusion manuelle nécessaire, V28__fusionner_doublon_artiste_krashkarma.sql) faute de
-  // tolérance floue à l'ajout. La résolution doit désormais réutiliser l'UUID existant sans créer
-  // de doublon ni appeler upsertArtiste (qui écraserait le nom affiché global).
+  /**
+   * Régression : "Krash Karma" / "KrashKarma" ont historiquement créé deux artistes distincts en
+   * base (fusion manuelle nécessaire, V28__fusionner_doublon_artiste_krashkarma.sql) faute de
+   * tolérance floue à l'ajout. La résolution doit désormais réutiliser l'UUID existant sans créer
+   * de doublon ni appeler upsertArtiste (qui écraserait le nom affiché global).
+   */
   @Test
   void ajouter_variantFlouDejaPresent_reutiliseArtisteExistantSansUpsert() {
     final UUID artisteExistant = UUID.randomUUID();
@@ -138,9 +140,11 @@ class ArtisteServiceTest {
     verify(artisteRepository).upsertArtiste("Radiohead", "radiohead");
   }
 
-  // sélection d'une suggestion Wikidata à l'ajout — résout le P2722 (Deezer ID) et
-  // persiste les deux sources sans attendre le job nocturne. resoudreDeezerId est substituée
-  // (Mockito.spy) pour éviter un appel réseau réel vers Wikidata en test unitaire.
+  /**
+   * sélection d'une suggestion Wikidata à l'ajout — résout le P2722 (Deezer ID) et
+   * persiste les deux sources sans attendre le job nocturne. resoudreDeezerId est substituée
+   * (Mockito.spy) pour éviter un appel réseau réel vers Wikidata en test unitaire.
+   */
   @Test
   void ajouter_wikidataIdFourni_resoutDeezerIdEtPersisteLesSources() {
     final UUID artisteId = UUID.randomUUID();
@@ -210,9 +214,11 @@ class ArtisteServiceTest {
     verify(logAdminService).logAdmin(eq("warn"), eq("web"), anyString(), anyMap());
   }
 
-  // "Yael" doit être détecté comme correspondant partiellement à "yaelnaim" déjà suivi —
-  // avant correctif, seule une égalité stricte était testée et l'utilisateur voyait "Aucun
-  // résultat" alors que l'artiste était déjà suivi.
+  /**
+   * "Yael" doit être détecté comme correspondant partiellement à "yaelnaim" déjà suivi —
+   * avant correctif, seule une égalité stricte était testée et l'utilisateur voyait "Aucun
+   * résultat" alors que l'artiste était déjà suivi.
+   */
   @Test
   void contientCorrespondancePartielle_rechercheSubstringDunNomSuivi_retourneTrue() {
     assertTrue(ArtisteService.contientCorrespondancePartielle("yael", Set.of("yaelnaim")));
@@ -330,9 +336,11 @@ class ArtisteServiceTest {
     assertEquals(0, resultats.get(1).fans());
   }
 
-  // Wikidata et Deezer partent en parallèle dès que la recherche en base ne suffit pas — un
-  // enchaînement séquentiel (Wikidata puis Deezer seulement si toujours insuffisant) pouvait
-  // approcher la somme des deux timeouts réseau dans le pire cas, constaté en E2E (webkit).
+  /**
+   * Wikidata et Deezer partent en parallèle dès que la recherche en base ne suffit pas — un
+   * enchaînement séquentiel (Wikidata puis Deezer seulement si toujours insuffisant) pouvait
+   * approcher la somme des deux timeouts réseau dans le pire cas, constaté en E2E (webkit).
+   */
   @Test
   void lister_baseInsuffisante_appelleWikidataEtDeezer() {
     when(artisteRepository.listerPourUtilisateur("user1")).thenReturn(List.of());
@@ -351,10 +359,12 @@ class ArtisteServiceTest {
     verify(espion).rechercherDeezer("Nina Simone");
   }
 
-  // Avant le passage en parallèle, Deezer n'était interrogé que si Wikidata seul ne suffisait
-  // pas (< 3 résultats après combinaison) — désormais les deux partent ensemble dès que la
-  // recherche en base seule est insuffisante, Deezer est donc appelé même si Wikidata seul
-  // atteint déjà le seuil de 3.
+  /**
+   * Avant le passage en parallèle, Deezer n'était interrogé que si Wikidata seul ne suffisait
+   * pas (< 3 résultats après combinaison) — désormais les deux partent ensemble dès que la
+   * recherche en base seule est insuffisante, Deezer est donc appelé même si Wikidata seul
+   * atteint déjà le seuil de 3.
+   */
   @Test
   void lister_wikidataSeulAtteintLeSeuil_appelleQuandMemeDeezerEnParallele() {
     when(artisteRepository.listerPourUtilisateur("user1")).thenReturn(List.of());

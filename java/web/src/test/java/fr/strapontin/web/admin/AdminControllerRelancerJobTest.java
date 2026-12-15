@@ -64,9 +64,11 @@ class AdminControllerRelancerJobTest {
     assertEquals(503, reponse.getStatusCode().value());
   }
 
-  // un typeJob inconnu (erreur cliente 400 renvoyée par le worker) ne doit plus être
-  // masqué sous un 503 générique — l'admin doit pouvoir distinguer une faute de frappe d'une
-  // vraie panne du worker.
+  /**
+   * un typeJob inconnu (erreur cliente 400 renvoyée par le worker) ne doit plus être
+   * masqué sous un 503 générique — l'admin doit pouvoir distinguer une faute de frappe d'une
+   * vraie panne du worker.
+   */
   @Test
   void relancerJob_typeJobInconnu_retourne400() {
     when(workerProxyService.relancerJob("job:inexistant"))

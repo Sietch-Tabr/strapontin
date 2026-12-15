@@ -40,10 +40,12 @@ final class FiltreElementsExclus {
   }
 
   /* package-private : appelé par EnrichissementSallesService. */
-  // Un élément proposé par OpenStreetMap (une gare pour un lieu installé dans
-  // son bâtiment)
-  // n'est jamais affecté puis retiré par la revalidation : son type est
-  // contrôlé avant.
+  /**
+   * Un élément proposé par OpenStreetMap (une gare pour un lieu installé dans
+   * son bâtiment)
+   * n'est jamais affecté puis retiré par la revalidation : son type est
+   * contrôlé avant.
+   */
   void ecarter(final List<SalleAEnrichir> lot, final Map<UUID, EnrichissementSalle> accumule) {
     final Set<String> propose =
         accumule.values().stream()

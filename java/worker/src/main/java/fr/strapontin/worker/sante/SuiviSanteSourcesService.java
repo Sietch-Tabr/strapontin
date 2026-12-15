@@ -33,10 +33,13 @@ public class SuiviSanteSourcesService {
   static final int DELAI_REVERIFICATION_VIVACITE_JOURS = 7;
   private static final String CLE_SOURCE = "source";
 
-  // Chute brutale : un lieu qui change de billetterie ne tombe presque jamais à
-  // zéro d'un coup (un concert annulé ou un pack reste listé), il faut donc
-  // aussi comparer au volume précédent, pas seulement détecter une salle vide.
+  /**
+   * Chute brutale : un lieu qui change de billetterie ne tombe presque jamais à
+   * zéro d'un coup (un concert annulé ou un pack reste listé), il faut donc
+   * aussi comparer au volume précédent, pas seulement détecter une salle vide.
+   */
   private static final int VOLUME_MIN_CHUTE = 5;
+
   private static final int POURCENTAGE_RESTANT_CHUTE = 30;
 
   /**
@@ -180,9 +183,8 @@ public class SuiviSanteSourcesService {
       final String source,
       final String identifiant,
       final boolean succes) {
-    // necessite_intervention_le n'existe que sur artiste_sources — résolution
-    // naturelle dès qu'un fetch redevient positif ET que le nom TM revérifié
-    // reste cohérent.
+    // necessite_intervention_le n'existe que sur artiste_sources : résolu dès
+    // qu'un fetch redevient positif et que le nom TM revérifié reste cohérent.
     final boolean estArtisteSources = type == TypeEntiteSource.ARTISTE;
     final String colonneInterventionResolue =
         estArtisteSources

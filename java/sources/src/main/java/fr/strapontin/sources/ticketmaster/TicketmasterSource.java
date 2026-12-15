@@ -59,16 +59,15 @@ public class TicketmasterSource implements SourceAvecFetchLot, SourceAvecBilanFe
 
   /* package-private : partagée par TicketmasterRegionFetcher (même package). */
   static final int TAILLE_PAGE_REGION = 200;
-  // TM applique un Spike Arrest strict de 200ms minimum entre requêtes, sans
-  // tolérance de rafale (maxBurstMessageCount=1.0) : le cadenceur n'espace que
-  // les instants de départ côté client, la latence réseau peut donc faire
-  // percevoir deux appels espacés de 250ms comme trop rapprochés côté serveur.
-  // Marge doublée à 100ms au-dessus du minimum strict.
-  //
-  // Public : réutilisé par les cadenceurs partagés inter-processus (web,
-  // worker) pour rester aligné sur ce même délai plutôt que de dupliquer la
-  // valeur.
+
+  /**
+   * Spike Arrest TM : 200 ms minimum entre requêtes, sans rafale. Le cadenceur
+   * n'espace que les départs côté client, la latence peut donc rapprocher deux
+   * appels vus du serveur : marge doublée (100 ms au-dessus du minimum). Public
+   * : repris par les cadenceurs partagés (web, worker).
+   */
   public static final int DELAI_MIN_ENTRE_APPELS_MS = 300;
+
   /* package-private : partagée par TicketmasterRegionFetcher (même package). */
   static final String CHEMIN_EVENTS = "/events.json";
   /* package-private : partagée par TicketmasterRegionFetcher (même package). */
@@ -312,9 +311,8 @@ public class TicketmasterSource implements SourceAvecFetchLot, SourceAvecBilanFe
     if (attractionIds.isEmpty()) {
       return List.of();
     }
-    // Valeur exacte envoyée (pas seulement le nombre) — permet de corréler
-    // après coup un identifiant attendu (base) avec celui réellement transmis
-    // en cas d'écart constaté.
+    // Valeur exacte envoyée, pas seulement le nombre : permet de corréler un
+    // identifiant attendu avec celui réellement transmis en cas d'écart.
     LOG.info("TM fetchArtistesLot ids envoyés={}", attractionIds);
     final FenetreTempsTM fenetre = FenetreTempsTM.obtenirFenetreTemps();
     final UriComponentsBuilder uriBase =

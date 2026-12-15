@@ -286,12 +286,14 @@ public class PersisteurConcertsDb {
             .addValue("artisteNorm", concert.artisteNorm()));
   }
 
-  // L'adresse d'un produit suit son titre : l'ancienne, qui ne sera plus revue,
-  // ne doit pas rester à côté de la nouvelle.
-  // Un événement que la seule source du produit alimente en suit les changements
-  // de titre et d'heure ; une autre source garde l'identité établie.
-  // La clé (artiste, date, heure, salle) ne doit pas déjà exister, sinon l'identité
-  // reste inchangée.
+  /**
+   * L'adresse d'un produit suit son titre : l'ancienne, qui ne sera plus revue,
+   * ne doit pas rester à côté de la nouvelle.
+   * Un événement que la seule source du produit alimente en suit les changements
+   * de titre et d'heure ; une autre source garde l'identité établie.
+   * La clé (artiste, date, heure, salle) ne doit pas déjà exister, sinon l'identité
+   * reste inchangée.
+   */
   private void alignerIdentiteSurProduit(final UUID evenementId, final ValeurConcert concert) {
     jdbc.update(
         """

@@ -71,10 +71,12 @@ class ReferentielArtistesServiceTest {
     assertEquals(1L, reponse.totalArtistes());
   }
 
-  // Régression : les valeurs de statut exposées doivent être autoporteuses
-  // (a_jour/invalide) plutôt que vivant/suspect/mort, peu clairs hors contexte.
-  // statut désormais binaire (necessite_intervention_le), 'a_verifier' n'est plus jamais
-  // retourné pour un artiste — le compteur passif seul générait trop de faux positifs (65%).
+  /**
+   * Régression : les valeurs de statut exposées doivent être autoporteuses
+   * (a_jour/invalide) plutôt que vivant/suspect/mort, peu clairs hors contexte.
+   * statut désormais binaire (necessite_intervention_le), 'a_verifier' n'est plus jamais
+   * retourné pour un artiste — le compteur passif seul générait trop de faux positifs (65%).
+   */
   @Test
   @SuppressWarnings("unchecked")
   void lister_nominal_requeteUtiliseLesNouvellesValeursDeStatut() {
@@ -265,12 +267,14 @@ class ReferentielArtistesServiceTest {
     verify(logAdminService).logAdmin(eq("info"), eq("admin"), any());
   }
 
-  // deux artistes fusionnés peuvent chacun avoir enregistré le même événement réel (même
-  // salle, même date/heure) sous un artiste_norm textuel différent selon la source — sans ce
-  // nettoyage préalable, les deux événements subsistaient après fusion, dupliquant l'événement
-  // sur la fiche de l'artiste cible. Aligné sur ReferentielSallesService.fusionner. Les
-  // observations de l'événement en conflit sont reportées sur l'événement cible, jamais
-  // perdues.
+  /**
+   * deux artistes fusionnés peuvent chacun avoir enregistré le même événement réel (même
+   * salle, même date/heure) sous un artiste_norm textuel différent selon la source — sans ce
+   * nettoyage préalable, les deux événements subsistaient après fusion, dupliquant l'événement
+   * sur la fiche de l'artiste cible. Aligné sur ReferentielSallesService.fusionner. Les
+   * observations de l'événement en conflit sont reportées sur l'événement cible, jamais
+   * perdues.
+   */
   @Test
   void fusionner_evenementEnConflitCoteCible_reporteLesObservationsAvantRemapping() {
     when(jdbc.queryForObject(anyString(), anyMap(), eq(Long.class))).thenReturn(2L);
@@ -300,9 +304,11 @@ class ReferentielArtistesServiceTest {
             anyMap());
   }
 
-  // deux identifiants du même type de source (ex. deux ticketmaster) sur cible et source
-  // ne doivent pas coexister après fusion — la ligne la moins saine (suspecte) doit être
-  // supprimée avant la réassignation en masse.
+  /**
+   * deux identifiants du même type de source (ex. deux ticketmaster) sur cible et source
+   * ne doivent pas coexister après fusion — la ligne la moins saine (suspecte) doit être
+   * supprimée avant la réassignation en masse.
+   */
   @Test
   void fusionner_conflitSourceCommune_supprimeLaLigneSuspecte() {
     when(jdbc.queryForObject(anyString(), anyMap(), eq(Long.class))).thenReturn(2L);

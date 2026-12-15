@@ -29,10 +29,12 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
 
   private static final String DATE_FUTURE = LocalDate.now().plusMonths(2).toString();
 
-  // TICKETMASTER_API_KEY n'est pas seedée en base de test — sans ce mock, la construction du
-  // contexte Spring échoue dès qu'une autre classe du contexte dépend de TicketmasterSource
-  // (WorkerFetchService), même sans rapport avec ce test (même motif que
-  // PersisterConcertsIntegrationTest).
+  /**
+   * TICKETMASTER_API_KEY n'est pas seedée en base de test — sans ce mock, la construction du
+   * contexte Spring échoue dès qu'une autre classe du contexte dépend de TicketmasterSource
+   * (WorkerFetchService), même sans rapport avec ce test (même motif que
+   * PersisterConcertsIntegrationTest).
+   */
   @MockitoBean TicketmasterSource ticketmasterSource;
 
   @Autowired private FusionSallesClePorteeService fusionSallesClePortee;
@@ -399,9 +401,11 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
     assertEquals(0, fusionSallesClePortee.fusionner());
   }
 
-  // Une salle fusionnée (source) peut déjà porter des sous-salles — leur salle_parent_id doit
-  // suivre vers la cible, sinon la suppression de la source échoue (contrainte FK) ou les laisse
-  // orphelines.
+  /**
+   * Une salle fusionnée (source) peut déjà porter des sous-salles — leur salle_parent_id doit
+   * suivre vers la cible, sinon la suppression de la source échoue (contrainte FK) ou les laisse
+   * orphelines.
+   */
   @Test
   void fusionner_sourceAvecSousSalle_reassigneLeParentIdVersLaCible() {
     final UUID grandTheatre = creerSalle("Opera Limoges", "87", null, LAT, LON);

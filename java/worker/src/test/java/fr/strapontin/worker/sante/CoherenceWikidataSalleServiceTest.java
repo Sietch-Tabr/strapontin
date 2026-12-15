@@ -197,9 +197,11 @@ class CoherenceWikidataSalleServiceTest {
     assertEquals(0, resultat);
   }
 
-  // faux positifs constatés lors de la première nuit de fonctionnement (arrondissements
-  // Paris/Lyon/Marseille, quartiers informels sans commune propre, communes fusionnées,
-  // intercommunalités) — aucun ne doit journaliser d'incohérence.
+  /**
+   * faux positifs constatés lors de la première nuit de fonctionnement (arrondissements
+   * Paris/Lyon/Marseille, quartiers informels sans commune propre, communes fusionnées,
+   * intercommunalités) — aucun ne doit journaliser d'incohérence.
+   */
   static Stream<Arguments> villesCoherentesMalgreDivergenceTextuelle() {
     return Stream.of(
         Arguments.of(
@@ -266,11 +268,13 @@ class CoherenceWikidataSalleServiceTest {
             any());
   }
 
-  // le mauvais rapprochement a corrompu salles.ville en même temps que wikidata_id (les
-  // deux valeurs pointent vers la même mauvaise entité) — une comparaison contre salles.ville
-  // seule trouve alors toujours les deux cohérents entre eux, angle mort total. concerts.ville
-  // (indépendante, jamais touchée par l'enrichissement) doit prendre le dessus et révéler
-  // l'incohérence que salles.ville masquait.
+  /**
+   * le mauvais rapprochement a corrompu salles.ville en même temps que wikidata_id (les
+   * deux valeurs pointent vers la même mauvaise entité) — une comparaison contre salles.ville
+   * seule trouve alors toujours les deux cohérents entre eux, angle mort total. concerts.ville
+   * (indépendante, jamais touchée par l'enrichissement) doit prendre le dessus et révéler
+   * l'incohérence que salles.ville masquait.
+   */
   @Test
   void verifier_villeSalleCorrompueMaisConcertsReelsDivergents_journaliseIncoherence() {
     final UUID id = UUID.randomUUID();
@@ -304,9 +308,11 @@ class CoherenceWikidataSalleServiceTest {
             any());
   }
 
-  // Une salle correctement enrichie pour Béthune mais qui absorbe aussi des concerts mal
-  // rattachés à Carcassonne doit rester détectée — toutes les villes réelles doivent être
-  // cohérentes pour ne rien journaliser, pas seulement une majorité.
+  /**
+   * Une salle correctement enrichie pour Béthune mais qui absorbe aussi des concerts mal
+   * rattachés à Carcassonne doit rester détectée — toutes les villes réelles doivent être
+   * cohérentes pour ne rien journaliser, pas seulement une majorité.
+   */
   @Test
   void verifier_contaminationPartielle_journaliseIncoherenceMemeAvecUnConcertCoherent() {
     final UUID id = UUID.randomUUID();
@@ -333,10 +339,12 @@ class CoherenceWikidataSalleServiceTest {
             any());
   }
 
-  // à l'inverse, si salles.ville diverge textuellement de la commune Wikidata mais que
-  // les concerts réels (source indépendante) confirment la même ville, ce n'est pas une vraie
-  // incohérence — concerts.ville doit primer sur salles.ville plutôt que de générer un faux
-  // positif, et la ville de la salle est alignée sur la commune réelle.
+  /**
+   * à l'inverse, si salles.ville diverge textuellement de la commune Wikidata mais que
+   * les concerts réels (source indépendante) confirment la même ville, ce n'est pas une vraie
+   * incohérence — concerts.ville doit primer sur salles.ville plutôt que de générer un faux
+   * positif, et la ville de la salle est alignée sur la commune réelle.
+   */
   @Test
   void verifier_concertsReelsCoherentsMalgreVilleSalleDivergente_neJournalisePasDIncoherence() {
     final UUID id = UUID.randomUUID();

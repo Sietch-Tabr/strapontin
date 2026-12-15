@@ -46,9 +46,11 @@ class AccueilServiceTest {
     service = new AccueilService(jdbc, userConfigService);
   }
 
-  // marquerVus effaçait à tort le badge "Nouveau" des matchs salle (jamais affichés sur
-  // l'accueil, uniquement sur /spectacles) car la mise à jour ne filtrait pas par source de
-  // match. Le SQL doit désormais restreindre aux concerts dont l'artiste est suivi.
+  /**
+   * marquerVus effaçait à tort le badge "Nouveau" des matchs salle (jamais affichés sur
+   * l'accueil, uniquement sur /spectacles) car la mise à jour ne filtrait pas par source de
+   * match. Le SQL doit désormais restreindre aux concerts dont l'artiste est suivi.
+   */
   @Test
   void marquerVus_construitUneRequeteRestreinteAuxMatchsArtiste() {
     final ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
@@ -61,10 +63,12 @@ class AccueilServiceTest {
     assertTrue(sql.contains("vu_le IS NULL"), "seuls les matchs non vus doivent être mis à jour");
   }
 
-  // le badge "Nouveau" par concert (est_nouveau) doit être unifié sur um.vu_le IS NULL
-  // (cohérent avec SpectacleDto.estNew et l'intention "jamais vu"), pas sur first_seen (fraîcheur
-  // en base) — sinon un concert ajouté il y a 10 jours et jamais vu n'affichait pas "Nouveau" sur
-  // l'accueil alors qu'il l'affichait sur /spectacles.
+  /**
+   * le badge "Nouveau" par concert (est_nouveau) doit être unifié sur um.vu_le IS NULL
+   * (cohérent avec SpectacleDto.estNew et l'intention "jamais vu"), pas sur first_seen (fraîcheur
+   * en base) — sinon un concert ajouté il y a 10 jours et jamais vu n'affichait pas "Nouveau" sur
+   * l'accueil alors qu'il l'affichait sur /spectacles.
+   */
   @Test
   @SuppressWarnings("unchecked")
   void accueil_calculEstNouveau_utiliseVuLeIsNullPasFirstSeen() {

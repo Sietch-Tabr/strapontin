@@ -34,9 +34,11 @@ public class WatchdogWorkerService {
   private final NamedParameterJdbcTemplate jdbc;
   private final EmailAlerteService emailAlerteService;
 
-  // Lu/écrit uniquement depuis verifier(), toujours invoquée séquentiellement
-  // par le TaskScheduler Spring par défaut (pas de concurrence, volatile
-  // inutile).
+  /**
+   * Lu/écrit uniquement depuis verifier(), toujours invoquée séquentiellement
+   * par le TaskScheduler Spring par défaut (pas de concurrence, volatile
+   * inutile).
+   */
   private Instant derniereAlerte;
 
   /**

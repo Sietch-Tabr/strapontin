@@ -268,9 +268,8 @@ class ResolveurNomCanoniqueTest {
     final ResolveurNomCanonique resolveur = resolveurAvecServeur(serveur, restClient);
     final ResultatResolution resultat = resolveur.resoudreNomCanonique("artiste", "Daft Punk");
 
-    // "Ed Sheeran" ne passe pas le seuil de similarité face à "Daft Punk" malgré sa popularité
-    // très supérieure — la popularité ne départage que les candidats déjà au-dessus du seuil,
-    // elle ne se substitue jamais au filtre de similarité.
+    // "Ed Sheeran" reste sous le seuil face à "Daft Punk" malgré sa popularité
+    // : elle ne départage que les candidats au-dessus du seuil de similarité.
     assertEquals("Daft Punk", resultat.nom());
     assertEquals(SourceResolution.DEEZER, resultat.source());
     serveur.verify();
@@ -322,9 +321,11 @@ class ResolveurNomCanoniqueTest {
     serveur.verify();
   }
 
-  // non-régression : sans le vrai artiste dans le pool Deezer, un homonyme rimé mais mieux
-  // référencé ne doit plus franchir le seuil de confiance (corruption réelle constatée en
-  // production avant relèvement du seuil 0.7 -> 0.85).
+  /**
+   * non-régression : sans le vrai artiste dans le pool Deezer, un homonyme rimé mais mieux
+   * référencé ne doit plus franchir le seuil de confiance (corruption réelle constatée en
+   * production avant relèvement du seuil 0.7 -> 0.85).
+   */
   @ParameterizedTest
   @CsvSource({"Monolord,Jon Lord", "The Brooks,The Kooks", "Sara Correia,Sara Carreira"})
   void resoudreNomCanonique_artiste_homonymeRimeAbsentDuPool_retourneInchange(
@@ -408,9 +409,8 @@ class ResolveurNomCanoniqueTest {
   @Test
   void preleverBilan_resultatEnCache_neCompteAucunAppel() {
     final RestClient.Builder builder = RestClient.builder();
-    // Aucune expectation configurée : un appel HTTP réel ferait échouer le test (assertion
-    // MockRestServiceServer), ce qui est précisément le comportement attendu ici (résultat en
-    // cache, aucun appel ne doit être tenté).
+    // Aucune expectation : un appel HTTP réel ferait échouer le test
+    // (MockRestServiceServer), ce qui est voulu pour un résultat en cache.
     MockRestServiceServer.bindTo(builder).build();
     final RestClient restClient = builder.build();
 

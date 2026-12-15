@@ -28,13 +28,14 @@ public record FiltreConcerts(
     String indisponibles,
     @BindParam("dept") List<String> depts) {
 
-  // Restitue les valeurs par défaut qu'un paramètre de requête absent ne
-  // porte pas — page/quinzaine/masques en types boîte (pas int/boolean) :
-  // @ModelAttribute sur un record laisse un paramètre absent à null, la
-  // conversion Spring vers un type primitif échoue alors en amont de ce
-  // constructeur compact (@RequestParam(defaultValue=...) est ignoré sur
-  // les composants d'un record lié via @ModelAttribute, contrairement à un
-  // paramètre de méthode de contrôleur classique).
+  /**
+   * Restitue les valeurs par défaut d'un paramètre absent, en types boîte :
+   * avec {@code
+   *
+   * @ModelAttribute} sur un record, un paramètre absent reste null et la
+   * conversion vers un primitif échoue avant ce constructeur ({@code
+   * @RequestParam(defaultValue)} est ignoré sur les composants d'un record).
+   */
   public FiltreConcerts {
     recherche = recherche != null ? recherche : "";
     mois = mois != null ? mois : "";

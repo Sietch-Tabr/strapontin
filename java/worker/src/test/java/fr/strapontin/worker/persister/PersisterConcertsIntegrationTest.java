@@ -38,10 +38,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  */
 class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
-  // Date relative à "aujourd'hui" (comme RecalculerMatchesServiceIntegrationTest#DATE_FUTURE) —
-  // ReconciliateurArtistes.reconcilierArtistes ne charge que les concerts des 7 derniers jours
-  // pour la réconciliation inter-jobs ; une date figée finit toujours par sortir de cette
-  // fenêtre au fil du temps (constaté sur "2026-06-28", devenu invalide après le 5 juillet).
+  /**
+   * Date relative à "aujourd'hui" (comme RecalculerMatchesServiceIntegrationTest#DATE_FUTURE) —
+   * ReconciliateurArtistes.reconcilierArtistes ne charge que les concerts des 7 derniers jours
+   * pour la réconciliation inter-jobs ; une date figée finit toujours par sortir de cette
+   * fenêtre au fil du temps (constaté sur "2026-06-28", devenu invalide après le 5 juillet).
+   */
   private static final String DATE_RECENTE = LocalDate.now().toString();
 
   @MockitoBean TicketmasterSource ticketmasterSource;
@@ -487,11 +489,13 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             .addValue("lon", longitude));
   }
 
-  // upsertSalleSource (donc la résolution GPS-first) n'est atteint que si le concert porte un
-  // salleSourceId — sans lui, la résolution reste bornée à un rapprochement par nom déjà connu
-  // (raccrocherSallesParNomNorm), jamais une création. Aucun rapport textuel entre "Zenith
-  // Historique Inconnu" et "Salle GPS Existante" — seul le géocodage en dernier recours peut les
-  // rapprocher.
+  /**
+   * upsertSalleSource (donc la résolution GPS-first) n'est atteint que si le concert porte un
+   * salleSourceId — sans lui, la résolution reste bornée à un rapprochement par nom déjà connu
+   * (raccrocherSallesParNomNorm), jamais une création. Aucun rapport textuel entre "Zenith
+   * Historique Inconnu" et "Salle GPS Existante" — seul le géocodage en dernier recours peut les
+   * rapprocher.
+   */
   @Test
   void persisterConcerts_salleInconnueGeocodageTrouveSalleProche_reutiliseLaSalleExistante() {
     insererSalleAvecCoordonnees("Salle GPS Existante", 48.8566, 2.3522);
@@ -1038,9 +1042,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_statutPreventeApresDeuxCyclesEventimSuccessifs_resteProtege() {
-    // Eventim envoie systématiquement un statut null (pas de distinction prévente/vente
-    // complète côté API) — un premier cycle Eventim change déjà concerts.source, un second
-    // cycle Eventim ne doit pas pour autant écraser le statut détecté par TM.
+    // Eventim envoie toujours un statut null : un second cycle Eventim ne doit
+    // pas écraser le statut détecté par TM.
     final ConcertBrut viaTm =
         ConcertBrut.nouveau()
             .artiste("Angele")
@@ -1079,10 +1082,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_upsertConflitSalleRenommee_metsAJourSalleNormAvecSalle() {
-    // salle_norm (evenements) doit rester cohérent avec salle (vue concerts, meilleure
-    // observation par priorité de source) sur la branche de conflit de l'upsert, pas seulement à
-    // l'insertion initiale — Eventim arrive en premier, Ticketmaster (priorité supérieure)
-    // en second, devient donc la référence affichée aux deux upserts.
+    // salle_norm suit la meilleure observation aussi au conflit de l'upsert :
+    // Ticketmaster, arrivé après Eventim, devient la référence affichée.
     final ConcertBrut v1 = concert("Mika", "2098-07-10", "THEATRE HEBERTOT", "eventim");
     final ConcertBrut v2 =
         ConcertBrut.nouveau()
@@ -1472,9 +1473,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_salleAvecIdLegacy_reutiliseSalleExistanteSansDoublon() {
-    // Scénario : salle créée avec un id legacy non normalisé (ex. "La Seine Musicale" avec
-    // majuscule et espaces). Un fetch TM trouve un venue du même nom → upsertSalleSource
-    // doit retrouver la salle par unaccent(lower(nom)) et ne pas créer de doublon.
+    // Salle créée avec un id legacy non normalisé ("La Seine Musicale") : un
+    // fetch TM du même nom la retrouve par unaccent(lower(nom)).
     jdbc.update(
         "INSERT INTO salles (salle_cle, nom, nom_norm)"
             + " VALUES ('La Seine Musicale', 'La Seine Musicale', 'La Seine Musicale')",
@@ -1521,11 +1521,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_salleSansApostropheAutreSource_reutiliseSalleExistanteSansDoublon() {
-    // TM persiste d'abord "L'Olympia" (nom_norm="l olympia"), puis un cycle Eventim
-    // ultérieur rencontre la même salle sous "LOlympia" (sans apostrophe, salleSourceId inconnu
-    // de salle_sources — comme un vrai fetch Eventim). Sans le critère squash de
-    // CorrespondanceSalle + le préfiltre élargi de chercherSalleParTokens, upsertSalleSource
-    // créerait une deuxième salle distincte au lieu de rattacher au salle_id existant.
+    // TM persiste "L'Olympia", Eventim apporte "LOlympia" (identifiant inconnu)
+    // : sans le critère squash, une deuxième salle serait créée.
     persisterConcerts.persisterConcerts(
         seuls(
             List.of(
@@ -1587,10 +1584,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_salleSourceIdNull_rattacheParTokensASalleExistante() {
-    // TM omet parfois venue.id pour un événement donné — sans identifiant source du tout
-    // (contrairement à ci-dessus, où un identifiant existait mais restait inconnu de
-    // salle_sources). resoudreIdentitesSources doit alors se rabattre sur
-    // chercherSalleParTokens plutôt que de laisser salle_id indéfiniment null.
+    // TM omet parfois venue.id : sans identifiant source, repli sur
+    // chercherSalleParTokens plutôt que salle_id null.
     jdbc.update(
         "INSERT INTO salles (salle_cle, nom, nom_norm, dept)"
             + " VALUES ('l olympia', 'L''Olympia', 'l olympia', '75')",
@@ -1618,10 +1613,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_nomsDeSalleSansRapportMemeArtisteDateHeureDept_rattacheParCleForte() {
-    // Cas réel confirmé en production (Vincent Dedienne/Fréjus, Zazie/Sausheim) : Eventim nomme
-    // parfois la salle de façon abrégée/stylisée sans aucun rapport textuel avec le nom TM
-    // ("Theatre le Forum Frejus" / "Le Forum - Salle Gounod") — aucun critère textuel ne peut les
-    // rapprocher. artiste_norm+date+heure+dept identiques suffit à lui seul.
+    // Cas réel (Dedienne/Fréjus, Zazie/Sausheim) : Eventim abrège la salle sans
+    // rapport avec TM ; artiste, date, heure et dept suffisent.
     persisterConcerts.persisterConcerts(
         seuls(
             List.of(
@@ -1719,12 +1712,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   @Test
   void
       persisterConcerts_salleHomonymeDeptNullMaisConcertAttacheDeptDifferent_neFusionnePasParTokens() {
-    // salles.dept n'est écrit qu'à la création et jamais mis à jour ensuite, contrairement
-    // à concerts.dept (fiablement renseigné à chaque ingestion). Un simple "dept IS NULL OR dept
-    // = :dept" désactivait donc le filtre pour la quasi-totalité des salles réelles, laissant
-    // fusionner à tort des salles homonymes de villes différentes (ex. Casino Barrière
-    // Toulouse/Lille, cas confirmé). Ici : salle existante "Casino Barriere" avec
-    // salles.dept NULL, mais un concert déjà rattaché révèle sa vraie localisation (59, Lille).
+    // Salle "Casino Barriere" sans dept dont un concert rattaché la situe à
+    // Lille (59) : elle ne doit pas fusionner avec son homonyme de Toulouse.
     final UUID salleLille = UUID.randomUUID();
     jdbc.update(
         "INSERT INTO salles (id, salle_cle, nom, nom_norm, dept)"
@@ -1777,10 +1766,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_salleExistanteSansDeptNouvelleSourceAvecDept_backfilleLeDept() {
-    // salles.dept n'était écrit qu'à la création puis jamais mis à jour — une salle créée
-    // sans code postal exploitable restait figée à dept=NULL même quand une source ultérieure
-    // apportait l'information (ici : upsertSalleSource, déclenché par un salleSourceId inconnu
-    // de salle_sources sur une salle déjà résolue par nom).
+    // Salle créée sans code postal exploitable : une source ultérieure
+    // (identifiant inconnu de salle_sources) doit renseigner son dept.
     jdbc.update(
         "INSERT INTO salles (salle_cle, nom, nom_norm, dept)"
             + " VALUES ('accor arena', 'Accor Arena', 'accor arena', NULL)",
@@ -1833,9 +1820,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_salleSourceIdNullSansCorrespondance_salleIdResteNull() {
-    // Sans salleSourceId et sans salle existante correspondante, aucune salle fantôme ne doit
-    // être créée — salle_id reste null (contrairement à upsertSalleSource, qui crée la salle
-    // quand un identifiant source fiable est disponible).
+    // Sans salleSourceId ni salle correspondante, aucune salle fantôme n'est
+    // créée : salle_id reste null (contrairement à upsertSalleSource).
     persisterConcerts.persisterConcerts(
         seuls(
             List.of(
@@ -1855,10 +1841,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_sallesEnChaineTransitive_retourneUnSeulConcert() {
-    // "olympia" ≈ "l olympia" ≈ "l olympia paris" — A≈B et B≈C mais A≢C directement.
-    // Sans résolution de chaîne : "olympia" → "l olympia" (1 hop) au lieu de "l olympia paris"
-    // → doublon. Avec résolution : toutes convergent vers "l olympia paris" → 1 seul concert.
-    // URL null pour que supprimerDoublonsParUrl n'interfère pas dans le comptage.
+    // "olympia", "l olympia", "l olympia paris" : A≈B et B≈C sans A≈C ; la
+    // résolution de chaîne les fait converger en un seul concert (URL null).
     final List<ConcertBrut> liste =
         List.of(
             concertSansUrl("Mika", "2098-10-01", "Olympia", "ticketmaster"),
@@ -1874,9 +1858,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_memeVenueIdNomsDifferents_conserveNomAvecDiacritiques() {
-    // absorberRenommagesSalles : si plusieurs concerts du même lot ont le même salleSourceId
-    // avec des noms différents, le nom avec le meilleur score (diacritiques > tout caps) gagne.
-    // Sans le fix, le dernier dans la liste gagnait (ordre non-déterministe).
+    // absorberRenommagesSalles : même salleSourceId avec des noms différents
+    // dans un lot, le meilleur score gagne, pas le dernier.
     jdbc.update(
         "INSERT INTO salles (salle_cle, nom, nom_norm) VALUES ('accor arena', 'Accor Arena', 'accor"
             + " arena')",
@@ -1945,9 +1928,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_memeUrlArtistesDifferents_unifieArtisteNorm() {
-    // page festival Eventim : "Yael Naim" (batch H:00) puis "Solidays 2026" (region H:30)
-    // ont la même URL source. resoudreParUrl doit forcer l'artiste_norm du 2ème fetch à celui
-    // du 1er fetch déjà en base, évitant deux lignes et les notifications répétées.
+    // "Yael Naim" puis "Solidays 2026" partagent une URL (page festival
+    // Eventim) : resoudreParUrl garde l'artiste_norm du premier fetch.
     final String urlFestival =
         "https://www.eventim.fr/event/solidays-2026-hippodrome-de-longchamp-21086080/";
 
@@ -1981,14 +1963,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_memeUrlTicketmasterArtisteCorrige_laLigneCorrigeeRemplaceLAncienne() {
-    // Reproduit le cas réel : "Holiday On Ice" (spectacle sur glace, classification
-    // "divers") corrompu en "Holiday Nice" par une résolution Deezer erronée sur un fetch, avant
-    // que la cause racine (résolution Deezer appliquée à tort aux classifications non musicales)
-    // ne soit corrigée. Un fetch ultérieur, désormais inéligible à cette résolution, doit pouvoir
-    // guérir la ligne déjà persistée plutôt que rester bloqué indéfiniment par les mécanismes de
-    // réconciliation (resoudreParUrl, ReconciliateurArtistes) — ni resoudreParUrl (URL partagée)
-    // ni la réconciliation floue par date/salle ne doivent forcer l'entrant vers l'ancienne
-    // valeur, sans remédiation de données manuelle.
+    // "Holiday On Ice" corrompu en "Holiday Nice" par une ancienne résolution
+    // Deezer : le fetch suivant doit guérir la ligne, sans forçage.
     final String urlEvenement = "https://www.ticketmaster.fr/event/holiday-on-ice-123456";
 
     persisterConcerts.persisterConcerts(
@@ -2239,10 +2215,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
   @Test
   void persisterConcerts_memeArtisteMemeDateSalleNormsDifferentsMemeUuid_neLancePasBadSqlGrammar() {
-    // Régression — la contrainte uq_concerts_artiste_date_heure_salle porte sur
-    // salle_id depuis V37. TM et Eventim nommant la même salle différemment mais résolvant
-    // au même salle_id produisaient un "ON CONFLICT DO UPDATE command cannot affect row a
-    // second time" si deduplicerLotReconcilie utilisait salle_norm comme clé.
+    // Régression : la contrainte porte sur salle_id ; salle_norm comme clé de
+    // deduplicerLotReconcilie levait "ON CONFLICT ... second time".
     final UUID salleId = UUID.randomUUID();
     final String salleCle = "salle-test-" + salleId;
     jdbc.update(
@@ -2296,10 +2270,12 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     assertEquals(1L, count, "les deux concerts doivent fusionner en un seul via salle_id");
   }
 
-  // Même artiste_id/date/heure/salle_id mais artiste_norm distinct (TM/Eventim) doit
-  // désormais fusionner en un seul événement au moment de la résolution, sans supprimer aucune des
-  // deux observations (contrairement à l'ancien supprimerDoublonsParSalleId, qui ne couvrait que
-  // les paires TM/Eventim codées en dur et perdait la ligne perdante).
+  /**
+   * Même artiste_id/date/heure/salle_id mais artiste_norm distinct (TM/Eventim) doit
+   * désormais fusionner en un seul événement au moment de la résolution, sans supprimer aucune des
+   * deux observations (contrairement à l'ancien supprimerDoublonsParSalleId, qui ne couvrait que
+   * les paires TM/Eventim codées en dur et perdait la ligne perdante).
+   */
   @Test
   void
       upsertLot_memeArtisteIdSalleIdDateHeureArtisteNormDistinct_fusionneSansPerdreLesObservations() {
@@ -2375,10 +2351,12 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         "ticketmaster", source, "priorité Ticketmaster sur Eventim pour la référence affichée");
   }
 
-  // Une fiche package TM (URL /pack/) référence souvent une heure distincte de la fiche
-  // principale du même événement réel — la résolution d'événement doit les fusionner
-  // malgré cet écart, la fiche non-package servant de référence affichée sans que la fiche
-  // package soit perdue (contrairement à l'ancien supprimerDoublonsParSalleId, qui la supprimait).
+  /**
+   * Une fiche package TM (URL /pack/) référence souvent une heure distincte de la fiche
+   * principale du même événement réel — la résolution d'événement doit les fusionner
+   * malgré cet écart, la fiche non-package servant de référence affichée sans que la fiche
+   * package soit perdue (contrairement à l'ancien supprimerDoublonsParSalleId, qui la supprimait).
+   */
   @Test
   void persisterConcerts_ficheNormaleEtPackageMemeEvenement_gardeLesDeuxObservations() {
     jdbc.update(
@@ -2434,10 +2412,12 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     assertEquals(2L, nbObservations, "la fiche package doit être conservée, pas supprimée");
   }
 
-  // Cas réel confirmé en production : un artiste que personne ne suit par nom (aucune ligne
-  // artistes créée, match uniquement via la salle suivie) reste artiste_id NULL indéfiniment —
-  // supprimerDoublonsParSalleId (qui exige artiste_id non nul) ne peut alors jamais fusionner ses
-  // doublons ; supprimerDoublonsSansArtisteId doit prendre le relais en comparant artiste_norm.
+  /**
+   * Cas réel confirmé en production : un artiste que personne ne suit par nom (aucune ligne
+   * artistes créée, match uniquement via la salle suivie) reste artiste_id NULL indéfiniment —
+   * supprimerDoublonsParSalleId (qui exige artiste_id non nul) ne peut alors jamais fusionner ses
+   * doublons ; supprimerDoublonsSansArtisteId doit prendre le relais en comparant artiste_norm.
+   */
   @Test
   void persisterConcerts_artisteNonSuiviCoTeteAffiche_fusionneSansArtisteId() {
     final List<ConcertBrut> liste =
@@ -2481,10 +2461,12 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         lignes.get(0).get("artiste_id"), "aucun utilisateur ne suit cet artiste par nom ici");
   }
 
-  // Même cas que ci-dessus mais réparti sur deux cycles de fetch distincts (deux appels
-  // persisterConcerts séparés, comme en production réelle où TM et Eventim ne sont jamais fetchés
-  // à l'instant près) — la réconciliation intra-lot ne peut alors pas absorber le doublon,
-  // seul supprimerDoublonsSansArtisteId (cross-cycle, contre la base) le peut.
+  /**
+   * Même cas que ci-dessus mais réparti sur deux cycles de fetch distincts (deux appels
+   * persisterConcerts séparés, comme en production réelle où TM et Eventim ne sont jamais fetchés
+   * à l'instant près) — la réconciliation intra-lot ne peut alors pas absorber le doublon,
+   * seul supprimerDoublonsSansArtisteId (cross-cycle, contre la base) le peut.
+   */
   @Test
   void persisterConcerts_artisteNonSuiviDeuxCyclesDeFetchDistincts_fusionneSansArtisteId() {
     persisterConcerts.persisterConcerts(
@@ -2597,9 +2579,11 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             UUID.class));
   }
 
-  // Un complexe multi-salles (La Seine Musicale) ne doit jamais mélanger deux halls
-  // physiquement distincts sous un même salle_id — la seconde sous-salle qualifiée rencontrée
-  // devient un enfant du complexe plutôt que d'être fusionnée ou de rester ambiguë.
+  /**
+   * Un complexe multi-salles (La Seine Musicale) ne doit jamais mélanger deux halls
+   * physiquement distincts sous un même salle_id — la seconde sous-salle qualifiée rencontrée
+   * devient un enfant du complexe plutôt que d'être fusionnée ou de rester ambiguë.
+   */
   @Test
   void persisterConcerts_complexeMultiSalles_creeUneSousSalleDistincteEnEnfant() {
     final ConcertBrut grandeSeine =
@@ -2701,9 +2685,11 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         UUID.class);
   }
 
-  // Des dizaines de salles distinctes partagent un nom générique : un concert à Perpignan ne
-  // doit jamais être rattaché au "Palais des Congres" homonyme de Vittel déjà en base, y compris
-  // quand la clé naturelle (unique) de ce nom est déjà prise.
+  /**
+   * Des dizaines de salles distinctes partagent un nom générique : un concert à Perpignan ne
+   * doit jamais être rattaché au "Palais des Congres" homonyme de Vittel déjà en base, y compris
+   * quand la clé naturelle (unique) de ce nom est déjà prise.
+   */
   @Test
   void persisterConcerts_nomGeneriqueHomonymeAutreDept_creeUneSalleDistincte() {
     final UUID vittel = insererSalleDansDept("Palais des Congres", "88");

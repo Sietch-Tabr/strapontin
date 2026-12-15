@@ -12,12 +12,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests unitaires de {@link CorrespondanceSalle#estDoublonSalle} — dédoublonnage de salles.
+ * Tests unitaires de {@link CorrespondanceSalle#estDoublonSalle}.
  *
- * <p>Noms passés déjà normalisés (via {@link Normalisation#normaliserTexte}), comme les
- * consommateurs réels de cette classe ({@code ReconciliateurSalles}, {@code WikidataSalleSource}).
+ * <p>Noms passés déjà normalisés ({@link Normalisation#normaliserTexte}), comme les consommateurs
+ * réels.
  *
  * @since 2.7.2
+ *
  * @author Kwaite
  */
 class CorrespondanceSalleTest {
@@ -63,25 +64,25 @@ class CorrespondanceSalleTest {
 
   // --- Limites connues (documentées, pas des régressions) ---
 
-  // "Casino - Barriere" Toulouse/Lille : contrairement à theatre/chateau ci-dessus, ce cas
-  // ne passe pas par le critère pivot — les deux noms bruts ("Casino - Barriere" dans les deux
-  // villes, seule la localisation des concerts diffère) sont déjà quasi identiques textuellement
-  // (Levenshtein ≥ 0.75, critère 1), indépendamment de tout mot-type générique. L'exclusion des
-  // mots génériques ne peut rien y faire ; c'est le filtre dept qui protège ce cas dans le flux
-  // réel (Toulouse=31, Lille=59, départements distincts).
+  /**
+   * "Casino - Barriere" Toulouse/Lille : contrairement à theatre/chateau ci-dessus, ce cas
+   * ne passe pas par le critère pivot — les deux noms bruts ("Casino - Barriere" dans les deux
+   * villes, seule la localisation des concerts diffère) sont déjà quasi identiques textuellement
+   * (Levenshtein ≥ 0.75, critère 1), indépendamment de tout mot-type générique. L'exclusion des
+   * mots génériques ne peut rien y faire ; c'est le filtre dept qui protège ce cas dans le flux
+   * réel (Toulouse=31, Lille=59, départements distincts).
+   */
   @Test
   void estDoublonSalle_casinosDeVillesDifferentesTextesQuasiIdentiques_resteTrueSansFiltreDept() {
     assertTrue(
         CorrespondanceSalle.estDoublonSalle("casino barriere toulouse", "casino barriere lille"));
   }
 
-  // "Centre des Congrès Angers"/"Centre des Congrès Jonzac" : le token "des" (3
-  // caractères) gonfle le Jaccard global à 0.6 (> SEUIL_JACCARD_SALLE=0.5), indépendamment du
-  // critère pivot — l'exclusion de mots génériques n'agit que sur le pivot, pas sur ce
-  // critère. Reste donc true au niveau de cette fonction pure ; protégé dans le flux réel par le
-  // filtre dept (Angers=49, Jonzac=17, départements distincts, filtré en amont côté SQL avant
-  // d'atteindre cette comparaison). Revoir LONGUEUR_MIN_TOKEN_JACCARD est explicitement hors
-  // scope (risque de régression sur d'autres tokens courts légitimes, non évalué).
+  /**
+   * "Centre des Congrès Angers"/"Jonzac" : le token "des" gonfle le Jaccard à 0.6 (> 0.5) sans
+   * passer par le pivot, donc true pour cette fonction pure. Le flux réel est protégé en amont par
+   * le filtre de département (49 contre 17, filtré en SQL).
+   */
   @Test
   void estDoublonSalle_centresDeCongresDeptDistinctsAvecToken_desPartage_resteTrueSansFiltreDept() {
     assertTrue(
@@ -135,9 +136,11 @@ class CorrespondanceSalleTest {
 
   // --- Mots-types génériques exclus du Jaccard/pivot, pas seulement du pivot ---
 
-  // Reste vrai via le critère Levenshtein (containment), indépendant des mots-types génériques —
-  // même limite connue que "casino barriere"/"centre des congres" plus haut, protégée par le
-  // filtre dept en amont plutôt que par cette fonction seule.
+  /**
+   * Reste vrai via le critère Levenshtein (containment), indépendant des mots-types génériques —
+   * même limite connue que "casino barriere"/"centre des congres" plus haut, protégée par le
+   * filtre dept en amont plutôt que par cette fonction seule.
+   */
   @Test
   void estDoublonSalle_theatresAntiquesDeVillesDifferentes_resteTrueLimiteConnue() {
     assertTrue(
@@ -185,9 +188,11 @@ class CorrespondanceSalleTest {
     assertFalse(CorrespondanceSalle.estDoublonSalle("accor arena", "zenith bordeaux"));
   }
 
-  // Régression : "lessaion" (Eventim, apostrophe omise dans "L'Essaion") contient
-  // trivialement l'article "les" — sans garde de longueur côté nom long, ce token de 3 caractères
-  // validait un containment entre deux salles parisiennes réelles et distinctes.
+  /**
+   * Régression : "lessaion" (Eventim, apostrophe omise dans "L'Essaion") contient
+   * trivialement l'article "les" — sans garde de longueur côté nom long, ce token de 3 caractères
+   * validait un containment entre deux salles parisiennes réelles et distinctes.
+   */
   @Test
   void estDoublonSalle_articleCourtIssuDUnNomMalDesapostrophe_retourneFalse() {
     assertFalse(
@@ -197,10 +202,12 @@ class CorrespondanceSalleTest {
 
   // --- Containment partiel : garde-fou sur le nombre de tokens spécifiques (pas bruts) ---
 
-  // "Casino de Paris" ne conserve qu'un seul token spécifique ("paris") une fois "casino" retiré
-  // comme mot-type générique — ce token unique, un simple nom de ville, ne doit jamais suffire
-  // seul à faire matcher un lieu totalement sans rapport au seul motif qu'il contient aussi
-  // "paris" comme token (arrondissement/ville partagés par des dizaines de salles distinctes).
+  /**
+   * "Casino de Paris" ne conserve qu'un seul token spécifique ("paris") une fois "casino" retiré
+   * comme mot-type générique — ce token unique, un simple nom de ville, ne doit jamais suffire
+   * seul à faire matcher un lieu totalement sans rapport au seul motif qu'il contient aussi
+   * "paris" comme token (arrondissement/ville partagés par des dizaines de salles distinctes).
+   */
   @Test
   void estDoublonSalle_casinoDeParisEtTheatreSansRapportPartageantLeToken_paris_retourneFalse() {
     assertFalse(
@@ -231,9 +238,11 @@ class CorrespondanceSalleTest {
     assertFalse(CorrespondanceSalle.estDoublonSalle("casino de paris", "sunset sunside paris 01"));
   }
 
-  // Non-régression : le vrai Casino de Paris reste bien détecté comme doublon de lui-même via un
-  // autre critère (containment de caractères, critère 1) — le garde-fou ajouté ne doit affaiblir
-  // que le containment de tokens spécifiques, pas les autres critères.
+  /**
+   * Non-régression : le vrai Casino de Paris reste bien détecté comme doublon de lui-même via un
+   * autre critère (containment de caractères, critère 1) — le garde-fou ajouté ne doit affaiblir
+   * que le containment de tokens spécifiques, pas les autres critères.
+   */
   @Test
   void estDoublonSalle_casinoDeParisEtLuiMemeAvecSuffixeArrondissement_resteTrue() {
     assertTrue(CorrespondanceSalle.estDoublonSalle("casino de paris", "casino de paris paris 09"));
@@ -267,9 +276,8 @@ class CorrespondanceSalleTest {
 
   @Test
   void estDoublonSalle_containmentInterdit_prefixeStrictSansLocalisation_retourneFalse() {
-    // "la prade" (Pradines, salle réelle) est un préfixe strict de "la pradella" (une localité
-    // catalane sans rapport) : le containment de caractères seul ne doit plus suffire sans
-    // signal de localisation indépendant.
+    // "la prade" (Pradines) préfixe strict de "la pradella" (localité catalane)
+    // : le containment seul ne suffit pas sans localisation indépendante.
     assertFalse(CorrespondanceSalle.estDoublonSalle("la prade", "la pradella", false));
   }
 
@@ -304,9 +312,8 @@ class CorrespondanceSalleTest {
 
   @Test
   void estDoublonSalle_laSainteChapelleParis01EtSainteChapelle_containmentRestePositif() {
-    // le vrai match légitime (nom Eventim complet contenant le nom TM court) ne doit jamais être
-    // cassé par le retrait de "chapelle" des tokens spécifiques — passe par containment de
-    // caractères, testé avant tout calcul de tokens.
+    // Le vrai match légitime (nom Eventim contenant le nom TM court) passe par
+    // le containment de caractères, avant tout calcul de tokens.
     assertTrue(
         CorrespondanceSalle.estDoublonSalle("la sainte chapelle paris 01", "sainte chapelle"));
   }

@@ -40,9 +40,8 @@ public class CoherenceWikidataSalleService {
   private static final String SOURCE_LOG = "coherence-wikidata";
   private static final String CLE_WIKIDATA_ID = "wikidataId";
 
-  // Position Wikidata comparable aux lieux publiés : le contrôle de position
-  // (20 km) tranche ; les noms de communes signalaient à tort une agglomération
-  // (Le Pin Galant à Mérignac pour des concerts annoncés à Bordeaux).
+  // Position Wikidata comparée aux lieux publiés (contrôle à 20 km) : les noms
+  // de communes signalaient à tort une agglomération (Le Pin Galant, Mérignac).
   /* package-private : réutilisé par CorrectionsSallesWikidata. */
   static final String POSITION_COMPARABLE =
       "(s.origine_position = 'wikidata' AND EXISTS (SELECT 1 FROM salle_sources ss"
@@ -275,9 +274,11 @@ public class CoherenceWikidataSalleService {
         (rs, _) -> versSalleAEnrichir(rs));
   }
 
-  // Tout ce que l'administrateur doit voir pour juger : l'élément, les deux
-  // positions, et chaque lieu source avec son écart à l'élément (le lieu faux
-  // est celui qui s'en éloigne).
+  /**
+   * Tout ce que l'administrateur doit voir pour juger : l'élément, les deux
+   * positions, et chaque lieu source avec son écart à l'élément (le lieu faux
+   * est celui qui s'en éloigne).
+   */
   private Map<String, Object> detailsPositionDivergente(
       final SalleAEnrichir salle, final EnrichissementSalle element, final double ecart) {
     final Map<String, Object> details = new LinkedHashMap<>();

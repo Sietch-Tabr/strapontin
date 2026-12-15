@@ -78,9 +78,8 @@ class ChangelogServiceTest {
 
   @Test
   void marquerVue_utiliseUnUpsert_fonctionneSansLigneUserConfigPreexistante() {
-    // Un simple UPDATE ne ferait rien pour un utilisateur sans ligne user_config existante
-    // (compte tout juste créé, aucune préférence encore enregistrée) — vérifie que la requête
-    // reste bien un INSERT ... ON CONFLICT plutôt qu'une régression vers un UPDATE seul.
+    // Un simple UPDATE ne ferait rien sans ligne user_config existante : la
+    // requête doit rester un INSERT ... ON CONFLICT.
     service.marquerVue("u1", "2.6.4");
 
     verify(jdbc)

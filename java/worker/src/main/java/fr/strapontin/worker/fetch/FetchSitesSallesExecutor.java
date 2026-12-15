@@ -87,9 +87,8 @@ class FetchSitesSallesExecutor {
   private ResultatPersistance traiterSite(final SourceSiteSalle site) {
     final List<ConcertBrut> lus = site.lireProgrammation();
     final List<String> sallesDuSite = sallesDuSite(site.identifiantSite());
-    // Une page qui ne donne plus rien alors que la base connaît des concerts à
-    // venir est plus probablement une mise en page changée qu'un programme vidé :
-    // aucune absence n'est comptée.
+    // Page vide alors que la base connaît des concerts à venir : plutôt une
+    // mise en page changée qu'un programme vidé, aucune absence comptée.
     if (lus.isEmpty() && aDesConcertsAVenir(sallesDuSite)) {
       throw new IllegalStateException(
           "aucun concert lu alors que la base en connaît à venir : mise en page modifiée ?");
@@ -122,9 +121,11 @@ class FetchSitesSallesExecutor {
     return nombre != null && nombre > 0;
   }
 
-  // Les dates de mise à jour sont celles de la base : l'horloge de la JVM peut
-  // en différer de quelques millisecondes, et un concert tout juste écrit
-  // passerait pour non revu.
+  /**
+   * Les dates de mise à jour sont celles de la base : l'horloge de la JVM peut
+   * en différer de quelques millisecondes, et un concert tout juste écrit
+   * passerait pour non revu.
+   */
   private String horlogeDeLaBase() {
     return commun
         .obtenirJdbc()

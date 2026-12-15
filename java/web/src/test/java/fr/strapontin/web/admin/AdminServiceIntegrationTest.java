@@ -26,18 +26,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Test d'intégration de {@link AdminService} avec PostgreSQL réel (Testcontainers).
- *
- * <p>Les tests mockés de {@code AdminServiceTest} ne peuvent pas reproduire l'épuisement du pool
- * HikariCP documenté en v2.6.4 (jdbc mocké, aucune vraie transaction) : ce test vérifie avec une
- * vraie connexion que le garde-fou rejette la combinaison nom/email + rétrogradation avant toute
- * écriture, et que la rétrogradation seule s'applique normalement.
- *
- * <p>Pas de {@code @SpringBootTest} : {@link AdminService} et {@link AdminRevocationService} sont
- * construits manuellement (cette dernière avec une vraie connexion, comme le permet son injection
- * {@code self} par setter, prévue pour les tests hors contexte Spring, pour que la révocation
- * différée écrive réellement en base), DataSource/Flyway montés à la main pour éviter la complexité
- * d'un contexte web complet (sécurité, sessions JDBC, etc.) non nécessaire pour ce test ciblé.
+ * Test d'intégration de {@link AdminService} avec PostgreSQL réel. Les tests
+ * mockés ne reproduisent pas l'épuisement du pool HikariCP : celui-ci vérifie
+ * que nom/email combiné à une rétrogradation est rejeté avant toute écriture.
  *
  * @since 2.7.0
  * @author Kwaite
@@ -87,10 +78,12 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
         Map.of("id", id, "email", id + "@test.fr"));
   }
 
-  // combiner nom/email + rétrogradation imbriquerait initierRevocationAdminTransactionnel
-  // (REQUIRES_NEW + SERIALIZABLE) dans la transaction déjà ouverte de modifierUtilisateur —
-  // risque d'épuisement du pool HikariCP (incident v2.6.4). Vérifie avec une vraie connexion
-  // qu'aucune écriture n'a lieu (ni le nom, ni le rôle) lorsque la combinaison est rejetée.
+  /**
+   * combiner nom/email + rétrogradation imbriquerait initierRevocationAdminTransactionnel
+   * (REQUIRES_NEW + SERIALIZABLE) dans la transaction déjà ouverte de modifierUtilisateur —
+   * risque d'épuisement du pool HikariCP (incident v2.6.4). Vérifie avec une vraie connexion
+   * qu'aucune écriture n'a lieu (ni le nom, ni le rôle) lorsque la combinaison est rejetée.
+   */
   @Test
   void modifierUtilisateur_nomEtRetrogradationCombines_rejetteSansEcrireEnBase() {
     insererAdmin("admin1");

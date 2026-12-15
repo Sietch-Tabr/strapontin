@@ -193,9 +193,11 @@ class CoherenceWikidataSalleServiceIntegrationTest extends AbstractWorkerIntegra
             String.class));
   }
 
-  // Le Pin Galant (Mérignac) : position Wikidata confirmée par son lieu, le contrôle de position
-  // tranche ; la commune « Mérignac » face à des concerts annoncés à Bordeaux était un faux
-  // positif.
+  /**
+   * Le Pin Galant (Mérignac) : position Wikidata confirmée par son lieu, le contrôle de position
+   * tranche ; la commune « Mérignac » face à des concerts annoncés à Bordeaux était un faux
+   * positif.
+   */
   @Test
   @SuppressWarnings("unchecked")
   void verifier_positionWikidataConfirmeeParUnLieu_nEstPlusControleeParCommune() {

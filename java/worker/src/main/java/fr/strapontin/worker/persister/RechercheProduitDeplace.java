@@ -34,10 +34,8 @@ final class RechercheProduitDeplace {
     this.jdbc = jdbc;
   }
 
-  // Le produit Eventim est l'identité de la fiche : un produit dont la date ou
-  // l'heure change reste sur sa fiche. Seul un produit unique du lot (jamais
-  // une série de séances), porté par une seule fiche de la salle et qu'aucun
-  // cycle récent n'a revue (l'ancienne date n'est plus publiée), est déplacé.
+  // Le produit Eventim fait l'identité de la fiche : seul un produit unique du
+  // lot, sur une seule fiche non revue récemment, est déplacé.
   /* package-private : appelé par RechercheEvenementExistant (même package). */
   UUID chercher(final ValeurConcert concert) {
     final Optional<String> produit =

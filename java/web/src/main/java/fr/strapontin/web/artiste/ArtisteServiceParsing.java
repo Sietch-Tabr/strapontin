@@ -63,10 +63,8 @@ final class ArtisteServiceParsing {
           continue;
         }
         final String description = (String) item.get("description");
-        // Description absente : on ne peut ni confirmer ni exclure — on garde
-        // plutôt que de priver l'utilisateur d'un résultat potentiellement
-        // pertinent (simple suggestion, l'utilisateur reste seul décideur au
-        // clic).
+        // Description absente : ni confirmé ni exclu, on garde le résultat
+        // (simple suggestion, l'utilisateur décide au clic).
         if (description != null && !MOTS_CLES_ARTISTE.matcher(description).find()) {
           continue;
         }

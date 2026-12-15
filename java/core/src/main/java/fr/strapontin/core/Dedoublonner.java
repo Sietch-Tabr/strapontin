@@ -22,26 +22,31 @@ import java.util.Objects;
 public final class Dedoublonner {
 
   private static final double SEUIL_SIMILARITE = 0.85;
-  // Poids du score de richesse diacritique dans l'arbitrage du nom de salle
-  // retenu par fusionner — favorise une forme accentuée correcte ("Théâtre")
-  // sur une casse mixte sans accent.
+
+  /**
+   * Poids du score de richesse diacritique dans l'arbitrage du nom de salle
+   * retenu par fusionner — favorise une forme accentuée correcte ("Théâtre")
+   * sur une casse mixte sans accent.
+   */
   private static final int POIDS_DIACRITIQUES = 2;
+
   private static final String SANS_HEURE = "SANS_HEURE";
-  // Tolérance sous laquelle deux heures distinctes restent compatibles pour la
-  // fusion, très en dessous de tout écart matinée/soirée réel (toujours de
-  // l'ordre de l'heure).
-  // Taille d'un groupe ne contenant aucun doublon potentiel (rien à
-  // rapprocher).
+
+  /**
+   * Tolérance sous laquelle deux heures distinctes restent compatibles pour la
+   * fusion, très en dessous de tout écart matinée/soirée réel (toujours de
+   * l'ordre de l'heure).
+   * Taille d'un groupe ne contenant aucun doublon potentiel (rien à
+   * rapprocher).
+   */
   private static final int TAILLE_GROUPE_SANS_DOUBLON = 1;
 
   private Dedoublonner() {}
 
   private static ConcertEnrichi enrichir(final ConcertBrut concert) {
     final String salleNorm = Normalisation.normaliserTexte(concert.salle());
-    // Ville absente : repli sur salleNorm plutôt qu'une chaîne vide partagée
-    // par tous les concerts sans ville — deux concerts du même artiste le même
-    // jour, dans deux villes réellement différentes mais toutes deux non
-    // renseignées, ne fusionnent alors que s'ils partagent aussi la même salle.
+    // Ville absente : repli sur salleNorm plutôt qu'une chaîne vide commune,
+    // sinon deux villes inconnues distinctes fusionneraient sans salle commune.
     final String villeNorm =
         concert.ville() != null ? Normalisation.normaliserVille(concert.ville()) : salleNorm;
     return new ConcertEnrichi(
@@ -68,9 +73,11 @@ public final class Dedoublonner {
     return passeFallbackDateSalle(apresPasseFuzzy);
   }
 
-  // Passe 1 : exacte — (artiste_norm, date, heure, ville_norm). L'heure est
-  // incluse : sans elle, deux concerts réellement distincts (matinée + soirée,
-  // même artiste/date/ville) fusionnaient à tort dès cette première passe.
+  /**
+   * Passe 1 : exacte — (artiste_norm, date, heure, ville_norm). L'heure est
+   * incluse : sans elle, deux concerts réellement distincts (matinée + soirée,
+   * même artiste/date/ville) fusionnaient à tort dès cette première passe.
+   */
   private static List<ConcertEnrichi> passeExacte(final List<ConcertEnrichi> enrichis) {
     final Map<String, List<ConcertEnrichi>> groupes = new LinkedHashMap<>();
     for (final ConcertEnrichi c : enrichis) {
@@ -198,9 +205,11 @@ public final class Dedoublonner {
     return meilleur;
   }
 
-  // equalsIgnoreCase ne convient pas ici : le test porte sur chaque nom
-  // lui-même (déjà entièrement majuscule ou non), pas sur une comparaison
-  // insensible à la casse entre deux chaînes distinctes.
+  /**
+   * equalsIgnoreCase ne convient pas ici : le test porte sur chaque nom
+   * lui-même (déjà entièrement majuscule ou non), pas sur une comparaison
+   * insensible à la casse entre deux chaînes distinctes.
+   */
   private static ConcertEnrichi fusionner(final List<ConcertEnrichi> concerts) {
     final ConcertEnrichi gagnant =
         concerts.stream().reduce(Dedoublonner::choisirMeilleur).orElseThrow();
@@ -249,9 +258,8 @@ public final class Dedoublonner {
         + (concert.ville() != null ? 1 : 0)
         + (concert.dept() != null ? 1 : 0)
         + (concert.url() != null ? 1 : 0)
-        // Une source qui connaît le statut de vente (TM) ne doit jamais perdre
-        // cette information au profit d'une source qui ne le détermine pas
-        // (Eventim, toujours null) lors d'un départage par complétude.
+        // Le statut de vente connu (TM) ne doit pas être perdu au profit d'une
+        // source qui ne le détermine pas (Eventim, toujours null).
         + (concert.statut() != null ? 1 : 0);
   }
 }

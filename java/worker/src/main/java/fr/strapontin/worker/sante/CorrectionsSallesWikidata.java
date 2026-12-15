@@ -86,11 +86,8 @@ final class CorrectionsSallesWikidata {
     return posees;
   }
 
-  // La ville d'une salle vient de la première billetterie qui l'a créée. Quand
-  // Wikidata donne
-  // une autre commune du même département et que les concerts de la salle
-  // portent cette commune,
-  // c'est la commune réelle (Le Transbordeur : Villeurbanne, non Lyon).
+  // Ville issue de la première billetterie ; si Wikidata donne une autre
+  // commune du département que portent les concerts, c'est la vraie.
   /* package-private : appelé par CoherenceWikidataSalleService. */
   void corrigerVille(
       final SalleAEnrichir salle,
@@ -164,9 +161,8 @@ final class CorrectionsSallesWikidata {
             Map.of("qid", qid),
             String.class);
     jdbc.update(
-        // Coordonnées issues de la même entité (P625) : fausses aussi, et elles
-        // serviraient sinon à rattacher par proximité GPS des lieux sans
-        // rapport.
+        // Coordonnées de la même entité (P625) : fausses aussi, elles
+        // rattacheraient par proximité GPS des lieux sans rapport.
         "UPDATE salles SET wikidata_id = NULL, latitude = NULL, longitude = NULL,"
             + " origine_position = NULL"
             + " WHERE wikidata_id = :qid",

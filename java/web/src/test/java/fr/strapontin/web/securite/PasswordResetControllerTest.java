@@ -59,10 +59,11 @@ class PasswordResetControllerTest {
             Runnable::run);
   }
 
-  // --- reinitialiserMotDePasse ---
-  // token/motDePasse manquants ou trop courts : voir ResetPasswordRequestValidationTest
-  // (@Valid ne s'exerce pas sur un appel Java direct au contrôleur, seulement via Spring MVC).
-
+  /**
+   * --- reinitialiserMotDePasse ---
+   * token/motDePasse manquants ou trop courts : voir ResetPasswordRequestValidationTest
+   * (@Valid ne s'exerce pas sur un appel Java direct au contrôleur, seulement via Spring MVC).
+   */
   @Test
   void reinitialiserMotDePasse_identifiantTropCourt_leveErreurMetierDeLaRegleCommune() {
     final ErreurMetier erreur =

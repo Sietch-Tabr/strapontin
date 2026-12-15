@@ -213,10 +213,8 @@ public class AlignementCommuneSalles {
       signalements.cloreEntite(TYPE_SIGNALEMENT, id);
       return false;
     }
-    // Une position de billetterie est imprécise près d'une limite communale :
-    // si les concerts de la salle nomment sa ville actuelle et jamais la
-    // commune calculée, la ville est gardée, sauf si le code postal de la salle
-    // confirme la zone de la position.
+    // Position de billetterie imprécise près d'une limite communale : ville
+    // actuelle gardée si les concerts la nomment, sauf code postal contraire.
     final Set<String> villesDesConcerts = villesDesConcerts(id);
     if (!codePostalConfirme(salle, resultat)
         && villesDesConcerts.contains(Normalisation.normaliserTexte(ville))

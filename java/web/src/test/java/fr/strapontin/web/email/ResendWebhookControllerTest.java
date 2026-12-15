@@ -60,10 +60,12 @@ class ResendWebhookControllerTest {
     assertEquals(HttpStatus.UNAUTHORIZED, reponse.getStatusCode());
   }
 
-  // un svix-timestamp non numérique fait lever une NumberFormatException non enveloppée
-  // par le SDK resend-java (Webhooks.verify() appelle Long.parseLong sans try/catch interne).
-  // Avant, seul ResendException était intercepté — cette exception technique remontait donc
-  // en 500 (via GlobalExceptionHandler) plutôt qu'en 401, avec un warn logs_admin parasite.
+  /**
+   * un svix-timestamp non numérique fait lever une NumberFormatException non enveloppée
+   * par le SDK resend-java (Webhooks.verify() appelle Long.parseLong sans try/catch interne).
+   * Avant, seul ResendException était intercepté — cette exception technique remontait donc
+   * en 500 (via GlobalExceptionHandler) plutôt qu'en 401, avec un warn logs_admin parasite.
+   */
   @Test
   void recevoirEvenement_svixTimestampNonNumerique_retourne401PasUne500() {
     when(configService.lireConfig("RESEND_WEBHOOK_SECRET"))

@@ -18,9 +18,8 @@ import java.util.Objects;
  */
 public record NomAppareil(String navigateur, String systeme, Mode mode) {
 
-  // Source unique du nom affiché (email, sessions, abonnements push) et de
-  // l'alerte de nouvel appareil. Limites connues : un iPad récent se présente
-  // comme un Mac, Windows 10 et 11 se confondent ; aucun modèle d'appareil.
+  // Source unique du nom d'appareil (email, sessions, push) et de l'alerte de
+  // nouvel appareil. Limites : un iPad récent passe pour un Mac.
 
   /** Mode d'affichage, connu du seul client (même {@code User-Agent}). */
   public enum Mode {

@@ -27,9 +27,11 @@ import tools.jackson.databind.ObjectMapper;
  */
 class SalleRechercheTicketmasterServiceTest {
 
-  // Ticketmaster est aussi appelé directement par le worker (processus indépendant) : sans passer
-  // par le cadenceur partagé avant l'appel HTTP, les deux processus ne peuvent pas coordonner leur
-  // rythme d'appel et le rate-limit TM (Spike Arrest) reste exposé.
+  /**
+   * Ticketmaster est aussi appelé directement par le worker (processus indépendant) : sans passer
+   * par le cadenceur partagé avant l'appel HTTP, les deux processus ne peuvent pas coordonner leur
+   * rythme d'appel et le rate-limit TM (Spike Arrest) reste exposé.
+   */
   @Test
   void rechercher_cleConfiguree_attendLeCadenceurAvantLAppelHttp() {
     final ConfigService configService = mock(ConfigService.class);

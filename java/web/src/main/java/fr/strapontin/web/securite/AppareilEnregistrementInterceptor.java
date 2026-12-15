@@ -27,9 +27,11 @@ public class AppareilEnregistrementInterceptor implements HandlerInterceptor {
 
   private static final String ATTRIBUT_DEJA_ENREGISTRE = "appareilEnregistre";
 
-  // Les appels parallèles de la première page après connexion voient tous
-  // l'attribut absent : seul le premier enregistre, sinon chacun réinsère
-  // l'attribut de session (clé dupliquée) et l'alerte part plusieurs fois.
+  /**
+   * Les appels parallèles de la première page après connexion voient tous
+   * l'attribut absent : seul le premier enregistre, sinon chacun réinsère
+   * l'attribut de session (clé dupliquée) et l'alerte part plusieurs fois.
+   */
   private final Cache<String, Boolean> enregistrementsEnCours =
       Caffeine.newBuilder().expireAfterWrite(Duration.ofMinutes(1)).maximumSize(10_000).build();
 

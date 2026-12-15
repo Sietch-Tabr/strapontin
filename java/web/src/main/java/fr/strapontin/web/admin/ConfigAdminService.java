@@ -52,10 +52,14 @@ public class ConfigAdminService {
   private static final Pattern FORMAT_RESEND_KEY = Pattern.compile("^re_[A-Za-z0-9_-]{10,}$");
   private static final Pattern FORMAT_WEBHOOK_SECRET =
       Pattern.compile("^whsec_[A-Za-z0-9+/=]{16,}$");
-  // Base64 URL-safe sans padding d'une clé EC P-256 : 65 octets (point non
-  // compressé, clé publique) ou 32 octets (scalaire, clé privée) — voir
-  // VapidService.genererVapid().
+
+  /**
+   * Base64 URL-safe sans padding d'une clé EC P-256 : 65 octets (point non
+   * compressé, clé publique) ou 32 octets (scalaire, clé privée) — voir
+   * VapidService.genererVapid().
+   */
   private static final Pattern FORMAT_VAPID_PUBLIC_KEY = Pattern.compile("^[A-Za-z0-9_-]{87}$");
+
   private static final Pattern FORMAT_VAPID_PRIVATE_KEY = Pattern.compile("^[A-Za-z0-9_-]{43}$");
 
   private static final Map<String, FormatAttendu> FORMATS_CONFIG =

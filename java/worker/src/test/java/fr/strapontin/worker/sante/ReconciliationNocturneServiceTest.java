@@ -421,9 +421,11 @@ class ReconciliationNocturneServiceTest {
         .inserer(eq("warn"), eq("reconciliation-nocturne"), contains("nom TM incohérent"), any());
   }
 
-  // un nom TM divergent qui correspond en réalité à un alias Wikidata déjà connu de l'artiste
-  // (nom de scène) est pré-accepté automatiquement, sans jamais poser necessite_intervention_le
-  // ni journaliser de warn — équivalent à une acceptation manuelle admin déjà faite.
+  /**
+   * un nom TM divergent qui correspond en réalité à un alias Wikidata déjà connu de l'artiste
+   * (nom de scène) est pré-accepté automatiquement, sans jamais poser necessite_intervention_le
+   * ni journaliser de warn — équivalent à une acceptation manuelle admin déjà faite.
+   */
   @Test
   void executer_nomTMCorrespondAUnAliasWikidataConnu_preAcceptesSansSignalement() {
     final UUID artisteId = UUID.randomUUID();

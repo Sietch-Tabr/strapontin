@@ -93,9 +93,11 @@ class FetchArtistesBatchExecutorTest {
         commun);
   }
 
-  // Une panne réseau (DNS, I/O) absorbée en profondeur par fetchParLotsAttractionIds ne
-  // doit plus être un échec silencieux — remonterEchecsLots doit recevoir le lot en échec pour
-  // que RetryLotsService puisse effectivement se déclencher.
+  /**
+   * Une panne réseau (DNS, I/O) absorbée en profondeur par fetchParLotsAttractionIds ne
+   * doit plus être un échec silencieux — remonterEchecsLots doit recevoir le lot en échec pour
+   * que RetryLotsService puisse effectivement se déclencher.
+   */
   @Test
   void executer_pannedReseauSurFetchTM_remonteLeLotEnEchec() throws Exception {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
@@ -116,9 +118,11 @@ class FetchArtistesBatchExecutorTest {
             eq(List.of("a1")));
   }
 
-  // Contre-épreuve : un échec applicatif (pas une IOException, ex. réponse HTTP mappée en
-  // exception métier) ne doit pas déclencher le retry réseau — seul un vrai problème réseau
-  // justifie la remontée à RetryLotsService.
+  /**
+   * Contre-épreuve : un échec applicatif (pas une IOException, ex. réponse HTTP mappée en
+   * exception métier) ne doit pas déclencher le retry réseau — seul un vrai problème réseau
+   * justifie la remontée à RetryLotsService.
+   */
   @Test
   void executer_echecApplicatifSurFetchTM_neRemontePasLeLotEnEchec() throws Exception {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);

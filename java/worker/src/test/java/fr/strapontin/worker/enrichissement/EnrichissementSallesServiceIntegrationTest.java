@@ -29,12 +29,12 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
- * Tests d'intégration de [EnrichissementSallesService] avec PostgreSQL réel (Testcontainers) —
- * couvre spécifiquement la rotation hebdomadaire par {@code jour_batch}, qui ne peut être vérifiée
- * qu'avec une vraie base (l'expression SQL {@code EXTRACT(ISODOW FROM CURRENT_DATE)} n'est jamais
- * évaluée avec un {@code NamedParameterJdbcTemplate} mocké).
+ * Tests d'intégration de [EnrichissementSallesService] avec PostgreSQL réel (Testcontainers), pour
+ * la rotation hebdomadaire par {@code jour_batch} : {@code EXTRACT(ISODOW FROM CURRENT_DATE)} n'est
+ * jamais évalué avec un template mocké.
  *
  * @since 2.7.3
+ *
  * @author Kwaite
  */
 class EnrichissementSallesServiceIntegrationTest extends AbstractWorkerIntegrationTest {
@@ -134,9 +134,11 @@ class EnrichissementSallesServiceIntegrationTest extends AbstractWorkerIntegrati
     verify(nominatimSalleSource, org.mockito.Mockito.never()).enrichirLot(any());
   }
 
-  // Salles.dept n'est jamais mis à jour après création — une salle candidate sans dept
-  // connu doit hériter du département d'un concert déjà rattaché, seul signal de localisation
-  // disponible pour écarter un homonyme Wikidata d'une autre ville.
+  /**
+   * Salles.dept n'est jamais mis à jour après création — une salle candidate sans dept
+   * connu doit hériter du département d'un concert déjà rattaché, seul signal de localisation
+   * disponible pour écarter un homonyme Wikidata d'une autre ville.
+   */
   @Test
   @SuppressWarnings("unchecked")
   void enrichir_salleSansDeptAvecConcertRattache_heriteDuDeptDuConcert() {

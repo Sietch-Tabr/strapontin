@@ -42,10 +42,12 @@ class ReconciliateurArtistesTest {
         .construire();
   }
 
-  // Cas réel documenté (wiki Sources-de-données) : "krash karma" / "krashkarma" donnent un Jaro
-  // ≈ 0.97 ≥ 0.95 (doublon flou). Sans ORDER BY sur la requête source, le candidat flou peut
-  // apparaître avant le candidat exact dans le result set — avant, la boucle s'arrêtait sur
-  // le premier match flou trouvé, ratant le candidat exact plus loin dans la même liste.
+  /**
+   * Cas réel documenté (wiki Sources-de-données) : "krash karma" / "krashkarma" donnent un Jaro
+   * ≈ 0.97 ≥ 0.95 (doublon flou). Sans ORDER BY sur la requête source, le candidat flou peut
+   * apparaître avant le candidat exact dans le result set — avant, la boucle s'arrêtait sur
+   * le premier match flou trouvé, ratant le candidat exact plus loin dans la même liste.
+   */
   @Test
   void reconcilierArtistes_candidatFlouAvantCandidatExact_prioriseLexact() {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);

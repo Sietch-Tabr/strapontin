@@ -388,9 +388,11 @@ class EnrichissementSallesServiceTest {
                 params -> "Nom Un".equals(params.get("nomAffiche"))));
   }
 
-  // Régression : persister uniquement à la toute fin perdrait tout le travail déjà résolu en cas
-  // d'interruption (redéploiement, crash) avant la fin du cycle — la persistance doit avoir lieu
-  // lot par lot, pas en un seul bloc final après appel de toutes les sources.
+  /**
+   * Régression : persister uniquement à la toute fin perdrait tout le travail déjà résolu en cas
+   * d'interruption (redéploiement, crash) avant la fin du cycle — la persistance doit avoir lieu
+   * lot par lot, pas en un seul bloc final après appel de toutes les sources.
+   */
   @Test
   void enrichir_plusDeCandidatsQueLaTailleDeLot_persisteParLotAvantLeLotSuivant() {
     final List<SalleAEnrichir> candidats = new ArrayList<>();
@@ -433,11 +435,13 @@ class EnrichissementSallesServiceTest {
     ordre.verify(jdbc, times(5)).update(anyString(), anyMap());
   }
 
-  // Régression prod (2 juillet 2026, cycle 06h25) : deux salles distinctes matchées sur le même
-  // wikidataId ont fait remonter une DuplicateKeyException (idx_salles_wikidata_id) qui a tué tout
-  // le cycle de réconciliation nocturne avant le traitement des lots suivants. Le conflit doit être
-  // isolé à la salle concernée, loggé, et ne jamais interrompre le reste du lot ni les lots
-  // suivants.
+  /**
+   * Régression prod (2 juillet 2026, cycle 06h25) : deux salles distinctes matchées sur le même
+   * wikidataId ont fait remonter une DuplicateKeyException (idx_salles_wikidata_id) qui a tué tout
+   * le cycle de réconciliation nocturne avant le traitement des lots suivants. Le conflit doit être
+   * isolé à la salle concernée, loggé, et ne jamais interrompre le reste du lot ni les lots
+   * suivants.
+   */
   @Test
   void enrichir_wikidataIdDejaAttribueAUneAutreSalle_loggeLeConflitEtContinueLesAutresSalles() {
     final UUID salleEnConflit = UUID.randomUUID();
@@ -671,10 +675,12 @@ class EnrichissementSallesServiceTest {
         .signaler(eq("collision_wikidata_salle"), eq("salle"), eq(salleId), anyString(), any());
   }
 
-  // bilan de panne absent jusqu'ici sur les sources d'enrichissement — panne d'une source publique
-  // de
-  // 3+ mois jamais remontée dans logs_admin. Panne totale (3 appels, 3 erreurs) doit escalader en
-  // niveau error.
+  /**
+   * bilan de panne absent jusqu'ici sur les sources d'enrichissement — panne d'une source publique
+   * de
+   * 3+ mois jamais remontée dans logs_admin. Panne totale (3 appels, 3 erreurs) doit escalader en
+   * niveau error.
+   */
   @Test
   void enrichir_sourceAvecBilanFetchPanneTotale_loggeErreurDansLogsAdmin() {
     final UUID salleId = UUID.randomUUID();
@@ -775,9 +781,11 @@ class EnrichissementSallesServiceTest {
             eq(java.util.Map.of("wikidataId", "Q4724424", "ecartMetres", 4200L)));
   }
 
-  // le streak de chronicité (persisté dans app_config) doit survivre entre deux cycles
-  // enrichir() distincts sur la même instance — un taux d'échec élevé répété à chaque
-  // nuit doit finir par être qualifié de chronique, pas traité comme un warn isolé à chaque fois.
+  /**
+   * le streak de chronicité (persisté dans app_config) doit survivre entre deux cycles
+   * enrichir() distincts sur la même instance — un taux d'échec élevé répété à chaque
+   * nuit doit finir par être qualifié de chronique, pas traité comme un warn isolé à chaque fois.
+   */
   @Test
   void enrichir_echecSourcePersistantSurTroisCycles_qualifieLeMessageDeChronique() {
     final UUID salleId = UUID.randomUUID();

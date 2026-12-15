@@ -266,12 +266,14 @@ class NotificationPushDigestService {
     return nbEnvoyes;
   }
 
-  // url en chemin relatif (pas préfixé par baseUrl) — les listeners du service
-  // worker (main.js/App.vue) passent cette valeur telle quelle à router.push(),
-  // qui ne matche aucune route déclarée avec un schéma https:// en préfixe si
-  // PUBLIC_BASE_URL est configurée (navigation muette au lieu du scroll/anchor
-  // visé). icon reste préfixé par baseUrl (ou relatif si absente), résolu par
-  // le service worker contre sa propre origine dans les deux cas.
+  /**
+   * url en chemin relatif (pas préfixé par baseUrl) — les listeners du service
+   * worker (main.js/App.vue) passent cette valeur telle quelle à router.push(),
+   * qui ne matche aucune route déclarée avec un schéma https:// en préfixe si
+   * PUBLIC_BASE_URL est configurée (navigation muette au lieu du scroll/anchor
+   * visé). icon reste préfixé par baseUrl (ou relatif si absente), résolu par
+   * le service worker contre sa propre origine dans les deux cas.
+   */
   private static String construirePayloadPush(
       final List<NotificationDigestService.ConcertNotif> concerts, final String baseUrl) {
     final NotificationDigestService.ConcertNotif premier = concerts.get(0);

@@ -143,9 +143,8 @@ class MatchesNonNotifiesLoader {
             .formatted(StatutNotification.SQL_STATUT_ANNONCE),
         new MapSqlParameterSource()
             .addValue("userId", userId)
-            // pgjdbc n'infère pas le type SQL d'un java.time.Instant nu en
-            // paramètre de bind — OffsetDateTime est le seul type JSR-310
-            // supporté automatiquement en écriture.
+            // pgjdbc n'infère pas le type d'un Instant nu en bind : seul
+            // OffsetDateTime est géré automatiquement en écriture.
             .addValue("maintenant", Instant.now().atOffset(java.time.ZoneOffset.UTC))
             .addValue("concertIds", concertIds.stream().map(UUID::fromString).distinct().toList()));
   }

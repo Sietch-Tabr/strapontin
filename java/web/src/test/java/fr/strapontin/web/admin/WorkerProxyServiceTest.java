@@ -66,9 +66,11 @@ class WorkerProxyServiceTest {
     assertEquals(503, resultat.statutHttp());
   }
 
-  // distingue le job inconnu (400 renvoyé par le worker → erreur cliente) d'une vraie
-  // panne interne worker (autre code d'erreur → 502) — auparavant les deux étaient noyés dans un
-  // message unique masquant la cause réelle.
+  /**
+   * distingue le job inconnu (400 renvoyé par le worker → erreur cliente) d'une vraie
+   * panne interne worker (autre code d'erreur → 502) — auparavant les deux étaient noyés dans un
+   * message unique masquant la cause réelle.
+   */
   @Test
   void relancerJob_workerRepond400_retourneJobInconnuAvecStatut400() {
     final RestClient restClient = mock(RestClient.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);

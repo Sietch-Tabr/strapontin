@@ -147,9 +147,8 @@ public class DeriveVolumeFetchService {
         ORDER BY exec_le DESC
         LIMIT :limite
         """,
-        // pgjdbc n'infère pas le type SQL d'un java.time.Instant nu en
-        // paramètre de bind — OffsetDateTime est le seul type JSR-310 supporté
-        // automatiquement en écriture par le driver.
+        // pgjdbc n'infère pas le type d'un Instant nu en bind : OffsetDateTime
+        // est le seul type JSR-310 géré automatiquement en écriture.
         Map.of(
             "typeJob",
             typeJob,

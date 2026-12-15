@@ -50,9 +50,8 @@ class NotificationDigestServiceTest {
           java.time.Instant.parse("2026-10-17T12:00:00Z"), java.time.ZoneOffset.UTC);
 
   static {
-    // Le provider BouncyCastle est normalement enregistré par WorkerApplication#main au
-    // démarrage réel — jamais exécuté dans ce test unitaire pur, alors que la construction
-    // réelle d'un Notification (chemin nominal push) en a besoin pour parser p256dh.
+    // BouncyCastle est enregistré par WorkerApplication#main, absent de ce test
+    // : un vrai Notification en a besoin pour parser p256dh.
     FournisseurBouncyCastle.garantir();
   }
 
@@ -286,10 +285,12 @@ class NotificationDigestServiceTest {
         "L'URL push d'un concert de salle doit pointer vers /spectacles?source=salles");
   }
 
-  // l'URL absolue (préfixée par baseUrl) cassait router.push côté service worker — les
-  // listeners main.js/App.vue passent l'URL telle quelle, qui ne matche aucune route déclarée
-  // avec un schéma https:// en préfixe. icon reste préfixé par baseUrl (résolu par le SW dans les
-  // deux cas), seule url doit désormais être un chemin relatif.
+  /**
+   * l'URL absolue (préfixée par baseUrl) cassait router.push côté service worker — les
+   * listeners main.js/App.vue passent l'URL telle quelle, qui ne matche aucune route déclarée
+   * avec un schéma https:// en préfixe. icon reste préfixé par baseUrl (résolu par le SW dans les
+   * deux cas), seule url doit désormais être un chemin relatif.
+   */
   @Test
   void construirePayloadPush_urlEstRelativeMemeAvecBaseUrlConfiguree() throws Exception {
     final var concert =
@@ -723,9 +724,8 @@ class NotificationDigestServiceTest {
     final Map<String, Object> abonnement = new HashMap<>();
     abonnement.put("id", 1);
     abonnement.put("endpoint", "https://fcm.googleapis.com/fcm/send/abonnement-xyz");
-    // Vraie clé publique EC P-256 (point non compressé, base64url) — le constructeur
-    // Notification(Subscription, String) parse réellement p256dh en ECPublicKey, une valeur
-    // arbitraire lève InvalidKeySpecException avant même l'appel à pushService.send().
+    // Vraie clé publique EC P-256 (non compressée, base64url) : Notification
+    // parse p256dh, une valeur arbitraire lève avant send().
     abonnement.put(
         "p256dh",
         "BPKi4XnOYaPYQWcKZsUfMxTQZV0JyJA-zx65BGYqeHJ8KDlO2AL5lhoFUCXC1iFMUlTzt_sgos9GiYMxFEgCDQE");

@@ -122,9 +122,8 @@ final class ResolveurSallePosition {
     }
     final List<Map<String, Object>> lignes =
         jdbc.queryForList(
-            // Position fiable seulement : tirée des lieux publiés, ou Wikidata
-            // confirmée par un lieu positionné. Un géocodage du nom ou un
-            // élément Wikidata homonyme écartait la bonne salle du département.
+            // Position fiable seulement (lieux publiés, ou Wikidata confirmée
+            // par un lieu positionné) : un homonyme écartait la bonne salle.
             """
             SELECT latitude, longitude, nom_norm, concat_ws(' ', ville, nom) AS contexte FROM salles s
             WHERE s.id = CAST(:id AS uuid) AND s.latitude IS NOT NULL AND s.longitude IS NOT NULL
@@ -152,10 +151,12 @@ final class ResolveurSallePosition {
                 (String) lignes.get(0).get("contexte"));
   }
 
-  // Deux codes postaux connus et différents désignent deux lieux : un nom
-  // contenu dans un autre (« dome » dans « vendome ») ne suffit pas. Un nom
-  // identique est gardé, les billetteries divergeant parfois sur le code postal
-  // d'un même lieu.
+  /**
+   * Deux codes postaux connus et différents désignent deux lieux : un nom
+   * contenu dans un autre (« dome » dans « vendome ») ne suffit pas. Un nom
+   * identique est gardé, les billetteries divergeant parfois sur le code postal
+   * d'un même lieu.
+   */
   private boolean codePostalDifferent(
       final UUID salleId, final String nom, final PositionLieu position) {
     if (position.codePostal() == null) {

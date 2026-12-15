@@ -53,10 +53,8 @@ class SalleServiceTest {
     logAdminService = mock(LogAdminService.class);
     salleRechercheNominatimService = mock(SalleRechercheNominatimService.class);
     salleRechercheTicketmasterService = mock(SalleRechercheTicketmasterService.class);
-    // stubé pour lever une exception nommée et réaliste (worker injoignable) plutôt que de
-    // laisser post() non stubé retourner null — une NPE accidentelle dans le fire-and-forget de
-    // WorkerTriggerUtils.declencherWorkerAsync serait sinon indistinguable d'un vrai bug au
-    // premier coup d'œil dans les logs de test.
+    // Exception nommée (worker injoignable) plutôt qu'un post() non stubé qui
+    // retourne null, indiscernable d'un vrai bug dans les logs.
     final RestClient restClient = mock(RestClient.class);
     when(restClient.post()).thenThrow(new RuntimeException("worker injoignable"));
     salleService =
@@ -82,10 +80,12 @@ class SalleServiceTest {
     verify(salleRepository).ajouterPourUtilisateur("u1", nouvelUuid);
   }
 
-  // Régression : une salle déjà présente sous un nom incluant un suffixe descriptif absent côté
-  // Wikidata/référentiel ne doit pas créer un second UUID (cas réel : "Zenith Paris - la
-  // Villette" côté TM/Eventim vs "Zénith Paris" en référentiel) — même algorithme flou que
-  // ReconciliateurSalles côté worker et WikidataSalleSource côté enrichissement.
+  /**
+   * Régression : une salle déjà présente sous un nom incluant un suffixe descriptif absent côté
+   * Wikidata/référentiel ne doit pas créer un second UUID (cas réel : "Zenith Paris - la
+   * Villette" côté TM/Eventim vs "Zénith Paris" en référentiel) — même algorithme flou que
+   * ReconciliateurSalles côté worker et WikidataSalleSource côté enrichissement.
+   */
   @Test
   void ajouter_variantFlouDejaPresente_reutiliseSalleExistanteSansUpsert() {
     final UUID salleExistante = UUID.randomUUID();
@@ -310,10 +310,12 @@ class SalleServiceTest {
         SalleService.normaliserSalleCle("BATACLAN"), SalleService.normaliserSalleCle("bataclan"));
   }
 
-  // Nominatim et Ticketmaster partent en parallèle dès que la recherche en base ne suffit pas —
-  // un enchaînement séquentiel (Nominatim puis Ticketmaster seulement si toujours insuffisant)
-  // pouvait approcher la somme des deux timeouts réseau dans le pire cas, constaté en E2E
-  // (mobile-safari).
+  /**
+   * Nominatim et Ticketmaster partent en parallèle dès que la recherche en base ne suffit pas —
+   * un enchaînement séquentiel (Nominatim puis Ticketmaster seulement si toujours insuffisant)
+   * pouvait approcher la somme des deux timeouts réseau dans le pire cas, constaté en E2E
+   * (mobile-safari).
+   */
   @Test
   void lister_baseInsuffisante_appelleNominatimEtTM() {
     when(salleRepository.listerPourUtilisateur("user1")).thenReturn(List.of());
@@ -329,10 +331,12 @@ class SalleServiceTest {
     verify(salleRechercheTicketmasterService).rechercher("Bataclan");
   }
 
-  // Avant le passage en parallèle, Ticketmaster n'était interrogé que si Nominatim seul ne
-  // suffisait pas (< 2 résultats) — désormais les deux partent ensemble dès que la recherche en
-  // base seule est insuffisante, Ticketmaster est donc appelé même si Nominatim seul atteint
-  // déjà le seuil.
+  /**
+   * Avant le passage en parallèle, Ticketmaster n'était interrogé que si Nominatim seul ne
+   * suffisait pas (< 2 résultats) — désormais les deux partent ensemble dès que la recherche en
+   * base seule est insuffisante, Ticketmaster est donc appelé même si Nominatim seul atteint
+   * déjà le seuil.
+   */
   @Test
   void lister_nominatimSeulAtteintLeSeuil_appelleQuandMemeTMEnParallele() {
     when(salleRepository.listerPourUtilisateur("user1")).thenReturn(List.of());

@@ -85,10 +85,12 @@ class PushServiceTest {
     verify(logAdminService).logAdmin(eq("info"), eq("push"), anyString(), anyMap());
   }
 
-  // le cap de 10 abonnements doit être respecté même si le COUNT et l'INSERT sont deux
-  // requêtes distinctes — la vérification passe par une transaction SERIALIZABLE dédiée
-  // (abonnerTransactionnel), pas testable directement ici (pas de vrai gestionnaire de
-  // transactions en test unitaire), mais le comportement observable (rejet au cap) est vérifié.
+  /**
+   * le cap de 10 abonnements doit être respecté même si le COUNT et l'INSERT sont deux
+   * requêtes distinctes — la vérification passe par une transaction SERIALIZABLE dédiée
+   * (abonnerTransactionnel), pas testable directement ici (pas de vrai gestionnaire de
+   * transactions en test unitaire), mais le comportement observable (rejet au cap) est vérifié.
+   */
   @Test
   void abonner_capAtteint_leveErreurMetier429SansInserer() {
     when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(10);

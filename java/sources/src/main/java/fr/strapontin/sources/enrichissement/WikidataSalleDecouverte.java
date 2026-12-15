@@ -39,24 +39,23 @@ final class WikidataSalleDecouverte {
 
   private static final Pattern PONCTUATION_FINALE = Pattern.compile("[\\p{Punct}\\s]+$");
 
-  // Nombre minimal de tokens significatifs cibles pour appliquer le containment
-  // asymétrique évite qu'un nom d'un seul mot ("galaxie") soit considéré
-  // contenu dans n'importe quel candidat plus long au seul motif qu'il partage
-  // ce mot.
+  /**
+   * Nombre minimal de tokens significatifs cibles pour appliquer le containment
+   * asymétrique évite qu'un nom d'un seul mot ("galaxie") soit considéré
+   * contenu dans n'importe quel candidat plus long au seul motif qu'il partage
+   * ce mot.
+   */
   private static final int TAILLE_MIN_TOKENS_CONTAINMENT = 2;
+
   private static final int NB_CANDIDATS_RECHERCHE = 20;
 
-  // Types Wikidata (P31) structurellement incompatibles avec un lieu de
-  // spectacle : gare (Q3455524), arrêt de tram (Q6465), commune française
-  // (Q484170), gare ferroviaire (Q55488), arrêt de transport en commun
-  // (Q2175765), bar (Q187456), restaurant (Q11707), quotidien régional
-  // (Q1002697), journal (Q11032), arrondissement municipal (Q702842, ex.
-  // "13e arrondissement de Paris" retenu pour "Le 13e Art") — un candidat de
-  // l'un de ces types est nécessairement une fausse correspondance, quel que
-  // soit son score de similarité de nom. Exposée pour permettre à
-  // {@code CoherenceWikidataSalleService} de revalider les {@code wikidata_id}
-  // déjà stockés contre ces mêmes types (garde-fou introduit après coup ne
-  // s'appliquant pas rétroactivement aux découvertes antérieures).
+  /**
+   * Types Wikidata (P31) incompatibles avec un lieu de spectacle (gare, arrêt,
+   * commune, bar, restaurant, journal, arrondissement municipal...) : tout
+   * candidat de ces types est une fausse correspondance. Exposée pour que
+   * {@code CoherenceWikidataSalleService} revalide les {@code wikidata_id} déjà
+   * stockés.
+   */
   /* package-private : réutilisé par WikidataSalleSource (même package). */
   static final Set<String> TYPES_EXCLUS =
       Set.of(
@@ -79,9 +78,8 @@ final class WikidataSalleDecouverte {
           // Bâtiment ou structure détruit : l'ancien site, pas le lieu actuel.
           "Q19860854");
 
-  // Une œuvre d'art visuelle (sculpture, statue, peinture) n'est jamais un
-  // lieu de spectacle. La classe et ses sous-classes sont écartées
-  // (P31/P279*) : un monument, un théâtre ou une église n'en font pas partie.
+  // Une œuvre d'art visuelle (sculpture, statue, peinture) n'est jamais un lieu
+  // de spectacle : classe et sous-classes écartées (P31/P279*).
   /* package-private : réutilisé par WikidataSalleSource (même package). */
   static final String CLASSE_OEUVRE_VISUELLE = "Q4502142";
 
@@ -126,13 +124,12 @@ final class WikidataSalleDecouverte {
     return decouvrirSansDernierMot(salle);
   }
 
-  // la recherche mwapi:search échoue quasi systématiquement dès que le nom
-  // Strapontin porte un suffixe de sous-salle/qualificatif ("Zenith Toulouse
-  // Metropole" → 0 résultat, "Zenith de Toulouse" trouvé immédiatement), alors
-  // que l'entité existe bien sur Wikidata — l'échec se produit dans l'appel
-  // mwapi, avant même la comparaison des candidats. La validation du candidat
-  // reste faite contre salle.nomNorm() (nom complet), inchangée — seule la
-  // requête de recherche envoyée à Wikidata utilise le nom tronqué.
+  /**
+   * La recherche mwapi échoue dès que le nom porte un suffixe de sous-salle
+   * ("Zenith Toulouse Metropole" : 0 résultat, "Zenith de Toulouse" : trouvé),
+   * l'entité existant pourtant. Seule la requête utilise le nom tronqué ; la
+   * validation reste faite contre le nom complet.
+   */
   private Optional<EnrichissementSalle> decouvrirNomTronqueParSeparateur(
       final SalleAEnrichir salle) {
     final Matcher matcher = SEPARATEUR_SOUS_SALLE.matcher(salle.nom());
@@ -151,27 +148,21 @@ final class WikidataSalleDecouverte {
     return decouvrirParNom(salle, nomTronque);
   }
 
-  // Convention de nommage fréquente côté sources
-  // (Ticketmaster/Eventim) : le nom de la salle est suffixé de sa
-  // ville sans séparateur ("Salle Poirel Nancy", "La Belle Electrique
-  // Grenoble") — vérifié en direct contre l'API Wikidata, la recherche mwapi
-  // échoue sur le nom complet mais trouve l'entité sur le seul nom de salle une
-  // fois la ville retirée. Un seul mot est retiré, jamais une troncature
-  // récursive : au-delà, le risque de réduire le terme de recherche à un mot
-  // générique non discriminant l'emporte sur le gain (une ville à qualificatif
-  // composé, ex. "Vitry Sur Seine", n'est pas couverte par ce repli). La
-  // validation finale reste faite contre le nom complet ({@link
-  // #decouvrirParNom}), ce repli n'élargit que l'ensemble de candidats
-  // interrogés, jamais le critère d'acceptation.
+  /**
+   * Les sources (Ticketmaster, Eventim) suffixent souvent le nom de la ville
+   * sans séparateur ("Salle Poirel Nancy") et mwapi échoue alors sur le nom
+   * complet. Un seul mot est retiré, jamais de troncature récursive (le terme
+   * deviendrait générique). N'élargit que les candidats : la validation finale
+   * porte sur le nom complet ({@link #decouvrirParNom}).
+   */
   private Optional<EnrichissementSalle> decouvrirSansDernierMot(final SalleAEnrichir salle) {
     final String nom = salle.nom().trim();
     final int dernierEspace = nom.lastIndexOf(' ');
     if (dernierEspace <= 0) {
       return Optional.empty();
     }
-    // trim() ne retire que les espaces — un séparateur ("-", "/") laissé en
-    // bout de chaîne produirait une recherche mwapi inutilement sale (ex.
-    // "Zenith Toulouse -")
+    // trim() ne retire que les espaces : un séparateur ("-", "/") en bout de
+    // chaîne salirait la recherche mwapi ("Zenith Toulouse -").
     final String nomTronque =
         PONCTUATION_FINALE.matcher(nom.substring(0, dernierEspace)).replaceAll("").trim();
     // au moins deux mots restants — un seul mot est trop générique pour être
@@ -266,9 +257,11 @@ final class WikidataSalleDecouverte {
     return Optional.of(enrichissement);
   }
 
-  // regroupe les deux garde-fous de localisation (ville, département) et leur
-  // journalisation de rejet — extrait d'evaluerCandidatDecouverte pour rester
-  // sous la limite de 50 lignes/méthode.
+  /**
+   * regroupe les deux garde-fous de localisation (ville, département) et leur
+   * journalisation de rejet — extrait d'evaluerCandidatDecouverte pour rester
+   * sous la limite de 50 lignes/méthode.
+   */
   private boolean localisationIncompatible(
       final SalleAEnrichir salle,
       final String communeLabel,

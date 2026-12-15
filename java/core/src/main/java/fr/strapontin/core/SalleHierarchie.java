@@ -17,9 +17,11 @@ import java.util.function.Function;
  */
 public final class SalleHierarchie {
 
-  // Garde-fou contre une boucle infinie si la chaîne de parenté déjà en base
-  // contient elle-même un cycle préexistant (ne devrait jamais arriver, mais ne
-  // doit jamais bloquer indéfiniment).
+  /**
+   * Garde-fou contre une boucle infinie si la chaîne de parenté déjà en base
+   * contient elle-même un cycle préexistant (ne devrait jamais arriver, mais ne
+   * doit jamais bloquer indéfiniment).
+   */
   private static final int PROFONDEUR_MAX = 100;
 
   private SalleHierarchie() {}

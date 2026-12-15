@@ -121,14 +121,13 @@ public final class Normalisation {
   }
 
   /**
-   * Convertit un nom tout-majuscule en title case français,
-   * articles restant en minuscules sauf en début de chaîne.
+   * Convertit un nom tout-majuscule en title case français, articles en
+   * minuscules sauf en début de chaîne. equalsIgnoreCase ne convient pas : le
+   * test porte sur le nom lui-même.
+   *
    * @param nom nom à normaliser
    * @return nom en title case, ou inchangé si pas tout-majuscule
    */
-  // equalsIgnoreCase ne convient pas ici : le test porte sur nom lui-même (déjà
-  // entièrement majuscule ou non), pas sur une comparaison insensible à la
-  // casse entre deux chaînes distinctes.
   public static String normaliserCasse(final String nom) {
     Objects.requireNonNull(nom, "nom");
     if (!nom.equals(nom.toUpperCase(Locale.ROOT))) {

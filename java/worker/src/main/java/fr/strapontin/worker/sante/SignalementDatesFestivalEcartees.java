@@ -80,9 +80,11 @@ public class SignalementDatesFestivalEcartees {
         Map.of("type", TYPE));
   }
 
-  // Attribué à tort seulement s'il n'existe que par ce produit (un billet
-  // couplé double le billet normal) et sans autre artiste identifié (le
-  // produit écarté pour l'un est la date légitime de l'autre).
+  /**
+   * Attribué à tort seulement s'il n'existe que par ce produit (un billet
+   * couplé double le billet normal) et sans autre artiste identifié (le
+   * produit écarté pour l'un est la date légitime de l'autre).
+   */
   private int signaler(final ProduitEcarte produit) {
     if (produit.url() == null) {
       return 0;

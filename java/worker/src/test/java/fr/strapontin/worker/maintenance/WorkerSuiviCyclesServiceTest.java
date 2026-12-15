@@ -82,9 +82,11 @@ class WorkerSuiviCyclesServiceTest {
     verify(jdbc, never()).update(contains("INSERT INTO logs_admin"), anyMap());
   }
 
-  // Cas réel documenté : un cycle fetch:artistes:batch perdu par un reboot brutal de
-  // l'hôte doit être détectable après coup — un écart bien au-delà de la cadence normale (2-4h)
-  // trahit un cycle silencieusement perdu, quelle qu'en soit la cause.
+  /**
+   * Cas réel documenté : un cycle fetch:artistes:batch perdu par un reboot brutal de
+   * l'hôte doit être détectable après coup — un écart bien au-delà de la cadence normale (2-4h)
+   * trahit un cycle silencieusement perdu, quelle qu'en soit la cause.
+   */
   @Test
   void verifier_jobBienAuDelaDeSaFraicheurAttendue_signaleEtRetourneUn() {
     final Instant maintenant = Instant.now();

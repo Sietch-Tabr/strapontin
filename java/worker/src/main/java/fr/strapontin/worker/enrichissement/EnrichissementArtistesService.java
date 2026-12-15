@@ -35,9 +35,12 @@ public class EnrichissementArtistesService {
   private static final Logger LOG = LoggerFactory.getLogger(EnrichissementArtistesService.class);
 
   private static final int TAILLE_LOT_PERSISTANCE = 25;
-  // Délai entre deux lots de persistance, en plus du délai intra-source
-  // (500ms/appel côté WikidataArtisteSource en mode découverte) — laisse
-  // Wikidata respirer entre deux lots plutôt que d'enchaîner immédiatement.
+
+  /**
+   * Délai entre deux lots de persistance, en plus du délai intra-source
+   * (500ms/appel côté WikidataArtisteSource en mode découverte) — laisse
+   * Wikidata respirer entre deux lots plutôt que d'enchaîner immédiatement.
+   */
   private static final long DELAI_ENTRE_LOTS_MS = 2000;
 
   private final NamedParameterJdbcTemplate jdbc;

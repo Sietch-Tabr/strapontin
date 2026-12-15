@@ -113,10 +113,8 @@ class DedoublonnerPassesTest {
 
   @Test
   void dedoublonner_completudeEgaleStatutConnuDuPerdantOrdreInitial_conserveStatut() {
-    // Champs identiques hors statut/source : sans le point de complétude dédié au statut,
-    // le départage tombe sur les diacritiques (égaux ici) et retient le premier élément de la
-    // liste quel que soit son statut — placer le concert sans statut en tête reproduit le biais
-    // d'ordre du bug.
+    // Champs identiques hors statut/source : sans point dédié au statut, le
+    // départage retient le premier élément, d'où le sans-statut placé en tête.
     final var sansStatut =
         ConcertBrut.nouveau()
             .artiste("Angele")
@@ -224,10 +222,12 @@ class DedoublonnerPassesTest {
     assertEquals(2, concertsGardes(concerts).size());
   }
 
-  // deux concerts du même artiste, même date, même ville, mais aucune ville renseignée
-  // (null) et deux salles réellement différentes ne doivent pas fusionner — avant le correctif,
-  // la clé de la passe exacte utilisait "" pour toute ville absente, fusionnant à tort deux
-  // concerts distincts faute de salle dans la clé.
+  /**
+   * deux concerts du même artiste, même date, même ville, mais aucune ville renseignée
+   * (null) et deux salles réellement différentes ne doivent pas fusionner — avant le correctif,
+   * la clé de la passe exacte utilisait "" pour toute ville absente, fusionnant à tort deux
+   * concerts distincts faute de salle dans la clé.
+   */
   @Test
   void dedoublonner_villeNullMemeDateSallesDifferentes_neFusionnePas() {
     final var concerts =

@@ -55,9 +55,8 @@ class ReconciliateurSallesOrphelines {
       return 0;
     }
 
-    // candidats chargés une seule fois (pas une requête SQL par orphelin) — le
-    // volume de salles reste compatible avec un score en mémoire, contrairement
-    // au N+1 SQL que remplace cette méthode.
+    // Candidats chargés une seule fois, pas une requête SQL par orphelin : le
+    // volume de salles tient en mémoire (remplace un N+1 SQL).
     final List<CandidatSalleMatching> candidats = chargerCandidatsMatching();
 
     int resolus = 0;
@@ -71,9 +70,8 @@ class ReconciliateurSallesOrphelines {
       final UUID orphelinId = (UUID) orphelin.get("id");
       final UUID doublonExistant = chercherDoublonExistant(orphelinId, salleId, orphelin);
       if (doublonExistant != null) {
-        // la salle candidate ferait doublon avec un événement déjà établi
-        // (même artiste_norm/date/heure) — fusionner plutôt que de laisser
-        // l'UPDATE violer la contrainte unique uq_evenements.
+        // Candidat ferait doublon avec un événement établi (même artiste_norm,
+        // date, heure) : fusion plutôt qu'un UPDATE violant uq_evenements.
         fusionEvenementsArtisteService.fusionnerUnePaire(doublonExistant, orphelinId);
       } else {
         jdbc.update(

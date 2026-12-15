@@ -24,9 +24,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  */
 class SignalementMatchingServiceIntegrationTest extends AbstractWorkerIntegrationTest {
 
-  // TICKETMASTER_API_KEY n'est pas seedée en base de test — sans ce mock, la construction du
-  // contexte Spring échoue dès qu'une autre classe du contexte dépend de TicketmasterSource
-  // (WorkerFetchService), même sans rapport avec ce test.
+  /**
+   * TICKETMASTER_API_KEY n'est pas seedée en base de test — sans ce mock, la construction du
+   * contexte Spring échoue dès qu'une autre classe du contexte dépend de TicketmasterSource
+   * (WorkerFetchService), même sans rapport avec ce test.
+   */
   @MockitoBean TicketmasterSource ticketmasterSource;
 
   @Autowired private SignalementMatchingService service;
