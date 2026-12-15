@@ -145,73 +145,19 @@
         </div>
       </form>
 
-      <div v-if="pushSupporte && vapidDisponible" class="param-bloc">
-        <h3 class="param-libelle">Appareils avec notifications push</h3>
-        <ul class="liste-appareils">
-          <li
-            v-for="abonnement in abonnements"
-            :key="abonnement.endpoint"
-            class="ligne-appareil"
-          >
-            <span class="appareil-info">
-              <span>
-                {{ abonnement.appareil || "Appareil inconnu" }}
-                <span
-                  v-if="abonnement.endpoint === endpointNavigateur"
-                  class="badge badge-nouveau"
-                  >Cet appareil</span
-                >
-                <span
-                  v-if="abonnement.enEchecDepuis"
-                  class="badge badge-avertissement"
-                  >Envois refusés</span
-                >
-              </span>
-              <span class="param-aide"
-                >Abonné depuis le
-                {{ formaterDateHeure(abonnement.creeLe) }}</span
-              >
-              <span v-if="abonnement.enEchecDepuis" class="param-aide">
-                Dernier envoi refusé le
-                {{ formaterDateHeure(abonnement.enEchecDepuis) }} :
-                {{ abonnement.cause }}.
-              </span>
-            </span>
-            <button
-              type="button"
-              class="bouton bouton-danger bouton-petit"
-              @click="revoquerAppareil(abonnement)"
-            >
-              Révoquer
-            </button>
-          </li>
-          <li v-if="abonnements.length === 0" class="param-aide">
-            Aucun appareil abonné aux notifications push.
-          </li>
-        </ul>
-        <div class="param-actions appareils-actions">
-          <button
-            v-if="
-              pushNonEnregistre || (!pushAbonne && pushPermission !== 'denied')
-            "
-            type="button"
-            class="bouton bouton-secondaire"
-            :disabled="pushEnCours"
-            @click="activerSurCetAppareil"
-          >
-            Activer sur cet appareil
-          </button>
-          <button
-            v-if="pushAbonne"
-            type="button"
-            class="bouton bouton-secondaire"
-            :disabled="testEnCours"
-            @click="testerPush"
-          >
-            Envoyer une notification de test
-          </button>
-        </div>
-      </div>
+      <AppareilsPush
+        v-if="pushSupporte && vapidDisponible"
+        :abonnements="abonnements"
+        :endpoint-navigateur="endpointNavigateur"
+        :push-abonne="pushAbonne"
+        :push-non-enregistre="pushNonEnregistre"
+        :push-permission="pushPermission"
+        :push-en-cours="pushEnCours"
+        :test-en-cours="testEnCours"
+        @revoquer="revoquerAppareil"
+        @activer="activerSurCetAppareil"
+        @tester="testerPush"
+      />
     </template>
     <DialogueConfirmation ref="dialogueConfirmation" />
   </section>
@@ -226,6 +172,7 @@ import { onBeforeRouteLeave } from "vue-router";
 import { useToasts } from "../../composables/useToasts.js";
 import DialogueConfirmation from "../DialogueConfirmation.vue";
 import EtatChargement from "../EtatChargement.vue";
+import AppareilsPush from "./AppareilsPush.vue";
 import { FREQUENCES, PLAGE_SILENCIEUSE } from "../../utils/notifications.js";
 import {
   abonnerAppareil,
@@ -299,13 +246,6 @@ const modifie = computed(
     enregistrees !== null &&
     JSON.stringify(instantane()) !== JSON.stringify(enregistrees),
 );
-
-function formaterDateHeure(iso) {
-  return new Date(iso).toLocaleString("fr-FR", {
-    dateStyle: "short",
-    timeStyle: "short",
-  });
-}
 
 function instantane() {
   return {
@@ -634,35 +574,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.liste-appareils {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-4);
-}
-
-.ligne-appareil {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espace-8);
-  padding: var(--espace-4) 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.ligne-appareil:last-child {
-  border-bottom: none;
-}
-
-.appareil-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espace-1);
-  font-size: var(--texte-m);
-}
-
 .notif-contenus {
   margin-top: var(--espace-6);
   margin-left: var(--espace-12);
@@ -678,12 +589,6 @@ onUnmounted(() => {
 
 .notif-enregistrement p {
   margin: 0;
-}
-
-.appareils-actions {
-  margin-top: var(--espace-8);
-  padding-top: var(--espace-8);
-  border-top: var(--trait-fin) solid var(--border);
 }
 
 .notif-radio {
