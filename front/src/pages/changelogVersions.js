@@ -6,6 +6,26 @@
  */
 export const versionsChangelog = [
   {
+    entete: "v 3.2.5 — 16 décembre 2026",
+    categories: [
+      {
+        categorie: "Concerts et salles",
+        items: [
+          "Les concerts du Kilowatt (Vitry-sur-Seine) sont maintenant repris depuis la page de la salle sur Placeminute.",
+          "Un concert dont l'artiste que vous suivez est annoncé après une autre tête d'affiche (Eventim) est maintenant gardé.",
+          "Les noms avec une ligature (œ, æ) ne perdent plus de lettre dans la recherche et le regroupement des fiches.",
+          "Les lieux situés hors de France (par exemple au Luxembourg) ne sont plus publiés par Eventim, et ceux déjà présents sont retirés.",
+        ],
+      },
+      {
+        categorie: "Navigation et comptes",
+        items: [
+          "Une page « Identifiant oublié » est accessible depuis la connexion : l'identifiant est envoyé à l'adresse du compte.",
+        ],
+      },
+    ],
+  },
+  {
     entete: "v 3.2.4 — 7 décembre 2026",
     categories: [
       {
