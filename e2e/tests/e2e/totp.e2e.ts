@@ -133,6 +133,9 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
         /* best-effort */
       }
       await adminCtx.close();
+      // Une session laissée ouverte compte dans le plafond du compte partagé et finit par
+      // évincer la plus ancienne, celle des autres tests.
+      await ctx.request.post("/api/auth/logout").catch(() => undefined);
       await ctx.close();
     }
   });
@@ -242,6 +245,9 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
         /* best-effort */
       }
       await adminCtx.close();
+      // Une session laissée ouverte compte dans le plafond du compte partagé et finit par
+      // évincer la plus ancienne, celle des autres tests.
+      await ctx.request.post("/api/auth/logout").catch(() => undefined);
       await ctx.close();
     }
   });
@@ -284,12 +290,16 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       const codeValide = calculerCode(secret);
       const codeFaux = codeValide === "123456" ? "654321" : "123456";
       await champ.fill(codeFaux);
-      await page.getByRole("button", { name: "Désactiver la double authentification" }).click();
+      await page
+        .getByRole("button", { name: "Désactiver la double authentification" })
+        .click();
       await expect(page.locator(".alerte-erreur").first()).toBeVisible();
       await expect(champ).toBeVisible();
 
       await champ.fill(calculerCode(secret));
-      await page.getByRole("button", { name: "Désactiver la double authentification" }).click();
+      await page
+        .getByRole("button", { name: "Désactiver la double authentification" })
+        .click();
       await expect(
         page
           .locator(".alerte-succes")
@@ -297,7 +307,9 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       ).toBeVisible();
       await expect(champ).toHaveCount(0);
       await expect(
-        page.getByRole("link", { name: "Configurer la double authentification" }),
+        page.getByRole("link", {
+          name: "Configurer la double authentification",
+        }),
       ).toBeVisible();
     } finally {
       await ctx.close();
