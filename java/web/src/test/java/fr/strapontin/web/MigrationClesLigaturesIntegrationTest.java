@@ -22,7 +22,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Recalcul des clés normalisées des ligatures de {@code V116__cles_normalisees_ligatures.sql},
+ * Recalcul des clés normalisées des ligatures et du « ı » de {@code V116} et {@code V117},
  * rejoué (idempotent) sur des fiches représentatives après migration complète.
  *
  * @since 3.2.5
@@ -31,6 +31,9 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
 
   private static final LocalDate DATE = LocalDate.of(2027, 3, 5);
+
+  private static final String V116 = "V116__cles_normalisees_ligatures.sql";
+  private static final String V117 = "V117__cles_normalisees_i_sans_point.sql";
 
   private static NamedParameterJdbcTemplate jdbc;
 
@@ -48,7 +51,9 @@ class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
   @BeforeEach
   void nettoyer() {
     jdbc.update("DELETE FROM evenements", Map.of());
-    jdbc.update("DELETE FROM artistes WHERE nom LIKE '%œ%' OR nom LIKE '%Coeur%'", Map.of());
+    jdbc.update(
+        "DELETE FROM artistes WHERE nom LIKE '%œ%' OR nom LIKE '%Coeur%' OR nom LIKE '%Atlı%'",
+        Map.of());
   }
 
   private UUID fiche(final String cle, final String brut, final LocalDate date) {
@@ -78,7 +83,7 @@ class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
     final UUID aeden = fiche("anyma presents den", "Anyma Presents ÆDEN", DATE);
     final UUID oedipus = fiche("dipus rex", "Œdipus Rex", DATE);
 
-    rejouerMigration();
+    rejouerMigration(V116);
 
     assertEquals("boeuf a l usine", cle(boeuf));
     assertEquals("anyma presents aeden", cle(aeden));
@@ -91,7 +96,7 @@ class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
     final String attendue = Normalisation.normaliserTexte(brut);
     final UUID fiche = fiche(attendue.replace("boeuf", "b uf"), brut, DATE);
 
-    rejouerMigration();
+    rejouerMigration(V116);
 
     assertEquals(attendue, cle(fiche));
   }
@@ -101,7 +106,7 @@ class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
     final UUID personnalisee = fiche("cle posee a la main", "Cœur de Pirate", DATE);
     final UUID sansLigature = fiche("coeur de pirate", "Coeur de Pirate", DATE);
 
-    rejouerMigration();
+    rejouerMigration(V116);
 
     assertEquals("cle posee a la main", cle(personnalisee));
     assertEquals("coeur de pirate", cle(sansLigature));
@@ -112,7 +117,7 @@ class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
     final UUID doublon = fiche("franc ur", "Francœur", DATE);
     final UUID existante = fiche("francoeur", "Francoeur", DATE);
 
-    rejouerMigration();
+    rejouerMigration(V116);
 
     assertEquals("franc ur", cle(doublon));
     assertEquals("francoeur", cle(existante));
@@ -129,7 +134,7 @@ class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
             + " VALUES (:id, 'j ai dit a ma s ur', 'J''ai dit à ma sœur')",
         Map.of("id", id));
 
-    rejouerMigration();
+    rejouerMigration(V116);
 
     assertEquals(
         "coeur de pirate",
@@ -143,10 +148,50 @@ class MigrationClesLigaturesIntegrationTest extends AbstractWebIntegrationTest {
             String.class));
   }
 
-  private static void rejouerMigration() throws IOException {
+  @Test
+  void migrationISansPoint_ficheEtReferentiel_prennentLaCleAvecI() throws IOException {
+    final UUID fiche = fiche("mehmet atl", "Mehmet Atlı", DATE);
+    jdbc.update(
+        "INSERT INTO artistes (nom, nom_norm) VALUES ('Mehmet Atlı Quartet', 'mehmet atl quartet')",
+        Map.of());
+
+    rejouerMigration(V117);
+
+    assertEquals(Normalisation.normaliserTexte("Mehmet Atlı"), cle(fiche));
+    assertEquals(
+        "mehmet atli quartet",
+        jdbc.queryForObject(
+            "SELECT nom_norm FROM artistes WHERE nom = 'Mehmet Atlı Quartet'",
+            Map.of(),
+            String.class));
+  }
+
+  @Test
+  void migrationISansPoint_ligatureEtISansPoint_prendLaCleCompleteDuCodeJava() throws IOException {
+    final String brut = "Cœur Atlı";
+    final UUID fiche = fiche("c ur atl", brut, DATE);
+
+    rejouerMigration(V117);
+
+    assertEquals(Normalisation.normaliserTexte(brut), cle(fiche));
+  }
+
+  @Test
+  void migrationISansPoint_cleDUneAutreOrigineOuCollision_resteInchangee() throws IOException {
+    final UUID personnalisee = fiche("cle posee a la main", "Mehmet Atlı", DATE);
+    final UUID doublon = fiche("ali atl", "Ali Atlı", DATE);
+    final UUID existante = fiche("ali atli", "Ali Atli", DATE);
+
+    rejouerMigration(V117);
+
+    assertEquals("cle posee a la main", cle(personnalisee));
+    assertEquals("ali atl", cle(doublon));
+    assertEquals("ali atli", cle(existante));
+  }
+
+  private static void rejouerMigration(final String fichier) throws IOException {
     final String sql =
-        new ClassPathResource("db/migration/V116__cles_normalisees_ligatures.sql")
-            .getContentAsString(StandardCharsets.UTF_8);
+        new ClassPathResource("db/migration/" + fichier).getContentAsString(StandardCharsets.UTF_8);
     jdbc.getJdbcOperations().execute(sql);
   }
 }

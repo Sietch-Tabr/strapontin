@@ -216,6 +216,12 @@ class NormalisationTest {
   }
 
   @Test
+  void normaliserTexte_iSansPoint_donneUnI() {
+    assertEquals("mehmet atli", Normalisation.normaliserTexte("Mehmet Atlı"));
+    assertEquals("mehmet atli", Normalisation.normaliserTexte("MEHMET ATLI"));
+  }
+
+  @Test
   void normaliserTexte_ligatureEtEcritureSansLigature_donnentLaMemeCle() {
     assertEquals(
         Normalisation.normaliserTexte("Cœur de Pirate"),

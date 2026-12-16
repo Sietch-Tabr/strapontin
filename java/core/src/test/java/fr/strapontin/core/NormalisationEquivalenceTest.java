@@ -44,6 +44,7 @@ class NormalisationEquivalenceTest {
           "Chri$tian",
           "$$$",
           "Bjørk Łukasz Đorđe Ŋ",
+          "Mehmet Atlı",
           "BJØRK ŁUKASZ",
           "L'Olympia – Paris — 18e",
           "tab\tet\nsaut",

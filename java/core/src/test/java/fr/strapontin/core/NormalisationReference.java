@@ -39,7 +39,8 @@ final class NormalisationReference {
           Map.entry('œ', "oe"),
           Map.entry('Œ', "oe"),
           Map.entry('æ', "ae"),
-          Map.entry('Æ', "ae"));
+          Map.entry('Æ', "ae"),
+          Map.entry('ı', "i"));
 
   private NormalisationReference() {}
 
