@@ -184,14 +184,20 @@ public class SecurityConfiguration {
         .requestMatchers(
             "/api/auth/login",
             "/api/auth/forgot-password",
+            "/api/auth/forgot-username",
             "/api/auth/reset-password",
             "/api/auth/type-token")
         .permitAll()
-        .requestMatchers("/login", "/forgot-password", "/reset-password", "/setup")
+        .requestMatchers(
+            "/login", "/forgot-password", "/forgot-username", "/reset-password", "/setup")
         .permitAll()
         .requestMatchers("/api/setup")
         .permitAll()
         .requestMatchers(HttpMethod.POST, "/api/webhooks/resend")
+        .permitAll()
+        // Les pages d'authentification rapportent leurs erreurs : le volume est borné
+        // par le contrôleur.
+        .requestMatchers(HttpMethod.POST, "/api/client/erreur")
         .permitAll()
         .requestMatchers(HttpMethod.POST, ROUTES_INTERNES_POST)
         .permitAll();
@@ -201,8 +207,6 @@ public class SecurityConfiguration {
       final AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
           auth) {
     auth.requestMatchers(HttpMethod.POST, "/api/auth/totp")
-        .authenticated()
-        .requestMatchers(HttpMethod.POST, "/api/client/erreur")
         .authenticated()
         .requestMatchers("/api/admin/**")
         .hasRole("ADMIN")

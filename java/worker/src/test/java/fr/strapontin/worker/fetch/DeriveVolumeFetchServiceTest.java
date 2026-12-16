@@ -107,6 +107,19 @@ class DeriveVolumeFetchServiceTest {
   }
 
   @Test
+  void verifier_cycleExceptionnelHautDansLHistorique_neRelevePasLaReference() {
+    // Un rattrapage ponctuel (8 062) et quelques cycles hauts ne font pas d'un cycle normal une
+    // dérive.
+    stubHistorique(
+        List.of(1_700, 1_650, 1_800, 1_900, 8_062, 3_994, 3_900, 1_750, 1_700, 2_100, 1_600));
+
+    service.verifier("fetch:salles:all", 1_650, Instant.now());
+
+    verify(logsAdminWorker, never())
+        .inserer(anyString(), anyString(), anyString(), org.mockito.ArgumentMatchers.anyMap());
+  }
+
+  @Test
   void verifier_moyenneTropFaible_neSignalePasMemeAvecChuteRelativeImportante() {
     stubHistorique(List.of(2, 2, 2, 2, 2));
 

@@ -3,11 +3,19 @@ import { test, expect } from "@playwright/test";
 // Barre de filtres de « Mes spectacles » et « Découverte » : repli sur mobile et tablette,
 // recherche texte validée par son propre bouton.
 const PAGES = [
-  { chemin: "/spectacles", formulaire: "#filtres-spectacles" },
-  { chemin: "/decouverte", formulaire: "#filtres-decouverte" },
+  {
+    chemin: "/spectacles",
+    formulaire: "#filtres-spectacles",
+    api: "/api/spectacles",
+  },
+  {
+    chemin: "/decouverte",
+    formulaire: "#filtres-decouverte",
+    api: "/api/decouverte",
+  },
 ];
 
-for (const { chemin, formulaire } of PAGES) {
+for (const { chemin, formulaire, api } of PAGES) {
   test.describe(`Scénario: filtres ${chemin}`, () => {
     test(`filtres${chemin}_boutonFiltresSurMobile_replieEtDeplieLeFormulaire`, async ({
       page,
@@ -45,7 +53,13 @@ for (const { chemin, formulaire } of PAGES) {
       page,
     }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
+      // Un clic pendant le premier rendu des résultats est perdu (Firefox) : attendre la liste.
+      const chargee = page.waitForResponse(
+        (r) => r.url().includes(api) && r.status() === 200,
+      );
       await page.goto(chemin);
+      await chargee;
+      await expect(page.locator(".page-sous-titre").first()).toBeVisible();
       const recherche = page.locator(`${formulaire} [role="search"]`);
 
       await expect(

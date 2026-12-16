@@ -38,6 +38,7 @@ public class ClientController {
   private static final int LONGUEUR_MAX_URL = 500;
   // La pile d'appel situe l'origine d'une erreur non rattrapée.
   private static final int LONGUEUR_MAX_PILE = 2000;
+  private static final int LONGUEUR_MAX_CLE_META = 50;
   private static final int MAX_CLES_META = 20;
   private static final Set<String> TYPES_VALIDES = Set.of("js-error", "promise-rejection");
   /* package-private : visibilité élargie pour ClientControllerTest (même package). */
@@ -45,6 +46,7 @@ public class ClientController {
   private static final Duration FENETRE = Duration.ofHours(1);
 
   private final LogAdminService logAdminService;
+  private final PlafondErreursAnonymes plafondAnonymes;
 
   private final LimiteurDebit limiteurErreurs =
       new LimiteurDebit(MAX_ERREURS_PAR_HEURE, FENETRE, FENETRE.plusMinutes(1), 10_000);
@@ -57,12 +59,13 @@ public class ClientController {
    */
   public ClientController(final LogAdminService logAdminService) {
     this.logAdminService = logAdminService;
+    this.plafondAnonymes = new PlafondErreursAnonymes(logAdminService);
   }
 
   /**
+   * Sans session, l'erreur est journalisée en {@code warn} sous un plafond commun.
    * @param auth contexte d'authentification (clé de limitation)
-   * @return 201 (même pour un message déjà signalé dans l'heure, non
-   *     rejournalisé), 429 au-delà de {@value #MAX_ERREURS_PAR_HEURE} par heure
+   * @return 201 (aussi pour un message déjà signalé), 429 au-delà d'un plafond
    */
   @PostMapping("/erreur")
   public ResponseEntity<Map<String, Object>> signalerErreur(
@@ -86,28 +89,46 @@ public class ClientController {
       return ResponseEntity.badRequest().body(Map.of("erreur", "Message requis."));
     }
 
+    final boolean anonyme = estAnonyme(auth);
     final String cleUtilisateur =
-        auth != null && auth.getPrincipal() instanceof UtilisateurDetails details
-            ? details.id()
-            : AdresseClient.cle(request.getRemoteAddr());
+        anonyme
+            ? AdresseClient.cle(request.getRemoteAddr())
+            : ((UtilisateurDetails) auth.getPrincipal()).id();
     if (messagesRecents.asMap().putIfAbsent(cleUtilisateur + "|" + type + "|" + message, true)
         != null) {
       return ResponseEntity.status(201).body(Map.of("succes", true));
     }
-    if (!limiteurErreurs.autoriser(cleUtilisateur)) {
+    if (!limiteurErreurs.autoriser(cleUtilisateur) || (anonyme && plafondAnonymes.atteint())) {
       return ResponseEntity.status(429).body(Map.of("erreur", "Trop d'erreurs signalées."));
     }
 
+    final Map<String, Object> meta = construireMeta(url, userAgent, corps, anonyme);
+
+    // Erreur masquée par le navigateur : non localisable, sans alerte (web/CLAUDE.md).
+    final boolean sansAlerte = anonyme || Boolean.TRUE.equals(corps.get("masquee"));
+    logAdminService.logAdmin(
+        sansAlerte ? "warn" : "error", "client-js", "[" + type + "] " + message, meta);
+
+    return ResponseEntity.status(201).body(Map.of("succes", true));
+  }
+
+  private static boolean estAnonyme(final Authentication auth) {
+    return !(auth != null && auth.getPrincipal() instanceof UtilisateurDetails);
+  }
+
+  private Map<String, Object> construireMeta(
+      final String url,
+      final String userAgent,
+      final Map<String, Object> corps,
+      final boolean anonyme) {
     final Map<String, Object> meta = new HashMap<>();
     meta.put("url", url != null ? url : "");
     meta.put("userAgent", userAgent != null ? userAgent : "");
     ajouterMetaSupplementaire(meta, corps);
-
-    // Erreur masquée par le navigateur : non localisable, sans alerte (web/CLAUDE.md).
-    final String niveau = Boolean.TRUE.equals(corps.get("masquee")) ? "warn" : "error";
-    logAdminService.logAdmin(niveau, "client-js", "[" + type + "] " + message, meta);
-
-    return ResponseEntity.status(201).body(Map.of("succes", true));
+    if (anonyme) {
+      meta.put("sansSession", true);
+    }
+    return meta;
   }
 
   private static String normaliserType(final Object typeBrut) {
@@ -125,7 +146,7 @@ public class ClientController {
       if (!clesConnues.contains(entree.getKey())) {
         final Object valeur = entree.getValue();
         meta.put(
-            entree.getKey(),
+            tronquer(entree.getKey(), LONGUEUR_MAX_CLE_META),
             valeur != null
                 ? tronquer(
                     String.valueOf(valeur),

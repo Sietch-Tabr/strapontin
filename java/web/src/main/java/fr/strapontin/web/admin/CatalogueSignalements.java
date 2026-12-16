@@ -128,6 +128,20 @@ public final class CatalogueSignalements {
             + " deux fiches). Vérifier le calendrier de la salle : supprimer la fiche en trop"
             + " depuis les concerts, ou marquer comme traité si ce sont deux séances.");
     ajouter(
+        "cle_normalisee_lettre_perdue",
+        "Nom amputé d'une lettre",
+        "Le nom de cette fiche contient une lettre latine que la normalisation efface : sa clé"
+            + " coupe ou raccourcit le mot et deux graphies du même titre ne se rapprochent plus."
+            + " Corriger la normalisation du caractère ; le signalement se referme seul.");
+    ajouter(
+        "salle_sans_departement",
+        "Salle sans département",
+        "Cette salle a des concerts à venir mais aucun département : lieu hors de France ou lieu"
+            + " français que ni le code postal ni le géocodage n'ont situé. Aucun utilisateur ne la"
+            + " retrouve par département. Renseigner le département depuis le référentiel des"
+            + " salles, ou supprimer la salle si elle est hors de France ; le signalement se"
+            + " referme seul.");
+    ajouter(
         "salle_sans_ville",
         "Salle sans commune",
         "Cette salle a des concerts à venir mais aucune commune : leurs fiches s'affichent sans"

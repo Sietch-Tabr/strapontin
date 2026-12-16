@@ -5,7 +5,9 @@
 package fr.strapontin.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -203,5 +205,51 @@ class NormalisationTest {
   @Test
   void normaliserCasse_articleEnMinuscule_conserveMinuscule() {
     assertEquals("Orchestre de Paris", Normalisation.normaliserCasse("ORCHESTRE DE PARIS"));
+  }
+
+  @Test
+  void normaliserTexte_ligatures_developpeesEnDeuxLettres() {
+    assertEquals("boeuf a l usine", Normalisation.normaliserTexte("Bœuf à l’Usine"));
+    assertEquals("francoeur", Normalisation.normaliserTexte("Francœur"));
+    assertEquals("anyma presents aeden", Normalisation.normaliserTexte("Anyma Presents ÆDEN"));
+    assertEquals("oedipus rex", Normalisation.normaliserTexte("Œdipus Rex"));
+  }
+
+  @Test
+  void normaliserTexte_iSansPoint_donneUnI() {
+    assertEquals("mehmet atli", Normalisation.normaliserTexte("Mehmet Atlı"));
+    assertEquals("mehmet atli", Normalisation.normaliserTexte("MEHMET ATLI"));
+  }
+
+  @Test
+  void normaliserTexte_ligatureEtEcritureSansLigature_donnentLaMemeCle() {
+    assertEquals(
+        Normalisation.normaliserTexte("Cœur de Pirate"),
+        Normalisation.normaliserTexte("Coeur de Pirate"));
+    assertEquals(
+        Normalisation.normaliserTexte("Choeur et orchestre"),
+        Normalisation.normaliserTexte("Chœur et orchestre"));
+  }
+
+  @Test
+  void normaliserSalleCle_ligature_developpeeEnDeuxLettres() {
+    assertEquals("lecoeurdesvignes", Normalisation.normaliserSalleCle("Le Cœur des Vignes"));
+    assertEquals("aeroclub", Normalisation.normaliserSalleCle("Æroclub"));
+  }
+
+  @Test
+  void estCodePostalEtranger_formatNonFrancais_retourneVrai() {
+    assertTrue(Normalisation.estCodePostalEtranger("4361"));
+    assertTrue(Normalisation.estCodePostalEtranger("L-4361"));
+    assertTrue(Normalisation.estCodePostalEtranger("1000 BE"));
+  }
+
+  @Test
+  void estCodePostalEtranger_codePostalFrancaisOuAbsent_retourneFaux() {
+    assertFalse(Normalisation.estCodePostalEtranger("75012"));
+    assertFalse(Normalisation.estCodePostalEtranger(" 97400 "));
+    assertFalse(Normalisation.estCodePostalEtranger("93"));
+    assertFalse(Normalisation.estCodePostalEtranger(null));
+    assertFalse(Normalisation.estCodePostalEtranger("  "));
   }
 }

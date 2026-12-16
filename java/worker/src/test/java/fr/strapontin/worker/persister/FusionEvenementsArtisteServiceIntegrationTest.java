@@ -735,6 +735,31 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
     assertTrue(existe(ev));
   }
 
+  // Une série publiée sous deux titres (nom de l'artiste chez Ticketmaster, titre du spectacle chez
+  // Eventim) dont la fiche Ticketmaster n'est plus revue : ses créneaux doubles ne font pas de la
+  // salle un théâtre à plusieurs scènes, la fiche périmée rejoint la fiche vivante.
+  @Test
+  void
+      fusionnerMemeCreneauDeuxSources_serieDontLaFicheTicketmasterEstPerimee_fusionneChaqueSeance() {
+    final UUID tardieu = creerSalle("Salle Jean Tardieu");
+    final String[] dates = {"2027-03-17", "2027-03-18", "2027-03-19", "2027-03-20", "2027-03-21"};
+    for (final String date : dates) {
+      final UUID tm = evenementSource(tardieu, "jacques gamblin", "ticketmaster", date);
+      jdbc.update(
+          "UPDATE evenements SET absences_consecutives = 17 WHERE id = CAST(:id AS uuid)",
+          Map.of("id", tm.toString()));
+      evenementSource(tardieu, "ou va le son quand il nous quitte", "eventim", date);
+    }
+
+    assertEquals(dates.length, fusionSeancesDeuxSources.fusionnerMemeCreneauDeuxSources());
+    assertEquals(
+        dates.length,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM evenements WHERE salle_id = CAST(:id AS uuid)",
+            Map.of("id", tardieu.toString()),
+            Integer.class));
+  }
+
   // Vitaa et Slimane : Ticketmaster annonce Vitaa, Eventim a une fiche Slimane que le plateau de
   // Vitaa nomme.
   @Test

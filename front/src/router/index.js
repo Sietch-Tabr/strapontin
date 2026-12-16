@@ -11,6 +11,7 @@ import { repliSansDroitAdmin } from "../utils/gardeAdmin.js";
 import LoginPage from "../pages/auth/LoginPage.vue";
 import TotpChallengePage from "../pages/auth/TotpChallengePage.vue";
 import ForgotPasswordPage from "../pages/auth/ForgotPasswordPage.vue";
+import ForgotUsernamePage from "../pages/auth/ForgotUsernamePage.vue";
 import ResetPasswordPage from "../pages/auth/ResetPasswordPage.vue";
 import SetupPage from "../pages/auth/SetupPage.vue";
 
@@ -40,6 +41,11 @@ const routes = [
     path: "/forgot-password",
     component: ForgotPasswordPage,
     meta: { authPage: true, titre: "Mot de passe oublié" },
+  },
+  {
+    path: "/forgot-username",
+    component: ForgotUsernamePage,
+    meta: { authPage: true, titre: "Identifiant oublié" },
   },
   {
     path: "/reset-password",

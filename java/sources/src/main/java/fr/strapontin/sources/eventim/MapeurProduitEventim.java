@@ -130,7 +130,7 @@ final class MapeurProduitEventim {
    * @param artisteFallback nom recherché (fetchArtiste), null sinon
    * @param artisteSourceId identifiant préfixé (ex. "eventim:12345"), null
    *     si inconnu (fetch région ou salle)
-   * @return concert extrait, ou null si le produit est invalide
+   * @return concert extrait, ou null si invalide ou hors de France
    */
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par EventimSource (même package). */
@@ -153,6 +153,10 @@ final class MapeurProduitEventim {
 
       final String[] datHeure = parseDateEventim(dateStr);
       final Map<String, Object> location = JsonExterne.tableOuNull(liveEnt.get("location"));
+      // L'application ne couvre que la France : Eventim publie aussi les lieux voisins.
+      if (TitreDuLieu.estHorsDeFrance(location)) {
+        return null;
+      }
       final String artiste =
           artisteFallback != null
               ? InvitesEventim.principalDuPlateau(
@@ -243,14 +247,13 @@ final class MapeurProduitEventim {
       final String heure,
       final String artisteSourceId,
       final String finDePass) {
+    final Map<String, Object> lieu = location != null ? location : Map.of();
     final String salle =
-        location != null && location.get(CLE_NOM) != null
-            ? Normalisation.normaliserCasse((String) location.get(CLE_NOM))
+        lieu.get(CLE_NOM) != null
+            ? Normalisation.normaliserCasse((String) lieu.get(CLE_NOM))
             : "Salle inconnue";
-    String ville = location != null ? (String) location.get("city") : null;
-    final String dept =
-        Normalisation.extraireDeptFrancais(
-            location != null ? (String) location.get("postalCode") : null);
+    String ville = (String) lieu.get("city");
+    final String dept = Normalisation.extraireDeptFrancais((String) lieu.get("postalCode"));
     ville = corrigerVilleEventim(ville, dept, salle);
 
     final String url = extraireUrlProduit(produit);

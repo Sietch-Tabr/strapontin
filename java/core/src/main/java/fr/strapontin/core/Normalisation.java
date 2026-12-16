@@ -81,7 +81,9 @@ public final class Normalisation {
     if (ascii != null) {
       return ascii;
     }
-    final String nfd = Normalizer.normalize(nom.toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+    final String nfd =
+        Normalizer.normalize(
+            TexteRapide.developperLigatures(nom.toLowerCase(Locale.ROOT)), Normalizer.Form.NFD);
     return NON_ALPHANUM_STRICT.matcher(ACCENTS.matcher(nfd).replaceAll("")).replaceAll("");
   }
 
@@ -118,6 +120,17 @@ public final class Normalisation {
     }
     final String dept = cp.substring(0, Math.min(2, cp.length()));
     return dept.isEmpty() ? null : dept;
+  }
+
+  /**
+   * Indique si un code postal renseigné n'est pas au format français : lieu
+   * hors de France (Rockhal, « 4361 »).
+   * @param codePostal peut être null ou vide
+   * @return {@code true} si le code postal est renseigné et ne donne aucun
+   *     département français
+   */
+  public static boolean estCodePostalEtranger(final String codePostal) {
+    return codePostal != null && !codePostal.isBlank() && extraireDeptFrancais(codePostal) == null;
   }
 
   /**

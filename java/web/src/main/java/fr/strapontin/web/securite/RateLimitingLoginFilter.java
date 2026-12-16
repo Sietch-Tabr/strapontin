@@ -36,7 +36,7 @@ public class RateLimitingLoginFilter extends OncePerRequestFilter {
   private static final Duration FENETRE_RESET = Duration.ofHours(1);
 
   private static final Set<String> URLS_LOGIN =
-      Set.of("/api/auth/login", "/api/auth/forgot-password");
+      Set.of("/api/auth/login", "/api/auth/forgot-password", "/api/auth/forgot-username");
   private static final String URL_RESET_PASSWORD = "/api/auth/reset-password";
 
   private final LogAdminService logAdminService;

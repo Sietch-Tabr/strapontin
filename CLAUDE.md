@@ -88,7 +88,7 @@ Clés applicatives (`TICKETMASTER_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SE
 ## Sources de données
 
 - **Ticketmaster Discovery v2**, **Eventim France** : sources principales (Eventim par lieu/villes : [`sources…/sources/CLAUDE.md`](java/sources/src/main/java/fr/strapontin/sources/CLAUDE.md)).
-- **Sites de salles** (`SourceSiteSalle`) : Le Triton, EMB, Usine à Chapeaux, Allmol (Antilles, Guyane), un passage par jour, `robots.txt` respecté ([`sources…/sources/CLAUDE.md`](java/sources/src/main/java/fr/strapontin/sources/CLAUDE.md)).
+- **Sites de salles** (`SourceSiteSalle`) : Le Triton, EMB, Usine à Chapeaux, Le Kilowatt (Placeminute), Allmol (Antilles, Guyane), un passage par jour, `robots.txt` respecté ([`sources…/sources/CLAUDE.md`](java/sources/src/main/java/fr/strapontin/sources/CLAUDE.md)).
 - **Digitick** : retirée (v3.0.1, #1263), billetteries migrées vers Eventim ; valeur d'enum `digitick` conservée (non retirable en PostgreSQL).
 - **Deezer Search API** : autocomplete artiste (`/artistes`), sans clé ; remplace MusicBrainz.
 - **Wikidata (SPARQL) + OSM (Nominatim)** : enrichissement nocturne (noms canoniques, alias, Deezer ID) ; identifiant Wikidata d'une salle lu sur l'objet OSM que Nominatim trouve autour de sa position (`NominatimSalleSource`, 1 req/s) ; Overpass retiré en 3.0.2 (instance publique saturée) ; rotation hebdomadaire `jour_batch`.

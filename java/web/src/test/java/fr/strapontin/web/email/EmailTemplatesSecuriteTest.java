@@ -57,4 +57,12 @@ class EmailTemplatesSecuriteTest {
     assertEquals("6 décembre 2026 à 14 h 20", EmailTemplatesSecurite.quand(instant));
     assertEquals("entre 14 h 05 et 14 h 20", EmailTemplatesSecurite.plage(instant, 15));
   }
+
+  @Test
+  void identifiantOublie_identifiant_laisseLeNomEchappeEtLeLienDeConnexion() {
+    final String html = EmailTemplatesSecurite.identifiantOublie("alice<b>", "https://exemple.fr");
+
+    assertTrue(html.contains(">alice&lt;b&gt;<"));
+    assertTrue(html.contains("https://exemple.fr/login"));
+  }
 }

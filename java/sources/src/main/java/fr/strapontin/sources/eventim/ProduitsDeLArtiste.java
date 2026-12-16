@@ -106,9 +106,7 @@ final class ProduitsDeLArtiste {
     if (festivals.isEmpty() || !(produit.get(CLE_NOM) instanceof String titre)) {
       return false;
     }
-    final String partie =
-        Normalisation.normaliserTexte(MapeurProduitEventim.extraireNomArtiste(titre));
-    if ((" " + partie + " ").contains(" " + Normalisation.normaliserTexte(artiste) + " ")) {
+    if (titreNommeLArtiste(titre, Normalisation.normaliserTexte(artiste))) {
       return false;
     }
     final String titreNormalise = Normalisation.normaliserTexte(titre);
@@ -117,9 +115,8 @@ final class ProduitsDeLArtiste {
   }
 
   /**
-   * Faux pour « Autres artistes - Festival » sans l'artiste recherché, et pour
-   * un hommage (« tribute ») à l'artiste recherché ; vrai si le titre nomme
-   * l'événement lui-même (« Les Voix de Carmen »).
+   * Faux pour un festival sans l'artiste recherché dans son titre, et pour un
+   * hommage (« tribute ») à cet artiste ; vrai si le titre nomme l'événement.
    * @param produit produit Eventim sous forme de Map imbriquée
    * @param artiste nom de l'artiste recherché
    * @return {@code false} si le titre désigne un autre artiste
@@ -136,12 +133,17 @@ final class ProduitsDeLArtiste {
     final String partieArtiste =
         " " + Normalisation.normaliserTexte(MapeurProduitEventim.extraireNomArtiste(titre)) + " ";
     final String recherche = Normalisation.normaliserTexte(artiste);
-    if (recherche.isEmpty() || partieArtiste.contains(" " + recherche + " ")) {
+    if (recherche.isEmpty() || titreNommeLArtiste(titre, recherche)) {
       return true;
     }
     return !(produit.get("attractions") instanceof List<?> attractions)
         || !nommeUnAutreArtiste(partieArtiste, recherche, attractions)
         || !suiteNommeUneAttraction(titre, recherche, attractions);
+  }
+
+  // L'artiste est nommé à n'importe quelle position du titre (« A - B - C »).
+  private static boolean titreNommeLArtiste(final String titre, final String recherche) {
+    return (" " + Normalisation.normaliserTexte(titre) + " ").contains(" " + recherche + " ");
   }
 
   // Suite du titre après « - » ; Eventim tronque parfois (« Les Rendez.. »).

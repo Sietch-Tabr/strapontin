@@ -185,7 +185,8 @@ public class FusionSeancesDeuxSourcesService {
     return paires.size();
   }
 
-  // Décompte en Java : en SQL (fonction de fenêtre), bien plus lent sur la prod.
+  // Décompte en Java (fonction de fenêtre trop lente en prod). Une fiche périmée
+  // ne compte pas : une série sous deux titres classerait sa salle à tort.
   private Set<UUID> sallesAPlusieursScenes() {
     final List<UUID> creneauxDoubles =
         jdbc.query(
@@ -193,9 +194,10 @@ public class FusionSeancesDeuxSourcesService {
             SELECT salle_id FROM evenements
             WHERE date >= CURRENT_DATE AND salle_id IS NOT NULL AND heure IS NOT NULL
               AND statut IS DISTINCT FROM 'cancelled'
+              AND absences_consecutives < :seuil
             GROUP BY salle_id, date, heure HAVING count(*) >= 2
             """,
-            Map.of(),
+            Map.of("seuil", FusionEvenementsArtisteService.SEUIL_ABSENCES_FICHE_PERIMEE),
             (rs, _) -> rs.getObject("salle_id", UUID.class));
     final Set<UUID> salles =
         creneauxDoubles.stream()
