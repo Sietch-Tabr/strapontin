@@ -88,6 +88,52 @@ class FetchSitesSallesExecutorIntegrationTest extends AbstractWorkerIntegrationT
     }
   }
 
+  /** Site de test à deux salles : la programmation de chacune est réglable. */
+  private static final class SiteDeuxSalles extends SourceSiteSalle {
+
+    private List<String> artistesA = List.of();
+    private List<String> artistesB = List.of();
+
+    private SiteDeuxSalles() {
+      super(new ClientSiteSalle());
+    }
+
+    @Override
+    public String identifiantSite() {
+      return "duo";
+    }
+
+    @Override
+    protected List<ConcertBrut> collecter(final LecteurPages lecteur) {
+      final List<ConcertBrut> concerts = new java.util.ArrayList<>();
+      artistesA.forEach(artiste ->
+          concerts.add(concertDuo(artiste, "a", "Auditorium du Parc", "Rambouillet", "78")));
+      artistesB.forEach(
+          artiste -> concerts.add(concertDuo(artiste, "b", "Cave aux Etoiles", "Poissy", "78")));
+      return concerts;
+    }
+
+    private static ConcertBrut concertDuo(
+        final String artiste,
+        final String identifiant,
+        final String salle,
+        final String ville,
+        final String dept) {
+      return ConcertBrut.nouveau()
+          .artiste(artiste)
+          .date(DATE)
+          .heure("20:30")
+          .salle(salle)
+          .ville(ville)
+          .dept(dept)
+          .salleSourceId("site_salle:duo:" + identifiant)
+          .url("https://duo.example/" + identifiant + "/" + artiste.replace(' ', '-'))
+          .source(SOURCE)
+          .classification("music")
+          .construire();
+    }
+  }
+
   private SiteDeTest site;
   private FetchSitesSallesExecutor executor;
 
@@ -179,6 +225,53 @@ class FetchSitesSallesExecutorIntegrationTest extends AbstractWorkerIntegrationT
         jdbc.queryForObject(
             "SELECT count(*) FROM logs_admin WHERE message LIKE '%mise en page modifiée%'"
                 + " OR message LIKE '%site-faux%'",
+            Map.of(), Long.class));
+  }
+
+  private FetchSitesSallesExecutor executeurDuo(final SiteDeuxSalles duo) {
+    return new FetchSitesSallesExecutor(
+        List.of(duo), persisterConcerts, recalculerMatchesService, rapportage, commun);
+  }
+
+  @Test
+  void executer_sallePlurielleDontUneSalleNeRendPlusRien_neCompteAucuneAbsencePourCetteSalle() {
+    final SiteDeuxSalles duo = new SiteDeuxSalles();
+    duo.artistesA = List.of("Groupe Un", "Groupe Deux");
+    duo.artistesB = List.of("Groupe Trois");
+    executeurDuo(duo).executer();
+
+    duo.artistesA = List.of("Groupe Un");
+    duo.artistesB = List.of();
+    executeurDuo(duo).executer();
+
+    assertEquals(0, absences("groupe un"));
+    assertEquals(1, absences("groupe deux"));
+    assertEquals(0, absences("groupe trois"));
+    assertEquals(
+        1L,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM logs_admin WHERE niveau = 'warn'"
+                + " AND message LIKE '%site-duo%duo:b%mise en page modifiée%'",
+            Map.of(), Long.class));
+  }
+
+  @Test
+  void executer_sallePlurielleDontToutesLesSallesRestentAnnoncees_compteLesAbsencesNormalement() {
+    final SiteDeuxSalles duo = new SiteDeuxSalles();
+    duo.artistesA = List.of("Groupe Un", "Groupe Deux");
+    duo.artistesB = List.of("Groupe Trois", "Groupe Quatre");
+    executeurDuo(duo).executer();
+
+    duo.artistesA = List.of("Groupe Un");
+    duo.artistesB = List.of("Groupe Trois");
+    executeurDuo(duo).executer();
+
+    assertEquals(1, absences("groupe deux"));
+    assertEquals(1, absences("groupe quatre"));
+    assertEquals(
+        0L,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM logs_admin WHERE message LIKE '%mise en page modifiée%'",
             Map.of(), Long.class));
   }
 }
