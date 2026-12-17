@@ -198,7 +198,7 @@
                 <plugin>
                     <!-- Formatage Google Java Style vérifié en CI (spotless:check, step static-analysis),
                          indépendamment du hook d'écriture local. google-java-format 1.37.0 échoue
-                         dans Spotless 3.10.3 (exception au chargement du formateur) : 1.36.1.
+                         dans Spotless 3.12.0 (exception au chargement du formateur) : 2.0.0.
                          Les exports du compilateur requis par le formateur sont posés dans
                          .mvn/jvm.config : sans eux, Spotless les force via sun.misc.Unsafe
                          (avertissement JDK, diffplug/spotless#2808). -->
@@ -208,7 +208,7 @@
                     <configuration>
                         <java>
                             <googleJavaFormat>
-                                <version>1.36.1</version>
+                                <version>2.0.0</version>
                                 <formatJavadoc>false</formatJavadoc>
                             </googleJavaFormat>
                         </java>
