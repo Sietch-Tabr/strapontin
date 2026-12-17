@@ -14,8 +14,8 @@ import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.sources.sites.ClientSiteSalle;
 import fr.strapontin.sources.sites.SiteAllmol;
 import fr.strapontin.sources.sites.SiteEmbSannois;
-import fr.strapontin.sources.sites.SiteKilowatt;
 import fr.strapontin.sources.sites.SiteLeTriton;
+import fr.strapontin.sources.sites.SitePlaceminute;
 import fr.strapontin.sources.sites.SiteUsineAChapeaux;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.interne.FiltreJetonInterne;
@@ -186,13 +186,13 @@ public class WorkerConfiguration {
 
   /**
    * @param client lecteur de pages partagé
-   * @return programmation du Kilowatt, lue sur sa page Placeminute
+   * @return billetterie Placeminute, lue sur la page de chacune de ses salles
    */
   /* package-private : Bean Spring, jamais appelé directement hors du
    * conteneur. */
   @Bean
-  SiteKilowatt siteKilowatt(final ClientSiteSalle client) {
-    return new SiteKilowatt(client);
+  SitePlaceminute sitePlaceminute(final ClientSiteSalle client) {
+    return new SitePlaceminute(client);
   }
 
   /**

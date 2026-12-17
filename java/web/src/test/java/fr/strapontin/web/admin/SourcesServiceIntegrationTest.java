@@ -102,6 +102,19 @@ class SourcesServiceIntegrationTest extends AbstractWebIntegrationTest {
     assertEquals("ok", parId.get("site_salle:triton").etat());
   }
 
+  @Test
+  void lireSources_sallesPlaceminute_formentUneSeuleSourceNommee() {
+    observation("site_salle", salle("kilowatt"), "placeminute:le kilowatt");
+    observation("site_salle", salle("trabendo"), "placeminute:le trabendo");
+
+    final Map<String, StatutSource> parId =
+        sources().stream().collect(Collectors.toMap(StatutSource::id, s -> s));
+
+    assertEquals("Placeminute", parId.get("site_salle:placeminute").nom());
+    assertEquals(2, parId.get("site_salle:placeminute").nbSallesConfigurees());
+    assertTrue(parId.keySet().stream().noneMatch(id -> id.endsWith("kilowatt")));
+  }
+
   // Une source ajoutée (une classe, un bean) ne doit pas rester absente de l'onglet.
   @Test
   void lireSources_chaqueSourceAyantDesObservations_figureDansLOnglet() {
