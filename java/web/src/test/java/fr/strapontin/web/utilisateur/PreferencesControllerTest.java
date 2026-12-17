@@ -63,9 +63,9 @@ class PreferencesControllerTest {
   void importer_versionInconnue_retourne422() throws Exception {
     final String json =
         """
-            {"version":2,"exporteAt":"2026-01-01T00:00:00Z",
-             "artistes":[],"salles":[],"config":null}
-            """;
+        {"version":2,"exporteAt":"2026-01-01T00:00:00Z",
+         "artistes":[],"salles":[],"config":null}
+        """;
     final MockMultipartFile fichier =
         new MockMultipartFile(
             "fichier", "prefs.json", "application/json", json.getBytes(StandardCharsets.UTF_8));
@@ -86,12 +86,12 @@ class PreferencesControllerTest {
   void importer_artistesValides_retourneStats() throws Exception {
     final String json =
         """
-            {"version":1,"exporteAt":"2026-01-01T00:00:00Z",
-             "artistes":[
-               {"nom":"Daft Punk","normalise":"daft punk"},
-               {"nom":"Radiohead","normalise":"radiohead"}
-             ],"salles":[],"config":null}
-            """;
+        {"version":1,"exporteAt":"2026-01-01T00:00:00Z",
+         "artistes":[
+           {"nom":"Daft Punk","normalise":"daft punk"},
+           {"nom":"Radiohead","normalise":"radiohead"}
+         ],"salles":[],"config":null}
+        """;
     final MockMultipartFile fichier =
         new MockMultipartFile(
             "fichier", "prefs.json", "application/json", json.getBytes(StandardCharsets.UTF_8));

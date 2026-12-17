@@ -124,10 +124,9 @@ class WorkerPurgeServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO fetch_jobs (type_job"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                p ->
-                    "purger:concerts-non-confirmes".equals(p.get("typeJob"))
-                        && "timeout".equals(p.get("erreur"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(p ->
+                "purger:concerts-non-confirmes".equals(p.get("typeJob"))
+                    && "timeout".equals(p.get("erreur"))));
   }
 
   /**

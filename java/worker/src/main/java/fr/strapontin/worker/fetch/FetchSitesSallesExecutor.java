@@ -13,6 +13,7 @@ import fr.strapontin.worker.persister.PersisterConcerts.ResultatPersistance;
 import fr.strapontin.worker.persister.RecalculerMatchesService;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -33,6 +34,8 @@ class FetchSitesSallesExecutor {
   // Le site liste tout ce qu'il programme : aucune date à venir n'est hors de sa
   // portée.
   private static final int ANNEES_DE_COUVERTURE = 10;
+  // Un site d'une seule salle est déjà gardé par la page vide.
+  private static final int SALLES_MIN_POUR_GARDE = 2;
 
   private final List<SourceSiteSalle> sites;
   private final PersisterConcerts persisterConcerts;
@@ -98,12 +101,61 @@ class FetchSitesSallesExecutor {
         "{} {} bruts={} dédoublonnés={}", TYPE_JOB, site.nom(), lus.size(), dedoublonnes.size());
     final String debut = horlogeDeLaBase();
     final ResultatPersistance resultat = persisterConcerts.persisterConcerts(dedoublonnes);
-    // Lecture complète : un concert que le site n'annonce plus gagne une absence.
+    final Map<String, String> sallesMuettes = sallesMuettes(sallesDuSite, debut);
+    // Lecture complète : un concert que le site n'annonce plus gagne une absence,
+    // sauf dans une salle dont le site ne rend plus rien.
+    final List<String> sallesLues = new ArrayList<>(sallesDuSite);
+    sallesLues.removeAll(sallesMuettes.keySet());
     commun.mettreAJourAbsencesSalles(
-        sallesDuSite(site.identifiantSite()),
+        sallesLues,
         debut,
         Map.of(SourceSiteSalle.SOURCE, LocalDate.now().plusYears(ANNEES_DE_COUVERTURE)));
+    signalerSallesMuettes(site, sallesMuettes, sallesDuSite.size());
     return resultat;
+  }
+
+  // Dans un site à plusieurs salles, une salle qui n'a vu aucune de ses fiches
+  // revue au cycle alors que la base en connaît à venir est plutôt une mise en page
+  // changée qu'une salle vidée. Jugée sur la salle rattachée, pas sur les noms lus.
+  private Map<String, String> sallesMuettes(final List<String> sallesDuSite, final String debut) {
+    final Map<String, String> muettes = new LinkedHashMap<>();
+    if (sallesDuSite.size() < SALLES_MIN_POUR_GARDE) {
+      return muettes;
+    }
+    commun
+        .obtenirJdbc()
+        .query(
+            """
+            SELECT CAST(s.id AS text) AS id, s.nom FROM salles s
+            WHERE CAST(s.id AS text) IN (:ids)
+              AND EXISTS (SELECT 1 FROM evenements e
+                          WHERE e.salle_id = s.id AND e.date >= CURRENT_DATE)
+              AND NOT EXISTS (SELECT 1 FROM evenements e
+                              JOIN observations o ON o.evenement_id = e.id
+                              WHERE e.salle_id = s.id AND o.source = 'site_salle'
+                                AND e.updated_at >= CAST(:debut AS timestamptz))
+            ORDER BY s.nom
+            """,
+            Map.of("ids", sallesDuSite, "debut", debut),
+            (rs, _) -> muettes.put(rs.getString("id"), rs.getString("nom")));
+    return muettes;
+  }
+
+  private void signalerSallesMuettes(
+      final SourceSiteSalle site, final Map<String, String> sallesMuettes, final int totalSalles) {
+    if (sallesMuettes.isEmpty()) {
+      return;
+    }
+    final List<String> messages = new ArrayList<>();
+    for (final String nom : sallesMuettes.values()) {
+      messages.add(
+          site.nom()
+              + " "
+              + nom
+              + " : aucun concert lu alors que la base en connaît à venir, aucune absence"
+              + " comptée : mise en page modifiée ?");
+    }
+    commun.remonterEchecsLots(TYPE_JOB, messages, totalSalles, List.of());
   }
 
   private boolean aDesConcertsAVenir(final List<String> salleIds) {

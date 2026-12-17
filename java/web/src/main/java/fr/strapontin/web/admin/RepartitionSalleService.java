@@ -87,13 +87,12 @@ public class RepartitionSalleService {
    */
   public List<LieuSource> listerLieux(final UUID salleId) {
     return repository.lieux(salleId).stream()
-        .map(
-            lieu ->
-                new LieuSource(
-                    lieu.get("source") + ":" + lieu.get("identifiant_externe"),
-                    (String) lieu.get("source"),
-                    nomDuLieu(lieu),
-                    (String) lieu.get("ville_source")))
+        .map(lieu ->
+            new LieuSource(
+                lieu.get("source") + ":" + lieu.get("identifiant_externe"),
+                (String) lieu.get("source"),
+                nomDuLieu(lieu),
+                (String) lieu.get("ville_source")))
         .toList();
   }
 

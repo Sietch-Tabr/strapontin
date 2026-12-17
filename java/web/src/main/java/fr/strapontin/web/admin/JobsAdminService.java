@@ -140,16 +140,15 @@ public class JobsAdminService {
   private static List<StatJob> enrichirAvecProchainesExec(
       final List<StatJob> statsJobs, final Map<String, Instant> prochainesExec) {
     return statsJobs.stream()
-        .map(
-            j ->
-                new StatJob(
-                    j.typeJob(),
-                    j.derniereExec(),
-                    j.dureeMs(),
-                    j.nbInseres(),
-                    j.nbMisAJour(),
-                    j.erreur(),
-                    prochainesExec.get(j.typeJob())))
+        .map(j ->
+            new StatJob(
+                j.typeJob(),
+                j.derniereExec(),
+                j.dureeMs(),
+                j.nbInseres(),
+                j.nbMisAJour(),
+                j.erreur(),
+                prochainesExec.get(j.typeJob())))
         .toList();
   }
 
@@ -177,9 +176,8 @@ public class JobsAdminService {
     final List<StatJob> statsJamaisExecutes =
         prochainesExec.keySet().stream()
             .filter(typeJob -> !typesConnus.contains(typeJob))
-            .map(
-                typeJob ->
-                    new StatJob(typeJob, null, null, null, null, null, prochainesExec.get(typeJob)))
+            .map(typeJob ->
+                new StatJob(typeJob, null, null, null, null, null, prochainesExec.get(typeJob)))
             .toList();
 
     final List<StatJob> statsComplets = new ArrayList<>(statsConnus);

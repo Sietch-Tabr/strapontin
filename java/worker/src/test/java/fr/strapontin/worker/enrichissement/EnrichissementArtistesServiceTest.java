@@ -100,11 +100,10 @@ class EnrichissementArtistesServiceTest {
     verify(jdbc)
         .update(
             anyString(),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "Q167023".equals(params.get("wikidataId"))
-                        && "Daft Punk".equals(params.get("nomAffiche"))
-                        && "27".equals(params.get("deezerId"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "Q167023".equals(params.get("wikidataId"))
+                    && "Daft Punk".equals(params.get("nomAffiche"))
+                    && "27".equals(params.get("deezerId"))));
   }
 
   @Test
@@ -129,11 +128,10 @@ class EnrichissementArtistesServiceTest {
     verify(jdbc)
         .update(
             org.mockito.ArgumentMatchers.contains("alias_wikidata"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    Arrays.equals(
-                        new String[] {"-M-", "Matthieu Chedid"},
-                        (String[]) params.get("aliasWikidata"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                Arrays.equals(
+                    new String[] {"-M-", "Matthieu Chedid"},
+                    (String[]) params.get("aliasWikidata"))));
   }
 
   // La fusion multi-sources (wikidata puis deezer) ne doit jamais perdre un alias découvert par
@@ -171,9 +169,8 @@ class EnrichissementArtistesServiceTest {
     verify(jdbc)
         .update(
             org.mockito.ArgumentMatchers.contains("alias_wikidata"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    Arrays.equals(new String[] {"-M-"}, (String[]) params.get("aliasWikidata"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                Arrays.equals(new String[] {"-M-"}, (String[]) params.get("aliasWikidata"))));
   }
 
   /**
@@ -243,15 +240,14 @@ class EnrichissementArtistesServiceTest {
 
     final SourceEnrichissementArtiste source = mock(SourceEnrichissementArtiste.class);
     when(source.enrichirLot(any()))
-        .thenAnswer(
-            invocation -> {
-              final List<ArtisteAEnrichir> lot = invocation.getArgument(0);
-              final Map<UUID, EnrichissementArtiste> resultat = new HashMap<>();
-              for (ArtisteAEnrichir a : lot) {
-                resultat.put(a.id(), reponseAttendue.get(a.id()));
-              }
-              return resultat;
-            });
+        .thenAnswer(invocation -> {
+          final List<ArtisteAEnrichir> lot = invocation.getArgument(0);
+          final Map<UUID, EnrichissementArtiste> resultat = new HashMap<>();
+          for (ArtisteAEnrichir a : lot) {
+            resultat.put(a.id(), reponseAttendue.get(a.id()));
+          }
+          return resultat;
+        });
 
     final EnrichissementArtistesService service =
         new EnrichissementArtistesService(

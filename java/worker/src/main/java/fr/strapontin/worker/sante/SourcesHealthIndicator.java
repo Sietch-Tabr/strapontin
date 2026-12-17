@@ -50,14 +50,13 @@ public class SourcesHealthIndicator implements HealthIndicator {
     final Health.Builder builder = Health.up();
 
     final Optional<QuotaTM> quota = gestionQuotaTM.lireQuota();
-    quota.ifPresent(
-        q -> {
-          builder.withDetail("quotaTmDispo", q.dispo());
-          builder.withDetail("quotaTmTotal", q.total());
-          if (q.dispo() < SEUIL_QUOTA_CRITIQUE) {
-            builder.down().withDetail("quotaTm", "épuisé");
-          }
-        });
+    quota.ifPresent(q -> {
+      builder.withDetail("quotaTmDispo", q.dispo());
+      builder.withDetail("quotaTmTotal", q.total());
+      if (q.dispo() < SEUIL_QUOTA_CRITIQUE) {
+        builder.down().withDetail("quotaTm", "épuisé");
+      }
+    });
 
     final List<Map<String, Object>> jobsEnErreur =
         jdbc.queryForList(

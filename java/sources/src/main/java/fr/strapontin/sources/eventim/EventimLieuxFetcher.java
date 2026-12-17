@@ -161,10 +161,9 @@ final class EventimLieuxFetcher {
       filtres.add(requete -> requete.queryParam("city_names", paquet));
     }
     if (depts.contains(DEPT_PARIS)) {
-      CODES_POSTAUX_PARIS.forEach(
-          code ->
-              filtres.add(
-                  requete -> requete.queryParam("postal_code", code).queryParam(PARAM_TOP, TOP)));
+      CODES_POSTAUX_PARIS.forEach(code ->
+          filtres.add(
+              requete -> requete.queryParam("postal_code", code).queryParam(PARAM_TOP, TOP)));
     }
     final LocalDate fin = LocalDate.now(horloge).plusMonths(MOIS_HORIZON_REGION);
     final List<ConcertBrut> concerts = new ArrayList<>();

@@ -372,10 +372,8 @@ public class WorkerFetchCommun {
             ? quota
             : gestionQuotaTM
                 .lireQuota()
-                .map(
-                    precedent ->
-                        new QuotaTM(
-                            quota.dispo(), precedent.total(), quota.reset(), quota.misAJour()))
+                .map(precedent ->
+                    new QuotaTM(quota.dispo(), precedent.total(), quota.reset(), quota.misAJour()))
                 .orElse(quota);
     gestionQuotaTM.ecrireQuota(complet);
   }

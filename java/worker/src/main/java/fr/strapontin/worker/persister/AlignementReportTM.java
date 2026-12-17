@@ -64,13 +64,12 @@ final class AlignementReportTM {
   void aligner(final List<ValeurConcert> concerts) {
     final List<ValeurConcert> reports =
         concerts.stream()
-            .filter(
-                c ->
-                    c.url() != null
-                        && c.heure() != null
-                        && "ticketmaster".equals(c.source())
-                        && c.statut() != null
-                        && STATUTS_REPORT_TM.contains(c.statut()))
+            .filter(c ->
+                c.url() != null
+                    && c.heure() != null
+                    && "ticketmaster".equals(c.source())
+                    && c.statut() != null
+                    && STATUTS_REPORT_TM.contains(c.statut()))
             .toList();
     if (reports.isEmpty()) {
       return;

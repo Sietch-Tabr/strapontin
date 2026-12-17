@@ -56,22 +56,21 @@ final class SuspicionsSalles {
                       rs.getObject("suspect_depuis", OffsetDateTime.class).toInstant()));
         });
     return salles.stream()
-        .map(
-            s ->
-                new SalleReferentiel(
-                    s.id(),
-                    s.nom(),
-                    s.nomAffiche(),
-                    s.ville(),
-                    s.dept(),
-                    s.nbConcerts(),
-                    s.sources(),
-                    s.statut(),
-                    s.wikidataId(),
-                    s.nomParent(),
-                    parSalle.getOrDefault(s.id(), List.of()),
-                    s.lieuEventim(),
-                    s.plusieursScenes()))
+        .map(s ->
+            new SalleReferentiel(
+                s.id(),
+                s.nom(),
+                s.nomAffiche(),
+                s.ville(),
+                s.dept(),
+                s.nbConcerts(),
+                s.sources(),
+                s.statut(),
+                s.wikidataId(),
+                s.nomParent(),
+                parSalle.getOrDefault(s.id(), List.of()),
+                s.lieuEventim(),
+                s.plusieursScenes()))
         .toList();
   }
 }

@@ -170,11 +170,10 @@ class EventimLieuxFetcherTest {
   void fetchLieu_echecHttp_leveReponseIncompleteAvecLesConcertsRecus() {
     final LocalDate demain = AUJOURD_HUI.plusDays(1);
     final EventimLieuxFetcher lieux =
-        fetcher(
-            uri ->
-                uri.getQuery().contains("page=2")
-                    ? PageProduitsEventim.ECHEC
-                    : reponse(page(demain, "77"), 80, 4));
+        fetcher(uri ->
+            uri.getQuery().contains("page=2")
+                ? PageProduitsEventim.ECHEC
+                : reponse(page(demain, "77"), 80, 4));
 
     final ReponseIncompleteException incomplete =
         assertThrows(ReponseIncompleteException.class, () -> lieux.fetchLieu("LE PLAN"));
@@ -187,14 +186,13 @@ class EventimLieuxFetcherTest {
   void fetchLieu_pagesDeProduitsHorsSpectacleAvantLesConcerts_atteintLesConcerts() {
     final LocalDate demain = AUJOURD_HUI.plusDays(1);
     final EventimLieuxFetcher lieux =
-        fetcher(
-            uri -> {
-              if (uri.getQuery().contains("page=3")) {
-                return reponse(List.of(concert(demain, "75")), 60, 3);
-              }
-              // Produits reçus mais tous écartés (visites de musée) : liste de concerts vide.
-              return new PageProduitsEventim(List.of(), 60, 3, TAILLE_PAGE, true);
-            });
+        fetcher(uri -> {
+          if (uri.getQuery().contains("page=3")) {
+            return reponse(List.of(concert(demain, "75")), 60, 3);
+          }
+          // Produits reçus mais tous écartés (visites de musée) : liste de concerts vide.
+          return new PageProduitsEventim(List.of(), 60, 3, TAILLE_PAGE, true);
+        });
 
     final List<ConcertBrut> concerts = lieux.fetchLieu("INSTITUT DU MONDE ARABE PARIS 05");
 
@@ -206,11 +204,10 @@ class EventimLieuxFetcherTest {
   void fetchLieu_pageSansAucunProduit_arreteLaPagination() {
     final LocalDate demain = AUJOURD_HUI.plusDays(1);
     final EventimLieuxFetcher lieux =
-        fetcher(
-            uri ->
-                uri.getQuery().contains("page=2")
-                    ? PageProduitsEventim.VIDE
-                    : reponse(List.of(concert(demain, "75")), 40, 5));
+        fetcher(uri ->
+            uri.getQuery().contains("page=2")
+                ? PageProduitsEventim.VIDE
+                : reponse(List.of(concert(demain, "75")), 40, 5));
 
     final List<ConcertBrut> concerts = lieux.fetchLieu("LIEU");
 
@@ -269,11 +266,10 @@ class EventimLieuxFetcherTest {
     final LocalDate demain = AUJOURD_HUI.plusDays(1);
 
     final ResultatRegion resultat =
-        fetcher(
-                uri ->
-                    uri.getQuery().contains("page=2")
-                        ? PageProduitsEventim.ECHEC
-                        : reponse(page(demain, "69"), 80, 4))
+        fetcher(uri ->
+                uri.getQuery().contains("page=2")
+                    ? PageProduitsEventim.ECHEC
+                    : reponse(page(demain, "69"), 80, 4))
             .fetchVilles(List.of("Lyon"), Set.of("69"), List.of("Concerts"));
 
     assertThat(resultat.horizon()).isNull();
@@ -324,12 +320,11 @@ class EventimLieuxFetcherTest {
             .mapToObj(_ -> concert(derniereDate, "75"))
             .toList();
 
-    fetcher(
-            uri ->
-                uri.getQuery().contains("postal_code=75001")
-                        && uri.getQuery().contains("date_from=" + AUJOURD_HUI)
-                    ? reponse(pleine, 3120, 63)
-                    : PageProduitsEventim.VIDE)
+    fetcher(uri ->
+            uri.getQuery().contains("postal_code=75001")
+                    && uri.getQuery().contains("date_from=" + AUJOURD_HUI)
+                ? reponse(pleine, 3120, 63)
+                : PageProduitsEventim.VIDE)
         .fetchVilles(List.of(), Set.of("75"), List.of("Concerts"));
 
     assertThat(requetes)

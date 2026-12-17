@@ -255,24 +255,23 @@ public class PersisterConcerts {
       final Map<String, UUID> cachesSallesParNom,
       final Map<UUID, String> deptsConnus) {
     return concerts.stream()
-        .map(
-            c -> {
-              final UUID salleMappee =
-                  c.salleSourceId() != null ? cachesSalles.get(c.salleSourceId()) : null;
-              final UUID salleId =
-                  c.salleSourceId() != null
-                          && !mappingSalleIncoherent(salleMappee, c.dept(), deptsConnus)
-                      ? salleMappee
-                      : cachesSallesParNom.get(c.salleNorm());
-              final UUID artisteId =
-                  c.artisteSourceId() != null ? cachesArtistes.get(c.artisteSourceId()) : null;
-              if (salleId == null && artisteId == null) {
-                return c;
-              }
-              return c.avecUuids(
-                  salleId != null ? salleId : c.salleId(),
-                  artisteId != null ? artisteId : c.artisteId());
-            })
+        .map(c -> {
+          final UUID salleMappee =
+              c.salleSourceId() != null ? cachesSalles.get(c.salleSourceId()) : null;
+          final UUID salleId =
+              c.salleSourceId() != null
+                      && !mappingSalleIncoherent(salleMappee, c.dept(), deptsConnus)
+                  ? salleMappee
+                  : cachesSallesParNom.get(c.salleNorm());
+          final UUID artisteId =
+              c.artisteSourceId() != null ? cachesArtistes.get(c.artisteSourceId()) : null;
+          if (salleId == null && artisteId == null) {
+            return c;
+          }
+          return c.avecUuids(
+              salleId != null ? salleId : c.salleId(),
+              artisteId != null ? artisteId : c.artisteId());
+        })
         .toList();
   }
 
@@ -402,30 +401,29 @@ public class PersisterConcerts {
   private List<ConcertFusionne> filtrerConcertsAPersister(final List<ConcertFusionne> apresDedup) {
     final LocalDate aujourdHui = LocalDate.now();
     return apresDedup.stream()
-        .filter(
-            fusionne -> {
-              final ConcertBrut concert = fusionne.concert();
-              // Une source peut dater un produit sans séance réelle (billet à validité
-              // longue, visite) : un événement déjà passé n'est jamais ingéré.
-              if (estDejaPasse(concert, aujourdHui)) {
-                LOG.info(
-                    "concert ignoré — date déjà passée source={} artiste={} date={} url={}",
-                    concert.source(),
-                    concert.artiste(),
-                    concert.date(),
-                    concert.url());
-                return false;
-              }
-              if (Normalisation.normaliserTexte(concert.artiste()).isBlank()) {
-                LOG.warn(
-                    "concert rejeté — artiste_norm vide artiste={} date={} salle={}",
-                    concert.artiste(),
-                    concert.date(),
-                    concert.salle());
-                return false;
-              }
-              return true;
-            })
+        .filter(fusionne -> {
+          final ConcertBrut concert = fusionne.concert();
+          // Une source peut dater un produit sans séance réelle (billet à validité
+          // longue, visite) : un événement déjà passé n'est jamais ingéré.
+          if (estDejaPasse(concert, aujourdHui)) {
+            LOG.info(
+                "concert ignoré — date déjà passée source={} artiste={} date={} url={}",
+                concert.source(),
+                concert.artiste(),
+                concert.date(),
+                concert.url());
+            return false;
+          }
+          if (Normalisation.normaliserTexte(concert.artiste()).isBlank()) {
+            LOG.warn(
+                "concert rejeté — artiste_norm vide artiste={} date={} salle={}",
+                concert.artiste(),
+                concert.date(),
+                concert.salle());
+            return false;
+          }
+          return true;
+        })
         .toList();
   }
 

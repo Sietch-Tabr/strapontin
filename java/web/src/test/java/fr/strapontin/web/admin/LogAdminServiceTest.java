@@ -53,10 +53,9 @@ class LogAdminServiceTest {
     verify(jdbc)
         .query(
             contains("LIMIT :limite"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                p ->
-                    Integer.valueOf(1000).equals(p.get("limite"))
-                        && Long.valueOf(1000L).equals(p.get("idDepuis"))),
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(p ->
+                Integer.valueOf(1000).equals(p.get("limite"))
+                    && Long.valueOf(1000L).equals(p.get("idDepuis"))),
             any(RowMapper.class));
   }
 
@@ -77,10 +76,9 @@ class LogAdminServiceTest {
     verify(jdbc)
         .queryForObject(
             contains("source = 'auth'"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                p ->
-                    "alice".equals(p.get("identifiant"))
-                        && p.get("depuisMs").equals(Timestamp.from(Instant.ofEpochMilli(1000L)))),
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(p ->
+                "alice".equals(p.get("identifiant"))
+                    && p.get("depuisMs").equals(Timestamp.from(Instant.ofEpochMilli(1000L)))),
             eq(Long.class));
   }
 

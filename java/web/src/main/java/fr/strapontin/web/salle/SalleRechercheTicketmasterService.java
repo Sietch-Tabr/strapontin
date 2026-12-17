@@ -105,10 +105,9 @@ class SalleRechercheTicketmasterService {
     return restClient
         .get()
         .uri(gabarit, terme, tmKey)
-        .exchange(
-            (_, resp) ->
-                new WorkerTriggerUtils.ReponseHttp(
-                    resp.getStatusCode().value(), resp.bodyTo(String.class)));
+        .exchange((_, resp) ->
+            new WorkerTriggerUtils.ReponseHttp(
+                resp.getStatusCode().value(), resp.bodyTo(String.class)));
   }
 
   private List<Map<String, Object>> extraireVenuesTM(final String corps) {

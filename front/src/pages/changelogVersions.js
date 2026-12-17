@@ -6,6 +6,19 @@
  */
 export const versionsChangelog = [
   {
+    entete: "v 3.2.6 — 17 décembre 2026",
+    categories: [
+      {
+        categorie: "Concerts et salles",
+        items: [
+          "Les concerts de plusieurs salles de la billetterie Placeminute sont maintenant repris : Le Kilowatt (Vitry-sur-Seine), Le Métaphone et Le 9-9bis (Oignies), l'Abbaye de Fontfroide (Narbonne), l'église Saint-Philippe-du-Roule (Paris) et le Centre de Culture Provençale (Marseille).",
+          "Seuls les événements musicaux de Placeminute sont publiés : les soirées, le théâtre, la danse et les spectacles sur plusieurs semaines ne sont plus pris pour des concerts.",
+          "Le nom d'un concert n'est plus remplacé par celui d'un autre artiste au nom voisin : seule une variante d'écriture du même nom est acceptée.",
+        ],
+      },
+    ],
+  },
+  {
     entete: "v 3.2.5 — 16 décembre 2026",
     categories: [
       {

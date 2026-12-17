@@ -165,26 +165,23 @@ class ReauthentificationCompteTest {
     final int essais = 4 * ReauthentificationCompte.MAX_ECHECS;
     final AtomicInteger verifications = new AtomicInteger();
     when(encodeur.matches("faux", "hash"))
-        .thenAnswer(
-            _ -> {
-              verifications.incrementAndGet();
-              TimeUnit.MILLISECONDS.sleep(200);
-              return false;
-            });
+        .thenAnswer(_ -> {
+          verifications.incrementAndGet();
+          TimeUnit.MILLISECONDS.sleep(200);
+          return false;
+        });
     final CountDownLatch depart = new CountDownLatch(1);
     final ExecutorService pool = Executors.newFixedThreadPool(essais);
     try {
       final List<Future<?>> taches = new ArrayList<>();
       for (int i = 0; i < essais; i++) {
         taches.add(
-            pool.submit(
-                () -> {
-                  depart.await();
-                  assertThrows(
-                      ErreurMetier.class,
-                      () -> reauthentification.exiger(utilisateur, "faux", null));
-                  return null;
-                }));
+            pool.submit(() -> {
+              depart.await();
+              assertThrows(
+                  ErreurMetier.class, () -> reauthentification.exiger(utilisateur, "faux", null));
+              return null;
+            }));
       }
       depart.countDown();
       for (final Future<?> tache : taches) {

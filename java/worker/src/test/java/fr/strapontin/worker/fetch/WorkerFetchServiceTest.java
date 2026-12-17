@@ -186,11 +186,10 @@ class WorkerFetchServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "error".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("fetch:artistes:batch")
-                        && params.get("message").toString().contains("1/1 lot(s) échoué")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "error".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("fetch:artistes:batch")
+                    && params.get("message").toString().contains("1/1 lot(s) échoué")));
   }
 
   // Le retry ciblé (RetryLotsService) doit recevoir les identifiants réels du lot en échec, pas
@@ -273,9 +272,8 @@ class WorkerFetchServiceTest {
     verify(jdbc)
         .update(
             org.mockito.ArgumentMatchers.contains("absences_consecutives"),
-            org.mockito.ArgumentMatchers.argThat(
-                (Map<String, Object> params) ->
-                    ((List<?>) params.get("ids")).contains("artiste-123")));
+            org.mockito.ArgumentMatchers.argThat((Map<String, Object> params) ->
+                ((List<?>) params.get("ids")).contains("artiste-123")));
   }
 
   /**
@@ -659,10 +657,9 @@ class WorkerFetchServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "warn".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("1/3 lot(s) échoué")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "warn".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("1/3 lot(s) échoué")));
   }
 
   @Test
@@ -819,10 +816,9 @@ class WorkerFetchServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "warn".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("1/2 lot(s) échoué")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "warn".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("1/2 lot(s) échoué")));
   }
 
   @Test

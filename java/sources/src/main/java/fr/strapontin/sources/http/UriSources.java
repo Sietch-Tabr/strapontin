@@ -39,13 +39,10 @@ public final class UriSources {
             .port(brut.getPort())
             .path(brut.getPath());
     brut.getQueryParams()
-        .forEach(
-            (nom, valeurs) ->
-                valeurs.forEach(
-                    valeur ->
-                        encode.queryParam(
-                            encoderComposant(nom),
-                            valeur == null ? null : encoderComposant(valeur))));
+        .forEach((nom, valeurs) ->
+            valeurs.forEach(valeur ->
+                encode.queryParam(
+                    encoderComposant(nom), valeur == null ? null : encoderComposant(valeur))));
     return encode.build(true).toUri();
   }
 

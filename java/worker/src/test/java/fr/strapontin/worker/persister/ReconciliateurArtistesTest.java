@@ -117,17 +117,15 @@ class ReconciliateurArtistesTest {
     verify(jdbc)
         .update(
             org.mockito.ArgumentMatchers.contains("UPDATE evenements"),
-            org.mockito.ArgumentMatchers.<SqlParameterSource>argThat(
-                params ->
-                    "nino arial".equals(params.getValue("nouvelArtisteNorm"))
-                        && "https://tm.example/nino-arial-billet".equals(params.getValue("url"))));
+            org.mockito.ArgumentMatchers.<SqlParameterSource>argThat(params ->
+                "nino arial".equals(params.getValue("nouvelArtisteNorm"))
+                    && "https://tm.example/nino-arial-billet".equals(params.getValue("url"))));
     verify(jdbc)
         .update(
             org.mockito.ArgumentMatchers.contains("UPDATE observations"),
-            org.mockito.ArgumentMatchers.<SqlParameterSource>argThat(
-                params ->
-                    "Nino Arial".equals(params.getValue("nouvelArtiste"))
-                        && "https://tm.example/nino-arial-billet".equals(params.getValue("url"))));
+            org.mockito.ArgumentMatchers.<SqlParameterSource>argThat(params ->
+                "Nino Arial".equals(params.getValue("nouvelArtiste"))
+                    && "https://tm.example/nino-arial-billet".equals(params.getValue("url"))));
   }
 
   @Test

@@ -277,10 +277,9 @@ class SpectacleServiceTest {
 
     verify(jdbc)
         .query(
-            org.mockito.ArgumentMatchers.argThat(
-                (String sql) ->
-                    sql.contains("c.genre ILIKE :genre")
-                        && sql.contains("c.classification = :classification")),
+            org.mockito.ArgumentMatchers.argThat((String sql) ->
+                sql.contains("c.genre ILIKE :genre")
+                    && sql.contains("c.classification = :classification")),
             anyMap(),
             any(RowMapper.class));
   }

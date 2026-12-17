@@ -70,14 +70,13 @@ final class ResolveurArtisteParNomNorm {
 
     final List<ValeurConcert> enrichis =
         concerts.stream()
-            .map(
-                c -> {
-                  if (c.artisteId() != null) {
-                    return c;
-                  }
-                  final UUID artisteId = parNomNorm.get(c.artisteNorm());
-                  return artisteId != null ? c.avecArtisteId(artisteId) : c;
-                })
+            .map(c -> {
+              if (c.artisteId() != null) {
+                return c;
+              }
+              final UUID artisteId = parNomNorm.get(c.artisteNorm());
+              return artisteId != null ? c.avecArtisteId(artisteId) : c;
+            })
             .toList();
 
     persistersArtistesSources(enrichis, parNomNorm.keySet());

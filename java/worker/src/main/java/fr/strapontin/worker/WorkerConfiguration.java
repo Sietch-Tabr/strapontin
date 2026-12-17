@@ -14,8 +14,8 @@ import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.sources.sites.ClientSiteSalle;
 import fr.strapontin.sources.sites.SiteAllmol;
 import fr.strapontin.sources.sites.SiteEmbSannois;
-import fr.strapontin.sources.sites.SiteKilowatt;
 import fr.strapontin.sources.sites.SiteLeTriton;
+import fr.strapontin.sources.sites.SitePlaceminute;
 import fr.strapontin.sources.sites.SiteUsineAChapeaux;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.interne.FiltreJetonInterne;
@@ -102,10 +102,9 @@ public class WorkerConfiguration {
     final String apiKey =
         configService
             .lireConfig("TICKETMASTER_API_KEY")
-            .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        "TICKETMASTER_API_KEY absent de app_config — démarrage impossible"));
+            .orElseThrow(() ->
+                new IllegalStateException(
+                    "TICKETMASTER_API_KEY absent de app_config — démarrage impossible"));
     return new TicketmasterSource(apiKey, cadenceurTicketmaster);
   }
 
@@ -122,21 +121,20 @@ public class WorkerConfiguration {
   @Bean
   EventimSource eventimSource(final NamedParameterJdbcTemplate jdbc) {
     final EventimSource source = new EventimSource();
-    source.definirFournisseurVilles(
-        depts ->
-            jdbc.queryForList(
-                """
-                SELECT DISTINCT ville FROM (
-                  SELECT ss.ville_source AS ville FROM salle_sources ss
-                  JOIN salles s ON s.id = ss.salle_id
-                  WHERE ss.source = 'eventim' AND ss.ville_source IS NOT NULL AND s.dept IN (:depts)
-                  UNION
-                  SELECT replace(s.ville, '-', ' ') FROM salles s
-                  WHERE s.ville IS NOT NULL AND s.dept IN (:depts)
-                ) v ORDER BY ville
-                """,
-                Map.of("depts", depts),
-                String.class));
+    source.definirFournisseurVilles(depts ->
+        jdbc.queryForList(
+            """
+            SELECT DISTINCT ville FROM (
+              SELECT ss.ville_source AS ville FROM salle_sources ss
+              JOIN salles s ON s.id = ss.salle_id
+              WHERE ss.source = 'eventim' AND ss.ville_source IS NOT NULL AND s.dept IN (:depts)
+              UNION
+              SELECT replace(s.ville, '-', ' ') FROM salles s
+              WHERE s.ville IS NOT NULL AND s.dept IN (:depts)
+            ) v ORDER BY ville
+            """,
+            Map.of("depts", depts),
+            String.class));
     return source;
   }
 
@@ -188,13 +186,13 @@ public class WorkerConfiguration {
 
   /**
    * @param client lecteur de pages partagé
-   * @return programmation du Kilowatt, lue sur sa page Placeminute
+   * @return billetterie Placeminute, lue sur la page de chacune de ses salles
    */
   /* package-private : Bean Spring, jamais appelé directement hors du
    * conteneur. */
   @Bean
-  SiteKilowatt siteKilowatt(final ClientSiteSalle client) {
-    return new SiteKilowatt(client);
+  SitePlaceminute sitePlaceminute(final ClientSiteSalle client) {
+    return new SitePlaceminute(client);
   }
 
   /**

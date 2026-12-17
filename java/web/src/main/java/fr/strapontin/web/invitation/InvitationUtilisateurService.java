@@ -103,10 +103,9 @@ public class InvitationUtilisateurService {
     final Instant maintenant = Instant.now();
     final List<InvitationDto> invitations =
         depot.lister(parrainId).stream()
-            .map(
-                l ->
-                    new InvitationDto(
-                        l.id(), l.email(), l.statut(maintenant), l.creeLe(), l.expireLe()))
+            .map(l ->
+                new InvitationDto(
+                    l.id(), l.email(), l.statut(maintenant), l.creeLe(), l.expireLe()))
             .toList();
     return new Etat(plafond, enAttente, Math.max(0, plafond - enAttente), invitations);
   }

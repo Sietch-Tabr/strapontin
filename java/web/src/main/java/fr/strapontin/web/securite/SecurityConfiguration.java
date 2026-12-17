@@ -115,25 +115,23 @@ public class SecurityConfiguration {
     headers
         .httpStrictTransportSecurity(
             hsts -> hsts.maxAgeInSeconds(63_072_000).includeSubDomains(true))
-        .referrerPolicy(
-            referrer ->
-                referrer.policy(
-                    ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-        .contentSecurityPolicy(
-            csp ->
-                csp.policyDirectives(
-                    "default-src 'none';"
-                        + " script-src 'self';"
-                        + " style-src 'self';"
-                        + " img-src 'self' data:;"
-                        + " font-src 'self';"
-                        + " connect-src 'self';"
-                        + " manifest-src 'self';"
-                        + " worker-src 'self';"
-                        + " frame-ancestors 'none';"
-                        + " object-src 'none';"
-                        + " base-uri 'self';"
-                        + " form-action 'self'"))
+        .referrerPolicy(referrer ->
+            referrer.policy(
+                ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+        .contentSecurityPolicy(csp ->
+            csp.policyDirectives(
+                "default-src 'none';"
+                    + " script-src 'self';"
+                    + " style-src 'self';"
+                    + " img-src 'self' data:;"
+                    + " font-src 'self';"
+                    + " connect-src 'self';"
+                    + " manifest-src 'self';"
+                    + " worker-src 'self';"
+                    + " frame-ancestors 'none';"
+                    + " object-src 'none';"
+                    + " base-uri 'self';"
+                    + " form-action 'self'"))
         .addHeaderWriter(new StaticHeadersWriter("X-Robots-Tag", "noindex, nofollow"))
         .addHeaderWriter(
             new StaticHeadersWriter(
@@ -231,11 +229,9 @@ public class SecurityConfiguration {
 
   private void configurerExceptions(
       final ExceptionHandlingConfigurer<HttpSecurity> ex, final LogAdminService logAdminService) {
-    ex.authenticationEntryPoint(
-            (request, response, authEx) ->
-                ReponsesAccesApi.echecAuthentification(request, response, logAdminService))
-        .accessDeniedHandler(
-            (request, response, accessEx) ->
-                ReponsesAccesApi.accesRefuse(request, response, logAdminService));
+    ex.authenticationEntryPoint((request, response, authEx) ->
+            ReponsesAccesApi.echecAuthentification(request, response, logAdminService))
+        .accessDeniedHandler((request, response, accessEx) ->
+            ReponsesAccesApi.accesRefuse(request, response, logAdminService));
   }
 }

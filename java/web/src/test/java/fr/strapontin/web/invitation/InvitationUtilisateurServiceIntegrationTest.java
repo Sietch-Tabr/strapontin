@@ -301,17 +301,15 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
       final List<Callable<Boolean>> demandes = new ArrayList<>();
       for (int i = 1; i <= 2; i++) {
         final String adresse = "ami" + i + "@exemple.fr";
-        demandes.add(
-            () ->
-                modele.execute(
-                    _ -> {
-                      try {
-                        service.inviter(parrain, adresse, BASE);
-                        return true;
-                      } catch (ErreurMetier e) {
-                        return false;
-                      }
-                    }));
+        demandes.add(() ->
+            modele.execute(_ -> {
+              try {
+                service.inviter(parrain, adresse, BASE);
+                return true;
+              } catch (ErreurMetier e) {
+                return false;
+              }
+            }));
       }
       int reussies = 0;
       for (final Future<Boolean> f : executeur.invokeAll(demandes)) {

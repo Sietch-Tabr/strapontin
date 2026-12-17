@@ -86,14 +86,13 @@ public class ReglagesInvitations {
   private int lire(final String cle, final int defaut, final int minimum) {
     return configService
         .lireConfig(cle)
-        .map(
-            valeur -> {
-              try {
-                return Math.max(minimum, Integer.parseInt(valeur.strip()));
-              } catch (NumberFormatException e) {
-                return defaut;
-              }
-            })
+        .map(valeur -> {
+          try {
+            return Math.max(minimum, Integer.parseInt(valeur.strip()));
+          } catch (NumberFormatException e) {
+            return defaut;
+          }
+        })
         .orElse(defaut);
   }
 }

@@ -276,13 +276,12 @@ class FetchSallesExecutor {
     }
     final String prefixe = TicketmasterSource.PREFIXE_IDENTIFIANT + ":";
     return salles.stream()
-        .map(
-            salle ->
-                new SalleAFetcher(
-                    salle.salleId(),
-                    salle.identifiants().stream()
-                        .filter(id -> !id.identifiant().startsWith(prefixe))
-                        .toList()))
+        .map(salle ->
+            new SalleAFetcher(
+                salle.salleId(),
+                salle.identifiants().stream()
+                    .filter(id -> !id.identifiant().startsWith(prefixe))
+                    .toList()))
         .filter(salle -> !salle.identifiants().isEmpty())
         .toList();
   }
@@ -312,24 +311,23 @@ class FetchSallesExecutor {
                 + (filtre ? " AND ss.salle_id::text IN (:ids)" : "")
                 + " ORDER BY ss.salle_id, ss.source",
             filtre ? Map.of("ids", salleIdsCibles) : Map.of())
-        .forEach(
-            ligne -> {
-              final String source = (String) ligne.get("source");
-              final String prefixe =
-                  "ticketmaster".equals(source) ? TicketmasterSource.PREFIXE_IDENTIFIANT : source;
-              final String libelle = (String) ligne.get("libelle");
-              final List<IdentifiantSalle> identifiants =
-                  parSalle.computeIfAbsent((String) ligne.get("salle_id"), _ -> new ArrayList<>());
-              // Un lieu Eventim peut porter un identifiant historique et un identifiant qualifié
-              // par code postal : Eventim n'est interrogé que par libellé, une fois.
-              final boolean dejaInterroge =
-                  "eventim".equals(source)
-                      && identifiants.stream().anyMatch(i -> libelle.equals(i.libelle()));
-              if (!dejaInterroge) {
-                identifiants.add(
-                    new IdentifiantSalle(prefixe + ":" + ligne.get("identifiant"), libelle));
-              }
-            });
+        .forEach(ligne -> {
+          final String source = (String) ligne.get("source");
+          final String prefixe =
+              "ticketmaster".equals(source) ? TicketmasterSource.PREFIXE_IDENTIFIANT : source;
+          final String libelle = (String) ligne.get("libelle");
+          final List<IdentifiantSalle> identifiants =
+              parSalle.computeIfAbsent((String) ligne.get("salle_id"), _ -> new ArrayList<>());
+          // Un lieu Eventim peut porter un identifiant historique et un identifiant qualifié
+          // par code postal : Eventim n'est interrogé que par libellé, une fois.
+          final boolean dejaInterroge =
+              "eventim".equals(source)
+                  && identifiants.stream().anyMatch(i -> libelle.equals(i.libelle()));
+          if (!dejaInterroge) {
+            identifiants.add(
+                new IdentifiantSalle(prefixe + ":" + ligne.get("identifiant"), libelle));
+          }
+        });
     return parSalle.entrySet().stream()
         .map(entree -> new SalleAFetcher(entree.getKey(), entree.getValue()))
         .toList();
@@ -406,9 +404,8 @@ class FetchSallesExecutor {
     final ResultatPersistance resultat = persisterConcerts.persisterConcerts(dedoublonnes);
     rapportage.enregistreurLieuxEventim().enregistrer();
     // Une requête par salle : les sources interrogées (donc les horizons) varient.
-    horizonsParSalle.forEach(
-        (salleId, horizons) ->
-            commun.mettreAJourAbsencesSalles(List.of(salleId), debutLot, horizons));
+    horizonsParSalle.forEach((salleId, horizons) ->
+        commun.mettreAJourAbsencesSalles(List.of(salleId), debutLot, horizons));
     return new ResultatLotSalles(resultat, sallesInjoignables);
   }
 }

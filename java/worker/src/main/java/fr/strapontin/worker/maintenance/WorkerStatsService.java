@@ -343,12 +343,11 @@ public class WorkerStatsService {
         suiviChronicite.enregistrerCycle(typeJob + "|" + nomSource, bilan.erreursHttp() > 0);
     return bilan
         .evaluer(typeJob, capitaliser(nomSource), BilanFetch.SEUIL_APPELS_MIN_ALERTE_DEFAUT)
-        .map(
-            entree -> {
-              final String message = suiviChronicite.enrichirSiChronique(entree.message(), streak);
-              logsAdminWorker.inserer(entree.niveau(), SOURCE_WORKER, message, entree.meta());
-              return true;
-            })
+        .map(entree -> {
+          final String message = suiviChronicite.enrichirSiChronique(entree.message(), streak);
+          logsAdminWorker.inserer(entree.niveau(), SOURCE_WORKER, message, entree.meta());
+          return true;
+        })
         .orElse(false);
   }
 

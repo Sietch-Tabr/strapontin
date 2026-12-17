@@ -217,18 +217,16 @@ class EnrichissementSallesServiceTest {
     final SourceEnrichissementSalle source = mock(SourceEnrichissementSalle.class);
     // 3 succès sur 30 (10%), répartis sur les deux premiers lots de persistance (25 puis 5).
     when(source.enrichirLot(any()))
-        .thenAnswer(
-            invocation -> {
-              final List<SalleAEnrichir> lot = invocation.getArgument(0);
-              final Map<UUID, EnrichissementSalle> resultat = new HashMap<>();
-              for (SalleAEnrichir s : lot) {
-                if (ids.indexOf(s.id()) < 3) {
-                  resultat.put(
-                      s.id(), new EnrichissementSalle("Q" + s.id(), null, null, null, null));
-                }
-              }
-              return resultat;
-            });
+        .thenAnswer(invocation -> {
+          final List<SalleAEnrichir> lot = invocation.getArgument(0);
+          final Map<UUID, EnrichissementSalle> resultat = new HashMap<>();
+          for (SalleAEnrichir s : lot) {
+            if (ids.indexOf(s.id()) < 3) {
+              resultat.put(s.id(), new EnrichissementSalle("Q" + s.id(), null, null, null, null));
+            }
+          }
+          return resultat;
+        });
     final LogsAdminWorker logsAdminWorker = logsAdminWorkerMock();
 
     final EnrichissementSallesService service =
@@ -259,18 +257,16 @@ class EnrichissementSallesServiceTest {
     final SourceEnrichissementSalle source = mock(SourceEnrichissementSalle.class);
     // 10 succès sur 20 (50%, largement au-dessus du seuil).
     when(source.enrichirLot(any()))
-        .thenAnswer(
-            invocation -> {
-              final List<SalleAEnrichir> lot = invocation.getArgument(0);
-              final Map<UUID, EnrichissementSalle> resultat = new HashMap<>();
-              for (SalleAEnrichir s : lot) {
-                if (ids.indexOf(s.id()) < 10) {
-                  resultat.put(
-                      s.id(), new EnrichissementSalle("Q" + s.id(), null, null, null, null));
-                }
-              }
-              return resultat;
-            });
+        .thenAnswer(invocation -> {
+          final List<SalleAEnrichir> lot = invocation.getArgument(0);
+          final Map<UUID, EnrichissementSalle> resultat = new HashMap<>();
+          for (SalleAEnrichir s : lot) {
+            if (ids.indexOf(s.id()) < 10) {
+              resultat.put(s.id(), new EnrichissementSalle("Q" + s.id(), null, null, null, null));
+            }
+          }
+          return resultat;
+        });
     final LogsAdminWorker logsAdminWorker = logsAdminWorkerMock();
 
     final EnrichissementSallesService service =
@@ -320,11 +316,10 @@ class EnrichissementSallesServiceTest {
     verify(jdbc)
         .update(
             anyString(),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "Q123".equals(params.get("wikidataId"))
-                        && "Zénith".equals(params.get("nomAffiche"))
-                        && "Nantes".equals(params.get("ville"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "Q123".equals(params.get("wikidataId"))
+                    && "Zénith".equals(params.get("nomAffiche"))
+                    && "Nantes".equals(params.get("ville"))));
   }
 
   @Test
@@ -406,15 +401,14 @@ class EnrichissementSallesServiceTest {
 
     final SourceEnrichissementSalle source = mock(SourceEnrichissementSalle.class);
     when(source.enrichirLot(any()))
-        .thenAnswer(
-            invocation -> {
-              final List<SalleAEnrichir> lot = invocation.getArgument(0);
-              final Map<UUID, EnrichissementSalle> resultat = new HashMap<>();
-              for (SalleAEnrichir s : lot) {
-                resultat.put(s.id(), reponseAttendue.get(s.id()));
-              }
-              return resultat;
-            });
+        .thenAnswer(invocation -> {
+          final List<SalleAEnrichir> lot = invocation.getArgument(0);
+          final Map<UUID, EnrichissementSalle> resultat = new HashMap<>();
+          for (SalleAEnrichir s : lot) {
+            resultat.put(s.id(), reponseAttendue.get(s.id()));
+          }
+          return resultat;
+        });
 
     final EnrichissementSallesService service =
         new EnrichissementSallesService(
@@ -798,18 +792,16 @@ class EnrichissementSallesServiceTest {
             anyString(),
             org.mockito.ArgumentMatchers.<Map<String, ?>>any(),
             org.mockito.ArgumentMatchers.eq(String.class)))
-        .thenAnswer(
-            _ ->
-                valeurAppConfig.get() == null ? List.<String>of() : List.of(valeurAppConfig.get()));
+        .thenAnswer(_ ->
+            valeurAppConfig.get() == null ? List.<String>of() : List.of(valeurAppConfig.get()));
     when(jdbc.update(
             org.mockito.ArgumentMatchers.contains("INSERT INTO app_config"),
             org.mockito.ArgumentMatchers.<Map<String, ?>>any()))
-        .thenAnswer(
-            invocation -> {
-              final Map<String, ?> params = invocation.getArgument(1);
-              valeurAppConfig.set((String) params.get("valeur"));
-              return 1;
-            });
+        .thenAnswer(invocation -> {
+          final Map<String, ?> params = invocation.getArgument(1);
+          valeurAppConfig.set((String) params.get("valeur"));
+          return 1;
+        });
 
     final SourceEnrichissementSalle source =
         mock(

@@ -64,11 +64,10 @@ class SuiviSanteSourcesServiceTest {
     verify(jdbc)
         .update(
             org.mockito.ArgumentMatchers.contains("salle_sources"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                p ->
-                    Boolean.TRUE.equals(p.get("succes"))
-                        && "ticketmaster".equals(p.get("source"))
-                        && "rZFSnyZdFvA".equals(p.get("identifiant"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(p ->
+                Boolean.TRUE.equals(p.get("succes"))
+                    && "ticketmaster".equals(p.get("source"))
+                    && "rZFSnyZdFvA".equals(p.get("identifiant"))));
   }
 
   @Test
@@ -83,10 +82,8 @@ class SuiviSanteSourcesServiceTest {
     verify(jdbc)
         .update(
             org.mockito.ArgumentMatchers.contains("salle_sources"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                p ->
-                    "ticketmaster".equals(p.get("source"))
-                        && Boolean.FALSE.equals(p.get("succes"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(p ->
+                "ticketmaster".equals(p.get("source")) && Boolean.FALSE.equals(p.get("succes"))));
   }
 
   @Test
@@ -101,10 +98,9 @@ class SuiviSanteSourcesServiceTest {
     verify(jdbc)
         .update(
             anyString(),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                p ->
-                    "eventim".equals(p.get("source"))
-                        && "internal:lempreinte".equals(p.get("identifiant"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(p ->
+                "eventim".equals(p.get("source"))
+                    && "internal:lempreinte".equals(p.get("identifiant"))));
   }
 
   @Test

@@ -356,10 +356,9 @@ public class PreferencesService {
               .map(SalleExport::tmVenueId)
               .filter(venueId -> VENUE_ID_PATTERN.matcher(venueId).matches())
               .distinct()
-              .forEach(
-                  venueId ->
-                      envoyerPostWorker(
-                          WORKER_URL + "/salle?identifiants={identifiants}", "tm:" + venueId));
+              .forEach(venueId ->
+                  envoyerPostWorker(
+                      WORKER_URL + "/salle?identifiants={identifiants}", "tm:" + venueId));
         };
     if (TransactionSynchronizationManager.isSynchronizationActive()) {
       TransactionSynchronizationManager.registerSynchronization(

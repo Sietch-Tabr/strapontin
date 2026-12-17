@@ -100,9 +100,8 @@ class WorkerSuiviCyclesServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.argThat(
-                (Map<String, Object> params) ->
-                    ((String) params.get("message")).contains("fetch:artistes:batch")));
+            org.mockito.ArgumentMatchers.argThat((Map<String, Object> params) ->
+                ((String) params.get("message")).contains("fetch:artistes:batch")));
   }
 
   // Un déploiement récent n'a pas encore écrit de ligne fetch_jobs pour certains types de job —

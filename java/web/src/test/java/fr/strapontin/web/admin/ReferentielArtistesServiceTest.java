@@ -48,22 +48,21 @@ class ReferentielArtistesServiceTest {
   @SuppressWarnings("unchecked")
   void lister_nominal_retournePageAvecTotal() {
     when(jdbc.query(anyString(), anyMap(), any(RowMapper.class)))
-        .thenAnswer(
-            invocation -> {
-              final RowMapper<ArtisteReferentiel> mapper = invocation.getArgument(2);
-              final ResultSet rs = mock(ResultSet.class);
-              when(rs.getObject("id", UUID.class)).thenReturn(UUID.randomUUID());
-              when(rs.getString("nom")).thenReturn("Jain");
-              when(rs.getString("nom_affiche")).thenReturn("Jain");
-              when(rs.getLong("nb_concerts")).thenReturn(2L);
-              when(rs.getString("sources")).thenReturn("ticketmaster");
-              when(rs.getString("statut")).thenReturn("a_jour");
-              when(rs.getString("wikidata_id")).thenReturn("Q3161164");
-              when(rs.getString("deezer_id")).thenReturn(null);
-              when(rs.getString("tm_identifiant_externe")).thenReturn("K8vZ917G1B7");
-              when(rs.getLong("total_filtre")).thenReturn(1L);
-              return List.of(mapper.mapRow(rs, 0));
-            });
+        .thenAnswer(invocation -> {
+          final RowMapper<ArtisteReferentiel> mapper = invocation.getArgument(2);
+          final ResultSet rs = mock(ResultSet.class);
+          when(rs.getObject("id", UUID.class)).thenReturn(UUID.randomUUID());
+          when(rs.getString("nom")).thenReturn("Jain");
+          when(rs.getString("nom_affiche")).thenReturn("Jain");
+          when(rs.getLong("nb_concerts")).thenReturn(2L);
+          when(rs.getString("sources")).thenReturn("ticketmaster");
+          when(rs.getString("statut")).thenReturn("a_jour");
+          when(rs.getString("wikidata_id")).thenReturn("Q3161164");
+          when(rs.getString("deezer_id")).thenReturn(null);
+          when(rs.getString("tm_identifiant_externe")).thenReturn("K8vZ917G1B7");
+          when(rs.getLong("total_filtre")).thenReturn(1L);
+          return List.of(mapper.mapRow(rs, 0));
+        });
 
     final ReponseReferentielArtistes reponse = service.lister(0, "Jain", null, false);
 
@@ -86,12 +85,11 @@ class ReferentielArtistesServiceTest {
 
     verify(jdbc)
         .query(
-            org.mockito.ArgumentMatchers.argThat(
-                (String sql) ->
-                    sql.contains("'a_jour'")
-                        && sql.contains("'invalide'")
-                        && !sql.contains("'a_verifier'")
-                        && sql.contains("necessite_intervention_le")),
+            org.mockito.ArgumentMatchers.argThat((String sql) ->
+                sql.contains("'a_jour'")
+                    && sql.contains("'invalide'")
+                    && !sql.contains("'a_verifier'")
+                    && sql.contains("necessite_intervention_le")),
             anyMap(),
             any(RowMapper.class));
   }
@@ -134,11 +132,10 @@ class ReferentielArtistesServiceTest {
     assertTrue(maj);
     verify(jdbc)
         .update(
-            org.mockito.ArgumentMatchers.argThat(
-                sql ->
-                    sql.contains("wikidata_id = NULL")
-                        && sql.contains("deezer_id = NULL")
-                        && sql.contains("nom_affiche = NULL")),
+            org.mockito.ArgumentMatchers.argThat(sql ->
+                sql.contains("wikidata_id = NULL")
+                    && sql.contains("deezer_id = NULL")
+                    && sql.contains("nom_affiche = NULL")),
             anyMap());
     verify(logAdminService).logAdmin(eq("info"), eq("admin"), anyString(), anyMap());
   }
@@ -162,10 +159,9 @@ class ReferentielArtistesServiceTest {
     assertTrue(maj);
     verify(jdbc)
         .update(
-            org.mockito.ArgumentMatchers.argThat(
-                (String sql) ->
-                    sql.contains("necessite_intervention_le = NULL")
-                        && sql.contains("nom_tm_ignore = nom_tm_incoherent")),
+            org.mockito.ArgumentMatchers.argThat((String sql) ->
+                sql.contains("necessite_intervention_le = NULL")
+                    && sql.contains("nom_tm_ignore = nom_tm_incoherent")),
             anyMap());
     verify(logAdminService).logAdmin(eq("info"), eq("admin"), anyString(), anyMap());
   }
@@ -189,13 +185,12 @@ class ReferentielArtistesServiceTest {
     assertTrue(maj);
     verify(jdbc)
         .update(
-            org.mockito.ArgumentMatchers.argThat(
-                (String sql) ->
-                    sql.contains("identifiant_externe = :identifiant")
-                        && sql.contains("nb_zero_consecutifs = 0")
-                        && sql.contains("suspect_depuis = NULL")
-                        && sql.contains("necessite_intervention_le = NULL")
-                        && sql.contains("source = 'ticketmaster'")),
+            org.mockito.ArgumentMatchers.argThat((String sql) ->
+                sql.contains("identifiant_externe = :identifiant")
+                    && sql.contains("nb_zero_consecutifs = 0")
+                    && sql.contains("suspect_depuis = NULL")
+                    && sql.contains("necessite_intervention_le = NULL")
+                    && sql.contains("source = 'ticketmaster'")),
             org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
                 p -> "K8vZ917G1B7".equals(p.get("identifiant"))));
     verify(logAdminService).logAdmin(eq("info"), eq("admin"), anyString(), anyMap());
@@ -285,22 +280,20 @@ class ReferentielArtistesServiceTest {
 
     verify(jdbc)
         .update(
-            org.mockito.ArgumentMatchers.argThat(
-                (String sql) ->
-                    sql.contains("DELETE FROM observations o1")
-                        && sql.contains("USING observations o2, evenements e1, evenements e2")
-                        && sql.contains("e1.artiste_id = CAST(:source AS uuid)")
-                        && sql.contains("e2.artiste_id = CAST(:cible AS uuid)")
-                        && sql.contains("e1.salle_id = e2.salle_id")
-                        && sql.contains("e1.date = e2.date")),
+            org.mockito.ArgumentMatchers.argThat((String sql) ->
+                sql.contains("DELETE FROM observations o1")
+                    && sql.contains("USING observations o2, evenements e1, evenements e2")
+                    && sql.contains("e1.artiste_id = CAST(:source AS uuid)")
+                    && sql.contains("e2.artiste_id = CAST(:cible AS uuid)")
+                    && sql.contains("e1.salle_id = e2.salle_id")
+                    && sql.contains("e1.date = e2.date")),
             anyMap());
     verify(jdbc)
         .update(
-            org.mockito.ArgumentMatchers.argThat(
-                (String sql) ->
-                    sql.contains("UPDATE observations SET evenement_id = e2.id")
-                        && sql.contains("e1.artiste_id = CAST(:source AS uuid)")
-                        && sql.contains("e2.artiste_id = CAST(:cible AS uuid)")),
+            org.mockito.ArgumentMatchers.argThat((String sql) ->
+                sql.contains("UPDATE observations SET evenement_id = e2.id")
+                    && sql.contains("e1.artiste_id = CAST(:source AS uuid)")
+                    && sql.contains("e2.artiste_id = CAST(:cible AS uuid)")),
             anyMap());
   }
 
@@ -341,9 +334,8 @@ class ReferentielArtistesServiceTest {
         .update(
             org.mockito.ArgumentMatchers.argThat(
                 (String sql) -> sql.contains("DELETE FROM artiste_sources WHERE artiste_id")),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                p ->
-                    p.get("artisteId").equals(source.toString())
-                        && p.get("identifiantExterne").equals("tm-source-mort")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(p ->
+                p.get("artisteId").equals(source.toString())
+                    && p.get("identifiantExterne").equals("tm-source-mort")));
   }
 }

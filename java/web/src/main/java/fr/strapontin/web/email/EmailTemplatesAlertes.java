@@ -293,27 +293,26 @@ final class EmailTemplatesAlertes {
   static String alerteLogsAdmin(final List<EntreeLogAdmin> erreurs, final String baseUrl) {
     final String lignesHtml =
         erreurs.stream()
-            .map(
-                entree -> {
-                  final String dateFormatee =
-                      DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
-                          .withLocale(Locale.FRANCE)
-                          .withZone(ZoneId.of("Europe/Paris"))
-                          .format(Instant.ofEpochMilli(entree.ts()));
-                  return """
-                  <tr>
-                    <td style="padding: 10px 0; border-bottom: 1px solid #f0f0f0; vertical-align: top">
-                      <div style="font-weight: 600; color: %s; font-size: 14px">%s — %s</div>
-                      <div style="color: #666; font-size: 13px; margin-top: 2px">%s</div>
-                    </td>
-                  </tr>
-                  """
-                      .formatted(
-                          EmailTemplates.C_ERREUR,
-                          EmailTemplates.e(dateFormatee),
-                          EmailTemplates.e(entree.source()),
-                          EmailTemplates.e(entree.message()));
-                })
+            .map(entree -> {
+              final String dateFormatee =
+                  DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT)
+                      .withLocale(Locale.FRANCE)
+                      .withZone(ZoneId.of("Europe/Paris"))
+                      .format(Instant.ofEpochMilli(entree.ts()));
+              return """
+              <tr>
+                <td style="padding: 10px 0; border-bottom: 1px solid #f0f0f0; vertical-align: top">
+                  <div style="font-weight: 600; color: %s; font-size: 14px">%s — %s</div>
+                  <div style="color: #666; font-size: 13px; margin-top: 2px">%s</div>
+                </td>
+              </tr>
+              """
+                  .formatted(
+                      EmailTemplates.C_ERREUR,
+                      EmailTemplates.e(dateFormatee),
+                      EmailTemplates.e(entree.source()),
+                      EmailTemplates.e(entree.message()));
+            })
             .collect(Collectors.joining());
     final String corps =
         """

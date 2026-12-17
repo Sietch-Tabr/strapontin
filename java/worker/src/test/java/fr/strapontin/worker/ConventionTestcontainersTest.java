@@ -34,12 +34,10 @@ class ConventionTestcontainersTest {
       contrevenants =
           fichiers
               .filter(p -> p.toString().endsWith(".java"))
-              .filter(
-                  p ->
-                      !List.of(
-                              "AbstractWorkerIntegrationTest.java",
-                              "ConventionTestcontainersTest.java")
-                          .contains(p.getFileName().toString()))
+              .filter(p ->
+                  !List.of(
+                          "AbstractWorkerIntegrationTest.java", "ConventionTestcontainersTest.java")
+                      .contains(p.getFileName().toString()))
               .filter(ConventionTestcontainersTest::declareSonPropreConteneur)
               .toList();
     }

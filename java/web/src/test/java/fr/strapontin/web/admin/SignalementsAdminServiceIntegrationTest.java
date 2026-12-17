@@ -93,24 +93,21 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
     assertEquals(3L, reponse.total());
     assertTrue(
         reponse.signalements().stream()
-            .anyMatch(
-                e ->
-                    "nouveau".equals(e.categorie())
-                        && artisteCollision.toString().equals(e.entite().id())));
+            .anyMatch(e ->
+                "nouveau".equals(e.categorie())
+                    && artisteCollision.toString().equals(e.entite().id())));
     assertTrue(
         reponse.signalements().stream()
-            .anyMatch(
-                e ->
-                    "necessite_intervention".equals(e.categorie())
-                        && artisteIntervention.toString().equals(e.entite().id())
-                        && "Jain".equals(e.entite().nom())));
+            .anyMatch(e ->
+                "necessite_intervention".equals(e.categorie())
+                    && artisteIntervention.toString().equals(e.entite().id())
+                    && "Jain".equals(e.entite().nom())));
     assertTrue(
         reponse.signalements().stream()
-            .anyMatch(
-                e ->
-                    "contamination_salle".equals(e.categorie())
-                        && salleContaminee.toString().equals(e.entite().id())
-                        && "Zenith Test".equals(e.entite().nom())));
+            .anyMatch(e ->
+                "contamination_salle".equals(e.categorie())
+                    && salleContaminee.toString().equals(e.entite().id())
+                    && "Zenith Test".equals(e.entite().nom())));
     assertTrue(reponse.catalogue().stream().anyMatch(t -> "contamination_salle".equals(t.type())));
   }
 
@@ -133,10 +130,9 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
 
     assertTrue(
         reponse.signalements().stream()
-            .anyMatch(
-                e ->
-                    "notifications_non_envoyees".equals(e.type())
-                        && "carlthor".equals(e.entite().nom())));
+            .anyMatch(e ->
+                "notifications_non_envoyees".equals(e.type())
+                    && "carlthor".equals(e.entite().nom())));
   }
 
   @Test

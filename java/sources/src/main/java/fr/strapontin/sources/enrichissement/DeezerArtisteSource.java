@@ -114,14 +114,13 @@ public class DeezerArtisteSource implements SourceEnrichissementArtiste, SourceA
       }
 
       return plusSuiviDesHomonymesExacts(dataList, artiste.nomNorm())
-          .map(
-              retenu ->
-                  new EnrichissementArtiste(
-                      artiste.wikidataId(),
-                      (String) retenu.get(CHAMP_NOM),
-                      String.valueOf(retenu.get("id")),
-                      null,
-                      null));
+          .map(retenu ->
+              new EnrichissementArtiste(
+                  artiste.wikidataId(),
+                  (String) retenu.get(CHAMP_NOM),
+                  String.valueOf(retenu.get("id")),
+                  null,
+                  null));
     } catch (Exception e) {
       compteurBilan.enregistrerErreur();
       LOG.warn("Deezer découverte erreur nom={} : {}", artiste.nom(), e.getMessage());

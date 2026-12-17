@@ -109,14 +109,13 @@ class PushServiceTest {
     final Instant creeLe = Instant.now();
     final OffsetDateTime horodatage = creeLe.atOffset(ZoneOffset.UTC);
     when(jdbc.query(anyString(), anyMap(), org.mockito.ArgumentMatchers.any(RowMapper.class)))
-        .thenAnswer(
-            invocation -> {
-              final RowMapper<PushService.AbonnementDto> mapper = invocation.getArgument(2);
-              final ResultSet rs = mock(ResultSet.class);
-              when(rs.getString("endpoint")).thenReturn("https://push.exemple/abc");
-              when(rs.getObject("cree_le", OffsetDateTime.class)).thenReturn(horodatage);
-              return List.of(mapper.mapRow(rs, 0));
-            });
+        .thenAnswer(invocation -> {
+          final RowMapper<PushService.AbonnementDto> mapper = invocation.getArgument(2);
+          final ResultSet rs = mock(ResultSet.class);
+          when(rs.getString("endpoint")).thenReturn("https://push.exemple/abc");
+          when(rs.getObject("cree_le", OffsetDateTime.class)).thenReturn(horodatage);
+          return List.of(mapper.mapRow(rs, 0));
+        });
 
     final var resultat = service.listerAbonnements("u1");
 

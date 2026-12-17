@@ -55,16 +55,13 @@ final class CreationSalleDernierRecours {
                 concert.ville() != null
                     ? concert.salle() + ", " + concert.ville()
                     : concert.salle())
-            .filter(
-                position ->
-                    PositionDepartement.plausible(
-                        concert.dept(), position.latitude(), position.longitude()));
+            .filter(position ->
+                PositionDepartement.plausible(
+                    concert.dept(), position.latitude(), position.longitude()));
     final UUID proche =
         coordonnees
-            .map(
-                position ->
-                    resolveurGps.chercher(
-                        position, concert.salle(), concert.dept(), concert.source()))
+            .map(position ->
+                resolveurGps.chercher(position, concert.salle(), concert.dept(), concert.source()))
             .orElse(null);
     return proche != null ? proche : createur.creer(concert, coordonnees);
   }

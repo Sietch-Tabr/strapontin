@@ -49,22 +49,21 @@ class ReferentielSallesServiceTest {
   @SuppressWarnings("unchecked")
   void lister_nominal_retournePageAvecTotal() {
     when(jdbc.query(anyString(), anyMap(), any(RowMapper.class)))
-        .thenAnswer(
-            invocation -> {
-              final RowMapper<SalleReferentiel> mapper = invocation.getArgument(2);
-              final ResultSet rs = mock(ResultSet.class);
-              when(rs.getObject("id", UUID.class)).thenReturn(UUID.randomUUID());
-              when(rs.getString("nom")).thenReturn("Zenith");
-              when(rs.getString("nom_affiche")).thenReturn("Zénith de Paris");
-              when(rs.getString("ville")).thenReturn("Paris");
-              when(rs.getString("dept")).thenReturn("75");
-              when(rs.getLong("nb_concerts")).thenReturn(5L);
-              when(rs.getString("sources")).thenReturn("ticketmaster");
-              when(rs.getString("statut")).thenReturn("a_jour");
-              when(rs.getString("wikidata_id")).thenReturn("Q123");
-              when(rs.getLong("total_filtre")).thenReturn(3L);
-              return List.of(mapper.mapRow(rs, 0));
-            });
+        .thenAnswer(invocation -> {
+          final RowMapper<SalleReferentiel> mapper = invocation.getArgument(2);
+          final ResultSet rs = mock(ResultSet.class);
+          when(rs.getObject("id", UUID.class)).thenReturn(UUID.randomUUID());
+          when(rs.getString("nom")).thenReturn("Zenith");
+          when(rs.getString("nom_affiche")).thenReturn("Zénith de Paris");
+          when(rs.getString("ville")).thenReturn("Paris");
+          when(rs.getString("dept")).thenReturn("75");
+          when(rs.getLong("nb_concerts")).thenReturn(5L);
+          when(rs.getString("sources")).thenReturn("ticketmaster");
+          when(rs.getString("statut")).thenReturn("a_jour");
+          when(rs.getString("wikidata_id")).thenReturn("Q123");
+          when(rs.getLong("total_filtre")).thenReturn(3L);
+          return List.of(mapper.mapRow(rs, 0));
+        });
 
     final ReponseReferentielSalles reponse =
         service.lister(new FiltresRechercheSalles(0, null, null, null, null, false));
@@ -85,11 +84,10 @@ class ReferentielSallesServiceTest {
 
     verify(jdbc)
         .query(
-            org.mockito.ArgumentMatchers.argThat(
-                (String sql) ->
-                    sql.contains("'a_jour'")
-                        && sql.contains("'a_verifier'")
-                        && sql.contains("'invalide'")),
+            org.mockito.ArgumentMatchers.argThat((String sql) ->
+                sql.contains("'a_jour'")
+                    && sql.contains("'a_verifier'")
+                    && sql.contains("'invalide'")),
             anyMap(),
             any(RowMapper.class));
   }
@@ -178,11 +176,10 @@ class ReferentielSallesServiceTest {
     assertTrue(maj);
     verify(jdbc)
         .update(
-            org.mockito.ArgumentMatchers.argThat(
-                sql ->
-                    sql.contains("wikidata_id = NULL")
-                        && sql.contains("nom_affiche = NULL")
-                        && sql.contains("ville = NULL")),
+            org.mockito.ArgumentMatchers.argThat(sql ->
+                sql.contains("wikidata_id = NULL")
+                    && sql.contains("nom_affiche = NULL")
+                    && sql.contains("ville = NULL")),
             anyMap());
     verify(logAdminService).logAdmin(eq("info"), eq("admin"), anyString(), anyMap());
   }

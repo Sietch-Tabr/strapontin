@@ -63,30 +63,28 @@ final class RaccrocheurSallesParNomNorm {
                 + "   AS dept_effectif"
                 + " FROM salles s WHERE s.nom_norm IN (:normsNoms)",
             Map.of("normsNoms", sallesNormsARattacher))
-        .forEach(
-            r ->
-                candidatsParNomNorm
-                    .computeIfAbsent((String) r.get("nom_norm"), _ -> new ArrayList<>())
-                    .add(r));
+        .forEach(r ->
+            candidatsParNomNorm
+                .computeIfAbsent((String) r.get("nom_norm"), _ -> new ArrayList<>())
+                .add(r));
 
     return concerts.stream()
-        .map(
-            c -> {
-              if (!salleIdDivergent(c, nomNormParSalleId)) {
-                return c;
-              }
-              final List<Map<String, Object>> candidats = candidatsParNomNorm.get(c.salleNorm());
-              if (candidats == null) {
-                return c;
-              }
-              for (final Map<String, Object> candidat : candidats) {
-                final String deptEffectif = (String) candidat.get("dept_effectif");
-                if (c.dept() == null || deptEffectif == null || deptEffectif.equals(c.dept())) {
-                  return c.avecSalleId((UUID) candidat.get("id"));
-                }
-              }
-              return c;
-            })
+        .map(c -> {
+          if (!salleIdDivergent(c, nomNormParSalleId)) {
+            return c;
+          }
+          final List<Map<String, Object>> candidats = candidatsParNomNorm.get(c.salleNorm());
+          if (candidats == null) {
+            return c;
+          }
+          for (final Map<String, Object> candidat : candidats) {
+            final String deptEffectif = (String) candidat.get("dept_effectif");
+            if (c.dept() == null || deptEffectif == null || deptEffectif.equals(c.dept())) {
+              return c.avecSalleId((UUID) candidat.get("id"));
+            }
+          }
+          return c;
+        })
         .toList();
   }
 

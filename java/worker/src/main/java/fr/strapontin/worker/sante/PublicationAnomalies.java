@@ -35,9 +35,8 @@ final class PublicationAnomalies {
   /* package-private : appelé par les contrôles d'invariants (même package). */
   int publier(
       final String type, final String entiteType, final Map<UUID, Map<String, Object>> anomalies) {
-    anomalies.forEach(
-        (entite, details) ->
-            signalements.signaler(type, entiteType, entite, CONFIANCE_HAUTE, details));
+    anomalies.forEach((entite, details) ->
+        signalements.signaler(type, entiteType, entite, CONFIANCE_HAUTE, details));
     signalements.clore(type, anomalies.keySet());
     return anomalies.size();
   }

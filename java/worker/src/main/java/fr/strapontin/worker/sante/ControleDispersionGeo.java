@@ -101,19 +101,17 @@ final class ControleDispersionGeo {
           elements.put(salle, rs.getString("wikidata_id"));
         });
     final Set<UUID> incoherentes = new HashSet<>();
-    plusProche.forEach(
-        (salle, distance) -> {
-          if (distance > EvaluationCoherenceWikidata.DISTANCE_AUTRE_LIEU_METRES) {
-            incoherentes.add(salle);
-            final Map<String, Object> details = new LinkedHashMap<>();
-            if (elements.get(salle) != null) {
-              details.put("wikidataId", elements.get(salle));
-            }
-            details.put("distanceMetres", Math.round(distance));
-            signalements.signaler(
-                "position_wikidata_incoherente", "salle", salle, "haute", details);
-          }
-        });
+    plusProche.forEach((salle, distance) -> {
+      if (distance > EvaluationCoherenceWikidata.DISTANCE_AUTRE_LIEU_METRES) {
+        incoherentes.add(salle);
+        final Map<String, Object> details = new LinkedHashMap<>();
+        if (elements.get(salle) != null) {
+          details.put("wikidataId", elements.get(salle));
+        }
+        details.put("distanceMetres", Math.round(distance));
+        signalements.signaler("position_wikidata_incoherente", "salle", salle, "haute", details);
+      }
+    });
     signalements.clore("position_wikidata_incoherente", incoherentes);
     return incoherentes.size();
   }

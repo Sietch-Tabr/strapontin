@@ -65,9 +65,8 @@ public class EmailAlerteService {
     return configService
         .lireConfig(cleConfig)
         .map(Instant::parse)
-        .map(
-            derniere ->
-                Duration.between(derniere, Instant.now()).compareTo(INTERVALLE_MIN_ALERTE) < 0)
+        .map(derniere ->
+            Duration.between(derniere, Instant.now()).compareTo(INTERVALLE_MIN_ALERTE) < 0)
         .orElse(false);
   }
 

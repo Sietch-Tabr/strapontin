@@ -91,10 +91,9 @@ class WorkerStatsServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "error".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("Eventim")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "error".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("Eventim")));
   }
 
   @Test
@@ -106,10 +105,9 @@ class WorkerStatsServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "warn".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("Eventim")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "warn".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("Eventim")));
   }
 
   @Test
@@ -122,10 +120,9 @@ class WorkerStatsServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "warn".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("Eventim")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "warn".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("Eventim")));
   }
 
   @Test
@@ -137,10 +134,9 @@ class WorkerStatsServiceTest {
     verify(jdbc, never())
         .update(
             anyString(),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    params.get("message") != null
-                        && params.get("message").toString().contains("Eventim")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                params.get("message") != null
+                    && params.get("message").toString().contains("Eventim")));
   }
 
   // le bilan de panne n'est pas limité à Eventim — toute source SourceAvecBilanFetch en bénéficie
@@ -161,10 +157,9 @@ class WorkerStatsServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "error".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("Autresource")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "error".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("Autresource")));
   }
 
   // même bilan de panne étendu à Deezer (ResolveurNomCanonique, hors liste `sources` car
@@ -178,10 +173,9 @@ class WorkerStatsServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "error".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("Deezer")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "error".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("Deezer")));
   }
 
   // concertsManques reste une métrique TM spécifique, remontée séparément du bilan
@@ -195,10 +189,9 @@ class WorkerStatsServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "warn".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("7 concert(s) TM")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "warn".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("7 concert(s) TM")));
   }
 
   @Test
@@ -210,10 +203,9 @@ class WorkerStatsServiceTest {
     verify(jdbc, never())
         .update(
             anyString(),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    params.get("message") != null
-                        && params.get("message").toString().contains("concert(s) TM")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                params.get("message") != null
+                    && params.get("message").toString().contains("concert(s) TM")));
   }
 
   // remonterResultatVide n'avait aucune assertion directe — jusque-là déclenché
@@ -226,14 +218,12 @@ class WorkerStatsServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "warn".equals(params.get("niveau"))
-                        && params
-                            .get("message")
-                            .toString()
-                            .equals(
-                                "fetch:region — 0 concert inséré ou mis à jour (résultat vide)")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "warn".equals(params.get("niveau"))
+                    && params
+                        .get("message")
+                        .toString()
+                        .equals("fetch:region — 0 concert inséré ou mis à jour (résultat vide)")));
   }
 
   @Test
@@ -243,10 +233,9 @@ class WorkerStatsServiceTest {
     verify(jdbc, never())
         .update(
             anyString(),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    params.get("message") != null
-                        && params.get("message").toString().contains("résultat vide")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                params.get("message") != null
+                    && params.get("message").toString().contains("résultat vide")));
   }
 
   @Test
@@ -304,10 +293,9 @@ class WorkerStatsServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    "warn".equals(params.get("niveau"))
-                        && params.get("message").toString().contains("Furies")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                "warn".equals(params.get("niveau"))
+                    && params.get("message").toString().contains("Furies")));
   }
 
   @Test
@@ -317,10 +305,9 @@ class WorkerStatsServiceTest {
     verify(jdbc, never())
         .update(
             anyString(),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    params.get("message") != null
-                        && params.get("message").toString().contains("containment")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                params.get("message") != null
+                    && params.get("message").toString().contains("containment")));
   }
 
   /**
@@ -337,12 +324,11 @@ class WorkerStatsServiceTest {
         .thenAnswer(_ -> valeur.get() == null ? List.<String>of() : List.of(valeur.get()));
     when(jdbc.update(
             contains("INSERT INTO app_config"), org.mockito.ArgumentMatchers.<Map<String, ?>>any()))
-        .thenAnswer(
-            invocation -> {
-              final Map<String, ?> params = invocation.getArgument(1);
-              valeur.set((String) params.get("valeur"));
-              return 1;
-            });
+        .thenAnswer(invocation -> {
+          final Map<String, ?> params = invocation.getArgument(1);
+          valeur.set((String) params.get("valeur"));
+          return 1;
+        });
   }
 
   @Test
@@ -357,12 +343,11 @@ class WorkerStatsServiceTest {
     verify(jdbc)
         .update(
             contains("INSERT INTO logs_admin"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    params
-                        .get("message")
-                        .toString()
-                        .contains("chronique depuis 3 cycles consécutifs")));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                params
+                    .get("message")
+                    .toString()
+                    .contains("chronique depuis 3 cycles consécutifs")));
   }
 
   @Test

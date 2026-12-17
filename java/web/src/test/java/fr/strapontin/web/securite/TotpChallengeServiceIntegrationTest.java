@@ -70,13 +70,12 @@ class TotpChallengeServiceIntegrationTest extends AbstractWebIntegrationTest {
     try {
       for (int i = 0; i < appelsSimultanes; i++) {
         appels.add(
-            pool.submit(
-                () -> {
-                  depart.await();
-                  return service.verifier(
-                      new TotpChallengeService.ChallengeTotp(
-                          "totp-simultane", "totp", "000000", "127.0.0.1"));
-                }));
+            pool.submit(() -> {
+              depart.await();
+              return service.verifier(
+                  new TotpChallengeService.ChallengeTotp(
+                      "totp-simultane", "totp", "000000", "127.0.0.1"));
+            }));
       }
       depart.countDown();
       verifies = 0;

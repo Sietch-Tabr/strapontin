@@ -201,18 +201,17 @@ public class AccueilService {
     }
 
     return groupes.entrySet().stream()
-        .map(
-            e -> {
-              final List<ConcertAccueil> dates = e.getValue();
-              final boolean estNew = dates.stream().anyMatch(ConcertAccueil::estNew);
-              return new GroupeArtiste(
-                  e.getKey(),
-                  dates.get(0).artisteNorm(),
-                  dates.get(0).artisteId(),
-                  dates.size() >= 2,
-                  estNew,
-                  dates);
-            })
+        .map(e -> {
+          final List<ConcertAccueil> dates = e.getValue();
+          final boolean estNew = dates.stream().anyMatch(ConcertAccueil::estNew);
+          return new GroupeArtiste(
+              e.getKey(),
+              dates.get(0).artisteNorm(),
+              dates.get(0).artisteId(),
+              dates.size() >= 2,
+              estNew,
+              dates);
+        })
         .toList();
   }
 

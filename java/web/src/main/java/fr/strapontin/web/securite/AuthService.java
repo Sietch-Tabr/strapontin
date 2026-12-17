@@ -123,9 +123,8 @@ public class AuthService {
     final String fullIdentifiant =
         verificationRepository
             .lireIdentifiantParTokenHash(tokenHash)
-            .orElseThrow(
-                () ->
-                    new ErreurMetier("Lien invalide ou expiré. Recommencez depuis le formulaire."));
+            .orElseThrow(() ->
+                new ErreurMetier("Lien invalide ou expiré. Recommencez depuis le formulaire."));
 
     if (!fullIdentifiant.startsWith("invite:")) {
       throw new ErreurMetier("Ce lien n'est pas un lien d'invitation.");
@@ -167,9 +166,8 @@ public class AuthService {
     final String identifiant =
         verificationRepository
             .lireIdentifiantParTokenHash(tokenHash)
-            .orElseThrow(
-                () ->
-                    new ErreurMetier("Lien invalide ou expiré. Recommencez depuis le formulaire."));
+            .orElseThrow(() ->
+                new ErreurMetier("Lien invalide ou expiré. Recommencez depuis le formulaire."));
 
     final String email = identifiant.contains(":") ? identifiant.split(":", 2)[1] : identifiant;
     final boolean estInvitation = identifiant.startsWith("invite:");
@@ -189,12 +187,11 @@ public class AuthService {
   private void revoquerSessionsUtilisateur(final String email) {
     verificationRepository
         .lireUsernameParEmail(email)
-        .ifPresent(
-            username ->
-                sessionRepository
-                    .findByPrincipalName(username)
-                    .keySet()
-                    .forEach(sessionRepository::deleteById));
+        .ifPresent(username ->
+            sessionRepository
+                .findByPrincipalName(username)
+                .keySet()
+                .forEach(sessionRepository::deleteById));
   }
 
   private static String genererToken(final int nbOctets) {

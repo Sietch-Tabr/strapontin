@@ -349,6 +349,56 @@ class ResolveurNomCanoniqueTest {
     serveur.verify();
   }
 
+  @ParameterizedTest
+  @CsvSource({
+    "U2 Experience,Lux Experience",
+    "Abba Gold,Ebba Gold",
+    "Julien Santini,Julia Santini"
+  })
+  void resoudreNomCanonique_artiste_autreArtisteAZeroQuatreVingtNeuf_retourneInchange(
+      final String nomReel, final String autreArtiste) {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final RestClient restClient = builder.build();
+
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("/search/artist")))
+        .andRespond(
+            withSuccess(
+                "{\"data\":[{\"name\":\"" + autreArtiste + "\",\"nb_fan\":999999}]}",
+                MediaType.APPLICATION_JSON));
+
+    final ResolveurNomCanonique resolveur = resolveurAvecServeur(serveur, restClient);
+    final ResultatResolution resultat = resolveur.resoudreNomCanonique("artiste", nomReel);
+
+    assertEquals(nomReel, resultat.nom());
+    assertEquals(SourceResolution.INCHANGE, resultat.source());
+    serveur.verify();
+  }
+
+  @ParameterizedTest
+  @CsvSource({"Gauvin Sers,Gauvain Sers", "Dunia Batma,Dounia Batma", "Jean Jass,Jeanjass"})
+  void resoudreNomCanonique_artiste_varianteOrthographique_retourneLeNomDeezer(
+      final String nomBrut, final String nomDeezer) {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final RestClient restClient = builder.build();
+
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("/search/artist")))
+        .andRespond(
+            withSuccess(
+                "{\"data\":[{\"name\":\"" + nomDeezer + "\",\"nb_fan\":1000}]}",
+                MediaType.APPLICATION_JSON));
+
+    final ResolveurNomCanonique resolveur = resolveurAvecServeur(serveur, restClient);
+    final ResultatResolution resultat = resolveur.resoudreNomCanonique("artiste", nomBrut);
+
+    assertEquals(nomDeezer, resultat.nom());
+    assertEquals(SourceResolution.DEEZER, resultat.source());
+    serveur.verify();
+  }
+
   @Test
   void resoudreNomCanonique_salle_retourneNomInchangeSansHttp() {
     final RestClient.Builder builder = RestClient.builder();

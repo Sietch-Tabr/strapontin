@@ -90,13 +90,12 @@ public class ResendWebhooksAdminService {
       final ListWebhookEventsResponseSuccess reponse = client.webhooks().listEvents(webhookId);
       return reponse.getData() != null
           ? reponse.getData().stream()
-              .map(
-                  e ->
-                      new EvenementWebhook(
-                          e.getId(),
-                          e.getType(),
-                          e.getStatus() != null ? e.getStatus().getValue() : null,
-                          e.getCreatedAt()))
+              .map(e ->
+                  new EvenementWebhook(
+                      e.getId(),
+                      e.getType(),
+                      e.getStatus() != null ? e.getStatus().getValue() : null,
+                      e.getCreatedAt()))
               .toList()
           : List.of();
     } catch (ResendException e) {
@@ -242,10 +241,8 @@ public class ResendWebhooksAdminService {
       final ListSuppressionsResponseSuccess reponse = client.suppressions().list();
       return reponse.getData() != null
           ? reponse.getData().stream()
-              .map(
-                  s ->
-                      new EntreeSuppression(
-                          s.getId(), s.getEmail(), s.getOrigin(), s.getCreatedAt()))
+              .map(s ->
+                  new EntreeSuppression(s.getId(), s.getEmail(), s.getOrigin(), s.getCreatedAt()))
               .toList()
           : List.of();
     } catch (ResendException e) {

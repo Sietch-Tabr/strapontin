@@ -103,9 +103,8 @@ class EchecPushTest {
   void lireCorps_fluxAbsentOuIllisible_retourneNull() {
     assertNull(EchecPush.lireCorps(() -> null));
     assertNull(
-        EchecPush.lireCorps(
-            () -> {
-              throw new IOException("illisible");
-            }));
+        EchecPush.lireCorps(() -> {
+          throw new IOException("illisible");
+        }));
   }
 }

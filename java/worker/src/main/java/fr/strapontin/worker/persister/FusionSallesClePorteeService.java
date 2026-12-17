@@ -150,10 +150,10 @@ public class FusionSallesClePorteeService {
                 + SalleFiable.condition("sb")
                 + """
 
-            GROUP BY c1.salle_id, c2.salle_id, sa.nom_norm, sb.nom_norm, sa.nom, sb.nom,
-                     sa.ville, sb.ville, sa.latitude, sa.longitude, sb.latitude, sb.longitude,
-                     sa.origine_position, sb.origine_position
-            """,
+                GROUP BY c1.salle_id, c2.salle_id, sa.nom_norm, sb.nom_norm, sa.nom, sb.nom,
+                         sa.ville, sb.ville, sa.latitude, sa.longitude, sb.latitude, sb.longitude,
+                         sa.origine_position, sb.origine_position
+                """,
             Map.of("ecartHeure", ReglesCommunes.ECART_MAX_HEURE_SECONDES));
     final List<PaireSalles> paires = new ArrayList<>();
     for (final Map<String, Object> ligne : lignes) {

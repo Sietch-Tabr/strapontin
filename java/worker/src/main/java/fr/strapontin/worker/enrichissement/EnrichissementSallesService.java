@@ -143,13 +143,12 @@ public class EnrichissementSallesService {
               "reconciliation:nocturne",
               EnrichissementUtils.capitaliser(source.nom()),
               avecBilan.seuilAppelsMinAlerte())
-          .ifPresent(
-              entree ->
-                  logsAdminWorker.inserer(
-                      entree.niveau(),
-                      "worker",
-                      suiviChronicite.enrichirSiChronique(entree.message(), streak),
-                      entree.meta()));
+          .ifPresent(entree ->
+              logsAdminWorker.inserer(
+                  entree.niveau(),
+                  "worker",
+                  suiviChronicite.enrichirSiChronique(entree.message(), streak),
+                  entree.meta()));
     }
     remonterAmbiguites();
   }
@@ -167,14 +166,13 @@ public class EnrichissementSallesService {
       }
       avecAmbiguites
           .preleverAmbiguites()
-          .forEach(
-              (salleId, details) ->
-                  signalementMatchingService.signaler(
-                      ClotureSignalementsCoordonnees.TYPE,
-                      "salle",
-                      salleId,
-                      "basse",
-                      details.isEmpty() ? null : details));
+          .forEach((salleId, details) ->
+              signalementMatchingService.signaler(
+                  ClotureSignalementsCoordonnees.TYPE,
+                  "salle",
+                  salleId,
+                  "basse",
+                  details.isEmpty() ? null : details));
     }
   }
 
@@ -245,23 +243,15 @@ public class EnrichissementSallesService {
   private static List<SalleAEnrichir> appliquerWikidataIdConnu(
       final List<SalleAEnrichir> candidats, final Map<UUID, EnrichissementSalle> accumule) {
     return candidats.stream()
-        .map(
-            s -> {
-              final EnrichissementSalle enrichissement = accumule.get(s.id());
-              final String qid =
-                  enrichissement != null && enrichissement.wikidataId() != null
-                      ? enrichissement.wikidataId()
-                      : s.wikidataId();
-              return new SalleAEnrichir(
-                  s.id(),
-                  s.nom(),
-                  s.nomNorm(),
-                  s.ville(),
-                  s.dept(),
-                  qid,
-                  s.latitude(),
-                  s.longitude());
-            })
+        .map(s -> {
+          final EnrichissementSalle enrichissement = accumule.get(s.id());
+          final String qid =
+              enrichissement != null && enrichissement.wikidataId() != null
+                  ? enrichissement.wikidataId()
+                  : s.wikidataId();
+          return new SalleAEnrichir(
+              s.id(), s.nom(), s.nomNorm(), s.ville(), s.dept(), qid, s.latitude(), s.longitude());
+        })
         .toList();
   }
 

@@ -49,21 +49,20 @@ class ConcertsAdminServiceTest {
   @SuppressWarnings("unchecked")
   void lister_nominal_retourneLesConcertsFlaguesAvecTotal() {
     when(jdbc.query(anyString(), anyMap(), any(RowMapper.class)))
-        .thenAnswer(
-            invocation -> {
-              final RowMapper<ConcertSuppressionSuggeree> mapper = invocation.getArgument(2);
-              final ResultSet rs = mock(ResultSet.class);
-              when(rs.getObject("id", UUID.class)).thenReturn(UUID.randomUUID());
-              when(rs.getString("artiste")).thenReturn("Vincent Dedienne");
-              when(rs.getString("salle")).thenReturn("Le Forum - Salle Gounod");
-              when(rs.getString("ville")).thenReturn("Fréjus");
-              when(rs.getObject("date", LocalDate.class)).thenReturn(LocalDate.of(2027, 5, 23));
-              when(rs.getInt("absences_consecutives")).thenReturn(50);
-              when(rs.getTimestamp("suppression_suggeree_le"))
-                  .thenReturn(Timestamp.from(Instant.now()));
-              when(rs.getLong("total_filtre")).thenReturn(1L);
-              return List.of(mapper.mapRow(rs, 0));
-            });
+        .thenAnswer(invocation -> {
+          final RowMapper<ConcertSuppressionSuggeree> mapper = invocation.getArgument(2);
+          final ResultSet rs = mock(ResultSet.class);
+          when(rs.getObject("id", UUID.class)).thenReturn(UUID.randomUUID());
+          when(rs.getString("artiste")).thenReturn("Vincent Dedienne");
+          when(rs.getString("salle")).thenReturn("Le Forum - Salle Gounod");
+          when(rs.getString("ville")).thenReturn("Fréjus");
+          when(rs.getObject("date", LocalDate.class)).thenReturn(LocalDate.of(2027, 5, 23));
+          when(rs.getInt("absences_consecutives")).thenReturn(50);
+          when(rs.getTimestamp("suppression_suggeree_le"))
+              .thenReturn(Timestamp.from(Instant.now()));
+          when(rs.getLong("total_filtre")).thenReturn(1L);
+          return List.of(mapper.mapRow(rs, 0));
+        });
 
     final ReponseConcertsAConfirmer reponse = service.lister(0);
 
