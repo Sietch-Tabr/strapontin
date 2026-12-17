@@ -36,6 +36,8 @@ class FetchSitesSallesExecutor {
   // Le site liste tout ce qu'il programme : aucune date à venir n'est hors de sa
   // portée.
   private static final int ANNEES_DE_COUVERTURE = 10;
+  // Un site d'une seule salle est déjà gardé par la page vide.
+  private static final int SALLES_MIN_POUR_GARDE = 2;
 
   private final List<SourceSiteSalle> sites;
   private final PersisterConcerts persisterConcerts;
@@ -114,11 +116,11 @@ class FetchSitesSallesExecutor {
     return resultat;
   }
 
-  // Dans un site à plusieurs salles, une salle qui n'annonce plus rien alors que la base en
-  // connaît à venir est plutôt une mise en page changée qu'une salle vidée.
+  // Dans un site à plusieurs salles, une salle qui n'annonce plus rien
+  // alors que la base en connaît est plutôt une mise en page changée.
   private Set<String> sallesMuettes(
       final Map<String, String> sallesConnues, final List<ConcertBrut> lus) {
-    if (sallesConnues.size() < 2) {
+    if (sallesConnues.size() < SALLES_MIN_POUR_GARDE) {
       return Set.of();
     }
     final Set<String> identifiantsLus = new HashSet<>();
@@ -182,7 +184,7 @@ class FetchSitesSallesExecutor {
   }
 
   // Une salle rattachée au site (« triton ») ou à l'une de ses salles («
-  // allmol:zion park ») : identifiant de la salle chez le site, puis identifiant de salle.
+  // allmol:zion park ») : identifiant chez le site, puis de la salle.
   private Map<String, String> sallesDuSite(final String identifiantSite) {
     final Map<String, String> salles = new LinkedHashMap<>();
     commun

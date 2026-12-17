@@ -8,15 +8,16 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Distingue la variante orthographique d'un même nom d'artiste (espace en plus ou en moins, une
- * lettre ajoutée ou retirée dans un mot long) d'un nom voisin qui désigne un autre artiste (une
- * lettre remplacée, un mot différent). Les noms comparés sont déjà normalisés.
+ * Distingue la variante orthographique d'un même nom d'artiste (espace en
+ * plus ou en moins, lettre ajoutée ou retirée dans un mot long) d'un nom
+ * voisin qui désigne un autre artiste (lettre remplacée, mot différent).
+ * Les noms comparés sont déjà normalisés.
  * @since 3.2.6
  * @author Kwaite
  */
 final class VarianteOrthographique {
 
-  /** Longueur minimale du mot le plus court pour tolérer une lettre ajoutée ou retirée. */
+  /** Longueur minimale du mot le plus court tolérant une lettre de plus. */
   private static final int LONGUEUR_MIN_MOT = 5;
 
   private static final Set<String> ARTICLES = Set.of("the", "les", "le", "la", "l");
@@ -28,6 +29,7 @@ final class VarianteOrthographique {
    * @param candidat nom proposé par Deezer, normalisé
    * @return {@code true} si le candidat est une graphie du même nom
    */
+  /* package-private : appelé par ResolveurNomCanonique (même package). */
   static boolean estVariante(final String nom, final String candidat) {
     Objects.requireNonNull(nom);
     Objects.requireNonNull(candidat);
@@ -55,7 +57,7 @@ final class VarianteOrthographique {
     return true;
   }
 
-  // « The Weeknd » et « Weeknd » désignent le même artiste : l'article initial ne compte pas.
+  // « The Weeknd » et « Weeknd » : l'article initial ne compte pas.
   private static String sansArticle(final String texte) {
     final int espace = texte.indexOf(' ');
     return espace > 0 && ARTICLES.contains(texte.substring(0, espace))
@@ -67,18 +69,18 @@ final class VarianteOrthographique {
     return texte.replace(" ", "");
   }
 
-  // Une lettre remplacée (Abba/Ebba) change de nom ; une lettre ajoutée ou retirée dans un mot
-  // assez long (Gauvin/Gauvain) reste une faute de frappe.
+  // Une lettre remplacée (Abba/Ebba) change de nom ; une lettre de plus
+  // dans un mot assez long (Gauvin/Gauvain) reste une faute de frappe.
   private static boolean uneLettreDeDifference(final String court, final String autre) {
     final String petit = court.length() <= autre.length() ? court : autre;
-    final String grand = petit == court ? autre : court;
+    final String grand = petit.equals(court) ? autre : court;
     if (grand.length() - petit.length() != 1 || petit.length() < LONGUEUR_MIN_MOT) {
       return false;
     }
-    int i = 0;
-    while (i < petit.length() && petit.charAt(i) == grand.charAt(i)) {
-      i++;
+    int rang = 0;
+    while (rang < petit.length() && petit.charAt(rang) == grand.charAt(rang)) {
+      rang++;
     }
-    return petit.substring(i).equals(grand.substring(i + 1));
+    return petit.substring(rang).equals(grand.substring(rang + 1));
   }
 }

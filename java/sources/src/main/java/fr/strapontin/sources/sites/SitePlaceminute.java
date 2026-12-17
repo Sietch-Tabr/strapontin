@@ -14,8 +14,10 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -23,9 +25,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Billetterie Placeminute, lue sur la page de chacune de ses salles : chaque fiche donne son titre,
- * sa catégorie, sa date, son heure, sa salle et son département. Une salle de plus est une adresse
- * de plus dans {@link #PAGES_SALLES}, sans code propre à cette salle.
+ * Billetterie Placeminute, lue sur la page de chacune de ses salles :
+ * chaque fiche donne son titre, sa catégorie, sa date, son heure, sa salle
+ * et son département. Une salle de plus est une adresse de plus dans
+ * {@link #PAGES_SALLES}, sans code propre à cette salle.
  * @since 3.2.6
  * @author Kwaite
  */
@@ -44,7 +47,7 @@ public class SitePlaceminute extends SourceSiteSalle {
   private static final Logger LOG = LoggerFactory.getLogger(SitePlaceminute.class);
   private static final String HOTE = "https://www.placeminute.com";
   private static final String CATEGORIE_CONCERT = "Festival & Concert";
-  // Rangée sous « Festival & Concert » par Placeminute, mais ce n'est pas de la musique.
+  // Rangée sous « Festival & Concert » par Placeminute, hors musique.
   private static final String CATEGORIE_DANSE = "Festival & Concert - Danse";
   private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
   // « Le 29/01/2027 à 19:00 »
@@ -102,17 +105,11 @@ public class SitePlaceminute extends SourceSiteSalle {
     final Element categorie = fiche.selectFirst(".card-category");
     final Element salle = fiche.selectFirst(".card-place a");
     final Element lieu = fiche.selectFirst(".card-place");
-    if (lien == null
-        || titre == null
-        || quand == null
-        || categorie == null
-        || salle == null
-        || lieu == null) {
+    if (Stream.of(lien, titre, quand, categorie, salle, lieu).anyMatch(Objects::isNull)) {
       LOG.warn("Site Placeminute : fiche ignorée, mise en page inattendue");
       return null;
     }
-    final String genre = categorie.text().strip();
-    if (!genre.startsWith(CATEGORIE_CONCERT) || genre.equals(CATEGORIE_DANSE)) {
+    if (!estUnConcert(categorie.text().strip())) {
       return null;
     }
     final String texteDate = quand.ownText();
@@ -130,8 +127,7 @@ public class SitePlaceminute extends SourceSiteSalle {
           titre.text());
       return null;
     }
-    final String codePostal =
-        nomDeLaPage == null || memeNom(nomDeLaPage, salle.text()) ? codePostalDeLaPage : null;
+    final String codePostal = codePostalDeLaSalle(codePostalDeLaPage, nomDeLaPage, salle.text());
     final LieuSite lieuSite =
         new LieuSite(salle.text().strip(), ville.group(1).strip(), ville.group(2), codePostal);
     return concert(
@@ -144,7 +140,17 @@ public class SitePlaceminute extends SourceSiteSalle {
         new PositionLieu(null, null, codePostal));
   }
 
-  // Identifiant de salle : nom normalisé de la salle, comme les salles d'Allmol.
+  private static boolean estUnConcert(final String genre) {
+    return genre.startsWith(CATEGORIE_CONCERT) && !CATEGORIE_DANSE.equals(genre);
+  }
+
+  // La page ne donne le code postal que de sa propre salle.
+  private static String codePostalDeLaSalle(
+      final String codePostalDeLaPage, final String nomDeLaPage, final String nomDeLaFiche) {
+    return nomDeLaPage == null || memeNom(nomDeLaPage, nomDeLaFiche) ? codePostalDeLaPage : null;
+  }
+
+  // Identifiant de salle : nom normalisé, comme les salles d'Allmol.
   private static String identifiantSalle(final LieuSite lieu) {
     return "placeminute:" + Normalisation.normaliserTexte(lieu.nom());
   }
@@ -158,7 +164,7 @@ public class SitePlaceminute extends SourceSiteSalle {
     return titre == null ? null : titre.text();
   }
 
-  // Le code postal de la page n'est celui que de sa propre salle, jamais d'une autre salle citée.
+  // Le code postal de la page n'est que celui de sa propre salle.
   private static boolean memeNom(final String nomDeLaPage, final String nomDeLaFiche) {
     return Normalisation.normaliserTexte(nomDeLaPage)
         .equals(Normalisation.normaliserTexte(nomDeLaFiche));
