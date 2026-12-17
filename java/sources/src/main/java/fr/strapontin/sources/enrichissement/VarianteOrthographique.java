@@ -5,6 +5,7 @@
 package fr.strapontin.sources.enrichissement;
 
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Distingue la variante orthographique d'un même nom d'artiste (espace en plus ou en moins, une
@@ -18,6 +19,8 @@ final class VarianteOrthographique {
   /** Longueur minimale du mot le plus court pour tolérer une lettre ajoutée ou retirée. */
   private static final int LONGUEUR_MIN_MOT = 5;
 
+  private static final Set<String> ARTICLES = Set.of("the", "les", "le", "la", "l");
+
   private VarianteOrthographique() {}
 
   /**
@@ -28,11 +31,14 @@ final class VarianteOrthographique {
   static boolean estVariante(final String nom, final String candidat) {
     Objects.requireNonNull(nom);
     Objects.requireNonNull(candidat);
-    if (nom.equals(candidat) || sansEspaces(nom).equals(sansEspaces(candidat))) {
+    final String sansArticleNom = sansArticle(nom);
+    final String sansArticleCandidat = sansArticle(candidat);
+    if (sansArticleNom.equals(sansArticleCandidat)
+        || sansEspaces(sansArticleNom).equals(sansEspaces(sansArticleCandidat))) {
       return true;
     }
-    final String[] motsNom = nom.split(" ");
-    final String[] motsCandidat = candidat.split(" ");
+    final String[] motsNom = sansArticleNom.split(" ");
+    final String[] motsCandidat = sansArticleCandidat.split(" ");
     if (motsNom.length != motsCandidat.length) {
       return false;
     }
@@ -49,13 +55,20 @@ final class VarianteOrthographique {
     return true;
   }
 
+  // « The Weeknd » et « Weeknd » désignent le même artiste : l'article initial ne compte pas.
+  private static String sansArticle(final String texte) {
+    final int espace = texte.indexOf(' ');
+    return espace > 0 && ARTICLES.contains(texte.substring(0, espace))
+        ? texte.substring(espace + 1)
+        : texte;
+  }
+
   private static String sansEspaces(final String texte) {
     return texte.replace(" ", "");
   }
 
-  // Une lettre remplacée (Abba/Ebba) change de nom ; une lettre ajoutée ou retirée (Gauvin/Gauvain)
-  // reste une faute de frappe, à condition que le mot soit assez long pour ne pas en devenir un
-  // autre.
+  // Une lettre remplacée (Abba/Ebba) change de nom ; une lettre ajoutée ou retirée dans un mot
+  // assez long (Gauvin/Gauvain) reste une faute de frappe.
   private static boolean uneLettreDeDifference(final String court, final String autre) {
     final String petit = court.length() <= autre.length() ? court : autre;
     final String grand = petit == court ? autre : court;

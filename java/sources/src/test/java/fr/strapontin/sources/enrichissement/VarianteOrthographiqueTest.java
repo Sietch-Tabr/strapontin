@@ -20,7 +20,10 @@ class VarianteOrthographiqueTest {
     "jean jass,jeanjass",
     "gauvin sers,gauvain sers",
     "dunia batma,dounia batma",
-    "gauvain sers,gauvin sers"
+    "gauvain sers,gauvin sers",
+    "the weeknd,weeknd",
+    "les negresses vertes,negresses vertes",
+    "l amour,amour"
   })
   void estVariante_memeNomOuFauteDeFrappe_retourneVrai(final String nom, final String candidat) {
     assertTrue(VarianteOrthographique.estVariante(nom, candidat));

@@ -83,9 +83,10 @@ public class SitePlaceminute extends SourceSiteSalle {
   static List<ConcertBrut> extraire(final String html) {
     final Document document = Jsoup.parse(html);
     final String codePostal = codePostalDeLaPage(document);
+    final String nomDeLaPage = nomDeLaPage(document);
     final List<ConcertBrut> concerts = new ArrayList<>();
     for (final Element fiche : document.select("#events-list .card")) {
-      final ConcertBrut concert = concertDeLaFiche(fiche, codePostal);
+      final ConcertBrut concert = concertDeLaFiche(fiche, codePostal, nomDeLaPage);
       if (concert != null) {
         concerts.add(concert);
       }
@@ -93,7 +94,8 @@ public class SitePlaceminute extends SourceSiteSalle {
     return concerts;
   }
 
-  private static ConcertBrut concertDeLaFiche(final Element fiche, final String codePostal) {
+  private static ConcertBrut concertDeLaFiche(
+      final Element fiche, final String codePostalDeLaPage, final String nomDeLaPage) {
     final Element lien = fiche.selectFirst("a.card-infos");
     final Element titre = fiche.selectFirst(".card-title");
     final Element quand = fiche.selectFirst(".card-text");
@@ -128,6 +130,8 @@ public class SitePlaceminute extends SourceSiteSalle {
           titre.text());
       return null;
     }
+    final String codePostal =
+        nomDeLaPage == null || memeNom(nomDeLaPage, salle.text()) ? codePostalDeLaPage : null;
     final LieuSite lieuSite =
         new LieuSite(salle.text().strip(), ville.group(1).strip(), ville.group(2), codePostal);
     return concert(
@@ -147,6 +151,17 @@ public class SitePlaceminute extends SourceSiteSalle {
 
   private static boolean adresseDeLHote(final String adresse) {
     return adresse.startsWith("/") && !adresse.startsWith("//");
+  }
+
+  private static String nomDeLaPage(final Document document) {
+    final Element titre = document.selectFirst("h1");
+    return titre == null ? null : titre.text();
+  }
+
+  // Le code postal de la page n'est celui que de sa propre salle, jamais d'une autre salle citée.
+  private static boolean memeNom(final String nomDeLaPage, final String nomDeLaFiche) {
+    return Normalisation.normaliserTexte(nomDeLaPage)
+        .equals(Normalisation.normaliserTexte(nomDeLaFiche));
   }
 
   // Le code postal figure sous le titre « Adresse » de la page de la salle.

@@ -110,6 +110,15 @@ class SitePlaceminuteTest {
   }
 
   @Test
+  void extraire_ficheDUneAutreSalleQueCelleDeLaPage_neRecoitPasSonCodePostal() {
+    final String adresse =
+        "<h1>Autre salle</h1><h2>Adresse</h2><p>18 rue des Fusillés 94400 Vitry-Sur-Seine</p>"
+            + pageConcert("/event/x,1.html", "Le 29/01/2027 à 19:00");
+
+    assertNull(SitePlaceminute.extraire(adresse).getFirst().position().codePostal());
+  }
+
+  @Test
   void extraire_categorieQuiNEstPasUnConcert_neEstPasPubliee() {
     for (final String categorie :
         List.of("Soirée - Nouvel an", "Théâtre - Humour", "Théâtre - Jeune public / Enfants")) {
