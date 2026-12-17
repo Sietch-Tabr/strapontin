@@ -11,9 +11,9 @@ export const versionsChangelog = [
       {
         categorie: "Concerts et salles",
         items: [
-          "Les concerts de plusieurs salles de la billetterie Placeminute sont maintenant repris : Le Kilowatt, Le Métaphone, Le 9-9bis, l'Abbaye de Fontfroide, l'église Saint-Philippe-du-Roule et le Centre de Culture Provençale.",
+          "Les concerts de plusieurs salles de la billetterie Placeminute sont maintenant repris : Le Kilowatt (Vitry-sur-Seine), Le Métaphone et Le 9-9bis (Oignies), l'Abbaye de Fontfroide (Narbonne), l'église Saint-Philippe-du-Roule (Paris) et le Centre de Culture Provençale (Marseille).",
           "Seuls les événements musicaux de Placeminute sont publiés : les soirées, le théâtre, la danse et les spectacles sur plusieurs semaines ne sont plus pris pour des concerts.",
-          "Le nom d'un concert n'est plus remplacé par celui d'un autre artiste au nom voisin (par exemple « U2 Experience » pris pour « Lux Experience »). Seule une variante d'écriture du même nom est acceptée.",
+          "Le nom d'un concert n'est plus remplacé par celui d'un autre artiste au nom voisin : seule une variante d'écriture du même nom est acceptée.",
         ],
       },
     ],
