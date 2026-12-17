@@ -153,17 +153,15 @@ class UtilisateurRepositorySuppressionIntegrationTest extends AbstractWebIntegra
         preparer();
         final CyclicBarrier depart = new CyclicBarrier(2);
         final Future<Boolean> a =
-            deux.submit(
-                () -> {
-                  depart.await();
-                  return repository.supprimerSaufDernierAdmin(ID_ADMIN_A);
-                });
+            deux.submit(() -> {
+              depart.await();
+              return repository.supprimerSaufDernierAdmin(ID_ADMIN_A);
+            });
         final Future<Boolean> b =
-            deux.submit(
-                () -> {
-                  depart.await();
-                  return repository.supprimerSaufDernierAdmin(ID_ADMIN_B);
-                });
+            deux.submit(() -> {
+              depart.await();
+              return repository.supprimerSaufDernierAdmin(ID_ADMIN_B);
+            });
 
         assertTrue(a.get(10, TimeUnit.SECONDS) ^ b.get(10, TimeUnit.SECONDS), "tour " + tour);
         assertTrue(existe(ID_ADMIN_A) ^ existe(ID_ADMIN_B), "tour " + tour);

@@ -36,12 +36,11 @@ public class BanniereController {
   public BanniereDto banniereJson() {
     return configService
         .lireConfig("BANNER_MESSAGE")
-        .map(
-            msg ->
-                new BanniereDto(
-                    msg,
-                    configService.lireConfig("BANNER_TYPE").orElse("info"),
-                    configService.lireConfig("BANNER_ID").orElse("")))
+        .map(msg ->
+            new BanniereDto(
+                msg,
+                configService.lireConfig("BANNER_TYPE").orElse("info"),
+                configService.lireConfig("BANNER_ID").orElse("")))
         .orElse(null);
   }
 

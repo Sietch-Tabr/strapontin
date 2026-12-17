@@ -100,10 +100,8 @@ final class ArtisteServiceParsing {
                       (premier, _) -> premier,
                       LinkedHashMap::new));
       return parNom.values().stream()
-          .map(
-              a ->
-                  new SuggestionArtiste(
-                      (String) a.get("name"), "deezer", null, null, nombreDeFans(a)))
+          .map(a ->
+              new SuggestionArtiste((String) a.get("name"), "deezer", null, null, nombreDeFans(a)))
           .collect(Collectors.toCollection(ArrayList::new));
     } catch (Exception e) {
       LOG.warn("Deezer parsing JSON échoué", e);

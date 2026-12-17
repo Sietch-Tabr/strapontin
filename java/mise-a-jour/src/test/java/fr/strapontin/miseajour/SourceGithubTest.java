@@ -95,9 +95,9 @@ class SourceGithubTest {
 
   private String jsonRelease(final String etiquette, final String urlFichier, final long taille) {
     return """
-        {"tag_name":"%s","draft":false,"prerelease":true,
-         "assets":[{"name":"web.jar","size":%d,"browser_download_url":"%s"}]}
-        """
+    {"tag_name":"%s","draft":false,"prerelease":true,
+     "assets":[{"name":"web.jar","size":%d,"browser_download_url":"%s"}]}
+    """
         .formatted(etiquette, taille, urlFichier);
   }
 

@@ -46,10 +46,9 @@ final class CorrecteurArtisteParUrl {
   void corrigerParUrl(final List<ValeurConcert> lot) {
     final List<ValeurConcert> candidats =
         lot.stream()
-            .filter(
-                c ->
-                    c.url() != null
-                        && !EligibiliteResolutionDeezer.estEligible(c.classification(), c.source()))
+            .filter(c ->
+                c.url() != null
+                    && !EligibiliteResolutionDeezer.estEligible(c.classification(), c.source()))
             .toList();
     if (candidats.isEmpty()) {
       return;

@@ -111,10 +111,8 @@ public class EnrichissementArtistesService {
               "reconciliation:nocturne",
               EnrichissementUtils.capitaliser(source.nom()),
               avecBilan.seuilAppelsMinAlerte())
-          .ifPresent(
-              entree ->
-                  logsAdminWorker.inserer(
-                      entree.niveau(), "worker", entree.message(), entree.meta()));
+          .ifPresent(entree ->
+              logsAdminWorker.inserer(entree.niveau(), "worker", entree.message(), entree.meta()));
     }
     remonterAmbiguites();
   }
@@ -190,25 +188,24 @@ public class EnrichissementArtistesService {
   private static List<ArtisteAEnrichir> appliquerConnus(
       final List<ArtisteAEnrichir> candidats, final Map<UUID, EnrichissementArtiste> accumule) {
     return candidats.stream()
-        .map(
-            candidat -> {
-              final EnrichissementArtiste enrichissementConnu = accumule.get(candidat.id());
-              final String wikidataId =
-                  enrichissementConnu != null && enrichissementConnu.wikidataId() != null
-                      ? enrichissementConnu.wikidataId()
-                      : candidat.wikidataId();
-              final String deezerId =
-                  enrichissementConnu != null && enrichissementConnu.deezerId() != null
-                      ? enrichissementConnu.deezerId()
-                      : candidat.deezerId();
-              return new ArtisteAEnrichir(
-                  candidat.id(),
-                  candidat.nom(),
-                  candidat.nomNorm(),
-                  wikidataId,
-                  deezerId,
-                  candidat.spectacleNonMusical());
-            })
+        .map(candidat -> {
+          final EnrichissementArtiste enrichissementConnu = accumule.get(candidat.id());
+          final String wikidataId =
+              enrichissementConnu != null && enrichissementConnu.wikidataId() != null
+                  ? enrichissementConnu.wikidataId()
+                  : candidat.wikidataId();
+          final String deezerId =
+              enrichissementConnu != null && enrichissementConnu.deezerId() != null
+                  ? enrichissementConnu.deezerId()
+                  : candidat.deezerId();
+          return new ArtisteAEnrichir(
+              candidat.id(),
+              candidat.nom(),
+              candidat.nomNorm(),
+              wikidataId,
+              deezerId,
+              candidat.spectacleNonMusical());
+        })
         .toList();
   }
 

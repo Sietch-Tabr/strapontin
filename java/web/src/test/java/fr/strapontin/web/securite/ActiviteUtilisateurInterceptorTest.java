@@ -116,12 +116,11 @@ class ActiviteUtilisateurInterceptorTest {
     final List<Future<Boolean>> resultats = new ArrayList<>();
     for (int i = 0; i < 12; i++) {
       resultats.add(
-          executeur.submit(
-              () -> {
-                SecurityContextHolder.getContext().setAuthentication(authentification);
-                depart.await();
-                return interceptor.preHandle(request, response, new Object());
-              }));
+          executeur.submit(() -> {
+            SecurityContextHolder.getContext().setAuthentication(authentification);
+            depart.await();
+            return interceptor.preHandle(request, response, new Object());
+          }));
     }
     depart.countDown();
     for (final Future<Boolean> resultat : resultats) {

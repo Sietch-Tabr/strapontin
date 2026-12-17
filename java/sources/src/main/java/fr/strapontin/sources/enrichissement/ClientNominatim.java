@@ -136,12 +136,11 @@ public final class ClientNominatim {
     // Étiquette sans valeur ignorée : Map.copyOf refuse les valeurs nulles.
     private static Map<String, String> sansValeurNulle(final Map<String, String> etiquettes) {
       final Map<String, String> retenues = new LinkedHashMap<>();
-      etiquettes.forEach(
-          (cle, valeur) -> {
-            if (valeur != null) {
-              retenues.put(cle, valeur);
-            }
-          });
+      etiquettes.forEach((cle, valeur) -> {
+        if (valeur != null) {
+          retenues.put(cle, valeur);
+        }
+      });
       return retenues;
     }
 
@@ -219,10 +218,8 @@ public final class ClientNominatim {
       for (final Map<String, Object> r :
           resultats != null ? resultats : List.<Map<String, Object>>of()) {
         extraireCoordonnees(List.of(r))
-            .ifPresent(
-                position ->
-                    lieux.add(
-                        new LieuOsm((String) r.get("name"), position, etiquettesAvecCommune(r))));
+            .ifPresent(position ->
+                lieux.add(new LieuOsm((String) r.get("name"), position, etiquettesAvecCommune(r))));
       }
       return new ResultatRecherche(lieux, true);
     } catch (Exception e) {

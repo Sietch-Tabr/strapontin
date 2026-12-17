@@ -79,11 +79,10 @@ public abstract class SourceSiteSalle implements SourceConcerts, SourceAvecBilan
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public final List<ConcertBrut> lireProgrammation() {
     try {
-      return collecter(
-          adresse -> {
-            compteurBilan.enregistrerAppel();
-            return client.lire(adresse);
-          });
+      return collecter(adresse -> {
+        compteurBilan.enregistrerAppel();
+        return client.lire(adresse);
+      });
     } catch (RuntimeException e) {
       compteurBilan.enregistrerErreur(CauseEchecHttp.depuis(e));
       throw e;

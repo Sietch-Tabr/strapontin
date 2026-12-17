@@ -122,12 +122,11 @@ public class WorkerProxyService {
       @SuppressWarnings("unchecked")
       final Map<String, Object> data = objectMapper.readValue(corps, TypesJson.TABLE_JACKSON);
       final Map<String, Instant> resultat = new HashMap<>();
-      data.forEach(
-          (k, v) -> {
-            if (v instanceof Number nombre) {
-              resultat.put(k, Instant.ofEpochMilli(nombre.longValue()));
-            }
-          });
+      data.forEach((k, v) -> {
+        if (v instanceof Number nombre) {
+          resultat.put(k, Instant.ofEpochMilli(nombre.longValue()));
+        }
+      });
       return resultat;
     } catch (Exception e) {
       LOG.debug("Worker inaccessible pour prochaines exécutions");

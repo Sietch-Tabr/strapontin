@@ -112,10 +112,9 @@ class RapporteurHttpTest {
   void envoyer_applicationInjoignable_neLevePas() {
     serveur.stop(0);
     try (HttpClient client = HttpClient.newHttpClient()) {
-      assertDoesNotThrow(
-          () ->
-              new RapporteurHttp(new AppelInterne(client, 2, Duration.ZERO), adresse, "secret")
-                  .envoyer(false, "3.2.0", "x"));
+      assertDoesNotThrow(() ->
+          new RapporteurHttp(new AppelInterne(client, 2, Duration.ZERO), adresse, "secret")
+              .envoyer(false, "3.2.0", "x"));
     }
   }
 }

@@ -71,20 +71,19 @@ class FetchSitesSallesExecutorIntegrationTest extends AbstractWorkerIntegrationT
         throw new IllegalStateException("site injoignable");
       }
       return artistes.stream()
-          .map(
-              artiste ->
-                  ConcertBrut.nouveau()
-                      .artiste(artiste)
-                      .date(DATE)
-                      .heure("20:30")
-                      .salle("Salle du Faux Site")
-                      .ville("Rambouillet")
-                      .dept("78")
-                      .salleSourceId("site_salle:faux")
-                      .url("https://faux.example/" + artiste.replace(' ', '-'))
-                      .source(SOURCE)
-                      .classification("music")
-                      .construire())
+          .map(artiste ->
+              ConcertBrut.nouveau()
+                  .artiste(artiste)
+                  .date(DATE)
+                  .heure("20:30")
+                  .salle("Salle du Faux Site")
+                  .ville("Rambouillet")
+                  .dept("78")
+                  .salleSourceId("site_salle:faux")
+                  .url("https://faux.example/" + artiste.replace(' ', '-'))
+                  .source(SOURCE)
+                  .classification("music")
+                  .construire())
           .toList();
     }
   }
@@ -95,9 +94,8 @@ class FetchSitesSallesExecutorIntegrationTest extends AbstractWorkerIntegrationT
   @BeforeEach
   void preparer() {
     when(resolveurNomCanonique.resoudreNomCanonique(anyString(), anyString()))
-        .thenAnswer(
-            invocation ->
-                new ResultatResolution(invocation.getArgument(1), SourceResolution.INCHANGE));
+        .thenAnswer(invocation ->
+            new ResultatResolution(invocation.getArgument(1), SourceResolution.INCHANGE));
     when(clientNominatim.geocoder(anyString())).thenReturn(Optional.empty());
     jdbc.update("DELETE FROM user_matches", Map.of());
     jdbc.update("DELETE FROM evenements", Map.of());

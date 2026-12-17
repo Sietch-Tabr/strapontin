@@ -122,12 +122,11 @@ class HorairesJobsTest {
     return tableau
         .lines()
         .filter(ligne -> !ligne.isBlank())
-        .map(
-            ligne ->
-                java.util.Arrays.stream(ligne.split("\\|", -1))
-                    .map(String::strip)
-                    .map(cellule -> cellule.matches("-+") ? "---" : cellule)
-                    .collect(Collectors.joining("|")))
+        .map(ligne ->
+            java.util.Arrays.stream(ligne.split("\\|", -1))
+                .map(String::strip)
+                .map(cellule -> cellule.matches("-+") ? "---" : cellule)
+                .collect(Collectors.joining("|")))
         .toList();
   }
 }

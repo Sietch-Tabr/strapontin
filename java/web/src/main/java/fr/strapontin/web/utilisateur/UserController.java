@@ -91,14 +91,13 @@ public class UserController {
     final UtilisateurDetails details = utilisateur(auth);
     return utilisateurRepository
         .lireEmails(details.id())
-        .map(
-            e ->
-                new ProfilUtilisateur(
-                    details.id(),
-                    e.email(),
-                    details.identifiant(),
-                    e.pendingEmail(),
-                    utilisateurRepository.deuxFacteursActif(details.id())))
+        .map(e ->
+            new ProfilUtilisateur(
+                details.id(),
+                e.email(),
+                details.identifiant(),
+                e.pendingEmail(),
+                utilisateurRepository.deuxFacteursActif(details.id())))
         .map(ResponseEntity::ok)
         .orElse(ResponseEntity.notFound().build());
   }

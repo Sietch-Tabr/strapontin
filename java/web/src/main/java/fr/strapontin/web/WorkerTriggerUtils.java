@@ -40,14 +40,13 @@ public final class WorkerTriggerUtils {
       final Object... variables) {
     Objects.requireNonNull(restClient, "restClient");
     Objects.requireNonNull(log, "log");
-    Thread.startVirtualThread(
-        () -> {
-          try {
-            restClient.post().uri(gabaritUrl, variables).retrieve().toBodilessEntity();
-          } catch (Exception e) {
-            log.warn("{} : {}", messageEchec, e.getMessage());
-          }
-        });
+    Thread.startVirtualThread(() -> {
+      try {
+        restClient.post().uri(gabaritUrl, variables).retrieve().toBodilessEntity();
+      } catch (Exception e) {
+        log.warn("{} : {}", messageEchec, e.getMessage());
+      }
+    });
   }
 
   /**

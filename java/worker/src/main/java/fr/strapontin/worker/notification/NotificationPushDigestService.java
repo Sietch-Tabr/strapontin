@@ -88,10 +88,8 @@ class NotificationPushDigestService {
     final BilanFetch bilan = compteurPush.preleverBilan();
     bilan
         .evaluer("notifier:digest", "Push", BilanFetch.SEUIL_APPELS_MIN_ALERTE_DEFAUT)
-        .ifPresent(
-            entree ->
-                logsAdminWorker.inserer(
-                    entree.niveau(), "worker", entree.message(), entree.meta()));
+        .ifPresent(entree ->
+            logsAdminWorker.inserer(entree.niveau(), "worker", entree.message(), entree.meta()));
   }
 
   /* package-private : appelé par NotificationDigestService (même package). */

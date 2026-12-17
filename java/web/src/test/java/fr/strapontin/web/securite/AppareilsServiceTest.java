@@ -68,17 +68,16 @@ class AppareilsServiceTest {
   void listerAppareils_sessionCourante_marqueLaSessionCouranteEtNExposePasLeSessionId() {
     final UUID appareilId = UUID.randomUUID();
     when(jdbc.query(anyString(), anyMap(), org.mockito.ArgumentMatchers.any(RowMapper.class)))
-        .thenAnswer(
-            invocation -> {
-              final RowMapper<AppareilsService.AppareilDto> mapper = invocation.getArgument(2);
-              final ResultSet rs = mock(ResultSet.class);
-              when(rs.getObject("appareil_id", UUID.class)).thenReturn(appareilId);
-              when(rs.getString("session_id")).thenReturn("sess-courante");
-              when(rs.getString("user_agent")).thenReturn("Mozilla/5.0");
-              when(rs.getLong("creation_time")).thenReturn(1000L);
-              when(rs.getLong("last_access_time")).thenReturn(2000L);
-              return List.of(mapper.mapRow(rs, 0));
-            });
+        .thenAnswer(invocation -> {
+          final RowMapper<AppareilsService.AppareilDto> mapper = invocation.getArgument(2);
+          final ResultSet rs = mock(ResultSet.class);
+          when(rs.getObject("appareil_id", UUID.class)).thenReturn(appareilId);
+          when(rs.getString("session_id")).thenReturn("sess-courante");
+          when(rs.getString("user_agent")).thenReturn("Mozilla/5.0");
+          when(rs.getLong("creation_time")).thenReturn(1000L);
+          when(rs.getLong("last_access_time")).thenReturn(2000L);
+          return List.of(mapper.mapRow(rs, 0));
+        });
 
     final List<AppareilsService.AppareilDto> resultat =
         service.listerAppareils("u1", "sess-courante");

@@ -116,13 +116,12 @@ public class WebConfiguration implements WebMvcConfigurer {
     final String jeton = JetonInterneWorker.calculer(secret);
     return RestClient.builder()
         .requestFactory(factory)
-        .requestInterceptor(
-            (requete, corps, execution) -> {
-              if (estApiInterneWorker(requete.getURI())) {
-                requete.getHeaders().set(JetonInterneWorker.ENTETE, jeton);
-              }
-              return execution.execute(requete, corps);
-            })
+        .requestInterceptor((requete, corps, execution) -> {
+          if (estApiInterneWorker(requete.getURI())) {
+            requete.getHeaders().set(JetonInterneWorker.ENTETE, jeton);
+          }
+          return execution.execute(requete, corps);
+        })
         .build();
   }
 

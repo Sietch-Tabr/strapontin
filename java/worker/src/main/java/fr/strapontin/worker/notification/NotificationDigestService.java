@@ -265,10 +265,9 @@ public class NotificationDigestService {
   private static List<ConcertNotif> concertsDuCanal(
       final List<ConcertNotif> concerts, final boolean artistes, final boolean salles) {
     return concerts.stream()
-        .filter(
-            c ->
-                ("ARTISTE".equals(c.source()) && artistes)
-                    || (CompositionMessage.SOURCE_SALLE.equals(c.source()) && salles))
+        .filter(c ->
+            ("ARTISTE".equals(c.source()) && artistes)
+                || (CompositionMessage.SOURCE_SALLE.equals(c.source()) && salles))
         .toList();
   }
 

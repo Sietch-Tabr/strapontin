@@ -115,10 +115,8 @@ public class SalleService {
           enBase.stream()
               .filter(
                   r -> !sallesDejaAjoutees.contains(normaliserSalleCle((String) r.get("salle"))))
-              .map(
-                  r ->
-                      new ResultatSalle(
-                          (String) r.get("salle"), (String) r.get("ville"), null, "base"))
+              .map(r ->
+                  new ResultatSalle((String) r.get("salle"), (String) r.get("ville"), null, "base"))
               .collect(Collectors.toCollection(ArrayList::new));
 
       completerAvecSourcesExternes(listeResultats, sallesDejaAjoutees, recherche);

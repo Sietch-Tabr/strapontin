@@ -119,9 +119,8 @@ class PreferencesServiceTest {
     verify(jdbc)
         .update(
             org.mockito.ArgumentMatchers.contains("INSERT INTO user_artistes"),
-            org.mockito.ArgumentMatchers.argThat(
-                (Map<String, ?> params) ->
-                    artisteExistant.toString().equals(params.get("artisteId"))));
+            org.mockito.ArgumentMatchers.argThat((Map<String, ?> params) ->
+                artisteExistant.toString().equals(params.get("artisteId"))));
     // Aucun INSERT direct dans `artistes` — la résolution passe entièrement par ArtisteService.
     verify(jdbc, never())
         .update(org.mockito.ArgumentMatchers.contains("INSERT INTO artistes"), anyMap());

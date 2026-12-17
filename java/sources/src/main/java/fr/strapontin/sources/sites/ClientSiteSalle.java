@@ -122,19 +122,18 @@ public class ClientSiteSalle {
         restClient
             .get()
             .uri(uri)
-            .exchange(
-                (_, resp) -> {
-                  // Même exceptions que retrieve() : robots.txt absent (404) est un cas attendu.
-                  if (resp.getStatusCode().is4xxClientError()) {
-                    throw HttpClientErrorException.create(
-                        resp.getStatusCode(), resp.getStatusText(), resp.getHeaders(), null, null);
-                  }
-                  if (resp.getStatusCode().isError()) {
-                    throw HttpServerErrorException.create(
-                        resp.getStatusCode(), resp.getStatusText(), resp.getHeaders(), null, null);
-                  }
-                  return LectureBornee.texte(resp.getBody(), LectureBornee.MAX_PAGE);
-                });
+            .exchange((_, resp) -> {
+              // Même exceptions que retrieve() : robots.txt absent (404) est un cas attendu.
+              if (resp.getStatusCode().is4xxClientError()) {
+                throw HttpClientErrorException.create(
+                    resp.getStatusCode(), resp.getStatusText(), resp.getHeaders(), null, null);
+              }
+              if (resp.getStatusCode().isError()) {
+                throw HttpServerErrorException.create(
+                    resp.getStatusCode(), resp.getStatusText(), resp.getHeaders(), null, null);
+              }
+              return LectureBornee.texte(resp.getBody(), LectureBornee.MAX_PAGE);
+            });
     LOG.debug("site de salle lu : {}", uri);
     return corps;
   }

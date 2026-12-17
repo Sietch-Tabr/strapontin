@@ -45,17 +45,15 @@ class SuggestionMotsGenericsServiceTest {
             anyString(),
             org.mockito.ArgumentMatchers.<Map<String, ?>>any(),
             org.mockito.ArgumentMatchers.eq(String.class)))
-        .thenAnswer(
-            _ ->
-                valeurAppConfig.get() == null ? List.<String>of() : List.of(valeurAppConfig.get()));
+        .thenAnswer(_ ->
+            valeurAppConfig.get() == null ? List.<String>of() : List.of(valeurAppConfig.get()));
     when(jdbc.update(
             contains("INSERT INTO app_config"), org.mockito.ArgumentMatchers.<Map<String, ?>>any()))
-        .thenAnswer(
-            invocation -> {
-              final Map<String, ?> params = invocation.getArgument(1);
-              valeurAppConfig.set((String) params.get("valeur"));
-              return 1;
-            });
+        .thenAnswer(invocation -> {
+          final Map<String, ?> params = invocation.getArgument(1);
+          valeurAppConfig.set((String) params.get("valeur"));
+          return 1;
+        });
     service = new SuggestionMotsGenericsService(jdbc, logsAdminWorker, new ObjectMapper());
   }
 

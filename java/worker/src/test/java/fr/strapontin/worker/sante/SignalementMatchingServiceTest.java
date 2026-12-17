@@ -50,10 +50,9 @@ class SignalementMatchingServiceTest {
     verify(jdbc)
         .update(
             anyString(),
-            org.mockito.ArgumentMatchers.<SqlParameterSource>argThat(
-                params ->
-                    "collision_wikidata_artiste".equals(params.getValue("type"))
-                        && entiteId.toString().equals(params.getValue("entiteId"))));
+            org.mockito.ArgumentMatchers.<SqlParameterSource>argThat(params ->
+                "collision_wikidata_artiste".equals(params.getValue("type"))
+                    && entiteId.toString().equals(params.getValue("entiteId"))));
   }
 
   @Test

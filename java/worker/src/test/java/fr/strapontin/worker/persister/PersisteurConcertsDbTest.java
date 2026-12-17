@@ -115,11 +115,10 @@ class PersisteurConcertsDbTest {
     verify(jdbc)
         .update(
             contains("UPDATE evenements"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    idExistant.toString().equals(params.get("id"))
-                        && "19:30".equals(params.get("heure"))
-                        && "2027-03-12".equals(params.get("date"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                idExistant.toString().equals(params.get("id"))
+                    && "19:30".equals(params.get("heure"))
+                    && "2027-03-12".equals(params.get("date"))));
   }
 
   @Test
@@ -136,10 +135,9 @@ class PersisteurConcertsDbTest {
     verify(jdbc)
         .update(
             contains("UPDATE evenements"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
-                params ->
-                    idExistant.toString().equals(params.get("id"))
-                        && "2027-03-12".equals(params.get("date"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
+                idExistant.toString().equals(params.get("id"))
+                    && "2027-03-12".equals(params.get("date"))));
   }
 
   // Plusieurs séances le même jour sous une même manifestation : laquelle est reportée est

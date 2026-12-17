@@ -48,14 +48,13 @@ public class EnregistreurLieuxEventim {
     }
     final MapSqlParameterSource[] params =
         lieux.stream()
-            .map(
-                lieu ->
-                    new MapSqlParameterSource()
-                        .addValue("identifiant", lieu.identifiant())
-                        .addValue("libelle", lieu.libelle())
-                        .addValue("ville", lieu.ville(), Types.VARCHAR)
-                        .addValue("latitude", lieu.latitude(), Types.DOUBLE)
-                        .addValue("longitude", lieu.longitude(), Types.DOUBLE))
+            .map(lieu ->
+                new MapSqlParameterSource()
+                    .addValue("identifiant", lieu.identifiant())
+                    .addValue("libelle", lieu.libelle())
+                    .addValue("ville", lieu.ville(), Types.VARCHAR)
+                    .addValue("latitude", lieu.latitude(), Types.DOUBLE)
+                    .addValue("longitude", lieu.longitude(), Types.DOUBLE))
             .toArray(MapSqlParameterSource[]::new);
     jdbc.batchUpdate(
         "UPDATE salle_sources SET libelle_source = :libelle,"

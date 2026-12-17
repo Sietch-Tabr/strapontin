@@ -117,10 +117,9 @@ public final class HealthCheckArtistesTM {
     final String nomAttractionNorm = Normalisation.normaliserTexte(nomAttraction);
     final boolean correspond =
         alias.stream()
-            .anyMatch(
-                a ->
-                    CorrespondanceArtiste.estDoublonArtiste(
-                        Normalisation.normaliserTexte(a), nomAttractionNorm));
+            .anyMatch(a ->
+                CorrespondanceArtiste.estDoublonArtiste(
+                    Normalisation.normaliserTexte(a), nomAttractionNorm));
     if (!correspond) {
       return false;
     }

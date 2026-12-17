@@ -40,15 +40,14 @@ class ReconciliateurSallesOrphelinesTest {
             argThat((String sql) -> sql != null && sql.contains("FROM salles")),
             anyMap(),
             any(RowMapper.class)))
-        .thenAnswer(
-            invocation -> {
-              final RowMapper<Object> mapper = invocation.getArgument(2);
-              final ResultSet rs = mock(ResultSet.class);
-              when(rs.getObject("id", UUID.class)).thenReturn(salleId);
-              when(rs.getString("nom_norm")).thenReturn("zenith toulouse metropole");
-              when(rs.getString("dept_effectif")).thenReturn("31");
-              return List.of(mapper.mapRow(rs, 0));
-            });
+        .thenAnswer(invocation -> {
+          final RowMapper<Object> mapper = invocation.getArgument(2);
+          final ResultSet rs = mock(ResultSet.class);
+          when(rs.getObject("id", UUID.class)).thenReturn(salleId);
+          when(rs.getString("nom_norm")).thenReturn("zenith toulouse metropole");
+          when(rs.getString("dept_effectif")).thenReturn("31");
+          return List.of(mapper.mapRow(rs, 0));
+        });
   }
 
   /**
@@ -89,10 +88,9 @@ class ReconciliateurSallesOrphelinesTest {
     verify(jdbc)
         .update(
             anyString(),
-            argThat(
-                (Map<String, Object> params) ->
-                    salleId.toString().equals(params.get("salleId"))
-                        && concertId.equals(params.get("id"))));
+            argThat((Map<String, Object> params) ->
+                salleId.toString().equals(params.get("salleId"))
+                    && concertId.equals(params.get("id"))));
     verify(fusion, never()).fusionnerUnePaire(any(), any());
   }
 

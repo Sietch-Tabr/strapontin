@@ -58,9 +58,8 @@ final class RepublicationFicheDeplacee {
             String.class);
     return nomsVus.stream()
         .map(Normalisation::normaliserTexte)
-        .anyMatch(
-            vu ->
-                vu.equals(concert.salleNorm())
-                    || CorrespondanceSalle.estDoublonSalle(vu, concert.salleNorm()));
+        .anyMatch(vu ->
+            vu.equals(concert.salleNorm())
+                || CorrespondanceSalle.estDoublonSalle(vu, concert.salleNorm()));
   }
 }

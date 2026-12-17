@@ -71,14 +71,13 @@ class VerrouillageConnexionTest {
       final List<Future<?>> taches = new ArrayList<>();
       for (int i = 0; i < appels; i++) {
         taches.add(
-            pool.submit(
-                () -> {
-                  depart.await();
-                  if (verrouillage.autoriser("alice", "192.0.2.10")) {
-                    autorisees.incrementAndGet();
-                  }
-                  return null;
-                }));
+            pool.submit(() -> {
+              depart.await();
+              if (verrouillage.autoriser("alice", "192.0.2.10")) {
+                autorisees.incrementAndGet();
+              }
+              return null;
+            }));
       }
       depart.countDown();
       for (final Future<?> tache : taches) {

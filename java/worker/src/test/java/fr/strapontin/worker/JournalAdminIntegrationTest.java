@@ -109,11 +109,10 @@ class JournalAdminIntegrationTest extends AbstractWorkerIntegrationTest {
     assertThrows(
         IllegalStateException.class,
         () ->
-            transaction.executeWithoutResult(
-                statut -> {
-                  journal.ecrireDansLaTransaction("warn", "admin", "annulé", Map.of());
-                  throw new IllegalStateException("échec après l'écriture");
-                }));
+            transaction.executeWithoutResult(statut -> {
+              journal.ecrireDansLaTransaction("warn", "admin", "annulé", Map.of());
+              throw new IllegalStateException("échec après l'écriture");
+            }));
     assertEquals(0, lignes());
   }
 

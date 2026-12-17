@@ -109,19 +109,17 @@ public class RecalculerMatchesService {
     try (executor) {
       final List<CompletableFuture<Void>> futures =
           usersARecalculer.stream()
-              .map(
-                  userId ->
-                      CompletableFuture.runAsync(
-                          () -> {
-                            try {
-                              txParUser.executeWithoutResult(
-                                  _ -> recalculerPourUser(userId, aujourdhui));
-                            } catch (Exception e) {
-                              LOG.error(
-                                  "erreur recalcul userId={} : {}", userId, e.getMessage(), e);
-                            }
-                          },
-                          executor))
+              .map(userId ->
+                  CompletableFuture.runAsync(
+                      () -> {
+                        try {
+                          txParUser.executeWithoutResult(
+                              _ -> recalculerPourUser(userId, aujourdhui));
+                        } catch (Exception e) {
+                          LOG.error("erreur recalcul userId={} : {}", userId, e.getMessage(), e);
+                        }
+                      },
+                      executor))
               .toList();
       CompletableFuture.allOf(futures.toArray(CompletableFuture<?>[]::new)).join();
     }
@@ -254,11 +252,8 @@ public class RecalculerMatchesService {
             + " VALUES (:userId, :concertId) ON CONFLICT DO NOTHING";
     final SqlParameterSource[] params =
         concertIds.stream()
-            .map(
-                id ->
-                    new MapSqlParameterSource()
-                        .addValue(CLE_USER_ID, userId)
-                        .addValue("concertId", id))
+            .map(id ->
+                new MapSqlParameterSource().addValue(CLE_USER_ID, userId).addValue("concertId", id))
             .toArray(SqlParameterSource[]::new);
     if (params.length > 0) {
       jdbc.batchUpdate(sql, params);

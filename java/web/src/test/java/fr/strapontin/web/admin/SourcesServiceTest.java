@@ -137,10 +137,9 @@ class SourcesServiceTest {
     verify(jdbc)
         .update(
             argThat((String sql) -> sql.contains("INSERT INTO salle_sources")),
-            argThat(
-                (Map<String, ?> params) ->
-                    "internal:lempreinte savigny le temple cedex".equals(params.get("identifiant"))
-                        && "LEMPREINTE SAVIGNY LE TEMPLE CEDEX".equals(params.get("libelle"))));
+            argThat((Map<String, ?> params) ->
+                "internal:lempreinte savigny le temple cedex".equals(params.get("identifiant"))
+                    && "LEMPREINTE SAVIGNY LE TEMPLE CEDEX".equals(params.get("libelle"))));
   }
 
   // un lieu déjà rattaché à une autre salle ne doit jamais être volé silencieusement.

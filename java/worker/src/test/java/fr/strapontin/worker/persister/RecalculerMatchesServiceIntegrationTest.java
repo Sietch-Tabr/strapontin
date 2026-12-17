@@ -127,11 +127,11 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     final UUID evenementId =
         jdbc.queryForObject(
             """
-                INSERT INTO evenements (artiste_norm, date, heure, salle_norm, artiste_id, salle_id)
-                VALUES (:norm, CAST(:date AS date), CAST(:heure AS time), :salleNorm,
-                        CAST(:artisteId AS uuid), CAST(:salleId AS uuid))
-                RETURNING id
-                """,
+            INSERT INTO evenements (artiste_norm, date, heure, salle_norm, artiste_id, salle_id)
+            VALUES (:norm, CAST(:date AS date), CAST(:heure AS time), :salleNorm,
+                    CAST(:artisteId AS uuid), CAST(:salleId AS uuid))
+            RETURNING id
+            """,
             params,
             UUID.class);
     final Map<String, Object> paramsObservation = new HashMap<>();

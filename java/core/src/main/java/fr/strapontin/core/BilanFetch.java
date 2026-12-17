@@ -81,12 +81,11 @@ public record BilanFetch(
     // Une métadonnée sans valeur est ignorée : Map.copyOf refuse les valeurs nulles.
     private static Map<String, Object> sansValeurNulle(final Map<String, Object> meta) {
       final Map<String, Object> retenues = new LinkedHashMap<>();
-      meta.forEach(
-          (cle, valeur) -> {
-            if (valeur != null) {
-              retenues.put(cle, valeur);
-            }
-          });
+      meta.forEach((cle, valeur) -> {
+        if (valeur != null) {
+          retenues.put(cle, valeur);
+        }
+      });
       return retenues;
     }
 

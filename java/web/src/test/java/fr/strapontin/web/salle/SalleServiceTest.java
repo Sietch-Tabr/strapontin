@@ -155,10 +155,9 @@ class SalleServiceTest {
         .when(salleRepository)
         .mettreAJourWikidataId(uuid, "Q3438008");
 
-    org.junit.jupiter.api.Assertions.assertDoesNotThrow(
-        () ->
-            salleService.ajouter(
-                new SalleService.DonneesAjoutSalle("u1", "Rockstore", null, null, "Q3438008")));
+    org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
+        salleService.ajouter(
+            new SalleService.DonneesAjoutSalle("u1", "Rockstore", null, null, "Q3438008")));
 
     verify(salleRepository).ajouterPourUtilisateur("u1", uuid);
   }

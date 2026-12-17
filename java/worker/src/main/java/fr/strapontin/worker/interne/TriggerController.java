@@ -108,11 +108,9 @@ public class TriggerController {
     try {
       final List<String> actifs =
           scheduler.getCurrentlyExecutingJobs().stream()
-              .map(
-                  ctx ->
-                      NomsJobs.PAR_CLE_QUARTZ.getOrDefault(
-                          ctx.getJobDetail().getKey().getName(),
-                          ctx.getJobDetail().getKey().getName()))
+              .map(ctx ->
+                  NomsJobs.PAR_CLE_QUARTZ.getOrDefault(
+                      ctx.getJobDetail().getKey().getName(), ctx.getJobDetail().getKey().getName()))
               .toList();
       return ResponseEntity.ok(Map.of("actifs", actifs));
     } catch (SchedulerException e) {

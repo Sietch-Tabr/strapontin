@@ -101,17 +101,16 @@ public class AdminController {
     final boolean emailDisponible = emailService.estDisponible();
     return adminService
         .creerUtilisateur(email, adminId, baseUrl.get())
-        .map(
-            r -> {
-              final Map<String, Object> corps = new HashMap<>();
-              corps.put(CLE_SUCCES, true);
-              corps.put("email", r.email());
-              corps.put("identifiant", r.identifiant());
-              if (!emailDisponible) {
-                corps.put("lienReset", r.lienReset());
-              }
-              return ResponseEntity.status(201).<Map<String, Object>>body(corps);
-            })
+        .map(r -> {
+          final Map<String, Object> corps = new HashMap<>();
+          corps.put(CLE_SUCCES, true);
+          corps.put("email", r.email());
+          corps.put("identifiant", r.identifiant());
+          if (!emailDisponible) {
+            corps.put("lienReset", r.lienReset());
+          }
+          return ResponseEntity.status(201).<Map<String, Object>>body(corps);
+        })
         .orElseGet(() -> erreur(400, "Impossible de créer le compte. Email déjà utilisé ?"));
   }
 
@@ -176,17 +175,16 @@ public class AdminController {
     final boolean emailDisponible = emailService.estDisponible();
     return adminService
         .reinitialiserMdp(userId, adminId, baseUrl.get())
-        .map(
-            r -> {
-              final Map<String, Object> corps = new HashMap<>();
-              corps.put(CLE_SUCCES, true);
-              corps.put(CLE_ACTION, "reinitialiserMdp");
-              corps.put("email", r.email());
-              if (!emailDisponible) {
-                corps.put("lienReset", r.lienReset());
-              }
-              return ResponseEntity.ok(corps);
-            })
+        .map(r -> {
+          final Map<String, Object> corps = new HashMap<>();
+          corps.put(CLE_SUCCES, true);
+          corps.put(CLE_ACTION, "reinitialiserMdp");
+          corps.put("email", r.email());
+          if (!emailDisponible) {
+            corps.put("lienReset", r.lienReset());
+          }
+          return ResponseEntity.ok(corps);
+        })
         .orElseGet(() -> erreur(404, MSG_UTILISATEUR_INTROUVABLE));
   }
 

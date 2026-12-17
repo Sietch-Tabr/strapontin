@@ -46,14 +46,13 @@ public class IncidentController {
   public ResponseEntity<Map<String, Object>> lirePublique() {
     return service
         .lireActive()
-        .map(
-            c ->
-                ResponseEntity.ok(
-                    Map.<String, Object>of(
-                        "id", c.id(),
-                        "titre", c.titre(),
-                        "message", c.message(),
-                        "publieeLe", c.publieeLe().toString())))
+        .map(c ->
+            ResponseEntity.ok(
+                Map.<String, Object>of(
+                    "id", c.id(),
+                    "titre", c.titre(),
+                    "message", c.message(),
+                    "publieeLe", c.publieeLe().toString())))
         .orElseGet(() -> ResponseEntity.noContent().build());
   }
 

@@ -172,12 +172,11 @@ class ResendWebhookSignatureIntegrationTest extends AbstractWebIntegrationTest {
     final CountDownLatch alerteEnCours = new CountDownLatch(1);
     final CountDownLatch liberation = new CountDownLatch(1);
     when(alertes.envoyerNotificationBounce("destinataire@test.fr"))
-        .thenAnswer(
-            _ -> {
-              alerteEnCours.countDown();
-              liberation.await(10, TimeUnit.SECONDS);
-              return true;
-            });
+        .thenAnswer(_ -> {
+          alerteEnCours.countDown();
+          liberation.await(10, TimeUnit.SECONDS);
+          return true;
+        });
     final ExecutorService executeur = Executors.newSingleThreadExecutor();
     try {
       final Future<?> premiere =
