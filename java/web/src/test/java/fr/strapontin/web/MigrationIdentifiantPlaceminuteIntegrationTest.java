@@ -45,6 +45,7 @@ class MigrationIdentifiantPlaceminuteIntegrationTest extends AbstractWebIntegrat
 
   @BeforeEach
   void nettoyer() {
+    jdbc.update("DELETE FROM evenements", Map.of());
     jdbc.update("DELETE FROM salle_sources", Map.of());
     jdbc.update("DELETE FROM salles", Map.of());
   }
