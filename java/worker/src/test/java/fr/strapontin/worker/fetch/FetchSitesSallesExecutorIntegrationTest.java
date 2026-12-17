@@ -251,7 +251,7 @@ class FetchSitesSallesExecutorIntegrationTest extends AbstractWorkerIntegrationT
         1L,
         jdbc.queryForObject(
             "SELECT count(*) FROM logs_admin WHERE niveau = 'warn'"
-                + " AND message LIKE '%site-duo%duo:b%mise en page modifiée%'",
+                + " AND message LIKE '%site-duo%Cave aux Etoiles%mise en page modifiée%'",
             Map.of(), Long.class));
   }
 
@@ -268,6 +268,29 @@ class FetchSitesSallesExecutorIntegrationTest extends AbstractWorkerIntegrationT
 
     assertEquals(1, absences("groupe deux"));
     assertEquals(1, absences("groupe quatre"));
+    assertEquals(
+        0L,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM logs_admin WHERE message LIKE '%mise en page modifiée%'",
+            Map.of(), Long.class));
+  }
+
+  @Test
+  void executer_salleAvecUnIdentifiantAncienEnPlus_resteLueEtCompteSesAbsences() {
+    final SiteDeuxSalles duo = new SiteDeuxSalles();
+    duo.artistesA = List.of("Groupe Un", "Groupe Deux");
+    duo.artistesB = List.of("Groupe Trois");
+    executeurDuo(duo).executer();
+    jdbc.update(
+        "INSERT INTO salle_sources (source, identifiant_externe, salle_id)"
+            + " SELECT source, 'duo:ancien', salle_id FROM salle_sources"
+            + " WHERE identifiant_externe = 'duo:a'",
+        Map.of());
+
+    duo.artistesA = List.of("Groupe Un");
+    executeurDuo(duo).executer();
+
+    assertEquals(1, absences("groupe deux"));
     assertEquals(
         0L,
         jdbc.queryForObject(
