@@ -194,7 +194,8 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
     }
     final String nomCandidatNormalise = Normalisation.normaliserTexte(nomCandidat);
     final double similarite = DistanceTexte.similarite(nomNormalise, nomCandidatNormalise);
-    if (similarite < SEUIL_CONFIANCE_DEEZER) {
+    if (similarite < SEUIL_CONFIANCE_DEEZER
+        || !VarianteOrthographique.estVariante(nomNormalise, nomCandidatNormalise)) {
       return;
     }
     final double popularite = popularite(candidat);
