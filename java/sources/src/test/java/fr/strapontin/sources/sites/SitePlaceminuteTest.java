@@ -173,6 +173,39 @@ class SitePlaceminuteTest {
   }
 
   @Test
+  void extraire_pageDUneAutreSalle_donneSesConcertsSansCodePropreACetteSalle() {
+    final List<ConcertBrut> metaphone =
+        SitePlaceminute.extraire(FixturesSites.lire("placeminute-metaphone.html"));
+
+    assertEquals(11, metaphone.size());
+    for (final ConcertBrut concert : metaphone) {
+      assertEquals("Le Métaphone", concert.salle());
+      assertEquals("Oignies", concert.ville());
+      assertEquals("62", concert.dept());
+      assertEquals("site_salle:placeminute:le metaphone", concert.salleSourceId());
+    }
+  }
+
+  @Test
+  void extraire_pageDontLesConcertsSontDesPlagesDeDates_donneUneListeVide() {
+    assertTrue(
+        SitePlaceminute.extraire(FixturesSites.lire("placeminute-saint-germain.html")).isEmpty());
+  }
+
+  @Test
+  void extraire_danseRangeeSousFestivalEtConcert_neEstPasPubliee() {
+    assertTrue(
+        SitePlaceminute.extraire(
+                page(
+                    carte(
+                        "/event/x,1.html",
+                        "Festival &amp; Concert - Danse",
+                        "Le 29/01/2027 à 19:00",
+                        "Salle")))
+            .isEmpty());
+  }
+
+  @Test
   void lireProgrammation_litChaquePageDeSalleDeLaListe() {
     final List<String> lues = new ArrayList<>();
     final SitePlaceminute site =

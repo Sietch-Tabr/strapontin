@@ -33,11 +33,19 @@ public class SitePlaceminute extends SourceSiteSalle {
 
   /** Pages des salles Placeminute qui annoncent des concerts. */
   public static final List<String> PAGES_SALLES =
-      List.of("https://www.placeminute.com/place/val-de-marne/le-kilowatt,7482.html");
+      List.of(
+          "https://www.placeminute.com/place/val-de-marne/le-kilowatt,7482.html",
+          "https://www.placeminute.com/place/pas-de-calais/le-metaphone,7691.html",
+          "https://www.placeminute.com/place/pas-de-calais/le-9-9bis,7831.html",
+          "https://www.placeminute.com/place/aude/abbaye-de-fontfroide,10394.html",
+          "https://www.placeminute.com/place/paris/eglise-saint-philippe-du-roule,10242.html",
+          "https://www.placeminute.com/place/bouches-du-rhone/centre-de-culture-provencale,8485.html");
 
   private static final Logger LOG = LoggerFactory.getLogger(SitePlaceminute.class);
   private static final String HOTE = "https://www.placeminute.com";
   private static final String CATEGORIE_CONCERT = "Festival & Concert";
+  // Rangée sous « Festival & Concert » par Placeminute, mais ce n'est pas de la musique.
+  private static final String CATEGORIE_DANSE = "Festival & Concert - Danse";
   private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
   // « Le 29/01/2027 à 19:00 »
   private static final Pattern DATE_HEURE =
@@ -101,7 +109,8 @@ public class SitePlaceminute extends SourceSiteSalle {
       LOG.warn("Site Placeminute : fiche ignorée, mise en page inattendue");
       return null;
     }
-    if (!categorie.text().strip().startsWith(CATEGORIE_CONCERT)) {
+    final String genre = categorie.text().strip();
+    if (!genre.startsWith(CATEGORIE_CONCERT) || genre.equals(CATEGORIE_DANSE)) {
       return null;
     }
     final String texteDate = quand.ownText();
