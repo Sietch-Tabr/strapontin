@@ -14,7 +14,9 @@ Lecture seule.
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # lancement possible avec python3 -I
+sys.path.insert(
+    0, str(Path(__file__).resolve().parent)
+)  # lancement possible avec python3 -I
 import domaines_salles
 import lot_rotation as lot
 
@@ -43,9 +45,15 @@ def main() -> None:
         lignes = [c for c in lot.lignes_psql(lot.executer_sql(requete)) if len(c) >= 4]
         print(f"== {titre} ({len(lignes)} salles)")
         for nom, ville, dept, fiches, absences, *_ in lignes:
-            page = domaines_salles.page_officielle(nom) or "domaine à chercher"
+            entree = domaines_salles.fiche_salle(nom)
+            page = entree["page"] if entree else "domaine à chercher"
+            lecture = (
+                f" [{entree['lecture']}, horizon : {entree['horizon']}]"
+                if entree
+                else ""
+            )
             extra = f", absences max {absences}" if absences != "0" else ""
-            print(f"{nom} | {ville} {dept} | {fiches} fiches{extra} | {page}")
+            print(f"{nom} | {ville} {dept} | {fiches} fiches{extra} | {page}{lecture}")
 
 
 if __name__ == "__main__":

@@ -57,6 +57,7 @@ QODER.md
 !.claude/skills/restauration-dev/
 .claude/skills/suivi-fiabilite/snapshots/
 .claude/skills/suivi-fiabilite/scripts/curseurs_rotation.json
+.claude/skills/suivi-fiabilite/scripts/suivi_fiches_maintenues.json
 .claude/skills/suivi-fiabilite/scripts/decrypt_config.py
 .DS_Store
 __pycache__/
