@@ -33,7 +33,7 @@ signaler() {
 
 for fichier in $fichiers; do
   case "$fichier" in
-    */snapshots/* | *curseurs_rotation.json | *decrypt_config.py | *settings.local.json \
+    */snapshots/* | *curseurs_rotation.json | *suivi_fiches_maintenues.json | *decrypt_config.py | *settings.local.json \
       | */agent-memory/* | *.local.* | *__pycache__*)
       signaler "fichier personnel ou de prod versionné : $fichier"
       continue
