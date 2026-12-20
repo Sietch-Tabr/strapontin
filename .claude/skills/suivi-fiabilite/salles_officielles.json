@@ -1,0 +1,95 @@
+{
+  "_lisez_moi": "Registre des sites officiels de salles déjà lus par le suivi. Une entrée par salle : fragment du nom normalisé (minuscules, sans accent), page, mode de lecture, horizon de l'agenda, où lire l'état d'une séance, date de la dernière lecture réussie et pièges. Jamais de domaine deviné : seulement un site réellement lu, avec la date. À compléter après chaque lecture ; une entrée plus vieille de 90 jours se relit avant de s'y fier.",
+  "salles": [
+    {
+      "fragment": "le triton",
+      "page": "https://letriton.com/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-15",
+      "note": "Source du fetch:sites-salles (SourceSiteSalle)."
+    },
+    {
+      "fragment": "melo damelie",
+      "page": "https://lemelodamelie.com/pieces-a-l-affiche",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-15",
+      "note": ""
+    },
+    {
+      "fragment": "galabru",
+      "page": "https://theatregalabru.com/",
+      "lecture": "curl",
+      "horizon": "saison en cours, une page par spectacle (/cornebidouille/)",
+      "etat": "texte libre de la page spectacle (« relâche le 13/12 et 20/12 »)",
+      "lue_le": "2026-12-20",
+      "note": "Domaine à ne pas confondre : theatregalabru.com."
+    },
+    {
+      "fragment": "gaite montparnasse",
+      "page": "https://gaite.com/",
+      "lecture": "curl",
+      "horizon": "plages de séries (« Du 20 décembre 2026 au 3 juillet 2027 »), pas de séances une à une",
+      "etat": "billetterie themisweb (indiv.themisweb.fr, EventId) : plage de la série",
+      "lue_le": "2026-12-20",
+      "note": "gaite-montparnasse.com n'est PAS le site du théâtre (confusion du 19/12)."
+    },
+    {
+      "fragment": "zenith paris la villette",
+      "page": "https://le-zenith.com/program",
+      "lecture": "safari",
+      "horizon": "toute la programmation, 132 cartes chargées par défilement",
+      "etat": "carte .card-show : badge .card-show__state (Annulé, Complet) avant le nom ; page spectacle /shows/<Nom>-<id> avec « Annulé » devant la date et la billetterie (Ticketmaster)",
+      "lue_le": "2026-12-20",
+      "note": "curl ne lit que les 102 premiers spectacles de l'accueil, sans badge d'état. Annulés le 20/12 : Dounia Batma 27/12, Rabah Asma 09/01/2027, Carpenter Brut 13/03/2027, K-Pop Sensations 14/03/2027."
+    },
+    {
+      "fragment": "essaion",
+      "page": "https://essaion-theatre.com/calendrier/",
+      "lecture": "curl",
+      "horizon": "calendrier jour par jour, plusieurs semaines",
+      "etat": "liste des séances par jour et heure ; page spectacle : « Prochaine … Jusqu'au … »",
+      "lue_le": "2026-12-20",
+      "note": ""
+    },
+    {
+      "fragment": "plenitude arena",
+      "page": "https://www.plenitudearena.com/",
+      "lecture": "curl",
+      "horizon": "plus d'un an (liste datée jusqu'à fin 2027)",
+      "etat": "page /evenement/<nom>/ ; aucune mention Annulé ni Complet vue sur KPop Demon Hunters",
+      "lue_le": "2026-12-20",
+      "note": ""
+    },
+    {
+      "fragment": "accor arena",
+      "page": "https://accorarena.com/en/events-and-tickets",
+      "lecture": "safari",
+      "horizon": "environ 2 mois seulement ; Vitaa 30/11/2028 absent (la page n'existe que pour 2021, /vitaa-slimane--97836)",
+      "etat": "liste rendue en JavaScript : curl ne renvoie pas le contenu des pages événement",
+      "lue_le": "2026-12-20",
+      "note": "Un événement lointain n'y est pas publié : ne pas conclure à sa disparition."
+    },
+    {
+      "fragment": "2 anes",
+      "page": "https://2anes.com/",
+      "lecture": "safari",
+      "horizon": "série du 24/12/2026 au 28/02/2027 (Manu Tchao)",
+      "etat": "billetterie billetterie-2anes.tickandlive.com : refuse curl (403 Akamai), lisible par Safari ; calendrier des séances en widget, mois suivant non atteint",
+      "lue_le": "2026-12-20",
+      "note": "Séances individuelles non lues."
+    },
+    {
+      "fragment": "baiser sale",
+      "page": "https://www.lebaisersale.com/fr/agenda",
+      "lecture": "curl",
+      "horizon": "2 semaines à venir seulement (le paramètre de date ne change rien)",
+      "etat": "liste datée avec lien Réserver",
+      "lue_le": "2026-12-20",
+      "note": "Une séance de janvier ou mars n'y figure pas encore : non vérifiable, pas absente."
+    }
+  ]
+}
