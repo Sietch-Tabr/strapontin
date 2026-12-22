@@ -51,7 +51,7 @@ Utiliser le skill `/deploy-dev` (build Maven avec tests + livraison des scripts 
 
 CLI : `gh`. `gh issue view N --comments` ; toujours `--limit` sur `gh issue list` (30 résultats par défaut). Étiquettes : `bug`, `enhancement` (ex-Feature et Task), `question`, `duplicate`, `invalid`. Jalons : `gh api repos/{owner}/{repo}/milestones`. PR : `Closes #N` **dans le corps** (`--body-file`), mot-clé répété devant chaque ticket (`Closes #A, closes #B`), actif seulement vers `main`.
 
-`main` : la CI tourne à chaque push sur `main` ou sur un tag `v*`, jamais avant le merge (rejouer les commandes des jobs avant la PR) ; aucun déploiement sans run vert (`/deploiement-prod`). Features : branche → PR → merge. Jobs, release et règles du dépôt : [`.github/CLAUDE.md`](.github/CLAUDE.md).
+`main` : la CI tourne sur chaque PR vers `main`, puis à chaque push sur `main` ou sur un tag `v*` (rejouer les jobs avant la PR) ; aucun déploiement sans run vert de `main` (`/deploiement-prod`). Features : branche → PR → merge. Jobs, release et règles du dépôt : [`.github/CLAUDE.md`](.github/CLAUDE.md).
 
 ## Sauvegarde et restauration
 

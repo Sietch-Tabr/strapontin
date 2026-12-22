@@ -46,7 +46,7 @@ Mettre à jour `README.md` si les prérequis, la description ou les instructions
 bash scripts/analyse-dependances.sh local
 ```
 
-Bloquant : même analyse OSV que l'étape `analyse-dependances` de la pipeline de `main`, qui n'existe pas sur les branches. Un avis nouveau est signalé à l'utilisateur avant la PR (correction, ou exception datée dans `osv-scanner.toml` avec sa raison), jamais découvert après le merge.
+Bloquant : même analyse OSV que le job `dependances` de la CI. Un avis nouveau est signalé à l'utilisateur avant la PR (correction, ou exception datée dans `osv-scanner.toml` avec sa raison), jamais découvert après le merge.
 
 ## 7. Contrôle de cohérence documentation et code
 
@@ -71,7 +71,7 @@ Le fichier contient `Closes #N` (mot-clé répété devant chaque ticket : `Clos
 - Toujours inclure `Closes #N` dans le corps (pas seulement le titre) ; le mot-clé n'agit que sur une PR qui vise la branche par défaut.
 - Base : ne pas spécifier `--base` (branche par défaut du dépôt).
 - Étiquettes : `bug` ou `enhancement`.
-- La CI ne tourne que sur `main` : rejouer ici les commandes des jobs `tests-java`, `analyse-statique`, `front`, `dependances` et `secrets` (le `docker run` gitleaks de `.github/workflows/ci.yml`, qui bloque `construction`) avant la PR.
+- La CI tourne sur la PR : rejouer d'abord ici les commandes des jobs `tests-java`, `analyse-statique`, `front`, `dependances` et `secrets` (le `docker run` gitleaks de `.github/workflows/ci.yml`), puis `bash scripts/rejouer-scripts-ci.sh` (tests de scripts et restauration, sous Linux). Après la création, attendre le run de la PR (`gh pr checks --watch`) et corriger tout échec.
 
 ## 10. Suite
 

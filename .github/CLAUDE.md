@@ -1,6 +1,6 @@
 # CI GitHub Actions et dépôt
 
-`ci.yml` tourne à chaque push sur `main` ou sur un tag `v*`, jamais avant le merge : rejouer en local les commandes des jobs avant la PR. Aucun déploiement sans run vert : `/deploiement-prod` livre les JARs attestés (dev et prod). Règle du dépôt : push forcé et suppression de `main` interdits.
+`ci.yml` tourne sur chaque PR vers `main` (tous les jobs sauf `attestation` et `publication`), puis à chaque push sur `main` ou sur un tag `v*`. Avant la PR, rejouer en local les jobs (`/pre-pr`). Aucun déploiement sans run vert : `/deploiement-prod` livre les JARs attestés (dev et prod). Règle du dépôt : push forcé et suppression de `main` interdits.
 
 ## Jobs
 
@@ -9,7 +9,7 @@
 ## Règles
 
 - Actions épinglées par SHA, images d'outils par condensat, jeton en lecture seule sauf `attestation` (OIDC et attestation, sans Maven) et `publication` (release).
-- Cache Maven (`actions/cache`, un jeu par job : clé `maven-<job>-<hachage des pom.xml>`, repli sur le dernier jeu du même job ; une clé commune ne laissait enregistrer que le premier job fini, mesuré au run 44083303273) dans `tests-java`, `analyse-statique` et `dependances` seulement : sans cache, chaque job Maven retéléchargeait environ 140 Mo (255 JARs, 465 POMs pour `tests-java`) et Maven Central répondait 429. `construction` et `publication` n'ont aucun cache : les JARs livrés et attestés viennent toujours de Maven Central. Le workflow ne se déclenche que sur push de `main` et de tags, aucune PR ni fork n'écrit dans le cache ; un tag lit le cache de `main`. Après un changement de `pom.xml`, les trois jobs repartent à vide une fois.
+- Cache Maven (`actions/cache`, un jeu par job : clé `maven-<job>-<hachage des pom.xml>`, repli sur le dernier jeu du même job ; une clé commune ne laissait enregistrer que le premier job fini, mesuré au run 44083303273) dans `tests-java`, `analyse-statique` et `dependances` seulement : sans cache, chaque job Maven retéléchargeait environ 140 Mo (255 JARs, 465 POMs pour `tests-java`) et Maven Central répondait 429. `construction` et `publication` n'ont aucun cache : les JARs livrés et attestés viennent toujours de Maven Central. Le cache écrit par une PR (fork compris) reste limité à sa référence : `main` et les tags ne le lisent pas ; un tag lit le cache de `main`. Après un changement de `pom.xml`, les trois jobs repartent à vide une fois.
 - Artefacts à un jour ; aucun secret dans la CI.
 - Runners GitHub (16 Go, Docker préinstallé) ; chaque job tourne sur une machine neuve, le build du front passe à `construction` par un artefact.
 - Dependabot : écosystème `github-actions` seulement.
@@ -17,3 +17,7 @@
 - Contrôles de sécurité : ceux de GitHub (secret scanning avec push protection sur tout l'historique, CodeQL en configuration par défaut pour Actions, Java et JavaScript, alertes Dependabot) et deux outils tiers retenus parce qu'ils comblent un écart : OSV (vulnérabilités des dépendances) et gitleaks (secrets génériques : le secret scanning gratuit ne couvre que les fournisseurs connus, motifs génériques et contrôles de validité exigent GitHub Secret Protection, qui reste `disabled` ici ; gitleaks a trouvé un ancien mot de passe de test). actionlint et zizmor ont été retirés : actionlint (syntaxe) n'a pas d'équivalent, GitHub refuse lui-même un workflow invalide.
 
 **Tags de version (3.2.3)** : le ruleset `protection-tags-versions` (réglage du dépôt, hors code) réserve la création des tags `v*` au rôle administrateur (contournement permanent) et interdit leur suppression et leur déplacement ; les mises à jour de sécurité Dependabot sont activées. `/cloture-jalon` tague donc avec le compte administrateur, sur un commit de `main`.
+
+**Releases immuables (3.2.7)** : réglage du dépôt activé. Une release publiée ne change plus de fichiers ni de tag (titre et notes restent modifiables) ; le nom de tag d'une release supprimée n'est plus réutilisable.
+
+**Tests de scripts** : `scripts/tester-scripts.sh` est leur liste unique (job `analyse-statique`) ; `scripts/rejouer-scripts-ci.sh` les joue en local sous Linux, avec la restauration du job `construction`.
