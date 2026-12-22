@@ -2937,4 +2937,45 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             String.class));
     assertEquals(2L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
   }
+
+  // La fiche porte une offre VIP à côté de sa séance : une matinée reste une autre séance.
+  @Test
+  void persisterConcerts_ficheAvecOffrePackEtSeance_neAbsorbePasUneAutreSeance() {
+    final ConcertBrut.Constructeur base =
+        ConcertBrut.nouveau()
+            .artiste("Izia")
+            .date("2098-11-18")
+            .salle("Olympia")
+            .ville("Paris")
+            .dept("75")
+            .source("ticketmaster")
+            .classification("music")
+            .statut("onsale");
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm, ville, dept)"
+            + " VALUES ('olympia', 'Olympia', 'olympia', 'Paris', '75')",
+        Map.of());
+    persisterConcerts.persisterConcerts(
+        seuls(List.of(base.heure("20:00").url("https://www.ticketmaster.fr/event/1").construire())));
+    persisterConcerts.persisterConcerts(
+        seuls(
+            List.of(
+                base.heure("20:00")
+                    .url("https://www.ticketmaster.fr/fr/pack/izia/2")
+                    .construire())));
+
+    assertEquals(
+        2L, jdbc.queryForObject("SELECT COUNT(*) FROM observations", Map.of(), Long.class));
+    persisterConcerts.persisterConcerts(
+        seuls(List.of(base.heure("14:00").url("https://www.ticketmaster.fr/event/3").construire())));
+
+    assertEquals(
+        0L,
+        jdbc.queryForObject(
+            "SELECT COUNT(*) FROM evenements WHERE salle_id IS NULL", Map.of(), Long.class));
+    assertEquals(
+        List.of("14:00:00", "20:00:00"),
+        jdbc.queryForList(
+            "SELECT heure::text FROM evenements ORDER BY heure", Map.of(), String.class));
+  }
 }

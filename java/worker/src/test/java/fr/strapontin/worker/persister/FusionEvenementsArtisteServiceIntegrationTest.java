@@ -1462,4 +1462,38 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
                 + table
                 + " FOR EACH ROW EXECUTE FUNCTION refuser_suppression()");
   }
+
+  private void maintenir(final UUID id) {
+    jdbc.update(
+        "UPDATE evenements SET maintenu_le = now() WHERE id = CAST(:id AS uuid)",
+        Map.of("id", id.toString()));
+  }
+
+  @Test
+  void fusionnerSeancesHeureChangee_ficheMaintenue_neFusionnePas() {
+    final UUID maintenue = creerFiche(salle, DATE_FUTURE, "20:00", 64, URL_TM);
+    maintenir(maintenue);
+    creerFiche(salle, DATE_FUTURE, "20:30", 0, URL_TM + "?b");
+
+    assertEquals(0, fusionEvenementsArtiste.fusionnerSeancesHeureChangee());
+    assertTrue(existe(maintenue));
+  }
+
+  @Test
+  void fusionnerConcertsDeplaces_ficheMaintenue_neFusionnePas() {
+    final UUID maintenue = creerEvenementDansSalle(salle, "indochine", 64, "https://tm/event/1");
+    maintenir(maintenue);
+    creerEvenementDansSalle(creerSalle("Autre Salle"), "indochine", 0, "https://tm/event/2");
+
+    assertEquals(0, fusionEvenementsArtiste.fusionnerConcertsDeplaces());
+    assertTrue(existe(maintenue));
+  }
+
+  @Test
+  void fusionner_nomsVoisinsMaisDeuxArtistesRattaches_conserveLesDeuxEvenements() {
+    creerEvenement("elias j tv band", creerArtiste("Elias J TV Band"));
+    creerEvenement("elias jtv band", creerArtiste("Elias JTV Band"));
+
+    assertEquals(0, fusionEvenementsArtiste.fusionner());
+  }
 }

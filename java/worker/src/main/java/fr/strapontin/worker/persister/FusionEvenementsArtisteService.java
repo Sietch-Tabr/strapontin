@@ -148,6 +148,7 @@ public class FusionEvenementsArtisteService {
              AND abs(extract(epoch FROM (v.heure - p.heure))) <= :ecartSecondes
             WHERE p.date >= CURRENT_DATE AND p.salle_id IS NOT NULL
               AND p.absences_consecutives >= :seuil AND v.absences_consecutives = 0
+              AND p.maintenu_le IS NULL
             GROUP BY p.id
             """,
             Map.of(
@@ -175,7 +176,7 @@ public class FusionEvenementsArtisteService {
                      bool_or(o.source = 'ticketmaster') AS tm, bool_or(o.source = 'eventim') AS evt
               FROM evenements e JOIN observations o ON o.evenement_id = e.id
               WHERE e.date >= CURRENT_DATE AND e.salle_id IS NOT NULL AND e.heure IS NOT NULL
-                AND e.absences_consecutives < :seuil
+                AND e.absences_consecutives < :seuil AND e.maintenu_le IS NULL
               GROUP BY e.id),
             proches AS (
               SELECT a.id AS evt_a, b.id AS evt_b, a.salle_id, a.tm AS a_tm, a.evt AS a_evt,
@@ -238,6 +239,7 @@ public class FusionEvenementsArtisteService {
              AND v.salle_id IS DISTINCT FROM p.salle_id
             WHERE p.date >= CURRENT_DATE
               AND p.absences_consecutives >= :seuil AND v.absences_consecutives = 0
+              AND p.maintenu_le IS NULL
               AND EXISTS (SELECT 1 FROM observations op JOIN observations ov
                             ON ov.source = op.source
                           WHERE op.evenement_id = p.id AND ov.evenement_id = v.id)
@@ -298,6 +300,7 @@ public class FusionEvenementsArtisteService {
              AND e1.heure IS NOT DISTINCT FROM e2.heure
              AND e1.artiste_norm <> e2.artiste_norm
              AND e1.id < e2.id
+             AND (e1.artiste_id IS NULL OR e2.artiste_id IS NULL OR e1.artiste_id = e2.artiste_id)
             WHERE e1.salle_id IS NOT NULL
               AND e1.date >= CURRENT_DATE
             """,

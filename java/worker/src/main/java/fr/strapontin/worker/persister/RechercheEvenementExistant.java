@@ -170,8 +170,8 @@ final class RechercheEvenementExistant {
             """
             SELECT e.id AS id, e.artiste_id AS artiste_id, e.artiste_norm AS artiste_norm,
                    e.heure AS heure,
-                   EXISTS(SELECT 1 FROM observations o WHERE o.evenement_id = e.id
-                          AND o.url ~* '/pack/') AS a_observation_package
+                   (SELECT bool_and(COALESCE(o.url ~* '/pack/', false)) FROM observations o
+                     WHERE o.evenement_id = e.id) AS offres_package_seulement
             FROM evenements e WHERE e.salle_id = CAST(:salleId AS uuid) AND e.date = :date
             """,
             Map.of(CLE_SALLE_ID, concert.salleId().toString(), CLE_DATE, concert.date()));
@@ -183,7 +183,7 @@ final class RechercheEvenementExistant {
       if (!artisteCorrespond(concert, c, heureExistante)) {
         continue;
       }
-      final boolean candidatPackage = Boolean.TRUE.equals(c.get("a_observation_package"));
+      final boolean candidatPackage = Boolean.TRUE.equals(c.get("offres_package_seulement"));
       if (!heuresCompatibles(heureExistante, concert.heure(), candidatPackage, entrantPackage)) {
         continue;
       }
