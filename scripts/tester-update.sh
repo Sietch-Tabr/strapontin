@@ -64,6 +64,13 @@ lancer() {
     [ ! -e "$VERROU_DIR" ] || { echo "ECHEC : verrou non libéré par update.sh" >&2; exit 1; }
 }
 
+# 0. Séparation des rôles en échec : rien n'est remplacé.
+preparer
+echo 'exit 1' > "$APP_EXPLOITATION/separer-roles.sh"
+lancer
+verifier test "$CODE" = 1
+verifier test "$(cat "$APP_JARS/web.jar")" = v1
+
 # 1. Déploiement réussi : nouveaux JARs actifs, baseline régénérée.
 preparer
 lancer

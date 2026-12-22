@@ -173,6 +173,12 @@ fi
 bash "$(dirname "$0")/preparer-mise-a-jour.sh" \
     || echo "[update] AVERTISSEMENT : préparation de la mise à jour depuis l'administration échouée" >&2
 
+# Avant tout remplacement de JAR : le schéma au rôle des migrations, les données à l'application.
+if [ -f "$APP_EXPLOITATION/separer-roles.sh" ]; then
+    bash "$APP_EXPLOITATION/separer-roles.sh" \
+        || { echo "[update] ERREUR : séparation des rôles PostgreSQL échouée" >&2; exit 1; }
+fi
+
 # Sauvegarde des JARs actifs (absent au premier déploiement)
 echo "[update] Sauvegarde des JARs..."
 [ -f "$APP_JARS/web.jar" ] && cp "$APP_JARS/web.jar" "$APP_JARS/web.jar.prev"

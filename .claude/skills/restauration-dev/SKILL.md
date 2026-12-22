@@ -37,7 +37,8 @@ acces dev exec "chmod 644 /tmp/strapontin_prod.dump"
 ```bash
 acces dev exec "systemctl stop strapontin-web strapontin-worker"
 acces dev exec "su postgres -c 'dropdb strapontin && createdb -O strapontin strapontin'"
-acces dev exec "su postgres -c 'pg_restore --no-owner --role=strapontin -d strapontin /tmp/strapontin_prod.dump'"
+acces dev exec "su postgres -c 'pg_restore --no-owner --no-privileges --role=strapontin -d strapontin /tmp/strapontin_prod.dump'"
+acces dev exec "bash /opt/strapontin/exploitation/separer-roles.sh"
 ```
 
 Erreurs attendues de `pg_restore` : celles liées aux extensions `dblink` et `pg_stat_statements`, présentes en prod et absentes du dev (4 erreurs ignorées au total le 30/11/2026). Toute autre erreur arrête la procédure.

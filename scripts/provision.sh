@@ -332,6 +332,9 @@ printf '%s\n' \
     "SPRING_PROFILES_ACTIVE=$PROFIL" \
     | pct exec "$VMID" -- bash -c "umask 077; cat > $ENV_FILE; chown root:root $ENV_FILE; chmod 600 $ENV_FILE"
 
+echo "[7] Rôles PostgreSQL (schéma aux migrations, données à l'application)..."
+pct exec "$VMID" -- bash "$APP_DIR/exploitation/separer-roles.sh"
+
 echo "[7] Mise à jour depuis l'administration (dossiers, secret, minuterie)..."
 pct exec "$VMID" -- bash "$APP_DIR/exploitation/preparer-mise-a-jour.sh"
 
