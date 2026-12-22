@@ -24,5 +24,19 @@ final class SuiviArtisteSql {
           + " AND (c.artiste_id = ua.artiste_id OR EXISTS (SELECT 1 FROM evenement_artistes ea"
           + " WHERE ea.evenement_id = c.id AND ea.artiste_id = ua.artiste_id)))";
 
+  /**
+   * Suffixe « (avec …) » nommant les artistes suivis du plateau quand
+   * l'artiste affiché ne l'est pas, vide sinon ; mêmes alias.
+   */
+  /* package-private : utilisé par les requêtes de notification (même package). */
+  static final String AVEC_ARTISTES_DU_PLATEAU =
+      "COALESCE((SELECT ' (avec ' || string_agg(af.nom, ', ' ORDER BY af.nom) || ')'"
+          + " FROM evenement_artistes ea"
+          + " JOIN user_artistes ua ON ua.artiste_id = ea.artiste_id AND ua.user_id = um.user_id"
+          + " JOIN artistes af ON af.id = ea.artiste_id"
+          + " WHERE ea.evenement_id = c.id AND af.nom_norm <> c.artiste_norm"
+          + " AND NOT EXISTS (SELECT 1 FROM user_artistes p"
+          + " WHERE p.user_id = um.user_id AND p.artiste_id = c.artiste_id)), '')";
+
   private SuiviArtisteSql() {}
 }

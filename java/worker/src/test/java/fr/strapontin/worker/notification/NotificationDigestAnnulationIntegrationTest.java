@@ -177,6 +177,48 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
     verify(emails, times(1)).send(any(CreateEmailOptions.class));
   }
 
+  @Test
+  void executerDigest_artisteSuiviSurLePlateau_estNommeDansLeMessage() throws Exception {
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_artistes)"
+            + " VALUES ('u1', CAST('quotidien' AS frequence_notif), true)",
+        Map.of());
+    final UUID tryo =
+        jdbc.queryForObject(
+            "INSERT INTO artistes (nom, nom_norm) VALUES ('Tryo', 'tryo') RETURNING id",
+            Map.of(),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)"
+            + " VALUES ('u1', 'Tryo', CAST(:id AS uuid))",
+        Map.of("id", tryo.toString()));
+    final UUID evenementId =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm)"
+                + " VALUES ('ensemble', CAST(:date AS date), 'kilowatt') RETURNING id",
+            Map.of("date", LocalDate.now().plusMonths(3).toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), CAST('ticketmaster' AS source_concert),"
+            + " 'Ensemble !!!', 'Kilowatt')",
+        Map.of("id", evenementId.toString()));
+    jdbc.update(
+        "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom, artiste_id)"
+            + " VALUES (CAST(:id AS uuid), 'tryo', 'Tryo', CAST(:artiste AS uuid))",
+        Map.of("id", evenementId.toString(), "artiste", tryo.toString()));
+    recalcul.recalculerMatches(null);
+
+    service.executerDigest("quotidien");
+
+    final ArgumentCaptor<CreateEmailOptions> options =
+        ArgumentCaptor.forClass(CreateEmailOptions.class);
+    verify(emails).send(options.capture());
+    assertTrue(options.getValue().getHtml().contains("Ensemble !!! (avec Tryo)"));
+    assertTrue(options.getValue().getText().contains("Ensemble !!! (avec Tryo)"));
+  }
+
   private UUID creerSalle(final String cle, final String parentId) {
     return jdbc.queryForObject(
         "INSERT INTO salles (salle_cle, nom, nom_norm, salle_parent_id)"

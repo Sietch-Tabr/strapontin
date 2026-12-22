@@ -24,7 +24,7 @@ class MatchesNonNotifiesLoader {
   private static final String SQL_MATCHES_NON_NOTIFIES =
       """
       SELECT um.user_id, u.email, CAST(c.id AS text) AS concert_id,
-             COALESCE(a.nom, c.artiste) AS artiste,
+             COALESCE(a.nom, c.artiste) || %4$s AS artiste,
              CAST(c.date AS text) AS date, c.salle, c.ville, c.url, c.artiste_norm,
              %1$s AS statut, c.date_a_confirmer,
              uc.notif_artistes, uc.notif_salles,
@@ -56,7 +56,8 @@ class MatchesNonNotifiesLoader {
           .formatted(
               StatutNotification.SQL_STATUT_ANNONCE,
               SuiviArtisteSql.SUIT_L_ARTISTE,
-              SignalementCanalPerdu.A_SIGNALER_SQL);
+              SignalementCanalPerdu.A_SIGNALER_SQL,
+              SuiviArtisteSql.AVEC_ARTISTES_DU_PLATEAU);
 
   private final NamedParameterJdbcTemplate jdbc;
 
