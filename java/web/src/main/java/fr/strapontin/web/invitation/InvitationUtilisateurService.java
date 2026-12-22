@@ -277,6 +277,7 @@ public class InvitationUtilisateurService {
       throw new ErreurMetier(
           "Vous avez envoyé trop d'invitations récemment. Réessayez dans un moment.", 429);
     }
+    depot.verrouillerCadenceGlobale();
     if (depot.compterTousEnvoisDepuis(maintenant.minus(1, ChronoUnit.DAYS))
         >= reglages.envoisParJour()) {
       signalerDepassement(parrainId, "jour");

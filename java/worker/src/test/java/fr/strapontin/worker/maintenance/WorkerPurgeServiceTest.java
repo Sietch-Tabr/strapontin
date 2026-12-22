@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.transaction.support.TransactionOperations;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -67,7 +68,12 @@ class WorkerPurgeServiceTest {
     configService = mock(ConfigServiceWorker.class);
     service =
         new WorkerPurgeService(
-            jdbc, workerStatsService, emailCompteService, configService, logsAdminWorker);
+            jdbc,
+            workerStatsService,
+            emailCompteService,
+            configService,
+            logsAdminWorker,
+            TransactionOperations.withoutTransaction());
   }
 
   @Test

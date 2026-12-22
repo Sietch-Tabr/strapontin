@@ -56,12 +56,16 @@ final class RechercheEvenementExistant {
             .addValue(
                 CLE_SALLE_ID,
                 concert.salleId() != null ? concert.salleId().toString() : null,
-                Types.VARCHAR);
+                Types.VARCHAR)
+            .addValue("ville", concert.brut().ville(), Types.VARCHAR);
     final List<UUID> exact =
         jdbc.query(
             "SELECT id FROM evenements WHERE artiste_norm = :artisteNorm AND date = :date"
                 + " AND heure IS NOT DISTINCT FROM :heure"
-                + " AND salle_id IS NOT DISTINCT FROM CAST(:salleId AS uuid)",
+                + " AND salle_id IS NOT DISTINCT FROM CAST(:salleId AS uuid)"
+                // Même clé que uq_evenements : sans salle, la ville distingue.
+                + " AND (salle_id IS NOT NULL"
+                + "   OR lower(ville) IS NOT DISTINCT FROM lower(NULLIF(:ville, '')))",
             paramsExact,
             (rs, _) -> rs.getObject("id", UUID.class));
     return exact.isEmpty() ? null : exact.get(0);

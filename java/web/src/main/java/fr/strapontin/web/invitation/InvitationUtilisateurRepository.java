@@ -114,6 +114,12 @@ class InvitationUtilisateurRepository {
         new MapSqlParameterSource(CLE_PARRAIN, parrainId).addValue("depuis", depuis.toString()));
   }
 
+  // La limite journalière est commune à tous les parrains : leurs envois se suivent.
+  /* package-private : appelé par InvitationUtilisateurService (même package). */
+  void verrouillerCadenceGlobale() {
+    jdbc.query("SELECT pg_advisory_xact_lock(hashtext('envois_invitations'))", Map.of(), _ -> {});
+  }
+
   /* package-private : appelé par InvitationUtilisateurService (même package). */
   int compterTousEnvoisDepuis(final Instant depuis) {
     return nombre(

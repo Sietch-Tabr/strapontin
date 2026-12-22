@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Jobs de purge (concerts, salles, artistes orphelins, logs admin) —
@@ -72,6 +73,7 @@ public class WorkerPurgeService {
   private final EmailCompteService emailCompteService;
   private final ConfigServiceWorker configService;
   private final LogsAdminWorker logsAdminWorker;
+  private final TransactionOperations transaction;
 
   /**
    * @param jdbc accès JDBC
@@ -80,18 +82,35 @@ public class WorkerPurgeService {
    * @param configService lecture de PUBLIC_BASE_URL (lien d'activation)
    * @param logsAdminWorker signalement admin des relances, des suppressions
    *     de comptes et des lieux supprimés avec leur salle
+   * @param transaction suppression d'une salle sous verrou
    */
   public WorkerPurgeService(
       final NamedParameterJdbcTemplate jdbc,
       final WorkerStatsService workerStatsService,
       final EmailCompteService emailCompteService,
       final ConfigServiceWorker configService,
-      final LogsAdminWorker logsAdminWorker) {
+      final LogsAdminWorker logsAdminWorker,
+      final TransactionOperations transaction) {
+    this.transaction = transaction;
     this.jdbc = jdbc;
     this.workerStatsService = workerStatsService;
     this.emailCompteService = emailCompteService;
     this.configService = configService;
     this.logsAdminWorker = logsAdminWorker;
+  }
+
+  // Verrou puis nouvelle instruction : un suivi posé entre la sélection et ici est vu.
+  private boolean supprimerSalleDelaissee(final UUID id) {
+    return Boolean.TRUE.equals(
+        transaction.execute(_ -> {
+          jdbc.queryForList(
+              "SELECT id FROM salles WHERE id = CAST(:id AS uuid) FOR UPDATE", Map.of("id", id));
+          return jdbc.update(
+                  "DELETE FROM salles WHERE id = CAST(:id AS uuid)"
+                      + " AND NOT EXISTS (SELECT 1 FROM user_salles WHERE salle_id = salles.id)",
+                  Map.of("id", id))
+              > 0;
+        }));
   }
 
   /** Supprime les concerts passés depuis plus de 7 jours. */
@@ -212,9 +231,10 @@ public class WorkerPurgeService {
                           + " WHERE salle_id = CAST(:id AS uuid)",
                       Map.of("id", id),
                       String.class);
-              jdbc.update("DELETE FROM salles WHERE id = CAST(:id AS uuid)", Map.of("id", id));
-              lieuxSupprimes.addAll(lieux);
-              supprimes++;
+              if (supprimerSalleDelaissee(id)) {
+                lieuxSupprimes.addAll(lieux);
+                supprimes++;
+              }
             } catch (DataIntegrityViolationException e) {
               // Une salle bloquée ne doit pas empêcher la purge des candidates suivantes.
               LOG.warn(

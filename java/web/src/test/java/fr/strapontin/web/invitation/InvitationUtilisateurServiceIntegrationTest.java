@@ -368,4 +368,49 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
     assertEquals(503, erreur.getStatus());
     assertTrue(service.estLienInvitation(ancien));
   }
+
+  // Deux parrains au même instant ne dépassent pas ensemble la limite de la journée.
+  @Test
+  void inviter_deuxParrainsSimultanes_respectentLaLimiteJournaliere() throws Exception {
+    final String second = creerUtilisateur("second@exemple.fr", "second");
+    jdbc.update(
+        "INSERT INTO envois_invitations (parrain_id) SELECT :parrain FROM generate_series(1, 29)",
+        Map.of("parrain", creerUtilisateur("tiers@exemple.fr", "tiers")));
+    final TransactionTemplate transaction = new TransactionTemplate(transactions);
+    final java.util.concurrent.CountDownLatch premierEnvoye =
+        new java.util.concurrent.CountDownLatch(1);
+    final java.util.concurrent.CountDownLatch valider = new java.util.concurrent.CountDownLatch(1);
+
+    try (var fils = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+      final var premier =
+          fils.submit(() ->
+              transaction.executeWithoutResult(_ -> {
+                service.inviter(parrain, "un@exemple.fr", BASE);
+                premierEnvoye.countDown();
+                attendre(valider);
+              }));
+      attendre(premierEnvoye);
+      final var suivant =
+          fils.submit(() ->
+              transaction.executeWithoutResult(
+                  _ -> service.inviter(second, "deux@exemple.fr", BASE)));
+      Thread.sleep(500);
+      valider.countDown();
+
+      premier.get();
+      final var refus = assertThrows(java.util.concurrent.ExecutionException.class, suivant::get);
+      assertTrue(refus.getCause() instanceof ErreurMetier, refus.toString());
+    }
+  }
+
+  private static void attendre(final java.util.concurrent.CountDownLatch signal) {
+    try {
+      if (!signal.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+        throw new IllegalStateException("signal jamais reçu");
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
 }
