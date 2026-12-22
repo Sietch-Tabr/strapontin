@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -203,6 +204,16 @@ class SecurityConfigurationRoutesDevTest {
       assertRefusee(mvc, get("/api/spectacles"));
       contexte.close();
     }
+  }
+
+  // Anonyme et compte simple reçoivent le même refus : seul ce test voit la règle de rôle.
+  @Test
+  void administration_compteSimpleConnecte_estRefuseEtAdminAccepte() throws Exception {
+    final MockMvc mvc = mvc(ChaineSansProfilDev.class);
+
+    assertRefusee(mvc, get("/api/admin/jobs").with(user("u").roles("USER")));
+    assertRefusee(mvc, post("/api/admin/jobs").with(csrf()).with(user("u").roles("USER")));
+    assertTraverse(mvc, get("/api/admin/jobs").with(user("a").roles("ADMIN")));
   }
 
   @Test

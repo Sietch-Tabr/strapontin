@@ -11,6 +11,7 @@ import fr.strapontin.web.AbstractWebIntegrationTest;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -141,5 +142,26 @@ class ArtisteRepositoryIntegrationTest extends AbstractWebIntegrationTest {
             "SELECT nom FROM artistes WHERE nom_norm = 'angele maison'",
             java.util.Map.of(),
             String.class));
+  }
+
+  @Test
+  void supprimer_artisteSuiviParDeuxComptes_neRetireQueLeSuiviDuDemandeur() {
+    creerArtiste("Suivi", "suivi");
+    final UUID artiste =
+        jdbc.queryForObject(
+            "SELECT id FROM artistes WHERE nom_norm = 'suivi'", Map.of(), UUID.class);
+    for (final String compte : new String[] {"u1", "u2"}) {
+      jdbc.update(
+          "INSERT INTO users (id, email) VALUES (:u, :u || '@test.fr')", Map.of("u", compte));
+      jdbc.update(
+          "INSERT INTO user_artistes (user_id, artiste_id, artiste_affiche, artiste_normalise)"
+              + " VALUES (:u, :a, 'Suivi', 'suivi')",
+          Map.of("u", compte, "a", artiste));
+    }
+
+    assertEquals(1, repository.supprimer("u1", artiste));
+
+    assertEquals(
+        "u2", jdbc.queryForObject("SELECT user_id FROM user_artistes", Map.of(), String.class));
   }
 }

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.admin;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -53,6 +54,13 @@ class AdminControllerReauthentificationTest {
     when(auth.getPrincipal())
         .thenReturn(
             new UtilisateurDetails("a", "admin", "a@test.fr", "", "admin", false, false, false));
+  }
+
+  @Test
+  void supprimerUtilisateur_sonPropreCompte_estRefuse() {
+    assertEquals(400, controller.supprimerUtilisateur("a", FAUSSE, auth).getStatusCode().value());
+
+    verifyNoInteractions(adminService);
   }
 
   @Test

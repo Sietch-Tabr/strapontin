@@ -242,4 +242,30 @@ class SalleRepositoryIntegrationTest extends AbstractWebIntegrationTest {
         jdbc.queryForObject(
             "SELECT nom FROM salles WHERE salle_cle = 'le bataclan'", Map.of(), String.class));
   }
+
+  @Test
+  void supprimerPourUtilisateur_salleSuivieParDeuxComptes_neRetireQueLeSuiviDuDemandeur() {
+    final UUID salle =
+        jdbc.queryForObject(
+            "INSERT INTO salles (salle_cle, nom, nom_norm) VALUES ('iso', 'iso', 'iso')"
+                + " RETURNING id",
+            Map.of(),
+            UUID.class);
+    for (final String compte : new String[] {"iso1", "iso2"}) {
+      jdbc.update(
+          "INSERT INTO users (id, email) VALUES (:u, :u || '@test.fr')", Map.of("u", compte));
+      jdbc.update(
+          "INSERT INTO user_salles (user_id, salle_id) VALUES (:u, :s)",
+          Map.of("u", compte, "s", salle));
+    }
+
+    assertEquals(1, new SalleRepository(jdbc).supprimerPourUtilisateur("iso1", salle));
+
+    assertEquals(
+        "iso2",
+        jdbc.queryForObject(
+            "SELECT user_id FROM user_salles WHERE salle_id = :s",
+            Map.of("s", salle),
+            String.class));
+  }
 }

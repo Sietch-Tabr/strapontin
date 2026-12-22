@@ -194,4 +194,14 @@ class PushServiceIntegrationTest extends AbstractWebIntegrationTest {
             Map.of(),
             Boolean.class));
   }
+
+  @Test
+  void desabonner_adresseDUnAutreCompte_laLaisseEnPlace() {
+    service.abonner("u-push", requete("a"), null);
+
+    service.desabonner("intrus", "https://fcm.googleapis.com/fcm/send/a");
+
+    assertEquals(
+        1, jdbc.queryForObject("SELECT count(*) FROM push_abonnements", Map.of(), Integer.class));
+  }
 }

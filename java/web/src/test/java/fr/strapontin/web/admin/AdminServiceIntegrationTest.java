@@ -54,6 +54,7 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
   @BeforeEach
   void setUp() {
     jdbc.update("DELETE FROM users", Map.of());
+    jdbc.update("DELETE FROM spring_session", Map.of());
     final AdminModificationUtilisateurService modificationService =
         new AdminModificationUtilisateurService(
             jdbc, mock(LogAdminService.class), mock(EmailServiceAdmin.class));
@@ -176,5 +177,47 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
                 + " + (SELECT count(*) FROM SPRING_SESSION WHERE PRIMARY_ID = 'p')",
             Map.of(),
             Long.class));
+  }
+
+  @Test
+  void supprimerUtilisateur_dernierAdminPermanent_refuseMemeParUnAdminRevoque() {
+    insererAdmin("admin1");
+    insererAdmin("admin2");
+    jdbc.update(
+        "UPDATE users SET revocation_admin_le = now() + interval '1 day' WHERE id = 'admin2'",
+        Map.of());
+
+    assertThrows(ErreurMetier.class, () -> service.supprimerUtilisateur("admin1", "admin2"));
+
+    assertEquals(2, compterComptes());
+  }
+
+  // Les sessions ne tiennent au compte par aucune clé étrangère.
+  @Test
+  void supprimerUtilisateur_compteSimple_supprimeLeCompteEtSesSessions() {
+    insererAdmin("admin1");
+    jdbc.update(
+        "INSERT INTO users (id, username, email, role)"
+            + " VALUES ('u1', 'u1', 'u1@test.fr', CAST('user' AS role_utilisateur))",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO spring_session (primary_id, session_id, creation_time, last_access_time,"
+            + " max_inactive_interval, expiry_time, principal_name)"
+            + " VALUES ('p1', 's1', 0, 0, 60, 60, 'u1')",
+        Map.of());
+
+    service.supprimerUtilisateur("u1", "admin1");
+
+    assertEquals(1, compterComptes());
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM spring_session WHERE principal_name = 'u1'",
+            Map.of(),
+            Integer.class));
+  }
+
+  private int compterComptes() {
+    return jdbc.queryForObject("SELECT count(*) FROM users", Map.of(), Integer.class);
   }
 }
