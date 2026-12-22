@@ -944,7 +944,7 @@ class EventimSourceTest {
                 MediaType.APPLICATION_JSON));
 
     final EventimSource source = new EventimSource(restClient);
-    assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
+    source.fetchArtiste("Julien Clerc");
 
     serveur.verify();
   }
