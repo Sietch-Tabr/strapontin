@@ -600,4 +600,27 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
             Map.of(),
             Integer.class));
   }
+
+  @Test
+  void fusionnerSiPermise_sallesDeclareesDistinctes_neFusionnePas() {
+    final UUID premiere = creerSalle("Theatre de Poche", "75", null);
+    final UUID seconde = creerSalle("Theatre de Poche Paris", "75", null);
+    jdbc.update(
+        "INSERT INTO salles_paires_distinctes (salle_a, salle_b) VALUES"
+            + " (LEAST(CAST(:a AS uuid), CAST(:b AS uuid)),"
+            + " GREATEST(CAST(:a AS uuid), CAST(:b AS uuid)))",
+        Map.of("a", premiere.toString(), "b", seconde.toString()));
+
+    assertFalse(fusionSallesClePortee.fusionnerSiPermise(premiere, seconde));
+    assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM salles", Map.of(), Integer.class));
+  }
+
+  @Test
+  void fusionnerSiPermise_aucuneExclusion_fusionne() {
+    final UUID premiere = creerSalle("Theatre de Poche", "75", null);
+    final UUID seconde = creerSalle("Theatre de Poche Paris", "75", null);
+
+    assertTrue(fusionSallesClePortee.fusionnerSiPermise(premiere, seconde));
+    assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM salles", Map.of(), Integer.class));
+  }
 }

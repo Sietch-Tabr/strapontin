@@ -409,7 +409,6 @@ public class EnrichissementSallesService {
             (Double) porteuse.get(CLE_LONGITUDE))) {
       return false;
     }
-    fusionSallesClePortee.fusionnerUnePaire((UUID) porteuse.get("id"), salleId);
-    return true;
+    return fusionSallesClePortee.fusionnerSiPermise((UUID) porteuse.get("id"), salleId);
   }
 }

@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -169,6 +170,45 @@ public class FusionSallesClePorteeService {
       }
     }
     return paires;
+  }
+
+  /**
+   * Fusionne deux salles que seul leur élément Wikidata rapproche, sauf paire
+   * déclarée distincte, salle et sous-salle, départements différents, salle
+   * signalée ou qualificatifs de sous-salle divergents.
+   * @param cible salle conservée
+   * @param source salle absorbée
+   * @return {@code true} si la fusion a eu lieu
+   */
+  public boolean fusionnerSiPermise(final UUID cible, final UUID source) {
+    Objects.requireNonNull(cible, "cible");
+    Objects.requireNonNull(source, "source");
+    final List<Boolean> permises =
+        jdbc.query(
+            """
+            SELECT sa.nom AS brut_a, sb.nom AS brut_b FROM salles sa, salles sb
+            WHERE sa.id = CAST(:a AS uuid) AND sb.id = CAST(:b AS uuid)
+              AND sa.dept IS NOT DISTINCT FROM sb.dept
+              AND sa.salle_parent_id IS DISTINCT FROM sb.id
+              AND sb.salle_parent_id IS DISTINCT FROM sa.id
+              AND NOT EXISTS (
+                SELECT 1 FROM salles_paires_distinctes d
+                WHERE d.salle_a = LEAST(sa.id, sb.id)
+                  AND d.salle_b = GREATEST(sa.id, sb.id))
+              AND\
+            """
+                + SalleFiable.condition("sa")
+                + " AND "
+                + SalleFiable.condition("sb"),
+            Map.of("a", cible.toString(), "b", source.toString()),
+            (rs, _) ->
+                !QualificatifSalle.qualificatifsDivergents(
+                    rs.getString("brut_a"), rs.getString("brut_b")));
+    if (!permises.contains(Boolean.TRUE)) {
+      return false;
+    }
+    fusionnerUnePaire(cible, source);
+    return true;
   }
 
   private static boolean memeLieu(final Map<String, Object> ligne) {

@@ -437,4 +437,20 @@ class CoherenceWikidataSalleServiceIntegrationTest extends AbstractWorkerIntegra
 
     assertEquals(1, signalementsPosition());
   }
+
+  @Test
+  void revaliderTypes_positionPublieeParUneSource_estConservee() {
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm, wikidata_id, latitude, longitude,"
+            + " origine_position) VALUES ('alhambra', 'Alhambra', 'alhambra', 'Q4724424', 48.87,"
+            + " 2.36, 'sources')",
+        Map.of());
+    when(wikidataSalleSource.typesInvalides(any())).thenReturn(Set.of("Q4724424"));
+
+    coherence.revaliderTypes();
+
+    assertEquals(
+        48.87,
+        jdbc.queryForObject("SELECT latitude FROM salles", Map.of(), Double.class));
+  }
 }

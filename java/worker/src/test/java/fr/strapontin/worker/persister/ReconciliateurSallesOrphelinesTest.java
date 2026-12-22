@@ -14,6 +14,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import fr.strapontin.core.Normalisation;
 import java.sql.ResultSet;
 import java.util.HashMap;
 import java.util.List;
@@ -34,6 +35,12 @@ class ReconciliateurSallesOrphelinesTest {
   @SuppressWarnings("unchecked")
   private static void simulerCandidatSalle(
       final NamedParameterJdbcTemplate jdbc, final UUID salleId) {
+    simulerCandidatSalle(jdbc, salleId, "Zenith Toulouse Metropole");
+  }
+
+  @SuppressWarnings("unchecked")
+  private static void simulerCandidatSalle(
+      final NamedParameterJdbcTemplate jdbc, final UUID salleId, final String nomCandidat) {
     // candidats chargés en une seule requête (jdbc.query + RowMapper), pas une par orphelin —
     // seule la requête "FROM salles" doit répondre ainsi, jamais celle de recherche de doublon.
     when(jdbc.query(
@@ -44,7 +51,9 @@ class ReconciliateurSallesOrphelinesTest {
           final RowMapper<Object> mapper = invocation.getArgument(2);
           final ResultSet rs = mock(ResultSet.class);
           when(rs.getObject("id", UUID.class)).thenReturn(salleId);
-          when(rs.getString("nom_norm")).thenReturn("zenith toulouse metropole");
+          when(rs.getString("nom")).thenReturn(nomCandidat);
+          when(rs.getString("nom_norm"))
+              .thenReturn(Normalisation.normaliserTexte(nomCandidat));
           when(rs.getString("dept_effectif")).thenReturn("31");
           return List.of(mapper.mapRow(rs, 0));
         });
@@ -144,5 +153,24 @@ class ReconciliateurSallesOrphelinesTest {
     final int resolus = reconciliateur.retenterSallesOrphelines();
 
     assertEquals(0, resolus);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void retenterSallesOrphelines_candidateEstUneAutreSousSalle_neRattachePas() {
+    final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
+    final ReconciliateurSallesOrphelines reconciliateur =
+        new ReconciliateurSallesOrphelines(jdbc, mock(FusionEvenementsArtisteService.class));
+    final Map<String, Object> orphelin = new HashMap<>();
+    orphelin.put("id", UUID.randomUUID());
+    orphelin.put("salle", "La Seine Musicale - Grande Seine");
+    orphelin.put("dept", "31");
+    orphelin.put("artiste_norm", "daft punk");
+    orphelin.put("date", java.time.LocalDate.of(2026, 11, 17));
+    orphelin.put("heure", java.time.LocalTime.of(20, 0));
+    when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(orphelin));
+    simulerCandidatSalle(jdbc, UUID.randomUUID(), "La Seine Musicale - Auditorium");
+
+    assertEquals(0, reconciliateur.retenterSallesOrphelines());
   }
 }
