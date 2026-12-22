@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.admin;
 
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailServiceAdmin;
 import java.sql.Timestamp;
@@ -212,7 +213,8 @@ class AdminModificationUtilisateurService {
       final List<Map<String, Object>> cible =
           jdbc.queryForList("SELECT email FROM users WHERE id = :id", Map.of("id", userId));
       if (!cible.isEmpty()) {
-        emailServiceAdmin.envoyerPromotionAdmin((String) cible.get(0).get(CLE_EMAIL));
+        final String adresse = (String) cible.get(0).get(CLE_EMAIL);
+        ApresCommit.executer(() -> emailServiceAdmin.envoyerPromotionAdmin(adresse));
       }
     }
   }

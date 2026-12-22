@@ -108,14 +108,16 @@ class GestionQuotaResend {
   void marquerAlerteEnvoyee(final CompteurEnvoisResend compteur) {
     final boolean jourSeuil = compteur.envoyesJour() >= LIMITE_JOUR * SEUIL_ALERTE;
     final boolean moisSeuil = compteur.envoyesMois() >= LIMITE_MOIS * SEUIL_ALERTE;
+    // Relu : l'envoi de l'alerte, et tout envoi concurrent, ont compté depuis la lecture.
+    final CompteurEnvoisResend actuel = lireCompteurCourant();
     stockage.ecrire(
         new CompteurEnvoisResend(
-            compteur.jour(),
-            compteur.envoyesJour(),
-            compteur.mois(),
-            compteur.envoyesMois(),
-            jourSeuil || compteur.alerteJourEnvoyee(),
-            moisSeuil || compteur.alerteMoisEnvoyee()));
+            actuel.jour(),
+            actuel.envoyesJour(),
+            actuel.mois(),
+            actuel.envoyesMois(),
+            jourSeuil || actuel.alerteJourEnvoyee(),
+            moisSeuil || actuel.alerteMoisEnvoyee()));
   }
 
   /**

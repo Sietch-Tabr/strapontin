@@ -12,4 +12,15 @@ import jakarta.validation.constraints.NotBlank;
  * @since 2.1.0
  * @author Kwaite
  */
-public record RequeteDesabonnement(@NotBlank(message = "Endpoint manquant.") String endpoint) {}
+public record RequeteDesabonnement(
+    @NotBlank(message = "Endpoint manquant.") String endpoint, Boolean deconnexion) {
+
+  /**
+   * Retrait voulu de l'appareil, préférences comprises.
+   *
+   * @param endpoint URL de l'endpoint push
+   */
+  public RequeteDesabonnement(final String endpoint) {
+    this(endpoint, null);
+  }
+}

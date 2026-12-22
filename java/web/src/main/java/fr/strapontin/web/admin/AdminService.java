@@ -5,6 +5,7 @@
 package fr.strapontin.web.admin;
 
 import fr.strapontin.core.GenerateurSecrets;
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.email.EmailServiceAdmin;
@@ -192,7 +193,8 @@ public class AdminService {
         "compte supprimé",
         Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
     if (!cible.isEmpty()) {
-      emailServiceAdmin.envoyerSuppressionCompte((String) cible.get(0).get(CLE_EMAIL));
+      final String adresse = (String) cible.get(0).get(CLE_EMAIL);
+      ApresCommit.executer(() -> emailServiceAdmin.envoyerSuppressionCompte(adresse));
     }
   }
 

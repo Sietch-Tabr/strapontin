@@ -151,8 +151,9 @@ public class PushService {
     final int total =
         Objects.requireNonNullElse(
             jdbc.queryForObject(
-                "SELECT COUNT(*) FROM push_abonnements WHERE user_id = :userId",
-                Map.of(CLE_USER_ID, userId),
+                "SELECT COUNT(*) FROM push_abonnements WHERE user_id = :userId"
+                    + " AND endpoint <> :endpoint",
+                Map.of(CLE_USER_ID, userId, "endpoint", requete.endpoint()),
                 Integer.class),
             0);
     if (total >= CAP_ABONNEMENTS) {
@@ -164,7 +165,8 @@ public class PushService {
         INSERT INTO push_abonnements (user_id, endpoint, p256dh, auth, appareil)
         VALUES (:userId, :endpoint, :p256dh, :auth, :appareil)
         ON CONFLICT (user_id, endpoint)
-        DO UPDATE SET appareil = COALESCE(EXCLUDED.appareil, push_abonnements.appareil)
+        DO UPDATE SET appareil = COALESCE(EXCLUDED.appareil, push_abonnements.appareil),
+            p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth
         """,
         new MapSqlParameterSource()
             .addValue(CLE_USER_ID, userId)
@@ -194,6 +196,20 @@ public class PushService {
     jdbc.update(EchecPush.SQL_EFFACER_RETRAIT, Map.of(CLE_USER_ID, userId));
     logAdminService.logAdmin(
         "info", "push", "abonnement push révoqué", Map.of(CLE_USER_ID, userId));
+  }
+
+  /**
+   * Retire l'appareil qui se déconnecte, sans toucher aux préférences.
+   *
+   * @param userId identifiant de l'utilisateur
+   * @param endpoint URL de l'endpoint push de cet appareil
+   */
+  public void detacherAppareil(final String userId, final String endpoint) {
+    Objects.requireNonNull(userId, "userId");
+    Objects.requireNonNull(endpoint, "endpoint");
+    jdbc.update(
+        "DELETE FROM push_abonnements WHERE user_id = :userId AND endpoint = :endpoint",
+        Map.of(CLE_USER_ID, userId, "endpoint", endpoint));
   }
 
   /**

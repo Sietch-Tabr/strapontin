@@ -28,7 +28,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -73,7 +75,28 @@ class IncidentServiceIntegrationTest extends AbstractWebIntegrationTest {
     pushService = mock(NotificationPushService.class);
     service =
         new IncidentService(
-            jdbc, emailService, pushService, new LogAdminService(jdbc, new ObjectMapper()));
+            jdbc,
+            emailService,
+            pushService,
+            new LogAdminService(jdbc, new ObjectMapper()),
+            new TransactionTemplate(
+                new DataSourceTransactionManager(jdbc.getJdbcTemplate().getDataSource())));
+  }
+
+  // Une publication qui échoue en cours d'écriture laisse l'ancienne communication active.
+  @Test
+  void publier_ecritureEnEchec_gardeLaCommunicationPrecedente() {
+    service.publier(requete(false, false, false), "admin", null);
+
+    assertThrows(
+        NullPointerException.class,
+        () ->
+            service.publier(
+                new RequetePublicationIncident("Incident", null, false, false, false),
+                "admin",
+                null));
+
+    assertTrue(service.lireActive().isPresent());
   }
 
   private static RequetePublicationIncident requete(

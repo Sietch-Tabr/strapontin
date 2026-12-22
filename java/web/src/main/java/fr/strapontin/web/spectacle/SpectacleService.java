@@ -152,7 +152,7 @@ public class SpectacleService {
 
     final String recherche = FiltreConcertsBuilder.tronquer(filtre.recherche(), 100);
     if (!recherche.isEmpty()) {
-      where.append(" AND c.artiste ILIKE :recherche");
+      where.append(" AND unaccent(c.artiste) ILIKE unaccent(:recherche)");
       params.put("recherche", "%" + recherche + "%");
     }
     FiltreConcertsBuilder.appliquerMois(where, params, filtre.mois());

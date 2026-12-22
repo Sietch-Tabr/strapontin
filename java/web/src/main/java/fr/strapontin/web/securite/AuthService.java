@@ -6,6 +6,7 @@ package fr.strapontin.web.securite;
 
 import fr.strapontin.core.EmpreinteJournal;
 import fr.strapontin.core.GenerateurSecrets;
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.invitation.InvitationUtilisateurService;
@@ -96,11 +97,13 @@ public class AuthService {
     verificationRepository.inserer(tokenId, prefixe, GenerateurSecrets.sha256Hex(token), expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    if (aActiver) {
-      emailService.envoyerInvitation(email, lienReset);
-    } else {
-      emailService.envoyerResetMotDePasse(email, lienReset);
-    }
+    ApresCommit.executer(() -> {
+      if (aActiver) {
+        emailService.envoyerInvitation(email, lienReset);
+      } else {
+        emailService.envoyerResetMotDePasse(email, lienReset);
+      }
+    });
     LOG.debug("Email reset MDP envoyé pour email hashé {}", EmpreinteJournal.empreinteDe(email));
   }
 

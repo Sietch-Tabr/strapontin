@@ -80,6 +80,7 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
     jdbc.update("DELETE FROM invitations_utilisateurs", Map.of());
     jdbc.update("DELETE FROM users", Map.of());
     emailService = mock(EmailService.class);
+    when(emailService.envoyerInvitation(any(), any())).thenReturn(true);
     logAdminService = mock(LogAdminService.class);
     configService = mock(ConfigService.class);
     when(configService.lireConfig(anyString())).thenReturn(Optional.empty());
@@ -348,5 +349,23 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
     service.renvoyer(parrain, id, BASE);
 
     verify(emailService, never()).envoyerInvitation(any(), any());
+  }
+
+  // Sans e-mail parti, le lien déjà reçu reste le bon.
+  @Test
+  void renvoyer_envoiEnEchec_gardeLAncienLienEtSignale503() {
+    service.inviter(parrain, "ami@exemple.fr", BASE);
+    final String ancien = dernierLien().substring((BASE + "/reset-password?token=").length());
+    final UUID id = service.etat(parrain).invitations().get(0).id();
+    when(emailService.envoyerInvitation(any(), any())).thenReturn(false);
+    final TransactionTemplate transaction = new TransactionTemplate(transactions);
+
+    final ErreurMetier erreur =
+        assertThrows(
+            ErreurMetier.class,
+            () -> transaction.executeWithoutResult(_ -> service.renvoyer(parrain, id, BASE)));
+
+    assertEquals(503, erreur.getStatus());
+    assertTrue(service.estLienInvitation(ancien));
   }
 }

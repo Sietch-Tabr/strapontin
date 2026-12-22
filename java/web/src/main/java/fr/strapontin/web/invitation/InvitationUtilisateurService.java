@@ -5,6 +5,7 @@
 package fr.strapontin.web.invitation;
 
 import fr.strapontin.core.GenerateurSecrets;
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.email.EmailService;
@@ -136,7 +137,8 @@ public class InvitationUtilisateurService {
     final String token = GenerateurSecrets.genererToken(32);
     depot.creer(parrainId, email, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
     if (aEnvoyer) {
-      emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token);
+      final String lien = baseUrl + "/reset-password?token=" + token;
+      ApresCommit.executer(() -> emailService.envoyerInvitation(email, lien));
     }
   }
 
@@ -147,7 +149,7 @@ public class InvitationUtilisateurService {
    * @param baseUrl URL publique de l'application
    * @throws ErreurMetier introuvable (404) ou cadence dépassée (429)
    */
-  @Transactional(noRollbackFor = ErreurMetier.class)
+  @Transactional(noRollbackFor = ErreurMetier.class, rollbackFor = EnvoiImpossible.class)
   public void renvoyer(final String parrainId, final UUID id, final String baseUrl) {
     exigerEnvoiPossible();
     verrouillerEtVerifier(parrainId);
@@ -158,8 +160,10 @@ public class InvitationUtilisateurService {
     final String token = GenerateurSecrets.genererToken(32);
     depot.renouveler(id, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
     depot.enregistrerEnvoi(parrainId);
-    if (!depot.compteExiste(email)) {
-      emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token);
+    // Le nouveau lien n'annule l'ancien que s'il part.
+    if (!depot.compteExiste(email)
+        && !emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token)) {
+      throw new EnvoiImpossible();
     }
   }
 

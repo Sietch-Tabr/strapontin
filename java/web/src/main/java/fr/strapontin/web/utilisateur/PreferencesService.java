@@ -6,6 +6,7 @@ package fr.strapontin.web.utilisateur;
 
 import fr.strapontin.core.FiltreArtiste;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.WorkerTriggerUtils;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.artiste.ArtisteService;
@@ -22,8 +23,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.client.RestClient;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
@@ -38,6 +37,8 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Service
 public class PreferencesService {
+
+  private static final int NOM_MAX = 200;
 
   private static final Logger LOG = LoggerFactory.getLogger(PreferencesService.class);
   private static final String CLE_USER_ID = "userId";
@@ -115,7 +116,7 @@ public class PreferencesService {
     if (export.config() != null) {
       UserConfigService.verifierConfigImportee(export.config());
     }
-    final SuppressionEcraser suppression = supprimerExistantSiEcraser(userId, ecraser);
+    final SuppressionEcraser suppression = supprimerExistantSiEcraser(userId, ecraser, export);
 
     int[] artistes = {0, 0};
     int[] salles = {0, 0};
@@ -142,16 +143,22 @@ public class PreferencesService {
 
   private record SuppressionEcraser(int nbArtistes, int nbSalles) {}
 
+  // Une rubrique absente du fichier n'est pas une rubrique à vider.
   private SuppressionEcraser supprimerExistantSiEcraser(
-      final String userId, final boolean ecraser) {
+      final String userId, final boolean ecraser, final ExportComplet export) {
     if (!ecraser) {
       return new SuppressionEcraser(0, 0);
     }
     final int nbSupprimesArtistes =
-        jdbc.update(
-            "DELETE FROM user_artistes WHERE user_id = :userId", Map.of(CLE_USER_ID, userId));
+        export.artistes() == null
+            ? 0
+            : jdbc.update(
+                "DELETE FROM user_artistes WHERE user_id = :userId", Map.of(CLE_USER_ID, userId));
     final int nbSupprimesSalles =
-        jdbc.update("DELETE FROM user_salles WHERE user_id = :userId", Map.of(CLE_USER_ID, userId));
+        export.salles() == null
+            ? 0
+            : jdbc.update(
+                "DELETE FROM user_salles WHERE user_id = :userId", Map.of(CLE_USER_ID, userId));
     LOG.warn(
         "import préférences mode écraser : {} artiste(s) et {} salle(s) supprimés userId={}",
         nbSupprimesArtistes,
@@ -206,9 +213,10 @@ public class PreferencesService {
   private int[] importerArtistes(final String userId, final List<ArtisteExport> artistes) {
     final int restant = Math.max(0, 500 - SuivisUtilisateur.nombreArtistes(jdbc, userId));
     int traites = 0;
+    int inseres = 0;
     int rejetes = 0;
     for (final ArtisteExport a : artistes) {
-      if (a.nom() == null || a.nom().isBlank()) {
+      if (a == null || a.nom() == null || a.nom().isBlank() || a.nom().length() > NOM_MAX) {
         rejetes++;
         continue;
       }
@@ -216,20 +224,22 @@ public class PreferencesService {
         rejetes++;
         continue;
       }
-      if (traites >= restant) {
+      if (inseres >= restant) {
         rejetes++;
         continue;
       }
       final String nomSaisi = a.nom().strip();
       final String normalise = Normalisation.normaliserTexte(nomSaisi);
       final UUID artisteId = artisteService.resoudreArtisteId(nomSaisi, normalise);
-      jdbc.update(
-          """
-          INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)
-          VALUES (:userId, :nom, CAST(:artisteId AS uuid))
-          ON CONFLICT (user_id, artiste_id) DO NOTHING
-          """,
-          Map.of(CLE_USER_ID, userId, "nom", nomSaisi, "artisteId", artisteId.toString()));
+      // Un artiste déjà suivi n'entame pas la limite.
+      inseres +=
+          jdbc.update(
+              """
+              INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)
+              VALUES (:userId, :nom, CAST(:artisteId AS uuid))
+              ON CONFLICT (user_id, artiste_id) DO NOTHING
+              """,
+              Map.of(CLE_USER_ID, userId, "nom", nomSaisi, "artisteId", artisteId.toString()));
       traites++;
     }
     return new int[] {traites, rejetes};
@@ -245,10 +255,15 @@ public class PreferencesService {
   private int[] importerSalles(final String userId, final List<SalleExport> salles) {
     final int restant = Math.max(0, 200 - SuivisUtilisateur.nombreSalles(jdbc, userId));
     int traites = 0;
+    int inseres = 0;
     int rejetes = 0;
     for (final SalleExport s : salles) {
+      if (s == null) {
+        rejetes++;
+        continue;
+      }
       final String nomSalle = s.nom() != null && !s.nom().isBlank() ? s.nom().strip() : s.salleId();
-      if (nomSalle == null || nomSalle.isBlank()) {
+      if (nomSalle == null || nomSalle.isBlank() || nomSalle.length() > NOM_MAX) {
         rejetes++;
         continue;
       }
@@ -257,25 +272,28 @@ public class PreferencesService {
         rejetes++;
         continue;
       }
-      if (traites >= restant) {
+      if (inseres >= restant) {
         rejetes++;
         continue;
       }
       final UUID salleId = salleService.resoudreSalleId(nomSalle, salleCle, null);
-      jdbc.update(
-          """
-          INSERT INTO user_salles (user_id, salle_id)
-          VALUES (:userId, CAST(:salleId AS uuid))
-          ON CONFLICT (user_id, salle_id) DO NOTHING
-          """,
-          Map.of(CLE_USER_ID, userId, "salleId", salleId.toString()));
+      inseres +=
+          jdbc.update(
+              """
+              INSERT INTO user_salles (user_id, salle_id)
+              VALUES (:userId, CAST(:salleId AS uuid))
+              ON CONFLICT (user_id, salle_id) DO NOTHING
+              """,
+              Map.of(CLE_USER_ID, userId, "salleId", salleId.toString()));
       traites++;
     }
     return new int[] {traites, rejetes};
   }
 
   private void importerConfig(final String userId, final ConfigExport config) {
-    final boolean pushPermis = UserConfigService.pushPermis(config.frequenceNotifications());
+    final String frequence =
+        config.frequenceNotifications() != null ? config.frequenceNotifications() : "jamais";
+    final boolean pushPermis = UserConfigService.pushPermis(frequence);
     final String[] depts =
         config.departements() != null
             ? config.departements().toArray(String[]::new)
@@ -308,7 +326,7 @@ public class PreferencesService {
             "filtreDisponibles",
             config.filtreDisponibles(),
             "frequence",
-            config.frequenceNotifications() != null ? config.frequenceNotifications() : "jamais",
+            frequence,
             "notifArtistes",
             pushPermis && config.notifArtistes(),
             "notifSalles",
@@ -352,7 +370,7 @@ public class PreferencesService {
             return;
           }
           salles.stream()
-              .filter(s -> s.tmVenueId() != null && !s.tmVenueId().isBlank())
+              .filter(s -> s != null && s.tmVenueId() != null && !s.tmVenueId().isBlank())
               .map(SalleExport::tmVenueId)
               .filter(venueId -> VENUE_ID_PATTERN.matcher(venueId).matches())
               .distinct()
@@ -360,17 +378,7 @@ public class PreferencesService {
                   envoyerPostWorker(
                       WORKER_URL + "/salle?identifiants={identifiants}", "tm:" + venueId));
         };
-    if (TransactionSynchronizationManager.isSynchronizationActive()) {
-      TransactionSynchronizationManager.registerSynchronization(
-          new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-              action.run();
-            }
-          });
-    } else {
-      action.run();
-    }
+    ApresCommit.executer(action);
   }
 
   private void envoyerPostWorker(final String gabaritUrl, final Object... variables) {

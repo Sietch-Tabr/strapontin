@@ -154,4 +154,44 @@ class PushServiceIntegrationTest extends AbstractWebIntegrationTest {
     assertEquals("jamais", config.get("frequence_notifications"));
     assertNull(config.get("dernier_appareil_retire_le"));
   }
+
+  @Test
+  void abonner_appareilDejaConnuAuPlafond_metAJourSesCles() {
+    for (int i = 0; i < 10; i++) {
+      service.abonner("u-push", requete("p" + i), "Chrome");
+    }
+
+    service.abonner(
+        "u-push",
+        new RequeteAbonnement(
+            "https://fcm.googleapis.com/fcm/send/p0", new ClesAbonnement("neuve", "auth2")),
+        "Chrome");
+
+    assertEquals(
+        "neuve",
+        jdbc.queryForObject(
+            "SELECT p256dh FROM push_abonnements WHERE endpoint LIKE '%/p0'",
+            Map.of(), String.class));
+  }
+
+  // La déconnexion retire l'appareil sans décocher les préférences.
+  @Test
+  void detacherAppareil_dernierAppareil_gardeLesPreferences() {
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_artistes_push)"
+            + " VALUES ('u-push', CAST('quotidien' AS frequence_notif), true)"
+            + " ON CONFLICT (user_id) DO UPDATE SET notif_artistes_push = true",
+        Map.of());
+    service.abonner("u-push", requete("a"), "Chrome");
+
+    service.detacherAppareil("u-push", "https://fcm.googleapis.com/fcm/send/a");
+
+    assertEquals(0, service.listerAbonnements("u-push").size());
+    assertEquals(
+        true,
+        jdbc.queryForObject(
+            "SELECT notif_artistes_push FROM user_config WHERE user_id = 'u-push'",
+            Map.of(),
+            Boolean.class));
+  }
 }

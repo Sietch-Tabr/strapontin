@@ -1,6 +1,24 @@
 import { appelApi, purgerCacheHorsLigne } from "../utils/api.js";
 import { useToasts } from "./useToasts.js";
 
+// Sans quoi les alertes du compte continueraient d'arriver sur un appareil déconnecté.
+async function detacherAppareilPush() {
+  try {
+    const enregistrement = await navigator.serviceWorker?.getRegistration();
+    const abonnement = await enregistrement?.pushManager?.getSubscription();
+    if (!abonnement) return;
+    await appelApi("/api/push", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint: abonnement.endpoint, deconnexion: true }),
+    });
+    await abonnement.unsubscribe();
+    document.cookie = "push_opt_in=; path=/; max-age=0; SameSite=Strict";
+  } catch {
+    // La déconnexion reste prioritaire : le serveur retire un abonnement mort au premier envoi.
+  }
+}
+
 /**
  * Déconnexion partagée entre SidebarNav.vue (desktop) et DrawerNav.vue (mobile) —
  * jusqu'ici dupliquée à l'identique dans les deux fichiers, sans retour utilisateur en cas
@@ -11,6 +29,7 @@ export function useDeconnexion() {
 
   async function deconnecter() {
     try {
+      await detacherAppareilPush();
       // /api/auth/logout, pas /logout : effacement explicite du cookie SESSION plutôt que le filtre
       // de logout par défaut de Spring Security, non testé.
       await appelApi("/api/auth/logout", { method: "POST" });

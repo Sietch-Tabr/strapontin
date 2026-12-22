@@ -219,7 +219,7 @@ class PreferencesServiceTest {
     when(jdbc.update(org.mockito.ArgumentMatchers.contains("DELETE FROM user_salles"), anyMap()))
         .thenReturn(2);
 
-    final ExportComplet export = new ExportComplet(1, "2026-07-04", null, null, null);
+    final ExportComplet export = new ExportComplet(1, "2026-07-04", List.of(), List.of(), null);
 
     service.importer("u1", export, true, false);
 
@@ -318,5 +318,70 @@ class PreferencesServiceTest {
     assertEquals(1, resultat.artistes());
     assertEquals(1, resultat.salles());
     assertEquals(0, resultat.rejetes());
+  }
+
+  // Un fichier sans rubrique « artistes » ne demande pas de tout effacer.
+  @Test
+  void importer_modeEcraser_rubriquesAbsentes_neSupprimeRien() {
+    service.importer("u1", new ExportComplet(1, "2026-07-04", null, null, null), true, false);
+
+    verify(jdbc, never()).update(org.mockito.ArgumentMatchers.contains("DELETE FROM"), anyMap());
+  }
+
+  @Test
+  void importer_entreesNullesOuTropLongues_sontRejetees() {
+    final ExportComplet export =
+        new ExportComplet(
+            1,
+            "2026-07-04",
+            java.util.Arrays.asList(null, new ArtisteExport("a".repeat(201), null)),
+            java.util.Arrays.asList(null, new SalleExport(null, "s".repeat(201), null)),
+            null);
+
+    final PreferencesService.ResultatImportComplet resultat =
+        service.importer("u1", export, false, false);
+
+    assertEquals(4, resultat.rejetes());
+  }
+
+  @Test
+  void importer_artisteDejaSuivi_nEntamePasLaLimite() {
+    when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(499);
+    when(artisteService.resoudreArtisteId(anyString(), anyString())).thenReturn(UUID.randomUUID());
+    when(jdbc.update(anyString(), anyMap())).thenReturn(0, 1);
+
+    final PreferencesService.ResultatImportComplet resultat =
+        service.importer(
+            "u1",
+            new ExportComplet(
+                1,
+                "2026-07-04",
+                List.of(new ArtisteExport("Deja Suivi", null), new ArtisteExport("Neuf", null)),
+                null,
+                null),
+            false,
+            false);
+
+    assertEquals(0, resultat.rejetes());
+  }
+
+  @Test
+  void importer_frequenceAbsente_neCochePasLePush() {
+    final ExportComplet export =
+        new ExportComplet(
+            1,
+            "2026-07-04",
+            null,
+            null,
+            new ConfigExport(List.of("75"), true, null, true, true, true, true, "auto"));
+    @SuppressWarnings("unchecked")
+    final org.mockito.ArgumentCaptor<java.util.Map<String, Object>> params =
+        org.mockito.ArgumentCaptor.forClass(java.util.Map.class);
+
+    service.importer("u1", export, false, true);
+
+    verify(jdbc).update(org.mockito.ArgumentMatchers.contains("user_config"), params.capture());
+    assertEquals(false, params.getValue().get("notifArtistesPush"));
+    assertEquals(false, params.getValue().get("notifSallesPush"));
   }
 }
