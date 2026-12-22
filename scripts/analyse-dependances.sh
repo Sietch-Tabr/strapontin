@@ -9,7 +9,7 @@ set -euo pipefail
 # runner. Une exception justifiée se déclare dans osv-scanner.toml (IgnoredVulns, effectiveUntil).
 
 RACINE=$(cd "$(dirname "$0")/.." && pwd)
-# osv-scanner v2.8.0, image désignée par son condensat.
+# osv-scanner v2.8.1, image désignée par son condensat.
 IMAGE_SCANNER="ghcr.io/google/osv-scanner@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612"
 VERSION_CYCLONEDX="2.9.3"
 
