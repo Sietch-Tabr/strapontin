@@ -145,4 +145,45 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
 
     verify(emails, times(1)).send(any(CreateEmailOptions.class));
   }
+
+  @Test
+  void executerDigest_concertDUneSousSalleDuComplexeSuivi_estNotifie() throws Exception {
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_salles)"
+            + " VALUES ('u1', CAST('quotidien' AS frequence_notif), true)",
+        Map.of());
+    final UUID complexe = creerSalle("complexe " + UUID.randomUUID(), null);
+    final UUID sousSalle = creerSalle("sous salle " + UUID.randomUUID(), complexe.toString());
+    jdbc.update(
+        "INSERT INTO user_salles (user_id, salle_id) VALUES ('u1', CAST(:id AS uuid))",
+        Map.of("id", complexe.toString()));
+    final UUID evenementId =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm, salle_id)"
+                + " VALUES ('julien lieb', CAST(:date AS date), 'x', CAST(:id AS uuid))"
+                + " RETURNING id",
+            Map.of("date", LocalDate.now().plusMonths(3).toString(), "id", sousSalle.toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), CAST('ticketmaster' AS source_concert),"
+            + " 'Julien Lieb', 'x')",
+        Map.of("id", evenementId.toString()));
+    recalcul.recalculerMatches(null);
+
+    service.executerDigest("quotidien");
+
+    verify(emails, times(1)).send(any(CreateEmailOptions.class));
+  }
+
+  private UUID creerSalle(final String cle, final String parentId) {
+    return jdbc.queryForObject(
+        "INSERT INTO salles (salle_cle, nom, nom_norm, salle_parent_id)"
+            + " VALUES (:cle, :cle, :cle, CAST(:parent AS uuid)) RETURNING id",
+        new org.springframework.jdbc.core.namedparam.MapSqlParameterSource()
+            .addValue("cle", cle)
+            .addValue("parent", parentId),
+        UUID.class);
+  }
 }

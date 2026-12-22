@@ -47,7 +47,8 @@ class MatchesNonNotifiesLoader {
           ((uc.notif_salles = true OR uc.notif_salles_push = true) AND EXISTS (
             SELECT 1 FROM user_salles us
             WHERE us.user_id = um.user_id
-              AND c.salle_id = us.salle_id
+              AND (us.salle_id = c.salle_id
+                   OR us.salle_id = (SELECT s.salle_parent_id FROM salles s WHERE s.id = c.salle_id))
           ))
         )
       ORDER BY um.user_id, c.date
