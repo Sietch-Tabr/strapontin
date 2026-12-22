@@ -225,6 +225,33 @@
       "etat": "inconnu",
       "lue_le": "2026-12-22",
       "note": ""
+    },
+    {
+      "fragment": "les etoiles",
+      "page": "https://www.etoiles.paris/agenda",
+      "lecture": "safari",
+      "horizon": "environ trois mois après plusieurs « Voir plus d'événements »",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": "Cliquer le bouton en appels séparés : un script unique trop long expire."
+    },
+    {
+      "fragment": "theatre du gymnase",
+      "page": "https://theatredugymnase.com/infos-pratiques/",
+      "lecture": "safari",
+      "horizon": "une page par spectacle",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": "Domaine à ne pas confondre : le .paris a un certificat expiré."
+    },
+    {
+      "fragment": "cathedrale americaine",
+      "page": "https://gospeldream.fr/apps/events/calendar",
+      "lecture": "safari",
+      "horizon": "mois en cours",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": "Calendrier du producteur Gospel Dream (Cathédrale Américaine et Saint-Martin-des-Champs)."
     }
   ]
 }
