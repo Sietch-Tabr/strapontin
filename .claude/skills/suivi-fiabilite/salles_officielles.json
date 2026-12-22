@@ -90,6 +90,141 @@
       "etat": "liste datée avec lien Réserver",
       "lue_le": "2026-12-20",
       "note": "Une séance de janvier ou mars n'y figure pas encore : non vérifiable, pas absente."
+    },
+    {
+      "fragment": "maroquinerie",
+      "page": "https://lamaroquinerie.fr/fr/agenda/",
+      "lecture": "safari",
+      "horizon": "environ trois mois",
+      "etat": "titre « ANNULATION », mention « COMPLET » ou « REPORTÉ » sur la carte",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "trianon",
+      "page": "https://www.letrianon.fr/fr/programmation/",
+      "lecture": "curl",
+      "horizon": "saison",
+      "etat": "statut « Annulé » sur la carte, communiqué sur la page du spectacle",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "capitole en champagne",
+      "page": "https://www.lecapitole-en-champagne.fr/",
+      "lecture": "curl",
+      "horizon": "saison",
+      "etat": "« ANNULÉ » à côté de la séance sur la page du spectacle",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "trabendo",
+      "page": "https://www.letrabendo.net/programmation",
+      "lecture": "curl",
+      "horizon": "environ un an",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "bal blomet",
+      "page": "https://www.balblomet.fr/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": "La page /agenda charge sa liste en JavaScript ; les fiches sont sous /evenement/."
+    },
+    {
+      "fragment": "theatre libre",
+      "page": "https://le-theatrelibre.fr/spectacles-decembre/",
+      "lecture": "curl",
+      "horizon": "mois par mois",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "la comete",
+      "page": "https://www.la-comete.fr/",
+      "lecture": "curl",
+      "horizon": "saison",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "le k",
+      "page": "https://le-k-reims.com/events/alexis-tramoni/",
+      "lecture": "safari",
+      "horizon": "une page par spectacle",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "chatelet",
+      "page": "https://www.chatelet.com/saison/26-27/tous",
+      "lecture": "curl",
+      "horizon": "saison",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "bobino",
+      "page": "https://bobino.fr/spectacles-mars/",
+      "lecture": "curl",
+      "horizon": "mois par mois, plages de séries",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "atelier",
+      "page": "https://www.theatre-atelier.com/programmation/",
+      "lecture": "curl",
+      "horizon": "saison, plages de séries",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "apollo theatre",
+      "page": "https://www.apollotheatre.fr/nos-spectacles-l.html",
+      "lecture": "safari",
+      "horizon": "jours de semaine par spectacle, pas de dates",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "madeleine",
+      "page": "https://www.theatre-madeleine.com/",
+      "lecture": "curl",
+      "horizon": "séries, pas de dates une à une",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "boussole",
+      "page": "https://theatrelaboussole.com/",
+      "lecture": "curl",
+      "horizon": "jours et heure par spectacle, pas de dates",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
+    },
+    {
+      "fragment": "lucas paumier",
+      "page": "https://theatrelucas-paumier.fr/",
+      "lecture": "curl",
+      "horizon": "période et jours par spectacle, dates d'exception",
+      "etat": "inconnu",
+      "lue_le": "2026-12-22",
+      "note": ""
     }
   ]
 }
