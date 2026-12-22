@@ -260,7 +260,8 @@ public class AdminService {
         "UPDATE users SET two_factor_secret = NULL, two_factor_enabled = false,"
             + " totp_failure_count = 0 WHERE id = :id",
         Map.of("id", userId));
-    emailService.envoyer2faReinitialisee((String) cible.get(0).get(CLE_EMAIL));
+    final String adresse = (String) cible.get(0).get(CLE_EMAIL);
+    ApresCommit.executer(() -> emailService.envoyer2faReinitialisee(adresse));
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,
@@ -325,7 +326,8 @@ public class AdminService {
 
     jdbc.update("UPDATE users SET verrouille = true WHERE id = :id", Map.of("id", userId));
     final int supprimees = supprimerSessions(cible.get(0).get(CLE_USERNAME));
-    emailServiceSecurite.envoyerCompteVerrouille((String) cible.get(0).get(CLE_EMAIL));
+    final String adresse = (String) cible.get(0).get(CLE_EMAIL);
+    ApresCommit.executer(() -> emailServiceSecurite.envoyerCompteVerrouille(adresse));
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,
