@@ -202,13 +202,15 @@ public class EmailServiceSecurite {
             .formatted(tentatives, plage);
 
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           email,
           ctx.get().expediteur(),
           "Échecs de connexion répétés sur votre compte",
           corps,
-          texte);
+          texte)) {
+        return false;
+      }
       LOG.info(
           "Alerte échecs de connexion envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
       return true;
