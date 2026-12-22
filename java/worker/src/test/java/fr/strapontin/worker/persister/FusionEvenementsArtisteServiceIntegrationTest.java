@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -1495,5 +1496,38 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
         new String[] {"eventim", "https://www.eventim.fr/event/izia-22000009", "1"});
 
     assertEquals(0, fusionProduitsEventim.marquerFichesDOrigineDesReports());
+  }
+
+  @Test
+  void fusionnerFichesPerimees_erreurEnCoursDeFusion_neLaisseAucuneModification() {
+    final UUID perimee = creerFiche(creerSalle("Palais Vittel"), DATE_FUTURE, "20:00", 10, URL_TM);
+    creerFiche(salle, DATE_FUTURE, "20:00", 0, URL_TM);
+    interdireSuppression("evenements");
+
+    try {
+      assertThrows(
+          DataAccessException.class, () -> fusionEvenementsArtiste.fusionnerFichesPerimees());
+
+      assertEquals(
+          1,
+          jdbc.queryForObject(
+              "SELECT count(*) FROM observations WHERE evenement_id = CAST(:id AS uuid)",
+              Map.of("id", perimee.toString()),
+              Integer.class));
+    } finally {
+      jdbc.getJdbcOperations().execute("DROP TRIGGER refus ON evenements");
+    }
+  }
+
+  private void interdireSuppression(final String table) {
+    jdbc.getJdbcOperations()
+        .execute(
+            "CREATE OR REPLACE FUNCTION refuser_suppression() RETURNS trigger LANGUAGE plpgsql"
+                + " AS $$ BEGIN RAISE EXCEPTION 'suppression refusée'; END $$");
+    jdbc.getJdbcOperations()
+        .execute(
+            "CREATE TRIGGER refus BEFORE DELETE ON "
+                + table
+                + " FOR EACH ROW EXECUTE FUNCTION refuser_suppression()");
   }
 }

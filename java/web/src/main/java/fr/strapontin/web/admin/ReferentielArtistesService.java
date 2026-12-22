@@ -344,15 +344,24 @@ public class ReferentielArtistesService {
   }
 
   private void fusionnerMetadonneesArtiste(final Map<String, Object> ids) {
+    // Retiré de la source avant report : l'index unique refuse deux porteurs.
+    final List<String> identifiants =
+        jdbc.queryForList(
+            "UPDATE artistes SET wikidata_id = NULL WHERE id = CAST(:source AS uuid)"
+                + " RETURNING old.wikidata_id",
+            ids,
+            String.class);
+    final Map<String, Object> parametres = new HashMap<>(ids);
+    parametres.put("wikidata", identifiants.isEmpty() ? null : identifiants.getFirst());
     jdbc.update(
         """
         UPDATE artistes SET
-          wikidata_id = COALESCE(wikidata_id, (SELECT wikidata_id FROM artistes WHERE id = CAST(:source AS uuid))),
+          wikidata_id = COALESCE(wikidata_id, CAST(:wikidata AS text)),
           deezer_id   = COALESCE(deezer_id, (SELECT deezer_id FROM artistes WHERE id = CAST(:source AS uuid))),
           nom_affiche = COALESCE(nom_affiche, (SELECT nom_affiche FROM artistes WHERE id = CAST(:source AS uuid)))
         WHERE id = CAST(:cible AS uuid)
         """,
-        ids);
+        parametres);
   }
 
   /**

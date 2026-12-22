@@ -9,10 +9,8 @@ import java.util.Objects;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
- * Règle unique de fusion des événements de deux salles ou de deux artistes,
- * appliquée par l'administration (web) et la fusion nocturne (worker) : les
- * observations de l'événement absorbé et son plateau sont reportés sur la
- * cible, l'événement vidé est supprimé, les autres sont réassignés.
+ * Règle unique de fusion des événements de deux salles ou artistes (web et
+ * worker) : observations, plateau et matches suivent l'événement conservé.
  * @since 3.1.4
  * @author Kwaite
  */
@@ -80,6 +78,7 @@ public final class FusionEvenementsSql {
             + " WHERE observations.evenement_id = e1.id AND "
             + appariement,
         ids);
+    reporterCorrespondances(jdbc, appariement, ids);
     jdbc.update(
         "DELETE FROM evenements WHERE "
             + critere.colonne()
@@ -92,6 +91,39 @@ public final class FusionEvenementsSql {
             + " = CAST(:cible AS uuid) WHERE "
             + critere.colonne()
             + " = CAST(:source AS uuid)",
+        ids);
+  }
+
+  /**
+   * Reporte les matches de {@code e1} sur {@code e2} (masqué, vu, notifié).
+   * @param jdbc accès JDBC (dans la transaction de la fusion)
+   * @param appariement condition SQL constante liant {@code e1} et {@code e2}
+   * @param ids paramètres nommés de la condition
+   */
+  public static void reporterCorrespondances(
+      final NamedParameterJdbcTemplate jdbc,
+      final String appariement,
+      final Map<String, Object> ids) {
+    Objects.requireNonNull(jdbc, "jdbc");
+    Objects.requireNonNull(appariement, "appariement");
+    Objects.requireNonNull(ids, "ids");
+    jdbc.update(
+        "INSERT INTO user_matches AS um (user_id, concert_id, notification_envoyee_le, masque_le,"
+            + " statut_notifie, annonce_envoyee, vu_le, cree_le)"
+            + " SELECT m.user_id, e2.id, min(m.notification_envoyee_le), min(m.masque_le),"
+            + " max(m.statut_notifie), bool_or(m.annonce_envoyee), min(m.vu_le), min(m.cree_le)"
+            + " FROM user_matches m, evenements e1, evenements e2"
+            + " WHERE m.concert_id = e1.id AND "
+            + appariement
+            + " GROUP BY m.user_id, e2.id"
+            + " ON CONFLICT (user_id, concert_id) DO UPDATE SET"
+            + " notification_envoyee_le ="
+            + " COALESCE(um.notification_envoyee_le, EXCLUDED.notification_envoyee_le),"
+            + " masque_le = COALESCE(um.masque_le, EXCLUDED.masque_le),"
+            + " statut_notifie = COALESCE(um.statut_notifie, EXCLUDED.statut_notifie),"
+            + " annonce_envoyee = um.annonce_envoyee OR EXCLUDED.annonce_envoyee,"
+            + " vu_le = COALESCE(um.vu_le, EXCLUDED.vu_le),"
+            + " cree_le = LEAST(um.cree_le, EXCLUDED.cree_le)",
         ids);
   }
 }

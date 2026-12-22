@@ -22,7 +22,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Détecte et fusionne en cycle nocturne des paires de salles désignant le
@@ -66,15 +68,20 @@ public class FusionSallesClePorteeService {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final LogsAdminWorker logsAdminWorker;
+  private final TransactionTemplate transaction;
 
   private record PaireSalles(UUID idA, UUID idB) {}
 
   /**
    * @param jdbc accès JDBC
    * @param logsAdminWorker journalisation de chaque fusion effectuée
+   * @param gestionnaire transaction propre à chaque paire fusionnée
    */
   public FusionSallesClePorteeService(
-      final NamedParameterJdbcTemplate jdbc, final LogsAdminWorker logsAdminWorker) {
+      final NamedParameterJdbcTemplate jdbc,
+      final LogsAdminWorker logsAdminWorker,
+      final PlatformTransactionManager gestionnaire) {
+    this.transaction = new TransactionTemplate(gestionnaire);
     this.jdbc = jdbc;
     this.logsAdminWorker = logsAdminWorker;
   }
@@ -309,7 +316,12 @@ public class FusionSallesClePorteeService {
    * @param sourceId salle à absorber puis supprimer
    * @param motif raison de la fusion, journalisée
    */
+  // Une transaction par paire : l'auto-invocation ignore @Transactional.
   private void fusionnerUnePaire(final UUID cibleId, final UUID sourceId, final String motif) {
+    transaction.executeWithoutResult(statut -> absorber(cibleId, sourceId, motif));
+  }
+
+  private void absorber(final UUID cibleId, final UUID sourceId, final String motif) {
     final Map<String, Object> ids =
         Map.of(CLE_CIBLE, cibleId.toString(), CLE_SOURCE, sourceId.toString());
     // Lus avant la suppression : la salle absorbée n'est sinon plus identifiable.
