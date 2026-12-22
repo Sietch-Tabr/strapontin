@@ -147,6 +147,9 @@ public class AuthService {
     LOG.info("Activation compte invitation : emailHash={}", EmpreinteJournal.empreinteDe(email));
     verificationRepository.majMotDePasseParEmail(
         email, Objects.requireNonNull(passwordEncoder.encode(motDePasse)));
+    verificationRepository.supprimerParIdentifiant("reset:" + email);
+    // Avant le renommage : les sessions portent encore l'ancien identifiant.
+    revoquerSessionsUtilisateur(email);
     try {
       verificationRepository.majUsernameEtActiverParEmail(email, identifiant);
     } catch (DataIntegrityViolationException e) {

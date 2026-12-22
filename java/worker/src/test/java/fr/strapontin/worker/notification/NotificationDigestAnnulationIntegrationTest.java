@@ -238,6 +238,8 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
             + " 'Festival', 'Parc')",
         Map.of("id", evenementId.toString()));
     for (final String nom : java.util.List.of("Delta", "Alpha", "Charlie", "Bravo")) {
+      // Après une fusion d'artistes, le plateau porte deux libellés du même artiste.
+      final String variante = nom + " bis";
       final String id =
           jdbc.queryForObject(
               "INSERT INTO artistes (nom, nom_norm) VALUES (:n, lower(:n)) RETURNING id",
@@ -251,6 +253,10 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
           "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom, artiste_id)"
               + " VALUES (CAST(:e AS uuid), lower(:n), :n, CAST(:id AS uuid))",
           Map.of("e", evenementId.toString(), "n", nom, "id", id));
+      jdbc.update(
+          "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom, artiste_id)"
+              + " VALUES (CAST(:e AS uuid), lower(:v), :v, CAST(:id AS uuid))",
+          Map.of("e", evenementId.toString(), "v", variante, "id", id));
     }
     recalcul.recalculerMatches(null);
 

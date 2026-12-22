@@ -5,6 +5,7 @@
 package fr.strapontin.worker.persister;
 
 import fr.strapontin.worker.notification.RenotificationMatches;
+import fr.strapontin.worker.notification.SuiviArtisteSql;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -267,9 +268,10 @@ public class RecalculerMatchesService {
             SELECT c.id FROM concerts c
             WHERE c.id IN (:concertIds)
               AND c.disponible = false
-              AND (c.statut <> 'cancelled' OR c.id IN (:nouveaux))
+              AND (c.statut <> 'cancelled' OR c.id IN (:nouveaux) OR NOT %s)
           )
-        """,
+        """
+            .formatted(SuiviArtisteSql.SUIT_L_ARTISTE),
         Map.of(
             CLE_USER_ID,
             userId,

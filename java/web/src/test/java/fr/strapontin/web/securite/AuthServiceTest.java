@@ -133,6 +133,8 @@ class AuthServiceTest {
     final String identifiant = authService.activerCompteInvite("token", "bob", "motDePasse12");
 
     assertThat(identifiant).isEqualTo("bob");
+    verify(verificationRepository).supprimerParIdentifiant("reset:alice@exemple.fr");
+    verify(verificationRepository).lireUsernameParEmail("alice@exemple.fr");
     verify(verificationRepository).majUsernameEtActiverParEmail("alice@exemple.fr", "bob");
     verify(verificationRepository).supprimerParTokenHash(any());
   }

@@ -94,10 +94,24 @@ class WatchdogWorkerServiceTest {
     when(jdbc.queryForObject(anyString(), anyMap(), eq(Instant.class))).thenReturn(null);
     when(emailAlerteService.obtenirDestinataireAlerte())
         .thenReturn(Optional.of("alerte@exemple.fr"));
+    when(emailAlerteService.envoyerAlerteWorkerInactif(anyString(), any(), anyInt()))
+        .thenReturn(true);
 
     service.verifier();
     service.verifier();
 
     verify(emailAlerteService, times(1)).envoyerAlerteWorkerInactif(anyString(), any(), anyInt());
+  }
+
+  @Test
+  void verifier_alerteNonPartie_estRetenteeAuControleSuivant() {
+    when(jdbc.queryForObject(anyString(), anyMap(), eq(Instant.class))).thenReturn(null);
+    when(emailAlerteService.obtenirDestinataireAlerte())
+        .thenReturn(Optional.of("alerte@exemple.fr"));
+
+    service.verifier();
+    service.verifier();
+
+    verify(emailAlerteService, times(2)).envoyerAlerteWorkerInactif(anyString(), any(), anyInt());
   }
 }

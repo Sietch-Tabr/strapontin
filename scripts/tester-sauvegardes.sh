@@ -33,7 +33,7 @@ case "$commande" in
             exit 3
         fi ;;
     "psql -v ON_ERROR_STOP=1 -q -d postgres") cat > "$TMP_ENTREE/alter.sql" ;;
-    dropdb*) echo "$commande" >> "$TMP_ENTREE/reinit.txt" ;;
+    dropdb*|*"ALTER DATABASE"*) echo "$commande" >> "$TMP_ENTREE/reinit.txt" ;;
     *) exit 0 ;;
 esac
 FIN

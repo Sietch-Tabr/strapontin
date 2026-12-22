@@ -589,4 +589,19 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
             Map.of("id", soiree.toString()),
             UUID.class));
   }
+
+  // Un suivi de salle seul n'est jamais prévenu d'une annulation.
+  @Test
+  void recalculerMatches_matchDeSalleEnAttenteDevenuAnnule_estMarqueLu() {
+    insererUser("u1");
+    final UUID salle = insererSalle("salle annulee");
+    insererUserSalle("u1", salle);
+    insererConcert("Inconnu", "inconnu", DATE_FUTURE, "salle annulee", null, salle);
+    service.recalculerMatches(null);
+    modifierSeance("statut = 'cancelled'");
+
+    service.recalculerMatches(null);
+
+    assertFalse(enAttenteDeNotification("u1"));
+  }
 }

@@ -248,4 +248,31 @@ class RepartitionSalleServiceIntegrationTest extends AbstractWebIntegrationTest 
                 "ticketmaster:rZ1", "ticketmaster", "Comédie Bastille", null)),
         service.listerLieux(bastille));
   }
+
+  @Test
+  void repartir_doublonMasqueSurLaSalleDOrigine_resteMasque() {
+    final UUID complexe = creerSalle("Complexe M");
+    final UUID sousSalle = creerSalle("Complexe M - Salle");
+    final UUID source = evenement(complexe, "masque", "Complexe M - Salle");
+    final UUID cible = evenement(sousSalle, "masque", "Complexe M - Salle");
+    jdbc.update(
+        "INSERT INTO users (id, username, email) VALUES ('um', 'um', 'um@test.fr')"
+            + " ON CONFLICT DO NOTHING",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO user_matches (user_id, concert_id, masque_le)"
+            + " VALUES ('um', CAST(:s AS uuid), now()), ('um', CAST(:c AS uuid), NULL)",
+        Map.of("s", source.toString(), "c", cible.toString()));
+
+    service.repartir(
+        complexe,
+        new RequeteRepartitionSalle(List.of("Complexe M - Salle"), null, sousSalle, null));
+
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM user_matches WHERE user_id = 'um' AND masque_le IS NOT NULL",
+            Map.of(),
+            Integer.class));
+  }
 }

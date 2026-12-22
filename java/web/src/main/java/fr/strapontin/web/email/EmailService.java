@@ -268,13 +268,15 @@ public class EmailService {
       final String corpsAdmin,
       final String texteAdmin) {
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx,
           ctx.expediteur(),
           emailUtilisateur,
           "[Strapontin] Salle manquante — " + nom,
           corpsAdmin,
-          texteAdmin);
+          texteAdmin)) {
+        return false;
+      }
       LOG.info(
           "Signalement salle manquante envoyé par : emailHash={}",
           EmpreinteJournal.empreinteDe(emailUtilisateur));

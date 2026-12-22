@@ -574,4 +574,30 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
                 + table
                 + " FOR EACH ROW EXECUTE FUNCTION refuser_suppression()");
   }
+
+  @Test
+  void fusionner_annonceEnAttenteSurLaCible_resteAEnvoyer() {
+    final UUID absorbee = creerSalle("Opera Limoges", "87", null, LAT, LON);
+    final UUID cible = creerSalle("Opera de Limoges", "87", "Q3354551", LAT, LON);
+    creerConcert("laurent voulzy", "20:30", "87", absorbee);
+    creerConcert("laurent voulzy", "20:30", "87", cible);
+    jdbc.update(
+        "INSERT INTO users (id, username, email) VALUES ('u1', 'u1', 'u1@test.fr')"
+            + " ON CONFLICT DO NOTHING",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO user_matches (user_id, concert_id, notification_envoyee_le, annonce_envoyee)"
+            + " SELECT 'u1', id, CASE WHEN salle_id = CAST(:s AS uuid) THEN now() END, true"
+            + " FROM evenements",
+        Map.of("s", absorbee.toString()));
+
+    assertEquals(1, fusionSallesClePortee.fusionner());
+
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM user_matches WHERE notification_envoyee_le IS NULL",
+            Map.of(),
+            Integer.class));
+  }
 }

@@ -117,8 +117,11 @@ public final class FusionEvenementsSql {
             + appariement
             + " GROUP BY m.user_id, e2.id"
             + " ON CONFLICT (user_id, concert_id) DO UPDATE SET"
-            + " notification_envoyee_le ="
-            + " COALESCE(um.notification_envoyee_le, EXCLUDED.notification_envoyee_le),"
+            // Une annonce remise en attente (annoncée, sans date d'envoi) le reste.
+            + " notification_envoyee_le = CASE WHEN"
+            + " (um.notification_envoyee_le IS NULL AND um.annonce_envoyee) OR"
+            + " (EXCLUDED.notification_envoyee_le IS NULL AND EXCLUDED.annonce_envoyee) THEN NULL"
+            + " ELSE COALESCE(um.notification_envoyee_le, EXCLUDED.notification_envoyee_le) END,"
             + " masque_le = COALESCE(um.masque_le, EXCLUDED.masque_le),"
             + " statut_notifie = COALESCE(um.statut_notifie, EXCLUDED.statut_notifie),"
             + " annonce_envoyee = um.annonce_envoyee OR EXCLUDED.annonce_envoyee,"
