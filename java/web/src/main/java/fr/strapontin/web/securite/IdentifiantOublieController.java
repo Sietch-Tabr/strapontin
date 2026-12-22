@@ -7,7 +7,9 @@ package fr.strapontin.web.securite;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import fr.strapontin.core.EmpreinteJournal;
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.email.EmailService;
 import jakarta.annotation.PreDestroy;
 import jakarta.validation.Valid;
 import java.time.Duration;
@@ -88,6 +90,10 @@ public class IdentifiantOublieController {
   @PostMapping("/api/auth/forgot-username")
   public ResponseEntity<Map<String, Object>> identifiantOublie(
       @Valid @RequestBody final IdentifiantOublieRequest req) {
+    // Même réponse pour toute adresse : elle ne révèle aucun compte.
+    if (service.envoiImpossible()) {
+      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    }
     if (req.email() != null && !req.email().isBlank()) {
       final String email = req.email().strip().toLowerCase(Locale.ROOT);
       accepter(email);

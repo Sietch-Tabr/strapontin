@@ -151,6 +151,9 @@ public class SalleController {
       return erreur(429, "Trop de signalements. Réessayez dans une heure.");
     }
 
+    if (emailService.quotaEpuise()) {
+      return erreur(503, EmailService.MESSAGE_ENVOI_INDISPONIBLE);
+    }
     emailService.envoyerSignalementSalleManquante(
         new EmailService.SignalementSalleManquante(
             nom, ville, urlSite, commentaire, utilisateur.email()));

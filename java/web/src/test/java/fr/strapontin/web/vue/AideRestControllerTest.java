@@ -5,7 +5,9 @@
 package fr.strapontin.web.vue;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
 
 import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.web.config.ConfigService;
@@ -121,6 +123,16 @@ class AideRestControllerTest {
     }
     final var rep = controller.signaler(new RequeteSignalement("bug", "msg"), auth);
     assertEquals(HttpStatus.TOO_MANY_REQUESTS, rep.getStatusCode());
+  }
+
+  @Test
+  void signaler_quotaEpuise_repond503SansEnvoyer() {
+    when(emailService.quotaEpuise()).thenReturn(true);
+
+    final var rep = controller.signaler(new RequeteSignalement("bug", "message"), auth);
+
+    assertEquals(HttpStatus.SERVICE_UNAVAILABLE, rep.getStatusCode());
+    verify(emailService, never()).envoyerSignalement(any(), any(), any());
   }
 
   @Test

@@ -31,6 +31,13 @@ public class IdentifiantOublieService {
   }
 
   /**
+   * @return {@code true} si le quota d'envoi empêche tout e-mail
+   */
+  public boolean envoiImpossible() {
+    return emailServiceSecurite.quotaEpuise();
+  }
+
+  /**
    * Envoie son identifiant au compte de cette adresse ; sans compte, ne fait
    * rien.
    * @param email adresse déjà normalisée (minuscules)

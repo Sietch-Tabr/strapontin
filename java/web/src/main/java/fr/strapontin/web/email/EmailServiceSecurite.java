@@ -72,6 +72,13 @@ public class EmailServiceSecurite {
   }
 
   /**
+   * @return {@code true} si le quota d'envoi du jour ou du mois est épuisé
+   */
+  public boolean quotaEpuise() {
+    return emailSender.quotaEpuise();
+  }
+
+  /**
    * Rappelle son identifiant de connexion à l'utilisateur qui l'a oublié.
    *
    * @param email l'adresse du compte
