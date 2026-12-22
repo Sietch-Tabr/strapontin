@@ -15,7 +15,6 @@ import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -158,18 +157,9 @@ public class SalleController {
     return ResponseEntity.noContent().build();
   }
 
-  /**
-   * Réinitialise tous les buckets de signalement (profil {@code dev}
-   * uniquement) — appelé par le global-setup E2E avant chaque suite pour
-   * repartir d'un quota plein.
-   *
-   * @return 204
-   */
-  @Profile("dev")
-  @DeleteMapping("/rate-limits/signalement")
-  public ResponseEntity<Void> reinitialiserBucketsSignalement() {
+  /* package-private : appelé par SalleDevController. */
+  void reinitialiserLimiteSignalement() {
     limiteurSignalement.reinitialiser();
-    return ResponseEntity.noContent().build();
   }
 
   private static UtilisateurDetails utilisateur(final Authentication auth) {

@@ -16,7 +16,8 @@ function extrairePile(erreur) {
 export function lireContexteClient(env = globalThis) {
   const lieu = env.location;
   return {
-    page: lieu ? `${lieu.pathname}${lieu.search}${lieu.hash}` : undefined,
+    // La requête et le fragment peuvent porter un jeton à usage unique.
+    page: lieu?.pathname,
     modeAffichage: lireModeAffichage(env),
     enLigne: env.navigator?.onLine,
     visibilite: env.document?.visibilityState,

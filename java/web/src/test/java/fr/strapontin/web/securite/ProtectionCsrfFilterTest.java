@@ -47,8 +47,7 @@ class ProtectionCsrfFilterTest {
 
   @Test
   void requeteSousDomaineVoisin_sameSite_refuse403() throws Exception {
-    final MockHttpServletRequest requete =
-        new MockHttpServletRequest("POST", "/api/admin/vapid/generer");
+    final MockHttpServletRequest requete = requete("POST", "/api/admin/vapid/generer");
     requete.addHeader(
         ProtectionCsrfFilter.ENTETE_APPLICATION, ProtectionCsrfFilter.VALEUR_ENTETE_APPLICATION);
     requete.addHeader("Sec-Fetch-Site", "same-site");
@@ -74,7 +73,7 @@ class ProtectionCsrfFilterTest {
 
   @Test
   void requeteSansEnteteApplicatif_formulaireMultipart_refuse403() throws Exception {
-    final MockHttpServletRequest requete = new MockHttpServletRequest("POST", "/api/auth/logout");
+    final MockHttpServletRequest requete = requete("POST", "/api/auth/logout");
 
     final MockHttpServletResponse reponse = new MockHttpServletResponse();
     final MockFilterChain chaine = new MockFilterChain();
@@ -86,17 +85,23 @@ class ProtectionCsrfFilterTest {
 
   @Test
   void doFilter_lectureGet_neFiltrePas() throws Exception {
-    assertNotNull(executer(new MockHttpServletRequest("GET", "/api/salles")).getRequest());
+    assertNotNull(executer(requete("GET", "/api/salles")).getRequest());
   }
 
   @Test
   void doFilter_webhookServeurAServeur_neFiltrePas() throws Exception {
-    assertNotNull(
-        executer(new MockHttpServletRequest("POST", "/api/webhooks/resend")).getRequest());
+    assertNotNull(executer(requete("POST", "/api/webhooks/resend")).getRequest());
+  }
+
+  // Le conteneur renseigne le chemin de servlet, pas MockHttpServletRequest.
+  private static MockHttpServletRequest requete(final String methode, final String uri) {
+    final MockHttpServletRequest requete = new MockHttpServletRequest(methode, uri);
+    requete.setServletPath(uri);
+    return requete;
   }
 
   private static MockHttpServletRequest requeteDuFront(final String methode, final String uri) {
-    final MockHttpServletRequest requete = new MockHttpServletRequest(methode, uri);
+    final MockHttpServletRequest requete = requete(methode, uri);
     requete.addHeader(
         ProtectionCsrfFilter.ENTETE_APPLICATION, ProtectionCsrfFilter.VALEUR_ENTETE_APPLICATION);
     requete.addHeader("Sec-Fetch-Site", "same-origin");

@@ -10,8 +10,8 @@ import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.invitation.InvitationUtilisateurService;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,6 +35,7 @@ public class AuthService {
 
   private static final Logger LOG = LoggerFactory.getLogger(AuthService.class);
   private static final SecureRandom RNG = new SecureRandom();
+  private static final String PREFIXE_INVITATION = "invite:";
 
   private final VerificationRepository verificationRepository;
   private final EmailService emailService;
@@ -65,8 +66,8 @@ public class AuthService {
   /**
    * Déclenche un email de réinitialisation de mot de passe.
    *
-   * <p>Ne fait rien (sans erreur) si l'email est inconnu — anti-énumération.
-   *
+   * <p>Sans effet pour un email inconnu (anti-énumération) ; un compte jamais
+   * activé reçoit un lien d'invitation à la place de l'ancien.
    * @param email adresse email (déjà normalisée)
    * @param baseUrl URL de base de l'application pour construire le lien de reset
    */
@@ -76,17 +77,23 @@ public class AuthService {
       return;
     }
 
-    final String prefixe = "reset:" + email;
+    final boolean aActiver = verificationRepository.compteEnAttenteActivation(email);
+    final String prefixe = (aActiver ? PREFIXE_INVITATION : "reset:") + email;
     verificationRepository.supprimerParIdentifiant(prefixe);
 
     final String token = genererToken(32);
     final String tokenId = UUID.randomUUID().toString();
-    final Instant expiresAt = Instant.now().plus(1, ChronoUnit.HOURS);
+    final Instant expiresAt =
+        Instant.now().plus(aActiver ? Duration.ofDays(7) : Duration.ofHours(1));
 
     verificationRepository.inserer(tokenId, prefixe, GenerateurSecrets.sha256Hex(token), expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    emailService.envoyerResetMotDePasse(email, lienReset);
+    if (aActiver) {
+      emailService.envoyerInvitation(email, lienReset);
+    } else {
+      emailService.envoyerResetMotDePasse(email, lienReset);
+    }
     LOG.debug("Email reset MDP envoyé pour email hashé {}", EmpreinteJournal.empreinteDe(email));
   }
 
@@ -100,7 +107,7 @@ public class AuthService {
     return invitations.estLienInvitation(token)
         || verificationRepository
             .lireIdentifiantParTokenHash(GenerateurSecrets.sha256Hex(token))
-            .map(s -> s.startsWith("invite:"))
+            .map(s -> s.startsWith(PREFIXE_INVITATION))
             .orElse(false);
   }
 
@@ -126,11 +133,12 @@ public class AuthService {
             .orElseThrow(() ->
                 new ErreurMetier("Lien invalide ou expiré. Recommencez depuis le formulaire."));
 
-    if (!fullIdentifiant.startsWith("invite:")) {
+    if (!fullIdentifiant.startsWith(PREFIXE_INVITATION)) {
       throw new ErreurMetier("Ce lien n'est pas un lien d'invitation.");
     }
 
     final String email = fullIdentifiant.split(":", 2)[1];
+    exigerCompteEnAttente(email);
 
     if (verificationRepository.identifiantDejaUtiliseParEmail(identifiant, email)) {
       throw new ErreurMetier("Cet identifiant est déjà utilisé.");
@@ -154,7 +162,8 @@ public class AuthService {
   }
 
   /**
-   * Réinitialise le mot de passe via un token de vérification.
+   * Réinitialise le mot de passe via un token de vérification. Un lien
+   * d'invitation ne vaut que tant que le compte n'est pas activé.
    *
    * @param token token brut (non hashé)
    * @param motDePasse nouveau mot de passe en clair
@@ -170,7 +179,10 @@ public class AuthService {
                 new ErreurMetier("Lien invalide ou expiré. Recommencez depuis le formulaire."));
 
     final String email = identifiant.contains(":") ? identifiant.split(":", 2)[1] : identifiant;
-    final boolean estInvitation = identifiant.startsWith("invite:");
+    final boolean estInvitation = identifiant.startsWith(PREFIXE_INVITATION);
+    if (estInvitation) {
+      exigerCompteEnAttente(email);
+    }
     LOG.info(
         "Réinitialisation mot de passe : type={}, emailHash={}",
         estInvitation ? "invite" : "reset",
@@ -179,9 +191,16 @@ public class AuthService {
         email, Objects.requireNonNull(passwordEncoder.encode(motDePasse)));
     if (!estInvitation) {
       verificationRepository.majMustChangeFalseParEmail(email);
+      verificationRepository.supprimerParIdentifiant(PREFIXE_INVITATION + email);
     }
     verificationRepository.supprimerParTokenHash(tokenHash);
     revoquerSessionsUtilisateur(email);
+  }
+
+  private void exigerCompteEnAttente(final String email) {
+    if (!verificationRepository.compteEnAttenteActivation(email)) {
+      throw new ErreurMetier("Lien invalide ou expiré. Recommencez depuis le formulaire.");
+    }
   }
 
   private void revoquerSessionsUtilisateur(final String email) {

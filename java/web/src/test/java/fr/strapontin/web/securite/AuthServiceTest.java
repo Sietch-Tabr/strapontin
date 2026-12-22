@@ -50,6 +50,7 @@ class AuthServiceTest {
     emailService = mock(EmailService.class);
     final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     when(passwordEncoder.encode(any())).thenReturn("$hash$");
+    when(verificationRepository.compteEnAttenteActivation(any())).thenReturn(true);
     final InvitationUtilisateurService invitations = mock(InvitationUtilisateurService.class);
     when(invitations.activer(any(), any(), any())).thenReturn(Optional.empty());
     authService =
@@ -149,6 +150,7 @@ class AuthServiceTest {
   @Test
   void motDePasseOublie_emailConnu_genereUnTokenExpirantDansUneHeure() {
     when(verificationRepository.utilisateurExistePourEmail("alice@exemple.fr")).thenReturn(true);
+    when(verificationRepository.compteEnAttenteActivation("alice@exemple.fr")).thenReturn(false);
 
     authService.motDePasseOublie("alice@exemple.fr", "https://strapontin.fr");
 
@@ -160,6 +162,19 @@ class AuthServiceTest {
         Duration.between(Instant.now(), expiration.getValue()).toMinutes();
     assertThat(minutesAvantExpiration).isBetween(58L, 60L);
     verify(emailService).envoyerResetMotDePasse(eq("alice@exemple.fr"), any());
+  }
+
+  @Test
+  void motDePasseOublie_compteJamaisActive_remplaceLeLienDInvitation() {
+    when(verificationRepository.utilisateurExistePourEmail("alice@exemple.fr")).thenReturn(true);
+
+    authService.motDePasseOublie("alice@exemple.fr", "https://strapontin.fr");
+
+    verify(verificationRepository).supprimerParIdentifiant("invite:alice@exemple.fr");
+    verify(verificationRepository)
+        .inserer(any(), eq("invite:alice@exemple.fr"), any(), any(Instant.class));
+    verify(emailService).envoyerInvitation(eq("alice@exemple.fr"), any());
+    verify(emailService, never()).envoyerResetMotDePasse(any(), any());
   }
 
   @Test

@@ -180,8 +180,12 @@ public class AdminService {
     Objects.requireNonNull(userId);
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
-            "SELECT email FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
+            "SELECT email, username FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
     jdbc.update("DELETE FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
+    if (!cible.isEmpty()) {
+      // Les sessions ne référencent pas le compte par clé étrangère.
+      supprimerSessions(cible.get(0).get(CLE_USERNAME));
+    }
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,

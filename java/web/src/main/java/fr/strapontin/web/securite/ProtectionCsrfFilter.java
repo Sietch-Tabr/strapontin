@@ -53,7 +53,8 @@ public class ProtectionCsrfFilter extends OncePerRequestFilter {
 
   @Override
   protected boolean shouldNotFilter(final HttpServletRequest request) {
-    final String chemin = request.getRequestURI();
+    // Chemin décodé, celui du routage : l'URI brute se contourne par encodage.
+    final String chemin = request.getServletPath();
     return !METHODES_MODIFIANTES.contains(request.getMethod())
         || !chemin.startsWith("/api/")
         || PREFIXES_EXCLUS.stream().anyMatch(chemin::startsWith);

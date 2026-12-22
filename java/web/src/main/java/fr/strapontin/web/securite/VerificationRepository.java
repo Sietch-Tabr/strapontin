@@ -63,6 +63,19 @@ public class VerificationRepository {
   }
 
   /**
+   * @param email adresse du compte
+   * @return {@code true} si le compte de cette adresse n'a jamais été activé
+   */
+  public boolean compteEnAttenteActivation(final String email) {
+    Objects.requireNonNull(email);
+    return !jdbc.queryForList(
+            "SELECT 1 FROM users WHERE lower(email) = lower(:email) AND must_change_credentials",
+            Map.of(CLE_EMAIL, email),
+            Integer.class)
+        .isEmpty();
+  }
+
+  /**
    * Supprime les entrées de vérification pour un identifiant donné.
    *
    * @param identifiant préfixe/identifiant de la vérification (ex. {@code

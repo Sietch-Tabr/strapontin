@@ -27,6 +27,7 @@ class LimiteTailleCorpsFilterTest {
 
   private static MockHttpServletRequest requete(final String chemin, final byte[] corps) {
     final MockHttpServletRequest requete = new MockHttpServletRequest("POST", chemin);
+    requete.setServletPath(chemin);
     requete.setContent(corps);
     return requete;
   }
