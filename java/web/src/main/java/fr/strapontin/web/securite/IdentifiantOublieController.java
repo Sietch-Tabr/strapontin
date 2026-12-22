@@ -80,12 +80,11 @@ public class IdentifiantOublieController {
   }
 
   /**
-   * Envoie l'identifiant à l'adresse du compte, s'il existe. Retourne toujours
-   * 200 : aucune énumération de comptes ; au-delà de
-   * {@value #MAX_DEMANDES_PAR_ADRESSE} demandes par heure pour une adresse ou
-   * de {@value #MAX_DEMANDES_PAR_HEURE} pour l'ensemble, la demande est ignorée.
+   * Envoie l'identifiant au compte de cette adresse, s'il existe ; au-delà de la
+   * cadence par adresse ou globale, la demande est ignorée sans le dire.
    * @param req le corps contenant l'adresse email
-   * @return 200 dans tous les cas
+   * @return 200, adresse connue ou non
+   * @throws ErreurMetier 503, pour toute adresse, si le quota est épuisé
    */
   @PostMapping("/api/auth/forgot-username")
   public ResponseEntity<Map<String, Object>> identifiantOublie(

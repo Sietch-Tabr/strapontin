@@ -104,7 +104,8 @@ public class PasswordResetController {
    * Retourne toujours 200 pour éviter l'énumération de comptes ; au-delà de 3
    * demandes par heure pour une même adresse, la demande est ignorée.
    * @param req le corps contenant l'adresse email
-   * @return 200 dans tous les cas
+   * @return 200, adresse connue ou non
+   * @throws ErreurMetier 503, pour toute adresse, si le quota d'envoi est épuisé
    */
   @PostMapping("/api/auth/forgot-password")
   public ResponseEntity<Map<String, Object>> motDePasseOublie(

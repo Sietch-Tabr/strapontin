@@ -45,7 +45,7 @@
 </template>
 
 <script setup>
-import { appelApi } from "../../utils/api.js";
+import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "DemandeParEmail" });
 
 import { ref, onMounted } from "vue";
@@ -83,10 +83,12 @@ async function soumettre() {
     if (reponse.ok) {
       succes.value = true;
     } else {
+      const corps = reponse.status === 503 ? await lireJson(reponse) : {};
       erreur.value =
         reponse.status === 429
           ? "Trop de demandes. Patientez quelques minutes avant de réessayer."
-          : "Impossible de continuer. Réessayez dans un instant.";
+          : corps.erreur ||
+            "Impossible de continuer. Réessayez dans un instant.";
     }
   } catch (_) {
     erreur.value =
