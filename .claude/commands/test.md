@@ -23,7 +23,7 @@ Lance toute la suite de tests du projet et résume les résultats. Un run n'est 
    Puis les tests de scripts de la CI, sous Linux (Docker ; porte sur le dernier commit, avec le JAR `exploitation-controle` construit) :
 
    ```
-   mvn -f java/pom.xml -pl exploitation-controle -am package -DskipTests && bash scripts/rejouer-scripts-ci.sh
+   mvn -f java/pom.xml -pl exploitation-controle -am package && bash scripts/rejouer-scripts-ci.sh
    ```
 
 4. **Tests E2E Playwright** (contre le LXC dev) :
