@@ -39,7 +39,7 @@
         <revision>3.2.7</revision>
         <java.version>27</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- Versions plus récentes que celles du BOM Spring Boot 4.2.0 (Flyway 12.11.0, Logback 1.6.6) -->
+        <!-- Versions plus récentes que celles du BOM Spring Boot 4.2.1 -->
         <flyway.version>13.15.0</flyway.version>
         <!-- Versions non gérées par le BOM -->
         <bouncycastle.version>1.87</bouncycastle.version>

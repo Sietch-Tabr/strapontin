@@ -10,7 +10,7 @@ set -euo pipefail
 
 RACINE=$(cd "$(dirname "$0")/.." && pwd)
 # osv-scanner v2.8.0, image désignée par son condensat.
-IMAGE_SCANNER="ghcr.io/google/osv-scanner@sha256:ac5adadd5ad1bedcb2b09b68f7955084237754dbcc2cb77220fdb05d3d71cb7e"
+IMAGE_SCANNER="ghcr.io/google/osv-scanner@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612"
 VERSION_CYCLONEDX="2.9.3"
 
 generer_inventaire() {
