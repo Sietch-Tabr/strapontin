@@ -118,7 +118,8 @@ class EventimLieuxFetcherTest {
                 uri.getQuery().contains("postal_code")
                     ? lieux("THEATRE JACQUES PREVERT", "Salle voisine")
                     : reponse(List.of(duLieu, voisin), 2, 1))
-            .fetchLieuParCodePostal("93600", "eventim:internal:theatre jacques prevert@93600");
+            .fetchLieuParCodePostal(
+                "93600", "eventim:internal:theatre jacques prevert@93600", "ANCIEN");
 
     assertThat(concerts).containsExactly(duLieu);
     assertThat(requetes).hasSize(2);
@@ -131,7 +132,7 @@ class EventimLieuxFetcherTest {
   void fetchLieuParCodePostal_lieuPlusPublie_listeVideSansTroncature() {
     final List<ConcertBrut> concerts =
         fetcher(_ -> lieux("Salle voisine"))
-            .fetchLieuParCodePostal("75008", "eventim:internal:theatre disparu@75008");
+            .fetchLieuParCodePostal("75008", "eventim:internal:theatre disparu@75008", "ANCIEN");
 
     assertThat(concerts).isEmpty();
     assertThat(requetes).hasSize(1);
@@ -144,7 +145,7 @@ class EventimLieuxFetcherTest {
     final ReponseIncompleteException incomplete =
         assertThrows(
             ReponseIncompleteException.class,
-            () -> fetcher.fetchLieuParCodePostal("75008", "eventim:internal:x@75008"));
+            () -> fetcher.fetchLieuParCodePostal("75008", "eventim:internal:x@75008", "ANCIEN"));
 
     assertThat(incomplete.concertsRecus()).isEmpty();
     assertThat(incomplete.couvertJusquau()).isNull();
@@ -196,9 +197,52 @@ class EventimLieuxFetcherTest {
             ReponseIncompleteException.class,
             () ->
                 fetcher.fetchLieuParCodePostal(
-                    "75010", "eventim:internal:theatre les etoiles@75010"));
+                    "75010", "eventim:internal:theatre les etoiles@75010", "ANCIEN"));
 
     assertThat(incomplete.concertsRecus()).containsExactly(duLieu);
+    assertThat(incomplete.couvertJusquau()).isNull();
+  }
+
+  @Test
+  void fetchLieuParCodePostal_produitsSansListeDeLieux_leveReponseIncomplete() {
+    final EventimLieuxFetcher fetcher = fetcher(_ -> lieux());
+
+    assertThrows(
+        ReponseIncompleteException.class,
+        () -> fetcher.fetchLieuParCodePostal("75008", "eventim:internal:x@75008", "X"));
+  }
+
+  @Test
+  void fetchLieuParCodePostal_libelleInchange_nEstPasRelu() {
+    final List<ConcertBrut> concerts =
+        fetcher(_ -> lieux("Salle"))
+            .fetchLieuParCodePostal("75008", "eventim:internal:salle@75008", "Salle");
+
+    assertThat(concerts).isEmpty();
+    assertThat(requetes).hasSize(1);
+  }
+
+  // Deux graphies du même lieu sont lues ; l'horizon le moins avancé l'emporte.
+  @Test
+  void fetchLieuParCodePostal_deuxGraphiesDontUneTronquee_retientLHorizonLePlusProche() {
+    final LocalDate dans10Jours = AUJOURD_HUI.plusDays(10);
+    final EventimLieuxFetcher fetcher =
+        fetcher(uri -> {
+          if (uri.getQuery().contains("postal_code")) {
+            return lieux("SALLE", "Salle");
+          }
+          return uri.getQuery().contains("venue_names=SALLE")
+              ? reponse(page(dans10Jours, "75"), 2000, PLAFOND)
+              : reponse(List.of(), 0, 0);
+        });
+
+    final ReponseIncompleteException incomplete =
+        assertThrows(
+            ReponseIncompleteException.class,
+            () ->
+                fetcher.fetchLieuParCodePostal("75008", "eventim:internal:salle@75008", "ANCIEN"));
+
+    assertThat(incomplete.couvertJusquau()).isEqualTo(dans10Jours.minusDays(1));
   }
 
   // Lieu en échec : ses concerts non reçus ne sont pas absents (aucune absence comptée).

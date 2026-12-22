@@ -32,7 +32,6 @@ import org.springframework.web.util.UriComponentsBuilder;
  */
 final class EventimLieuxFetcher {
 
-  private static final int NB_FENETRES_MAX = 20;
   // Au-delà de 10 valeurs city_names, l'API répond 400 « Invalid search parameter ».
   private static final int VILLES_PAR_REQUETE = 10;
   private static final int MOIS_HORIZON_SALLE = 24;
@@ -47,7 +46,6 @@ final class EventimLieuxFetcher {
               IntStream.rangeClosed(1, 20).mapToObj(n -> String.format("750%02d", n)),
               Stream.of("75116"))
           .toList();
-  private static final String PARAM_TOP = "top";
   private static final int TOP = EventimSource.TOP_MAX;
   private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -56,6 +54,7 @@ final class EventimLieuxFetcher {
   private final Function<URI, PageProduitsEventim> chargeur;
   private final BooleanSupplier attente;
   private final Clock horloge;
+  private final ParcoursEventim parcours;
 
   /**
    * @param urlProduits URL de l'endpoint produits
@@ -84,6 +83,7 @@ final class EventimLieuxFetcher {
     this.chargeur = chargeur;
     this.attente = attente;
     this.horloge = Objects.requireNonNull(horloge, "horloge");
+    this.parcours = new ParcoursEventim(chargeur, attente, horloge);
   }
 
   /**
@@ -102,7 +102,7 @@ final class EventimLieuxFetcher {
   }
 
   private ResultatRegion parcourirLieu(final String libelle, final LocalDate fin) {
-    return parcourirFenetres(
+    return parcours.parcourirFenetres(
         debut -> requete(debut, fin).queryParam("venue_names", libelle), fin, Set.of());
   }
 
@@ -119,15 +119,16 @@ final class EventimLieuxFetcher {
   }
 
   /**
-   * Repli d'un libellé stocké que l'API ne reconnaît plus : la liste des lieux
-   * du code postal donne le libellé actuel.
+   * Repli d'un libellé non reconnu, par la liste des lieux du code postal.
    * @param codePostal code postal du lieu
    * @param identifiantSalle identifiant préfixé du lieu
-   * @return concerts du lieu, vide s'il n'est plus publié
+   * @param libellePerime libellé déjà interrogé, jamais relu
+   * @return concerts du lieu
    * @throws ReponseIncompleteException si la couverture est tronquée
    */
   /* package-private : appelé par LieuxEventim (même package). */
-  List<ConcertBrut> fetchLieuParCodePostal(final String codePostal, final String identifiantSalle) {
+  List<ConcertBrut> fetchLieuParCodePostal(
+      final String codePostal, final String identifiantSalle, final String libellePerime) {
     final LocalDate aujourdHui = LocalDate.now(horloge);
     final LocalDate fin = aujourdHui.plusMonths(MOIS_HORIZON_SALLE);
     final PageProduitsEventim page =
@@ -136,16 +137,18 @@ final class EventimLieuxFetcher {
                 UriSources.encoder(
                     requete(aujourdHui, fin)
                         .queryParam("postal_code", codePostal)
-                        .queryParam(PARAM_TOP, 1)))
+                        .queryParam(ParcoursEventim.PARAM_TOP, 1)))
             : PageProduitsEventim.ECHEC;
-    if (!page.succes()) {
+    // Des produits sans aucun lieu : liste illisible, jamais un lieu disparu.
+    if (!page.succes() || page.lieux().isEmpty() && !page.estVide()) {
       throw new ReponseIncompleteException(
           "Eventim code postal=" + codePostal + " : lieux illisibles", List.of(), null);
     }
     final List<ConcertBrut> concerts = new ArrayList<>();
     LocalDate horizon = fin.minusDays(1);
     for (final String nom : page.lieux()) {
-      if (identifiantSalle.equals(MapeurProduitEventim.identifiantLieu(nom, codePostal))) {
+      if (!nom.equals(libellePerime)
+          && identifiantSalle.equals(MapeurProduitEventim.identifiantLieu(nom, codePostal))) {
         // Un homonyme d'un autre code postal porte le même nom : jamais rattaché au lieu.
         final ResultatRegion resultat = parcourirLieu(nom, fin);
         concerts.addAll(
@@ -178,15 +181,15 @@ final class EventimLieuxFetcher {
     }
     if (depts.contains(DEPT_PARIS)) {
       CODES_POSTAUX_PARIS.forEach(code ->
-          filtres.add(
-              requete -> requete.queryParam("postal_code", code).queryParam(PARAM_TOP, TOP)));
+          filtres.add(requete ->
+              requete.queryParam("postal_code", code).queryParam(ParcoursEventim.PARAM_TOP, TOP)));
     }
     final LocalDate fin = LocalDate.now(horloge).plusMonths(MOIS_HORIZON_REGION);
     final List<ConcertBrut> concerts = new ArrayList<>();
     LocalDate horizon = fin.minusDays(1);
     for (final UnaryOperator<UriComponentsBuilder> filtre : filtres) {
       final ResultatRegion resultat =
-          parcourirFenetres(
+          parcours.parcourirFenetres(
               debut ->
                   filtre.apply(requete(debut, fin).queryParam("categories", categories.toArray())),
               fin,
@@ -214,7 +217,7 @@ final class EventimLieuxFetcher {
         chargeur.apply(
             UriSources.encoder(
                 requete(aujourdHui, aujourdHui.plusMonths(MOIS_HORIZON_SALLE))
-                    .queryParam(PARAM_TOP, 1)
+                    .queryParam(ParcoursEventim.PARAM_TOP, 1)
                     .queryParam("venue_names", libelle)
                     .queryParam("page", 1)));
     return page.succes() ? page.total() : -1;
@@ -234,84 +237,5 @@ final class EventimLieuxFetcher {
         .queryParam("date_from", FORMAT_DATE.format(debut))
         .queryParam("date_to", FORMAT_DATE.format(fin))
         .queryParam("sort", "DateAsc");
-  }
-
-  /**
-   * Parcourt une requête par fenêtres de dates successives jusqu'à épuisement.
-   * @return concerts, et dernière date couverte (null si aucune garantie)
-   */
-  private ResultatRegion parcourirFenetres(
-      final Function<LocalDate, UriComponentsBuilder> requeteDepuis,
-      final LocalDate fin,
-      final Set<String> depts) {
-    final List<ConcertBrut> concerts = new ArrayList<>();
-    LocalDate debut = LocalDate.now(horloge);
-    for (int fenetre = 0; fenetre < NB_FENETRES_MAX; fenetre++) {
-      if (!attente.getAsBoolean()) {
-        return new ResultatRegion(concerts, null);
-      }
-      final Parcours parcours = parcourirPages(requeteDepuis.apply(debut));
-      concerts.addAll(
-          parcours.concerts().stream()
-              .filter(c -> depts.isEmpty() || depts.contains(c.dept()))
-              .toList());
-      if (!parcours.succes()) {
-        return new ResultatRegion(concerts, null);
-      }
-      if (!parcours.plafonne()) {
-        return new ResultatRegion(concerts, fin.minusDays(1));
-      }
-      // Reprise au dernier jour reçu, partiellement couvert ; les doublons sont
-      // dédoublonnés en aval.
-      final LocalDate derniere = parcours.derniereDate();
-      if (derniere == null || !derniere.isAfter(debut)) {
-        return new ResultatRegion(concerts, derniere != null ? derniere.minusDays(1) : null);
-      }
-      debut = derniere;
-    }
-    return new ResultatRegion(concerts, debut.minusDays(1));
-  }
-
-  private record Parcours(
-      List<ConcertBrut> concerts, boolean succes, boolean plafonne, LocalDate derniereDate) {}
-
-  // Avec top, page est ignoré : une seule requête, plafonnée si elle revient pleine.
-  private Parcours parcourirPages(final UriComponentsBuilder requete) {
-    if (requete.build().getQueryParams().containsKey(PARAM_TOP)) {
-      final PageProduitsEventim resultat = chargeur.apply(UriSources.encoder(requete));
-      return resultat.succes()
-          ? new Parcours(
-              resultat.concerts(),
-              true,
-              resultat.nbProduits() >= TOP,
-              derniereDate(resultat.concerts()))
-          : new Parcours(List.of(), false, false, null);
-    }
-    final List<ConcertBrut> concerts = new ArrayList<>();
-    int totalPages = 0;
-    for (int page = 1; page <= EventimSource.PLAFOND_PAGES; page++) {
-      if (page > 1 && !attente.getAsBoolean()) {
-        return new Parcours(concerts, false, false, null);
-      }
-      final PageProduitsEventim resultat =
-          chargeur.apply(UriSources.encoder(requete.cloneBuilder().queryParam("page", page)));
-      if (!resultat.succes()) {
-        return new Parcours(concerts, false, false, null);
-      }
-      concerts.addAll(resultat.concerts());
-      totalPages = resultat.totalPages();
-      if (resultat.estVide() || page >= totalPages) {
-        break;
-      }
-    }
-    return new Parcours(
-        concerts, true, totalPages >= EventimSource.PLAFOND_PAGES, derniereDate(concerts));
-  }
-
-  private static LocalDate derniereDate(final List<ConcertBrut> concerts) {
-    return concerts.stream()
-        .map(concert -> LocalDate.parse(concert.date()))
-        .max(LocalDate::compareTo)
-        .orElse(null);
   }
 }
