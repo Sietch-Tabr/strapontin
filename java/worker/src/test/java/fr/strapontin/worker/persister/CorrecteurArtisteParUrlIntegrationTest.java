@@ -129,4 +129,26 @@ class CorrecteurArtisteParUrlIntegrationTest extends AbstractWorkerIntegrationTe
             Long.class));
     assertEquals(List.of("Holiday On Ice", "Holiday On Ice"), artistesBruts());
   }
+
+  // Deux billetteries : l'une ajoute au nom le titre du spectacle, ce n'est pas un nom corrompu.
+  @Test
+  void corrigerParUrl_ficheADeuxSourcesEtNomProlonge_gardeLeNomExistant() {
+    assertNomGarde("guihome", "guihome vous detend");
+    vider();
+    assertNomGarde("tosca de puccini", "tosca");
+  }
+
+  private void assertNomGarde(final String existant, final String recu) {
+    final UUID id = fiche(existant, LocalDate.now().plusMonths(2), existant);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, url, artiste_brut, salle_brut)"
+            + " VALUES (:id, CAST('eventim' AS source_concert), 'https://www.eventim.fr/e/1',"
+            + " :brut, 'Zenith')",
+        Map.of("id", id, "brut", existant));
+
+    new CorrecteurArtisteParUrl(jdbc, fusion).corrigerParUrl(List.of(entrant(recu, recu)));
+
+    assertEquals(existant, artisteNorm(id));
+    assertEquals(List.of(existant, existant), artistesBruts());
+  }
 }

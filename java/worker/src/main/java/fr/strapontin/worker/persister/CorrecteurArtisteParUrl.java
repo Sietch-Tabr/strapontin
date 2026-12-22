@@ -39,7 +39,8 @@ final class CorrecteurArtisteParUrl {
    * Corrige un artiste corrompu en s'ancrant sur l'URL de
    * l'événement (détail : CLAUDE.md, Fiches package/VIP). Un nom existant
    * qui n'est qu'une variante du nom entrant n'est pas corrompu : il est
-   * laissé à {@link ReconciliateurArtistes}.
+   * laissé à {@link ReconciliateurArtistes}. Sur une fiche à plusieurs
+   * sources, un nom qui en prolonge un autre est gardé.
    * @param lot concerts après résolution des identités sources
    */
   /* package-private : appelé par ReconciliateurArtistes (même package). */
@@ -57,28 +58,38 @@ final class CorrecteurArtisteParUrl {
     final List<String> urls = candidats.stream().map(ValeurConcert::url).distinct().toList();
     final List<Map<String, Object>> existants =
         jdbc.queryForList(
-            "SELECT o.url AS url, MIN(e.artiste_norm) AS artiste_norm"
+            "SELECT o.url AS url, MIN(e.artiste_norm) AS artiste_norm,"
+                + " COUNT(DISTINCT x.source) > 1 AS plusieurs_sources"
                 + " FROM observations o JOIN evenements e ON e.id = o.evenement_id"
+                + " JOIN observations x ON x.evenement_id = e.id"
                 + " WHERE o.url IN (:urls)"
                 + " GROUP BY o.url HAVING COUNT(DISTINCT o.evenement_id) = 1",
             Map.of("urls", urls));
 
-    final Map<String, String> artisteNormParUrl = new HashMap<>();
+    final Map<String, Map<String, Object>> ficheParUrl = new HashMap<>();
     for (final Map<String, Object> ligne : existants) {
-      artisteNormParUrl.put((String) ligne.get("url"), (String) ligne.get("artiste_norm"));
+      ficheParUrl.put((String) ligne.get("url"), ligne);
     }
 
     for (final ValeurConcert c : candidats) {
-      final String artisteNormExistant = artisteNormParUrl.get(c.url());
+      final Map<String, Object> fiche = ficheParUrl.getOrDefault(c.url(), Map.of());
+      final String artisteNormExistant = (String) fiche.get("artiste_norm");
       // Deux formes d'un même nom (« damien gillard rude ») relèvent de
       // ReconciliateurArtistes : corrigées ici aussi, le nom oscillait.
       if (artisteNormExistant == null
           || artisteNormExistant.equals(c.artisteNorm())
-          || CorrespondanceArtiste.estDoublonArtiste(artisteNormExistant, c.artisteNorm())) {
+          || CorrespondanceArtiste.estDoublonArtiste(artisteNormExistant, c.artisteNorm())
+          || Boolean.TRUE.equals(fiche.get("plusieurs_sources"))
+              && prolonge(artisteNormExistant, c.artisteNorm())) {
         continue;
       }
       corrigerArtisteParUrl(c);
     }
+  }
+
+  // Par mots entiers : une billetterie ajoute au nom le titre du spectacle.
+  private static boolean prolonge(final String un, final String autre) {
+    return un.startsWith(autre + " ") || autre.startsWith(un + " ");
   }
 
   // Filtre par url, seulement si elle ne désigne qu'une fiche : un pass en rassemble
