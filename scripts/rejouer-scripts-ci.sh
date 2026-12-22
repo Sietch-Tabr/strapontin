@@ -6,8 +6,10 @@ cd "$(dirname "$0")/.."
 
 # eclipse-temurin:27, image désignée par son condensat.
 IMAGE="eclipse-temurin@sha256:aa7488aba88894cbf34bd8f278353741e7382aaa8e53599a21b74dde45bf5351"
-jar=$(ls "$PWD"/java/exploitation-controle/target/exploitation-controle-*.jar 2>/dev/null | head -1) || true
-[ -n "$jar" ] || { echo "JAR absent : mvn -f java/pom.xml -pl exploitation-controle -am package" >&2; exit 1; }
+# Le nom vient de la version du pom : un ancien JAR resté dans target ne doit jamais être essayé.
+revision=$(sed -n 's:.*<revision>\(.*\)</revision>.*:\1:p' java/pom.xml | head -1)
+jar="$PWD/java/exploitation-controle/target/exploitation-controle-$revision.jar"
+[ -f "$jar" ] || { echo "JAR $revision absent : mvn -f java/pom.xml -pl exploitation-controle -am package" >&2; exit 1; }
 entree=$(mktemp -d)
 trap 'rm -r "$entree"' EXIT
 git archive --format=tar HEAD > "$entree/depot.tar"
