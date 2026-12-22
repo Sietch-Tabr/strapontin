@@ -2908,4 +2908,33 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         Map.of("id", id.toString(), "identifiant", "internal:" + nomNorm));
     return id;
   }
+
+  // La première date reste publiée : la seconde est une autre séance, pas un report.
+  @Test
+  void persisterConcerts_secondeDateDUneManifestationEncorePubliee_neDeplacePasLaPremiere() {
+    final ConcertBrut.Constructeur base =
+        ConcertBrut.nouveau()
+            .artiste("Izia")
+            .heure("20:00")
+            .salle("Olympia")
+            .ville("Paris")
+            .dept("75")
+            .url("https://www.ticketmaster.fr/fr/manifestation/izia/idmanif/653099")
+            .source("ticketmaster")
+            .classification("music");
+    final ConcertBrut premiere = base.date("2098-11-18").statut("onsale").construire();
+    persisterConcerts.persisterConcerts(seuls(List.of(premiere)));
+    final UUID initiale = jdbc.queryForObject("SELECT id FROM evenements", Map.of(), UUID.class);
+
+    persisterConcerts.persisterConcerts(
+        seuls(List.of(premiere, base.date("2099-11-18").statut("rescheduled").construire())));
+
+    assertEquals(
+        "2098-11-18",
+        jdbc.queryForObject(
+            "SELECT date::text FROM evenements WHERE id = CAST(:id AS uuid)",
+            Map.of("id", initiale.toString()),
+            String.class));
+    assertEquals(2L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
+  }
 }
