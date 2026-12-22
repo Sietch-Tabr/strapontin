@@ -67,10 +67,10 @@
           <table id="table-logs">
             <thead>
               <tr>
-                <th>Horodatage</th>
-                <th>Niveau</th>
-                <th>Source</th>
-                <th>Message</th>
+                <th scope="col">Horodatage</th>
+                <th scope="col">Niveau</th>
+                <th scope="col">Source</th>
+                <th scope="col">Message</th>
               </tr>
             </thead>
             <tbody>
@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminLogs" });
 
@@ -188,6 +189,7 @@ async function charger() {
 }
 
 onMounted(charger);
+useRafraichirAuRetour(charger);
 </script>
 
 <style scoped>
@@ -216,7 +218,8 @@ onMounted(charger);
   }
 
   .logs-conteneur td[data-label="Niveau"] {
-    display: none;
+    font-size: var(--texte-xs);
+    padding-bottom: 0;
   }
 
   .logs-conteneur td[data-label="Source"] {

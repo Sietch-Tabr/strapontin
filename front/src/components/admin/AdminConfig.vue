@@ -16,7 +16,9 @@
         >
           <div class="param-libelle-ligne">
             <span class="param-libelle">{{ cle }}</span>
-            <BadgeConfiguration :presente="configParCle[cle]?.presente ?? false" />
+            <BadgeConfiguration
+              :presente="configParCle[cle]?.presente ?? false"
+            />
           </div>
           <p class="param-aide">{{ DESCRIPTIONS_CONFIG[cle] }}</p>
           <p v-if="configParCle[cle]?.valeur" class="param-aide">

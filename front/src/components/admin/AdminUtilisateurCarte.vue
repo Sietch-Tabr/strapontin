@@ -25,7 +25,7 @@
           {{ user.displayUsername }}
         </p>
         <p class="user-carte-email texte-note">{{ user.email }}</p>
-        <p class="user-carte-activite">
+        <p class="user-carte-activite texte-discret">
           <span v-if="user.derniereActivite"
             >Dernière activité :
             {{ formaterInstant(user.derniereActivite) }}</span
@@ -215,6 +215,9 @@ const plafondSaisi = ref(undefined);
 watch(
   () => props.user,
   (user) => {
+    modif.nom = user.displayUsername ?? "";
+    modif.email = user.email ?? "";
+    modif.role = user.role ?? "user";
     plafondSaisi.value = user.plafondInvitations ?? undefined;
   },
   { immediate: true },
@@ -276,8 +279,6 @@ function joursAvantRevocation(revocationAdminLe) {
 }
 
 .user-carte-activite {
-  font-size: var(--texte-xs);
-  color: var(--fg-subtle);
   margin-top: var(--espace-1);
 }
 

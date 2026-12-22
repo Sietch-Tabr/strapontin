@@ -207,7 +207,10 @@ async function ouvrir(cible) {
       afficherToast("Impossible de charger les lieux.", "erreur");
     }
   } catch {
-    afficherToast("Impossible de charger les lieux. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible de charger les lieux. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   } finally {
     chargement.value = false;
   }
@@ -236,7 +239,11 @@ async function rechercherSalles() {
       );
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Impossible de rechercher des salles. Vérifiez votre connexion et réessayez.", "erreur");
+    if (e.name !== "AbortError")
+      afficherToast(
+        "Impossible de rechercher des salles. Vérifiez votre connexion et réessayez.",
+        "erreur",
+      );
   }
 }
 
@@ -275,7 +282,10 @@ async function confirmer() {
       );
     }
   } catch {
-    afficherToast("Impossible de répartir les concerts. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible de répartir les concerts. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   } finally {
     enCours.value = false;
   }

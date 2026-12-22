@@ -38,7 +38,9 @@
     </form>
 
     <p class="auth-lien-secondaire">
-      <a href="#" @click.prevent="seDeconnecter">Se déconnecter</a>
+      <button type="button" class="bouton bouton-texte" @click="seDeconnecter">
+        Se déconnecter
+      </button>
     </p>
   </AuthLayout>
 </template>
@@ -93,14 +95,21 @@ async function soumettre() {
     code.value = "";
     champCode.value?.focus();
   } catch (_) {
-    erreur.value = "Impossible de vérifier le code. Vérifiez votre connexion et réessayez.";
+    erreur.value =
+      "Impossible de vérifier le code. Vérifiez votre connexion et réessayez.";
   } finally {
     chargement.value = false;
   }
 }
 
 async function seDeconnecter() {
-  await appelApi("/api/auth/logout", { method: "POST" });
-  router.push("/login?deconnecte=true");
+  try {
+    const rep = await appelApi("/api/auth/logout", { method: "POST" });
+    if (!rep.ok && rep.status !== 401) throw new Error();
+    router.push("/login?deconnecte=true");
+  } catch (_) {
+    erreur.value =
+      "Impossible de vous déconnecter. Vérifiez votre connexion et réessayez.";
+  }
 }
 </script>

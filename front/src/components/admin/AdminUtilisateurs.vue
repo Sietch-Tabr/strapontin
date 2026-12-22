@@ -56,7 +56,9 @@
           @ouvrir-modif="ouvrirModif(u.id)"
           @fermer-modif="fermerModif(u.id)"
           @sauvegarder-modif="(donnees) => sauvegarderModif(u, donnees)"
-          @enregistrer-plafond="(plafond) => envoyerPlafondUtilisateur(u, plafond)"
+          @enregistrer-plafond="
+            (plafond) => envoyerPlafondUtilisateur(u, plafond)
+          "
           @reinitialiser-plafond="reinitialiserPlafondUtilisateur(u)"
           @reinit-mdp="ouvrirDialogue('reinitMdp', u)"
           @reinit-totp="ouvrirDialogue('reinitTotp', u)"
@@ -80,7 +82,7 @@
   </section>
 
   <DialogueIdentiteAdmin ref="identiteRef" :totp-actif="totpActif" />
-    <AdminUtilisateursDialogues
+  <AdminUtilisateursDialogues
     ref="dialoguesRef"
     :emails="emails"
     :texte-confirmation-role="texteConfirmationRole"
@@ -92,6 +94,7 @@
 </template>
 
 <script setup>
+import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 import PaginationListe from "../PaginationListe.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminUtilisateurs" });
@@ -147,10 +150,7 @@ async function chargerReglagesInvitations() {
       plafondDefautSaisi.value = reglages.plafondDefaut;
     }
   } catch (_) {
-    afficherToast(
-      "Impossible de charger les réglages d'invitation.",
-      "erreur",
-    );
+    afficherToast("Impossible de charger les réglages d'invitation.", "erreur");
   }
 }
 
@@ -549,6 +549,7 @@ onMounted(() => {
   charger();
   chargerReglagesInvitations();
 });
+useRafraichirAuRetour(charger);
 </script>
 
 <style scoped>

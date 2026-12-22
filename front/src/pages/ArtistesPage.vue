@@ -152,15 +152,13 @@
 </template>
 
 <script setup>
+import { useRechercheSuivis } from "../composables/useRechercheSuivis.js";
 import { appelApi, lireJson } from "../utils/api.js";
 import { notificationsJoignables } from "../composables/useEtatNotifications.js";
 defineOptions({ name: "ArtistesPage" });
 
-import { computed, ref, shallowRef, onMounted, onUnmounted } from "vue";
-import {
-  CONSIGNE_RECHERCHE,
-  etatRecherche,
-} from "../utils/consigneRecherche.js";
+import { ref, onMounted } from "vue";
+import { CONSIGNE_RECHERCHE } from "../utils/consigneRecherche.js";
 import { useToasts } from "../composables/useToasts.js";
 import EtatChargement from "../components/EtatChargement.vue";
 import DialogueSuppressionSuivi from "../components/DialogueSuppressionSuivi.vue";
@@ -170,37 +168,12 @@ import {
 } from "../utils/suggestionsArtistes.js";
 
 const { afficherToast } = useToasts();
+const { donnees, q, qSoumis, erreur, etat, controleur, charger, rechercher } =
+  useRechercheSuivis("/api/artistes");
 
 const chargement = ref(true);
-const donnees = shallowRef(null);
-const q = ref("");
-const qSoumis = ref("");
-const erreur = ref("");
 const artisteASupprimer = ref(null);
 const dialogueSuppression = ref(null);
-const etat = computed(() => etatRecherche(q.value));
-const controleur = new AbortController();
-
-async function charger(recherche = "") {
-  const params =
-    recherche.trim().length >= 2 ? "?q=" + encodeURIComponent(recherche) : "";
-  const rep = await appelApi("/api/artistes" + params, {
-    signal: controleur.signal,
-  });
-  if (!rep.ok) throw new Error();
-  return lireJson(rep);
-}
-
-async function rechercher() {
-  erreur.value = "";
-  try {
-    qSoumis.value = q.value;
-    donnees.value = await charger(q.value);
-  } catch (e) {
-    if (e.name === "AbortError") return;
-    afficherToast("Impossible de rechercher.", "erreur");
-  }
-}
 
 async function ajouter(nom, wikidataId = null) {
   erreur.value = "";
@@ -230,7 +203,10 @@ async function ajouter(nom, wikidataId = null) {
     }
     if (!rep.ok) {
       const data = await lireJson(rep);
-      afficherToast(data.erreur || "Impossible d'ajouter cet artiste.", "erreur");
+      afficherToast(
+        data.erreur || "Impossible d'ajouter cet artiste.",
+        "erreur",
+      );
       return;
     }
     afficherToast(
@@ -286,6 +262,4 @@ onMounted(async () => {
     chargement.value = false;
   }
 });
-
-onUnmounted(() => controleur.abort());
 </script>

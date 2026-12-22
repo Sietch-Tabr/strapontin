@@ -159,10 +159,7 @@ async function chargerWebhooks() {
     if (rep.ok) {
       evenementsWebhook.value = await lireJson(rep);
     } else {
-      afficherToast(
-        "Impossible de charger les événements webhook.",
-        "erreur",
-      );
+      afficherToast("Impossible de charger les événements webhook.", "erreur");
     }
   } catch (_) {
     afficherToast(
@@ -216,7 +213,11 @@ async function rejouerEvenementWebhook(id) {
   }
 }
 
+// Les tentatives d'un événement refermé ne s'affichent pas sous le suivant.
+let evenementOuvert = null;
+
 async function ouvrirTentatives(eventId) {
+  evenementOuvert = eventId;
   tentatives.value = [];
   chargementTentatives.value = true;
   ouvrirDialogTentativesModal();
@@ -225,7 +226,9 @@ async function ouvrirTentatives(eventId) {
       `/api/admin/webhooks/resend/evenements/${eventId}/tentatives`,
     );
     if (rep.ok) {
-      tentatives.value = await lireJson(rep);
+      const lues = await lireJson(rep);
+      if (evenementOuvert !== eventId) return;
+      tentatives.value = lues;
     } else {
       afficherToast("Impossible de charger les tentatives.", "erreur");
     }

@@ -35,6 +35,7 @@ let suivi = {
   donneesEnCache() {},
   sansDonnees() {},
   injoignable() {},
+  nonAuthentifie() {},
 };
 let appelsLents = 0;
 // Vrai depuis le dernier appel qui n'a obtenu aucune réponse de l'application (réseau coupé, délai
@@ -73,7 +74,9 @@ function poserInjoignable(valeur) {
 }
 
 /// Une réponse a été reçue : l'application répond, sauf si c'est celle d'un proxy qui n'en a plus.
-function signalerReponse(statut) {
+function signalerReponse(statut, url) {
+  if (statut === 401 && !/^\/api\/(session|auth\/)/.test(url))
+    suivi.nonAuthentifie();
   poserInjoignable(STATUTS_INDISPONIBLE.has(statut));
 }
 
@@ -105,15 +108,16 @@ async function fetchAvecDelai(url, init, delaiMs) {
   if (init.signal?.aborted) controleur.abort();
   else init.signal?.addEventListener("abort", relayer, { once: true });
   try {
+    // Le relais reste posé après les en-têtes : l'annulation interrompt aussi la lecture du corps.
     return await fetch(url, { ...init, signal: controleur.signal });
   } catch (erreur) {
+    init.signal?.removeEventListener("abort", relayer);
     if (delaiDepasse) {
       throw new TypeError("Délai d'attente dépassé", { cause: erreur });
     }
     throw erreur;
   } finally {
     clearTimeout(minuterie);
-    init.signal?.removeEventListener("abort", relayer);
   }
 }
 
@@ -159,7 +163,7 @@ export async function appelApi(url, options = {}) {
   if (methode !== "GET") {
     return fetch(url, { ...init, headers: entetes }).then(
       (reponse) => {
-        signalerReponse(reponse.status);
+        signalerReponse(reponse.status, url);
         return reponse;
       },
       (erreur) => {
@@ -191,7 +195,7 @@ export async function appelApi(url, options = {}) {
       { ...init, headers: entetes },
       delai,
     );
-    signalerReponse(reponse.status);
+    signalerReponse(reponse.status, url);
     if (cachable) {
       if (reponse.status === 401) {
         cache.purger();

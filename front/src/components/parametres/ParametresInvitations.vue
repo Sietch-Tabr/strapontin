@@ -152,7 +152,10 @@ async function appeler(url, options, messageSucces, messageReseau) {
     if (rep.ok) {
       afficherToast(messageSucces, "succes");
     } else {
-      afficherToast(corps?.erreur || "Impossible de traiter l'invitation.", "erreur");
+      afficherToast(
+        corps?.erreur || "Impossible de traiter l'invitation.",
+        "erreur",
+      );
     }
     await charger();
     return rep.ok;

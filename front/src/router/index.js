@@ -95,6 +95,7 @@ const routes = [
     component: AdminPage,
     meta: { admin: true, titre: "Administration" },
   },
+  { path: "/:inconnue(.*)*", redirect: "/", meta: { titre: "Accueil" } },
 ];
 
 const router = createRouter({
@@ -122,7 +123,15 @@ router.beforeEach((to) => {
 });
 
 // Le titre de l'onglet suit la page : navigateur, historique et lecteurs d'écran le lisent.
-router.afterEach((to) => {
+router.afterEach((to, from) => {
+  // Au changement de page, le lecteur d'écran et le clavier repartent du contenu.
+  if (from.matched.length && to.path !== from.path) {
+    requestAnimationFrame(() =>
+      document
+        .getElementById("contenu-principal")
+        ?.focus({ preventScroll: true }),
+    );
+  }
   document.title = titreOnglet(to.meta.titre);
 });
 

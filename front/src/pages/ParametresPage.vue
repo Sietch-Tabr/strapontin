@@ -55,7 +55,7 @@
 <script setup>
 defineOptions({ name: "ParametresPage" });
 
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useToasts } from "../composables/useToasts.js";
 import { useEstMobile } from "../composables/useBreakpoint.js";
@@ -112,11 +112,17 @@ function traiterSuccesUrl() {
   }
 }
 
+watch(
+  () => route.hash,
+  (hash) => {
+    ongletActif.value = onglets.some((o) => o.ancre === hash)
+      ? hash
+      : "#preferences";
+  },
+  { immediate: true },
+);
+
 onMounted(() => {
-  const hash = route.hash || "#preferences";
-  ongletActif.value = onglets.some((o) => o.ancre === hash)
-    ? hash
-    : "#preferences";
   traiterSuccesUrl();
 });
 </script>

@@ -207,8 +207,7 @@
     <template v-if="lienInvitation">
       <p class="dialog-corps">
         L'e-mail n'a pas pu être envoyé : transmettez ce lien à
-        <strong>{{ inviteEmail }}</strong>.
-        Il expire après utilisation.
+        <strong>{{ inviteEmail }}</strong>. Il expire après utilisation.
       </p>
       <div class="dialog-lien">
         <input
@@ -287,10 +286,12 @@ function fermer(nom) {
   dialogues[nom].value?.close();
 }
 
-function copierLien() {
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(props.lienInvitation);
+async function copierLien() {
+  try {
+    await navigator.clipboard.writeText(props.lienInvitation);
     afficherToast("Lien copié.", "succes");
+  } catch {
+    afficherToast("Copie impossible : sélectionnez le lien.", "erreur");
   }
 }
 

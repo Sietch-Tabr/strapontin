@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
 import {
   appelApi,
   ENTETE_APPLICATION,
   lireJson,
   MESSAGE_SERVEUR_INDISPONIBLE,
   VALEUR_ENTETE_APPLICATION,
+  brancherSuiviConnexion,
 } from "./api.js";
 
 describe("appelApi", () => {
@@ -68,5 +69,34 @@ describe("lireJson", () => {
     await expect(lireJson(reponse)).resolves.toEqual({
       erreur: "Erreur de base de données.",
     });
+  });
+});
+
+describe("appelApi : annulation et session", () => {
+  it("appelApi_annulationApresLesEnTetes_interromptEncoreLaRequete", async () => {
+    let signal;
+    globalThis.fetch = vi.fn((url, init) => {
+      signal = init.signal;
+      return Promise.resolve(new Response("{}"));
+    });
+    const controleur = new AbortController();
+
+    await appelApi("/api/a", { signal: controleur.signal });
+    controleur.abort();
+
+    expect(signal.aborted).toBe(true);
+  });
+
+  it("appelApi_401HorsSession_leSignale", async () => {
+    const nonAuthentifie = vi.fn();
+    brancherSuiviConnexion({ nonAuthentifie });
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(new Response("{}", { status: 401 })),
+    );
+
+    await appelApi("/api/session");
+    await appelApi("/api/accueil");
+
+    expect(nonAuthentifie).toHaveBeenCalledTimes(1);
   });
 });

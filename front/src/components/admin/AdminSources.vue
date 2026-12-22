@@ -224,6 +224,7 @@
 </template>
 
 <script setup>
+import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminSources" });
 
@@ -274,13 +275,14 @@ async function decider(departement, action) {
       afficherToast("Décision enregistrée.", "succes");
       await chargerCouverture();
     } else {
-      afficherToast(
-        "Impossible d'enregistrer la décision.",
-        "erreur",
-      );
+      afficherToast("Impossible d'enregistrer la décision.", "erreur");
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Impossible d'enregistrer la décision. Vérifiez votre connexion et réessayez.", "erreur");
+    if (e.name !== "AbortError")
+      afficherToast(
+        "Impossible d'enregistrer la décision. Vérifiez votre connexion et réessayez.",
+        "erreur",
+      );
   }
 }
 
@@ -301,6 +303,10 @@ async function charger() {
 }
 
 onMounted(() => {
+  charger();
+  chargerCouverture();
+});
+useRafraichirAuRetour(() => {
   charger();
   chargerCouverture();
 });

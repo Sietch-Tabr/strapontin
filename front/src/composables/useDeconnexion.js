@@ -10,7 +10,10 @@ async function detacherAppareilPush() {
     await appelApi("/api/push", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ endpoint: abonnement.endpoint, deconnexion: true }),
+      body: JSON.stringify({
+        endpoint: abonnement.endpoint,
+        deconnexion: true,
+      }),
     });
     await abonnement.unsubscribe();
     document.cookie = "push_opt_in=; path=/; max-age=0; SameSite=Strict";
@@ -32,12 +35,17 @@ export function useDeconnexion() {
       await detacherAppareilPush();
       // /api/auth/logout, pas /logout : effacement explicite du cookie SESSION plutôt que le filtre
       // de logout par défaut de Spring Security, non testé.
-      await appelApi("/api/auth/logout", { method: "POST" });
+      const rep = await appelApi("/api/auth/logout", { method: "POST" });
+      // 401 : la session n'existe déjà plus. Toute autre erreur la laisse ouverte.
+      if (!rep.ok && rep.status !== 401) throw new Error();
       // Déconnecté : aucune donnée de ce compte ne reste lisible sur l'appareil.
       purgerCacheHorsLigne();
       window.location.href = "/login";
     } catch (_) {
-      afficherToast("Impossible de vous déconnecter. Vérifiez votre connexion et réessayez.", "erreur");
+      afficherToast(
+        "Impossible de vous déconnecter. Vérifiez votre connexion et réessayez.",
+        "erreur",
+      );
     }
   }
 

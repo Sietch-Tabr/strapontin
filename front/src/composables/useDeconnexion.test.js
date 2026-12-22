@@ -29,4 +29,14 @@ describe("useDeconnexion", () => {
     expect(url).toBe("/api/auth/logout");
     expect(options.method).toBe("POST");
   });
+
+  it("deconnecter_erreurServeur_nePartPasVersLaConnexion", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 500 });
+    globalThis.window = { location: { href: "/" } };
+
+    await useDeconnexion().deconnecter();
+
+    expect(globalThis.window.location.href).toBe("/");
+    delete globalThis.window;
+  });
 });

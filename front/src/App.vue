@@ -1,5 +1,10 @@
 <template>
-  <a href="#contenu-principal" class="lien-evitement">Aller au contenu</a>
+  <a
+    href="#contenu-principal"
+    class="lien-evitement"
+    @click.prevent="allerAuContenu"
+    >Aller au contenu</a
+  >
   <template v-if="!estPageAuth">
     <div class="structure-app">
       <SidebarNav
@@ -11,7 +16,7 @@
         :changelog-non-vu="changelogNonVu"
         :est-admin="estAdmin"
       />
-      <main id="contenu-principal" class="contenu-principal">
+      <main id="contenu-principal" class="contenu-principal" tabindex="-1">
         <EcranHorsLigne v-if="etatConnexion.sansDonnees" />
         <template v-else>
           <BanniereIncident />
@@ -41,8 +46,10 @@
     </template>
   </template>
   <template v-else>
-    <BanniereIncident />
-    <RouterView />
+    <main id="contenu-principal" tabindex="-1">
+      <BanniereIncident />
+      <RouterView />
+    </main>
   </template>
 
   <ToastContainer />
@@ -65,6 +72,7 @@
 <script setup>
 import {
   appelApi,
+  brancherSuiviConnexion,
   lireJson,
   purgerCacheHorsLigne,
   serveurJoignable,
@@ -74,6 +82,10 @@ defineOptions({ name: "App" });
 import { ref, computed, watchEffect, watch, onMounted } from "vue";
 
 const miseAJourEnCours = ref(false);
+
+function allerAuContenu() {
+  document.getElementById("contenu-principal")?.focus();
+}
 import { useRoute, useRouter } from "vue-router";
 import SidebarNav from "./components/layout/SidebarNav.vue";
 import BottomNav from "./components/layout/BottomNav.vue";
@@ -103,7 +115,7 @@ useTheme();
 initialiserSuiviConnexion();
 const estMobile = useEstMobile();
 
-const { session, chargerSession } = useSession();
+const { session, chargerSession, verifierSessionExpiree } = useSession();
 const route = useRoute();
 const router = useRouter();
 const { afficherToast, fermerToast } = useToasts();
@@ -212,6 +224,13 @@ watch(estPageAuth, (nouveau, ancien) => {
     verifierOnboarding();
     chargerChangelogNonVu();
   }
+});
+
+brancherSuiviConnexion({
+  async nonAuthentifie() {
+    if (await verifierSessionExpiree())
+      afficherToast("Votre session a expiré. Reconnectez-vous.", "erreur");
+  },
 });
 
 onMounted(async () => {

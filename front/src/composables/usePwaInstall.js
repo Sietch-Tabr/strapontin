@@ -9,13 +9,30 @@ const CLE_INSTALLE = "pwa_install_installe";
 const visible = ref(false);
 let evenementDiffere = null;
 
+// Stockage bloqué : la lecture lève, et ce module est chargé au démarrage de l'application.
+function lireStockage(cle) {
+  try {
+    return localStorage.getItem(cle);
+  } catch {
+    return null;
+  }
+}
+
+function ecrireStockage(cle, valeur) {
+  try {
+    localStorage.setItem(cle, valeur);
+  } catch {
+    // La bannière d'installation est facultative.
+  }
+}
+
 function estDejaInstalle() {
-  return localStorage.getItem(CLE_INSTALLE) === "1";
+  return lireStockage(CLE_INSTALLE) === "1";
 }
 
 function incrementerVisites() {
-  const n = parseInt(localStorage.getItem(CLE_VISITES) || "0", 10) + 1;
-  localStorage.setItem(CLE_VISITES, String(n));
+  const n = parseInt(lireStockage(CLE_VISITES) || "0", 10) + 1;
+  ecrireStockage(CLE_VISITES, String(n));
   return n;
 }
 
@@ -37,7 +54,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
 
 // après une installation réussie, ne plus jamais réafficher la bannière.
 window.addEventListener("appinstalled", () => {
-  localStorage.setItem(CLE_INSTALLE, "1");
+  ecrireStockage(CLE_INSTALLE, "1");
   visible.value = false;
   evenementDiffere = null;
 });

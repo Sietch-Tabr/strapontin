@@ -1,5 +1,3 @@
-const ANNEE_COURANTE = new Date().getFullYear();
-
 const OPTS_COURT = { weekday: "short", day: "numeric", month: "short" };
 const OPTS_COURT_ANNEE = {
   weekday: "short",
@@ -25,7 +23,7 @@ export function formaterDate(dateIso, longue = false) {
     const date = parseDateLocale(dateIso);
     const opts = longue
       ? OPTS_LONG
-      : date.getFullYear() !== ANNEE_COURANTE
+      : date.getFullYear() !== new Date().getFullYear()
         ? OPTS_COURT_ANNEE
         : OPTS_COURT;
     return date.toLocaleDateString("fr-FR", opts);
