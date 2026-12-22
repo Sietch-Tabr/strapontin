@@ -6,7 +6,9 @@ package fr.strapontin.worker.notification;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -104,6 +106,8 @@ class NotificationDigestServiceTest {
     assertDoesNotThrow(() -> service.executerDigest("quotidien"));
 
     verify(configService, atLeastOnce()).lireConfig("RESEND_API_KEY");
+    // Rien n'est parti : la correspondance reste à notifier.
+    verify(jdbc, never()).update(contains("notification_envoyee_le = now()"), anyMap());
   }
 
   @Test
@@ -117,6 +121,8 @@ class NotificationDigestServiceTest {
     assertDoesNotThrow(() -> service.executerDigest("quotidien"));
 
     verify(configService, atLeastOnce()).lireConfig("VAPID_PUBLIC_KEY");
+    // Rien n'est parti : la correspondance reste à notifier.
+    verify(jdbc, never()).update(contains("notification_envoyee_le = now()"), anyMap());
   }
 
   @Test
@@ -212,9 +218,10 @@ class NotificationDigestServiceTest {
     assertTrue(
         payload.contains("Stromae · mardi 15 septembre 2026 · Olympia, Paris · Prévente"),
         "La ligne du concert en prévente doit mentionner Prévente");
-    assertFalse(
-        payload.contains("Aya Nakamura · jeudi 1 octobre 2026 · Accor Arena, Paris · Prévente"),
-        "La ligne du concert déjà en vente ne doit pas mentionner Prévente");
+    assertEquals(
+        1,
+        payload.split("Prévente", -1).length - 1,
+        "Seule la ligne du concert en prévente doit mentionner Prévente");
   }
 
   @Test

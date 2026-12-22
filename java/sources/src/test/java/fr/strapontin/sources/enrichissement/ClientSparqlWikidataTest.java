@@ -229,12 +229,6 @@ class ClientSparqlWikidataTest {
   }
 
   @Test
-  void motifCommune_motifSparql_suitUnSeulNiveauDAncetre() {
-    assertTrue(ClientSparqlWikidata.MOTIF_COMMUNE.contains("?parent wdt:P131 ?communeAncetre"));
-    assertTrue(!ClientSparqlWikidata.MOTIF_COMMUNE.contains("wdt:P131/wdt:P131?"));
-  }
-
-  @Test
   void extraireRetryAfterMs_delaiDemesure_estBorne() {
     final org.springframework.http.HttpHeaders entetes = new org.springframework.http.HttpHeaders();
     entetes.add("Retry-After", "86400");

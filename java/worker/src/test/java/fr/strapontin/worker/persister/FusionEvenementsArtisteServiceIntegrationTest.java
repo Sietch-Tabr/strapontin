@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -743,7 +744,11 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
   void
       fusionnerMemeCreneauDeuxSources_serieDontLaFicheTicketmasterEstPerimee_fusionneChaqueSeance() {
     final UUID tardieu = creerSalle("Salle Jean Tardieu");
-    final String[] dates = {"2027-03-17", "2027-03-18", "2027-03-19", "2027-03-20", "2027-03-21"};
+    // Relatives : la fusion ne voit que les séances à venir.
+    final String[] dates =
+        IntStream.range(30, 35)
+            .mapToObj(jours -> LocalDate.now().plusDays(jours).toString())
+            .toArray(String[]::new);
     for (final String date : dates) {
       final UUID tm = evenementSource(tardieu, "jacques gamblin", "ticketmaster", date);
       jdbc.update(

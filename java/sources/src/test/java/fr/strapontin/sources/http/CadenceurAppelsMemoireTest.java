@@ -27,13 +27,14 @@ class CadenceurAppelsMemoireTest {
 
   @Test
   void attendre_appelsEspacesNaturellement_neBloquePas() throws InterruptedException {
-    final CadenceurAppels cadenceur = new CadenceurAppelsMemoire(50);
+    // Marge large : une pause de la machine ne doit pas passer pour une attente.
+    final CadenceurAppels cadenceur = new CadenceurAppelsMemoire(1000);
     cadenceur.attendre();
-    Thread.sleep(60);
+    Thread.sleep(1100);
     final long debut = System.currentTimeMillis();
     cadenceur.attendre();
     final long ecoule = System.currentTimeMillis() - debut;
-    assertTrue(ecoule < 50, "aucune attente supplémentaire attendue, observé=" + ecoule + "ms");
+    assertTrue(ecoule < 500, "aucune attente supplémentaire attendue, observé=" + ecoule + "ms");
   }
 
   @Test

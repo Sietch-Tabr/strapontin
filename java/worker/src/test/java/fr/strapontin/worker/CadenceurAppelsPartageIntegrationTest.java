@@ -89,16 +89,16 @@ class CadenceurAppelsPartageIntegrationTest extends AbstractWorkerIntegrationTes
   @Test
   void attendre_appelsEspacesNaturellement_neBloquePasAuDelaDuNecessaire()
       throws InterruptedException {
-    final CadenceurAppels cadenceur = new CadenceurAppelsPartage(jdbc, CLE_TEST, 50);
+    final CadenceurAppels cadenceur = new CadenceurAppelsPartage(jdbc, CLE_TEST, 1000);
 
     cadenceur.attendre();
-    Thread.sleep(300);
+    Thread.sleep(1100);
     final long debut = System.currentTimeMillis();
     cadenceur.attendre();
     final long ecoule = System.currentTimeMillis() - debut;
 
     assertTrue(
-        ecoule < 150,
+        ecoule < 500,
         "aucune attente artificielle attendue au-delà du round-trip, observé=" + ecoule + "ms");
   }
 

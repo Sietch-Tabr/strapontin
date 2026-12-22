@@ -29,11 +29,6 @@ class ResolveurNomCanoniqueTest {
   }
 
   @Test
-  void constructeurSansArgument_initialise_sansErreur() {
-    assertDoesNotThrow(() -> new ResolveurNomCanonique());
-  }
-
-  @Test
   void resultatResolution_getters_retournentValeursCorrectes() {
     final var resultat = new ResultatResolution("Daft Punk", SourceResolution.DEEZER);
     assertEquals("Daft Punk", resultat.nom());

@@ -90,6 +90,8 @@ class InstallateurTest {
   }
 
   private boolean preVersion;
+  private boolean brouillon;
+  private boolean updateSansEffet;
 
   private SourceReleases source() {
     return new SourceReleases() {
@@ -104,7 +106,8 @@ class InstallateurTest {
             assets.put(nom, new Asset(nom, URI.create("https://github.com/x/" + nom), 1));
           }
         }
-        return Optional.of(new ReleaseGithub("v" + version, version, false, preVersion, assets));
+        return Optional.of(
+            new ReleaseGithub("v" + version, version, brouillon, preVersion, assets));
       }
 
       @Override
@@ -148,7 +151,7 @@ class InstallateurTest {
         environnementUpdate.putAll(environnement);
       }
       final int code = codes.getOrDefault(script, 0);
-      if (code == 0 && "update.sh".equals(script)) {
+      if (code == 0 && "update.sh".equals(script) && !updateSansEffet) {
         try {
           Files.move(
               jars.resolve("web.jar.new"),
@@ -269,5 +272,47 @@ class InstallateurTest {
     final Installateur installateur = installateur();
     assertThrows(InstallationException.class, () -> installateur.installer(CIBLE));
     assertEquals(Version.analyser("3.1.5"), VersionInstallee.lire(jars.resolve("web.jar")));
+  }
+
+  @Test
+  void installer_brouillon_estRefusee() {
+    brouillon = true;
+    final Installateur installateur = installateur();
+
+    assertThrows(InstallationException.class, () -> installateur.installer(CIBLE));
+
+    assertTrue(scripts.isEmpty());
+  }
+
+  @Test
+  void installer_versionRelueDifferente_leveUneException() {
+    updateSansEffet = true;
+    final Installateur installateur = installateur();
+
+    assertThrows(InstallationException.class, () -> installateur.installer(CIBLE));
+
+    assertEquals(List.of("backup-local.sh", "backup.sh", "update.sh"), scripts);
+  }
+
+  @Test
+  void executer_demandeValide_installeRendZeroEtRapporteLaReussite() throws Exception {
+    final Path demandes = Files.createDirectories(chemins.demandesDir());
+    final Path demande =
+        Files.writeString(
+            demandes.resolve("demande.json"),
+            "{\"version\":\"3.2.0\",\"demandeur\":\"admin\","
+                + "\"horodatage\":\"2026-11-17T10:00:00Z\"}");
+    final List<String> rapports = new ArrayList<>();
+
+    final int code =
+        MiseAJour.executer(
+            chemins,
+            installateur(),
+            etat,
+            (reussie, version, message) -> rapports.add(reussie + "|" + version));
+
+    assertEquals(0, code);
+    assertEquals(List.of("true|3.2.0"), rapports);
+    assertFalse(Files.exists(demande));
   }
 }

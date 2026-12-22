@@ -213,15 +213,6 @@ class DedoublonnerPassesTest {
     assertEquals(1, concertsGardes(concerts).size());
   }
 
-  @Test
-  void dedoublonner_villeNull_neFusionnePasSallesDifferentes() {
-    final var concerts =
-        List.of(
-            concert("Portishead", "2025-05-20", "La Cigale", null, "bandsintown"),
-            concert("Portishead", "2025-05-21", "Olympia", null, "ticketmaster"));
-    assertEquals(2, concertsGardes(concerts).size());
-  }
-
   /**
    * deux concerts du même artiste, même date, même ville, mais aucune ville renseignée
    * (null) et deux salles réellement différentes ne doivent pas fusionner — avant le correctif,

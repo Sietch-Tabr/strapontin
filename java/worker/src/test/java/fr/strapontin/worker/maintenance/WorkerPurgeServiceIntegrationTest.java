@@ -21,6 +21,7 @@ import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -273,5 +274,68 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
         List.of("admin-inactif", "admin-marque"),
         jdbc.queryForList("SELECT id FROM users ORDER BY id", Map.of(), String.class));
     verify(emailCompteService, never()).envoyerRelanceInactivite(anyString(), anyInt());
+  }
+
+  private void creerEvenement(
+      final String nom, final LocalDate date, final int absences, final boolean rattache) {
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm) VALUES ('purge', 'Purge', 'purge')"
+            + " ON CONFLICT DO NOTHING",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO evenements (artiste_norm, date, absences_consecutives, salle_id, updated_at, salle_norm)"
+            + " VALUES (:nom, :date, :absences,"
+            + " CASE WHEN :rattache THEN (SELECT id FROM salles WHERE salle_cle = 'purge') END,"
+            + " now() - interval '400 days', 'purge')",
+        new MapSqlParameterSource()
+            .addValue("nom", nom)
+            .addValue("date", date)
+            .addValue("absences", absences)
+            .addValue("rattache", rattache));
+  }
+
+  private List<String> evenements(final String condition) {
+    return jdbc.queryForList(
+        "SELECT artiste_norm FROM evenements WHERE " + condition + " ORDER BY 1",
+        Map.of(),
+        String.class);
+  }
+
+  @Test
+  void executerPurgerConcerts_seulsLesPassesDepuisPlusDeSeptJoursSontSupprimes() {
+    creerEvenement("vieux", LocalDate.now().minusDays(9), 0, true);
+    creerEvenement("recent", LocalDate.now().minusDays(5), 0, true);
+    creerEvenement("futur", LocalDate.now().plusDays(30), 0, true);
+
+    service.executerPurgerConcerts();
+
+    assertEquals(List.of("futur", "recent"), evenements("true"));
+  }
+
+  @Test
+  void executerPurgerConcertsNonConfirmes_signaleSansSupprimerEtEpargneLesMaintenus() {
+    final LocalDate futur = LocalDate.now().plusDays(30);
+    creerEvenement("absent", futur, 1000, true);
+    creerEvenement("maintenu", futur, 1000, true);
+    creerEvenement("vu", futur, 0, true);
+    jdbc.update(
+        "UPDATE evenements SET maintenu_le = now() WHERE artiste_norm = 'maintenu'", Map.of());
+
+    service.executerPurgerConcertsNonConfirmes();
+
+    assertEquals(List.of("absent"), evenements("suppression_suggeree_le IS NOT NULL"));
+    assertEquals(3, evenements("true").size());
+  }
+
+  @Test
+  void executerPurgerConcertsHorsPortee_seulsLesEvenementsSansSalleNiArtisteSontSignales() {
+    final LocalDate futur = LocalDate.now().plusDays(30);
+    creerEvenement("orphelin", futur, 0, false);
+    creerEvenement("rattache", futur, 0, true);
+
+    service.executerPurgerConcertsHorsPortee();
+
+    assertEquals(List.of("orphelin"), evenements("suppression_suggeree_le IS NOT NULL"));
+    assertEquals(2, evenements("true").size());
   }
 }

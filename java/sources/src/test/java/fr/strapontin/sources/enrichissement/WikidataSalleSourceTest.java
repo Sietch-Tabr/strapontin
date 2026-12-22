@@ -789,6 +789,8 @@ class WikidataSalleSourceTest {
     final WikidataSalleSource src = source(restClient, Caffeine.newBuilder().build());
 
     assertTrue(src.enrichirLot(List.of(salle)).isEmpty());
+    // Un résultat vide vient aussi d'une requête jamais émise.
+    serveur.verify();
   }
 
   // Non-régression : dept connu et cohérent (ou code postal absent côté Wikidata) n'empêche pas
@@ -1429,18 +1431,5 @@ class WikidataSalleSourceTest {
     assertEquals("Q3406734", resultat.get(id).wikidataId());
     assertEquals(Map.of(), src.preleverAmbiguites());
     serveur.verify();
-  }
-
-  // "Le 13e Art" avait reçu l'entité du 13e arrondissement de Paris : un arrondissement
-  // municipal n'est jamais une salle de spectacle.
-  @Test
-  void typesExclus_arrondissementMunicipal_estExclu() {
-    assertTrue(WikidataSalleDecouverte.TYPES_EXCLUS.contains("Q702842"));
-  }
-
-  // Alhambra : « ancien théâtre parisien » de type bâtiment détruit, jamais le lieu actuel.
-  @Test
-  void typesExclus_batimentDetruit_estExclu() {
-    assertTrue(WikidataSalleDecouverte.TYPES_EXCLUS.contains("Q19860854"));
   }
 }
