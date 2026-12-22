@@ -80,8 +80,11 @@ class ComptesSessionsIntegrationTest extends AbstractWebIntegrationTest {
     final HttpClient utilisateur = connecter("cycle.supprime");
     final HttpClient admin = connecter("cycle.admin");
 
-    assertThat(appel(admin, "DELETE", "/api/admin/utilisateurs/" + idSupprime, null).statusCode())
-        .isEqualTo(200);
+    final String adresse = "/api/admin/utilisateurs/" + idSupprime;
+    assertThat(appel(admin, "DELETE", adresse, "{\"motDePasse\":\"faux\"}").statusCode())
+        .isEqualTo(422);
+    final String preuve = "{\"motDePasse\":\"" + MOT_DE_PASSE + "\"}";
+    assertThat(appel(admin, "DELETE", adresse, preuve).statusCode()).isEqualTo(200);
 
     assertThat(appel(utilisateur, "GET", "/api/artistes", null).statusCode()).isEqualTo(401);
   }

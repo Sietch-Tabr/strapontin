@@ -4,8 +4,8 @@
  */
 package fr.strapontin.web.admin;
 
-import fr.strapontin.web.Pagination;
 import fr.strapontin.core.ProduitEventim;
+import fr.strapontin.web.Pagination;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;

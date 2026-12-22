@@ -1,3 +1,4 @@
+import { PREUVE_ADMIN } from "./helpers/admin.js";
 import { test, expect, request as playwrightRequest } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -45,7 +46,9 @@ async function supprimerUtilisateurParEmail(email: string): Promise<void> {
       const { utilisateurs: users, totalPages } = await reps.json();
       const cible = users.find((u: { email: string }) => u.email === email);
       if (cible) {
-        await ctx.delete(`/api/admin/utilisateurs/${cible.id}`);
+        await ctx.delete(`/api/admin/utilisateurs/${cible.id}`, {
+          data: PREUVE_ADMIN,
+        });
         return;
       }
       if (page >= (totalPages ?? 1) - 1) return;

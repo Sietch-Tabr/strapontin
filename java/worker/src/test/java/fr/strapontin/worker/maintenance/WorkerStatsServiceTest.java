@@ -398,7 +398,7 @@ class WorkerStatsServiceTest {
     verify(jdbc, org.mockito.Mockito.atLeastOnce())
         .update(
             org.mockito.ArgumentMatchers.contains("fetch_jobs"),
-            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(params ->
-                "IllegalStateException".equals(params.get("erreur"))));
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
+                params -> "IllegalStateException".equals(params.get("erreur"))));
   }
 }

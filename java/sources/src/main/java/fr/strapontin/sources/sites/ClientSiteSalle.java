@@ -189,8 +189,7 @@ public class ClientSiteSalle {
                   && resp.getHeaders().getLocation() != null) {
                 return new Reponse("", resp.getHeaders().getLocation());
               }
-              return new Reponse(
-                  LectureBornee.texte(resp.getBody(), LectureBornee.MAX_PAGE), null);
+              return new Reponse(LectureBornee.texte(resp.getBody(), LectureBornee.MAX_PAGE), null);
             });
     LOG.debug("site de salle lu : {}", uri);
     return reponse;

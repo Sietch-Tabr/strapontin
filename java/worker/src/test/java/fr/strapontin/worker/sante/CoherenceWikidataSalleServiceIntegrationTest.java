@@ -449,8 +449,6 @@ class CoherenceWikidataSalleServiceIntegrationTest extends AbstractWorkerIntegra
 
     coherence.revaliderTypes();
 
-    assertEquals(
-        48.87,
-        jdbc.queryForObject("SELECT latitude FROM salles", Map.of(), Double.class));
+    assertEquals(48.87, jdbc.queryForObject("SELECT latitude FROM salles", Map.of(), Double.class));
   }
 }

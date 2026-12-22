@@ -6,9 +6,9 @@ package fr.strapontin.sources.enrichissement;
 
 import fr.strapontin.core.CompteurBilanFetch;
 import fr.strapontin.core.JsonExterne;
+import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.sources.http.TypesJson;
-import fr.strapontin.core.Normalisation;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;

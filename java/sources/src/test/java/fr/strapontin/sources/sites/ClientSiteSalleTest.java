@@ -168,8 +168,8 @@ class ClientSiteSalleTest {
         .andRespond(withStatus(HttpStatus.NOT_FOUND));
     serveur
         .expect(requestTo("https://exemple.fr/agenda"))
-        .andRespond(withStatus(HttpStatus.MOVED_PERMANENTLY)
-            .location(java.net.URI.create("/agenda/")));
+        .andRespond(
+            withStatus(HttpStatus.MOVED_PERMANENTLY).location(java.net.URI.create("/agenda/")));
     serveur
         .expect(requestTo("https://exemple.fr/agenda/"))
         .andRespond(withSuccess("ok", MediaType.TEXT_HTML));
@@ -186,8 +186,9 @@ class ClientSiteSalleTest {
         .andRespond(withStatus(HttpStatus.NOT_FOUND));
     serveur
         .expect(requestTo("https://exemple.fr/agenda"))
-        .andRespond(withStatus(HttpStatus.FOUND)
-            .location(java.net.URI.create("https://ailleurs.fr/agenda")));
+        .andRespond(
+            withStatus(HttpStatus.FOUND)
+                .location(java.net.URI.create("https://ailleurs.fr/agenda")));
 
     assertThrows(IllegalStateException.class, () -> client.lire("https://exemple.fr/agenda"));
     serveur.verify();

@@ -107,7 +107,8 @@ public class RecalculerMatchesService {
 
     final String aujourdhui = LocalDate.now().toString();
 
-    final ExecutorService executor = Executors.newFixedThreadPool(RECALCULS_SIMULTANES, Thread.ofVirtual().factory());
+    final ExecutorService executor =
+        Executors.newFixedThreadPool(RECALCULS_SIMULTANES, Thread.ofVirtual().factory());
     try (executor) {
       final List<CompletableFuture<Void>> futures =
           usersARecalculer.stream()

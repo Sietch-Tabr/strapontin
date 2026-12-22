@@ -52,8 +52,7 @@ class ReconciliateurSallesOrphelinesTest {
           final ResultSet rs = mock(ResultSet.class);
           when(rs.getObject("id", UUID.class)).thenReturn(salleId);
           when(rs.getString("nom")).thenReturn(nomCandidat);
-          when(rs.getString("nom_norm"))
-              .thenReturn(Normalisation.normaliserTexte(nomCandidat));
+          when(rs.getString("nom_norm")).thenReturn(Normalisation.normaliserTexte(nomCandidat));
           when(rs.getString("dept_effectif")).thenReturn("31");
           return List.of(mapper.mapRow(rs, 0));
         });

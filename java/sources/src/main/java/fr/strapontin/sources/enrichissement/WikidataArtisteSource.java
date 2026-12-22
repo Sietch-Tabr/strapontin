@@ -202,7 +202,8 @@ public class WikidataArtisteSource
    * entités distinctes en concurrence.
    */
   private Optional<EnrichissementArtiste> decouvrir(final ArtisteAEnrichir artiste) {
-    final List<String> candidats = client.rechercherEntitesNommees(artiste.nom(), NB_CANDIDATS_RECHERCHE);
+    final List<String> candidats =
+        client.rechercherEntitesNommees(artiste.nom(), NB_CANDIDATS_RECHERCHE);
     if (candidats.isEmpty()) {
       LOG.info("Wikidata découverte — aucun candidat nom={}", artiste.nom());
       return Optional.empty();

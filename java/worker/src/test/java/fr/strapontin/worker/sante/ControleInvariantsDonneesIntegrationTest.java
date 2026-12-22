@@ -1144,9 +1144,7 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     assertEquals(
         0,
         jdbc.queryForObject(
-            "SELECT count(*) FROM evenements WHERE statut = 'cancelled'",
-            Map.of(),
-            Integer.class));
+            "SELECT count(*) FROM evenements WHERE statut = 'cancelled'", Map.of(), Integer.class));
   }
 
   @Test

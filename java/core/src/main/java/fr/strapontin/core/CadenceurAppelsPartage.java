@@ -64,7 +64,8 @@ public final class CadenceurAppelsPartage implements CadenceurAppels {
             new DataSourceTransactionManager(
                 Objects.requireNonNull(jdbc.getJdbcTemplate().getDataSource())));
     transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-    return transaction.execute(_ -> jdbc.queryForObject(
+    return transaction.execute(_ ->
+        jdbc.queryForObject(
             """
             UPDATE cadences_appels_externes
             SET prochain_appel_autorise = GREATEST(prochain_appel_autorise, clock_timestamp())

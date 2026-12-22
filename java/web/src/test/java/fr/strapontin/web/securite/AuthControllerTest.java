@@ -53,10 +53,7 @@ class AuthControllerTest {
     sessionsCompte = mock(SessionsCompte.class);
     authController =
         new AuthController(
-            authenticationManager,
-            totpChallengeService,
-            logAdminService,
-            sessionsCompte);
+            authenticationManager, totpChallengeService, logAdminService, sessionsCompte);
   }
 
   // --- verifierTotp ---
@@ -361,7 +358,12 @@ class AuthControllerTest {
                 authController.login(new LoginRequest("alice", "motdepasse12345"), requeteLogin()));
 
     assertEquals(429, erreur.getStatus());
-    verify(logAdminService, times(1)).logAdmin(eq("warn"), eq("auth"), contains(fr.strapontin.core.EmpreinteJournal.empreinteDe("alice")), anyMap());
+    verify(logAdminService, times(1))
+        .logAdmin(
+            eq("warn"),
+            eq("auth"),
+            contains(fr.strapontin.core.EmpreinteJournal.empreinteDe("alice")),
+            anyMap());
     // La tentative verrouillée n'atteint jamais le gestionnaire d'authentification.
     verify(authenticationManager, times(10)).authenticate(any());
   }

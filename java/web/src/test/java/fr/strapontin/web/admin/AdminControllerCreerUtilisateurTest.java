@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import fr.strapontin.web.config.ConfigService;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.securite.UtilisateurDetails;
+import fr.strapontin.web.utilisateur.ReauthentificationCompte;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +45,11 @@ class AdminControllerCreerUtilisateurTest {
     configService = mock(ConfigService.class);
     controller =
         new AdminController(
-            adminService, mock(AdminRevocationService.class), emailService, configService);
+            adminService,
+            mock(AdminRevocationService.class),
+            emailService,
+            configService,
+            mock(ReauthentificationCompte.class));
   }
 
   private static Authentication authPour(final String userId) {

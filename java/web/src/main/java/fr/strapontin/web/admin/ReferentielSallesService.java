@@ -4,9 +4,9 @@
  */
 package fr.strapontin.web.admin;
 
-import fr.strapontin.web.Pagination;
 import fr.strapontin.core.FusionEvenementsSql;
 import fr.strapontin.core.FusionSallesSql;
+import fr.strapontin.web.Pagination;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;

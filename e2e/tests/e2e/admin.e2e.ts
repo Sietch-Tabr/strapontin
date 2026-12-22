@@ -1,3 +1,4 @@
+import { confirmerIdentiteAdmin } from "./helpers/admin.js";
 import { test, expect, request as playwrightRequest } from "@playwright/test";
 import { FICHIER_AUTH_ADMIN, FICHIER_AUTH_USER } from "./global-setup.js";
 import {
@@ -196,6 +197,7 @@ test.describe("Scénario: admin — gestion des utilisateurs", () => {
       page.getByRole("dialog", { name: "Supprimer ce compte ?" }),
     ).toBeVisible({ timeout: 3000 });
     await page.click("button#dialog-supprimer-user-confirmer");
+    await confirmerIdentiteAdmin(page);
 
     await expect(
       page.locator(".user-carte").filter({ hasText: emailTest }),
@@ -302,6 +304,7 @@ test.describe("Scénario: admin — modification utilisateur", () => {
       timeout: 3000,
     });
     await page.click("button#dialog-confirmer-role-ok");
+    await confirmerIdentiteAdmin(page);
     await expect(
       page
         .locator(".user-carte")
@@ -375,6 +378,7 @@ test.describe("Scénario: admin — modification utilisateur", () => {
       timeout: 3000,
     });
     await page.click("button#dialog-confirmer-role-ok");
+    await confirmerIdentiteAdmin(page);
     // Attendre le badge admin avant de recliquer « Modifier » : sinon la fermeture du formulaire de
     // la sauvegarde encore en vol referme l'édition rouverte.
     await expect(

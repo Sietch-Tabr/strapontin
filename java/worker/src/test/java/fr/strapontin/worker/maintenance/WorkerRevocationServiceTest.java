@@ -4,7 +4,6 @@
  */
 package fr.strapontin.worker.maintenance;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -21,7 +20,6 @@ import fr.strapontin.worker.LogsAdminWorker;
 import fr.strapontin.worker.fetch.DeriveVolumeFetchService;
 import fr.strapontin.worker.sante.SuiviChroniciteService;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;

@@ -88,19 +88,18 @@ class VerificationRepositoryIdentifiantIntegrationTest extends AbstractWebIntegr
     final var premiere =
         new org.springframework.transaction.support.TransactionTemplate(transactions);
 
-    premiere.executeWithoutResult(
-        _ -> {
-          repository.lireIdentifiantParTokenHash("empreinte");
-          final var autre =
-              new NamedParameterJdbcTemplate(
-                  new DriverManagerDataSource(
-                      postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()));
-          org.junit.jupiter.api.Assertions.assertThrows(
-              org.springframework.dao.DataAccessException.class,
-              () ->
-                  autre.queryForList(
-                      "SELECT 1 FROM verifications WHERE value = 'empreinte' FOR UPDATE NOWAIT",
-                      Map.of()));
-        });
+    premiere.executeWithoutResult(_ -> {
+      repository.lireIdentifiantParTokenHash("empreinte");
+      final var autre =
+          new NamedParameterJdbcTemplate(
+              new DriverManagerDataSource(
+                  postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()));
+      org.junit.jupiter.api.Assertions.assertThrows(
+          org.springframework.dao.DataAccessException.class,
+          () ->
+              autre.queryForList(
+                  "SELECT 1 FROM verifications WHERE value = 'empreinte' FOR UPDATE NOWAIT",
+                  Map.of()));
+    });
   }
 }

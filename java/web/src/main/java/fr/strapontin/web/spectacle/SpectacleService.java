@@ -4,9 +4,9 @@
  */
 package fr.strapontin.web.spectacle;
 
-import fr.strapontin.web.Pagination;
 import static fr.strapontin.web.concert.FiltreConcertsBuilder.CONCERTS_PAR_PAGE;
 
+import fr.strapontin.web.Pagination;
 import fr.strapontin.web.concert.FiltreConcerts;
 import fr.strapontin.web.concert.FiltreConcertsBuilder;
 import fr.strapontin.web.utilisateur.SuivisUtilisateur;

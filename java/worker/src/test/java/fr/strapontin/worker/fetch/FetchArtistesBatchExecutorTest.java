@@ -213,8 +213,7 @@ class FetchArtistesBatchExecutorTest {
     final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
     final Map<String, Object> ambigu = ligneArtiste("a2");
     ambigu.put("nb_ids_distincts", 2);
-    when(jdbc.queryForList(anyString(), anyMap()))
-        .thenReturn(List.of(ligneArtiste("a1"), ambigu));
+    when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(ligneArtiste("a1"), ambigu));
     final TicketmasterSource tm = mock(TicketmasterSource.class);
     when(tm.fetchArtistesLot(anyList())).thenReturn(List.of());
     final WorkerFetchCommun commun = mock(WorkerFetchCommun.class);

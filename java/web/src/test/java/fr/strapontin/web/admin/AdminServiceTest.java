@@ -112,7 +112,8 @@ class AdminServiceTest {
             modificationService,
             logAdminService,
             verificationRepository);
-    final RequeteModifierUtilisateur requete = new RequeteModifierUtilisateur("Alice", null, null);
+    final RequeteModifierUtilisateur requete =
+        new RequeteModifierUtilisateur("Alice", null, null, null, null);
 
     adminService.modifierUtilisateur("user-1", requete, "admin-1");
 

@@ -89,7 +89,7 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
     insererAdmin("admin1");
     insererAdmin("admin2");
     final RequeteModifierUtilisateur requete =
-        new RequeteModifierUtilisateur("Nouveau Nom", null, "user");
+        new RequeteModifierUtilisateur("Nouveau Nom", null, "user", null, null);
 
     assertThrows(
         ErreurMetier.class, () -> service.modifierUtilisateur("admin2", requete, "admin1"));
@@ -110,7 +110,8 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
   void modifierUtilisateur_seulementRetrogradation_rejetteSansEcrireEnBase() {
     insererAdmin("admin3");
     insererAdmin("admin4");
-    final RequeteModifierUtilisateur requete = new RequeteModifierUtilisateur(null, null, "user");
+    final RequeteModifierUtilisateur requete =
+        new RequeteModifierUtilisateur(null, null, "user", null, null);
 
     assertThrows(
         ErreurMetier.class, () -> service.modifierUtilisateur("admin4", requete, "admin3"));
@@ -164,7 +165,9 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
         Map.of());
 
     service.modifierUtilisateur(
-        "admin8", new RequeteModifierUtilisateur(null, "nouvelle@test.fr", null), "admin7");
+        "admin8",
+        new RequeteModifierUtilisateur(null, "nouvelle@test.fr", null, null, null),
+        "admin7");
 
     assertEquals(
         0L,

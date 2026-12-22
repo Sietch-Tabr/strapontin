@@ -1430,8 +1430,9 @@ class EventimSourceTest {
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
     serveur
         .expect(requestTo(org.hamcrest.Matchers.containsString("/attractions")))
-        .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators
-            .withServerError());
+        .andRespond(
+            org.springframework.test.web.client.response.MockRestResponseCreators
+                .withServerError());
     final EventimSource source = new EventimSource(builder.build());
 
     org.junit.jupiter.api.Assertions.assertThrows(

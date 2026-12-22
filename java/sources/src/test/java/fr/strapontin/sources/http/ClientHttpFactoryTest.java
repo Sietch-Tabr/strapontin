@@ -54,8 +54,7 @@ class ClientHttpFactoryTest {
               + "/";
 
       assertThrows(
-          RestClientException.class,
-          () -> client.get().uri(adresse).retrieve().body(byte[].class));
+          RestClientException.class, () -> client.get().uri(adresse).retrieve().body(byte[].class));
     } finally {
       serveur.stop(0);
     }

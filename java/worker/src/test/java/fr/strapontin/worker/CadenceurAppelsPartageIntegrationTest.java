@@ -123,9 +123,9 @@ class CadenceurAppelsPartageIntegrationTest extends AbstractWorkerIntegrationTes
     new TransactionTemplate(gestionnaire)
         .executeWithoutResult(_ -> {
           cadenceur.attendre();
-          assertDoesNotThrow(
-              () -> CompletableFuture.runAsync(
-                      () -> jdbc.queryForList(
+          assertDoesNotThrow(() ->
+              CompletableFuture.runAsync(() ->
+                      jdbc.queryForList(
                           "SELECT cle FROM cadences_appels_externes WHERE cle = :cle"
                               + " FOR UPDATE NOWAIT",
                           Map.of("cle", CLE_TEST)))

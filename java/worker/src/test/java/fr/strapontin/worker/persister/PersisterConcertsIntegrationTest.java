@@ -2956,7 +2956,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             + " VALUES ('olympia', 'Olympia', 'olympia', 'Paris', '75')",
         Map.of());
     persisterConcerts.persisterConcerts(
-        seuls(List.of(base.heure("20:00").url("https://www.ticketmaster.fr/event/1").construire())));
+        seuls(
+            List.of(base.heure("20:00").url("https://www.ticketmaster.fr/event/1").construire())));
     persisterConcerts.persisterConcerts(
         seuls(
             List.of(
@@ -2967,7 +2968,8 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     assertEquals(
         2L, jdbc.queryForObject("SELECT COUNT(*) FROM observations", Map.of(), Long.class));
     persisterConcerts.persisterConcerts(
-        seuls(List.of(base.heure("14:00").url("https://www.ticketmaster.fr/event/3").construire())));
+        seuls(
+            List.of(base.heure("14:00").url("https://www.ticketmaster.fr/event/3").construire())));
 
     assertEquals(
         0L,

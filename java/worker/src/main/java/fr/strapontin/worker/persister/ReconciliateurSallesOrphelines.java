@@ -124,8 +124,7 @@ class ReconciliateurSallesOrphelines {
    * {@code deptEffectif} incluant déjà le repli sur le département d'un concert
    * déjà rattaché ({@code salles.dept} n'étant écrit qu'à la création).
    */
-  private record CandidatSalleMatching(
-      UUID id, String nom, String nomNorm, String deptEffectif) {}
+  private record CandidatSalleMatching(UUID id, String nom, String nomNorm, String deptEffectif) {}
 
   /**
    * Charge en une seule requête l'ensemble des salles utilisables comme

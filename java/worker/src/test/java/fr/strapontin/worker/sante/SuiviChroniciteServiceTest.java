@@ -123,8 +123,8 @@ class SuiviChroniciteServiceTest {
         });
     final List<Thread> appels =
         java.util.stream.IntStream.range(0, 4)
-            .mapToObj(i ->
-                Thread.ofVirtual().start(() -> service.enregistrerCycle("job" + i, true)))
+            .mapToObj(
+                i -> Thread.ofVirtual().start(() -> service.enregistrerCycle("job" + i, true)))
             .toList();
     for (final Thread appel : appels) {
       appel.join();
