@@ -67,7 +67,7 @@ public class WorkerFetchCommun {
   // Valeur qu'aucune clé de classement ne peut prendre (elle contient « | »).
   private static final String CLASSEMENT_AUCUN = "-";
 
-  // Un fetch par artiste n'interroge aucun site de salle : aucune absence à y constater.
+  // Le fetch par artiste ne lit aucun site de salle : pas d'absence à y constater.
   private static final String SQL_ABSENCES_ARTISTE =
       SQL_ABSENCES_BASE.formatted("artiste_id")
           + " AND EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = evenements.id"
