@@ -94,11 +94,14 @@ final class ControleInvariantsComplementaires {
   private final NamedParameterJdbcTemplate jdbc;
   private final PublicationAnomalies publication;
 
+  private final ControleDatesOrigineReport datesOrigineReport;
+
   /* package-private : instancié par ControleInvariantsDonnees. */
   ControleInvariantsComplementaires(
       final NamedParameterJdbcTemplate jdbc, final SignalementMatchingService signalements) {
     this.jdbc = jdbc;
     this.publication = new PublicationAnomalies(signalements);
+    this.datesOrigineReport = new ControleDatesOrigineReport(jdbc, publication);
   }
 
   /**
@@ -106,7 +109,8 @@ final class ControleInvariantsComplementaires {
    */
   /* package-private : appelé par ControleInvariantsDonnees. */
   int verifier() {
-    return publication.publier("hommage_rattache_artiste", EVENEMENT, hommagesRattachesAUnArtiste())
+    return datesOrigineReport.verifier()
+        + publication.publier("hommage_rattache_artiste", EVENEMENT, hommagesRattachesAUnArtiste())
         + publication.publier("annulation_une_billetterie", EVENEMENT, annulationsUneBilletterie())
         + publication.publier("secret_totp_non_chiffre", "utilisateur", secretsTotpNonChiffres())
         + publication.publier("envois_push_en_panne", TYPE_ENTITE_GLOBAL, envoisPushEnPanne())

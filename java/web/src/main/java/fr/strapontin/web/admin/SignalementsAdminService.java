@@ -77,6 +77,7 @@ public class SignalementsAdminService {
   private static final List<String> TYPES_CONCERT_A_SUPPRIMER =
       List.of(
           "date_festival_ecartee",
+          "date_origine_report",
           "concert_double_salles_distinctes",
           "plateau_identique_jours_voisins");
 

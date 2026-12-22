@@ -99,7 +99,6 @@ public class ReconciliationNocturneService {
     final int sallesOrphelinesResolues = reconciliateurSalles.retenterSallesOrphelines();
     // Avant la fusion par clé forte : une fiche périmée sur la mauvaise salle
     // la fausserait.
-    final int fichesOrigineReportMarquees = fusions.marquerFichesDOrigineDesReports();
     final int fichesPerimeesFusionnees = fusions.fusionnerFichesPerimeesEtSeances();
     final int sallesFusionnees =
         fusionSallesClePortee.fusionnerMemesLieux(controleIntegrite.pairesMemeLieuFortes())
@@ -124,7 +123,6 @@ public class ReconciliationNocturneService {
         sallesOrphelinesResolues,
         sallesFusionnees,
         evenementsFusionnes + fusions.fusionnerMemeCreneauDeuxSources(),
-        fichesOrigineReportMarquees,
         positionsRealignees,
         contaminationsSignalees,
         doublonsSignales,
