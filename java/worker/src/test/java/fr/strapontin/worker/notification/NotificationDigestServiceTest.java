@@ -860,4 +860,28 @@ class NotificationDigestServiceTest {
     assertEquals("", CompositionMessage.etiquetteStatut("onsale"));
     assertEquals("", CompositionMessage.etiquetteStatut(null));
   }
+
+  @Test
+  void construirePayloadPush_beaucoupDeConcerts_resteSousLaTailleAdmise() throws Exception {
+    final var concerts =
+        java.util.stream.IntStream.range(0, 200)
+            .mapToObj(i ->
+                new NotificationDigestService.ConcertNotif(
+                    "Artiste numéro " + i,
+                    "2026-09-15",
+                    "Salle des fêtes municipale",
+                    "Paris",
+                    null,
+                    UUID.randomUUID().toString(),
+                    "artiste " + i,
+                    "ARTISTE",
+                    null,
+                    false))
+            .toList();
+
+    final String payload = invoquerPayloadPush(concerts, "https://strapontin.exemple.fr");
+
+    assertTrue(payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length < 3000, payload);
+    assertTrue(payload.contains("et 190 autres"), payload);
+  }
 }

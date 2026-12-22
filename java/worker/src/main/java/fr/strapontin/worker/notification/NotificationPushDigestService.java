@@ -32,6 +32,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
  */
 class NotificationPushDigestService {
 
+  // Le service push refuse une charge de plus de 4 Ko : au-delà, les lignes sont comptées.
+  private static final int LIGNES_PUSH_MAX = 10;
+
   private static final String SEP = " · ";
   private static final Logger LOG = LoggerFactory.getLogger(NotificationPushDigestService.class);
   private static final int NB_CONCERTS_SINGULIER = 1;
@@ -191,6 +194,13 @@ class NotificationPushDigestService {
         JOIN concerts c ON c.id = um.concert_id
         JOIN evenements ev ON ev.id = c.id
         LEFT JOIN artistes a ON a.id = c.artiste_id
+        JOIN user_config uc ON uc.user_id = um.user_id
+        LEFT JOIN user_matches m ON m.user_id = um.user_id AND m.concert_id = um.concert_id
+        WHERE uc.frequence_notifications <> CAST('jamais' AS frequence_notif)
+          AND m.masque_le IS NULL
+          AND ev.date >= CURRENT_DATE
+          AND (um.source = 'ARTISTE' AND uc.notif_artistes_push
+               OR um.source = 'SALLE' AND uc.notif_salles_push)
         ORDER BY um.user_id, c.date
         """
             .formatted(
@@ -319,7 +329,8 @@ class NotificationPushDigestService {
       final List<NotificationDigestService.ConcertNotif> concerts) {
     final StringBuilder corps = new StringBuilder();
     String artistePrecedent = null;
-    for (final NotificationDigestService.ConcertNotif c : concerts) {
+    for (final NotificationDigestService.ConcertNotif c :
+        concerts.subList(0, Math.min(concerts.size(), LIGNES_PUSH_MAX))) {
       if (artistePrecedent != null && !artistePrecedent.equals(c.artisteNorm())) {
         corps.append('\n');
       }
@@ -334,6 +345,9 @@ class NotificationPushDigestService {
           .append(CompositionMessage.lieu(c, ", "))
           .append(avecSeparateur(CompositionMessage.etiquette(c), SEP, ""));
       artistePrecedent = c.artisteNorm();
+    }
+    if (concerts.size() > LIGNES_PUSH_MAX) {
+      corps.append("\n\net ").append(concerts.size() - LIGNES_PUSH_MAX).append(" autres");
     }
     return corps.toString();
   }

@@ -142,7 +142,8 @@ public class NotificationDigestService {
    */
   // Tâche planifiée : l'erreur est journalisée, le cycle continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void executerDigest(final String frequence) {
+  // Plusieurs jobs l'appellent : sans exclusion, deux envois partent avant le marquage.
+  public synchronized void executerDigest(final String frequence) {
     LOG.info("notifier:digest démarré frequence={}", frequence);
     final long debut = System.currentTimeMillis();
     int nbUtilisateurs = 0;
@@ -179,7 +180,7 @@ public class NotificationDigestService {
    * Envoie à 7 h les push retenus pendant la plage silencieuse (22 h à 7 h,
    * heure de Paris).
    */
-  public void envoyerPushDifferes() {
+  public synchronized void envoyerPushDifferes() {
     final int utilisateurs = pushDigestService.envoyerDifferes();
     pushDigestService.remonterBilanPush();
     LOG.info("notifier:digest — push retenus envoyés, utilisateurs={}", utilisateurs);
@@ -258,8 +259,19 @@ public class NotificationDigestService {
             ? concertsDuCanal(concerts, config.notifArtistesPush(), config.notifSallesPush())
             : List.of();
     final boolean emailOk = emailDigestService.envoyerEmail(userId, email, concertsEmail, config);
-    final boolean pushOk = pushDigestService.envoyerPush(userId, concertsPush);
+    final boolean pushOk = envoyerPushSansEchec(userId, concertsPush);
     return new ResultatDigest(emailOk, pushOk, concertsEmail, concertsPush);
+  }
+
+  // L'email est peut-être parti : une panne du push ne doit pas le faire renvoyer.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  private boolean envoyerPushSansEchec(final String userId, final List<ConcertNotif> concerts) {
+    try {
+      return pushDigestService.envoyerPush(userId, concerts);
+    } catch (Exception e) {
+      LOG.error("notifier:digest push en échec pour user={} : {}", userId, e.getMessage());
+      return false;
+    }
   }
 
   private static List<ConcertNotif> concertsDuCanal(

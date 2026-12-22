@@ -258,4 +258,20 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
             Map.of(),
             String.class));
   }
+
+  @Test
+  void executerGererComptesInactifs_administrateur_nEstNiRelanceNiSupprime() {
+    creerCompte("admin-inactif", ilYA(210), false);
+    creerCompte("admin-marque", ilYA(210), false);
+    jdbc.update("UPDATE users SET role = 'admin'", Map.of());
+    jdbc.update(
+        "UPDATE users SET purge_le = now() - interval '1 day' WHERE id = 'admin-marque'", Map.of());
+
+    service.executerGererComptesInactifs();
+
+    assertEquals(
+        List.of("admin-inactif", "admin-marque"),
+        jdbc.queryForList("SELECT id FROM users ORDER BY id", Map.of(), String.class));
+    verify(emailCompteService, never()).envoyerRelanceInactivite(anyString(), anyInt());
+  }
 }

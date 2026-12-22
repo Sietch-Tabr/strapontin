@@ -40,6 +40,7 @@ class MatchesNonNotifiesLoader {
       JOIN user_config uc ON uc.user_id = um.user_id
       WHERE um.notification_envoyee_le IS NULL
         AND um.masque_le  IS NULL
+        AND ev.date >= CURRENT_DATE
         AND uc.frequence_notifications = CAST(:frequence AS frequence_notif)
         AND (
           ((uc.notif_artistes = true OR uc.notif_artistes_push = true) AND %2$s)

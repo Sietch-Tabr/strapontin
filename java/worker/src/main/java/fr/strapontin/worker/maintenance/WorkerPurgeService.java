@@ -316,7 +316,7 @@ public class WorkerPurgeService {
           final List<Map<String, Object>> aRelancer =
               jdbc.queryForList(
                   "SELECT id, email FROM users WHERE purge_le IS NULL"
-                      + " AND must_change_credentials = false"
+                      + " AND must_change_credentials = false AND role <> 'admin'"
                       + " AND derniere_connexion_le < now() - make_interval(months => :seuilMois)",
                   Map.of("seuilMois", SEUIL_MOIS_INACTIVITE));
           int relances = 0;
@@ -336,7 +336,9 @@ public class WorkerPurgeService {
           }
           final int supprimes =
               jdbc.update(
-                  "DELETE FROM users WHERE purge_le IS NOT NULL AND purge_le < now()", Map.of());
+                  "DELETE FROM users WHERE purge_le IS NOT NULL AND purge_le < now()"
+                      + " AND role <> 'admin'",
+                  Map.of());
           LOG.info("gerer:comptes-inactifs terminé relances={} supprimes={}", relances, supprimes);
           signalerComptesTouches(relances, supprimes);
           signalerRelancesNonParties(enEchec);

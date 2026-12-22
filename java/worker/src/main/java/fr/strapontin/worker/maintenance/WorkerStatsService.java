@@ -240,7 +240,7 @@ public class WorkerStatsService {
           typeJob,
           System.currentTimeMillis() - debut,
           new ResultatPersistance(0, 0),
-          e.getMessage());
+          Objects.toString(e.getMessage(), e.getClass().getSimpleName()));
     }
   }
 
@@ -316,7 +316,7 @@ public class WorkerStatsService {
           typeJob,
           System.currentTimeMillis() - debut,
           new ResultatPersistance(0, 0),
-          e.getMessage(),
+          Objects.toString(e.getMessage(), e.getClass().getSimpleName()),
           retryCible);
     }
   }

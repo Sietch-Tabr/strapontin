@@ -60,7 +60,8 @@ public class SuiviChroniciteService {
    * @param cycleEnEchec true si ce cycle a rencontré au moins une erreur
    * @return cycles consécutifs en échec après cet enregistrement (0 si propre)
    */
-  public int enregistrerCycle(final String cle, final boolean cycleEnEchec) {
+  // Lecture puis écriture d'un même document, depuis des jobs concurrents.
+  public synchronized int enregistrerCycle(final String cle, final boolean cycleEnEchec) {
     final Map<String, Integer> streaks = lireStreaks();
     if (!cycleEnEchec) {
       if (streaks.remove(cle) != null) {

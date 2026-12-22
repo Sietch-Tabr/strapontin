@@ -66,6 +66,7 @@ class PushDifferesIntegrationTest extends AbstractWorkerIntegrationTest {
     jdbc.update(
         "INSERT INTO users (id, username, email) VALUES ('u-nuit', 'u-nuit', 'n@test.fr')",
         Map.of());
+    preferences("quotidien", true);
     configService = mock(ConfigServiceWorker.class);
     when(configService.lireConfig("VAPID_PUBLIC_KEY")).thenReturn(Optional.of("pub"));
     when(configService.lireConfig("VAPID_PRIVATE_KEY")).thenReturn(Optional.of("priv"));
@@ -243,5 +244,40 @@ class PushDifferesIntegrationTest extends AbstractWorkerIntegrationTest {
     assertTrue(charge.getValue().contains("1 annulation et 1 nouveau concert"));
     assertTrue(
         charge.getValue().indexOf("Autre Groupe") < charge.getValue().indexOf("Groupe Nuit"));
+  }
+
+  private void preferences(final String frequence, final boolean push) {
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_artistes_push)"
+            + " VALUES ('u-nuit', CAST(:frequence AS frequence_notif), :push)"
+            + " ON CONFLICT (user_id) DO UPDATE SET frequence_notifications ="
+            + " EXCLUDED.frequence_notifications, notif_artistes_push ="
+            + " EXCLUDED.notif_artistes_push",
+        Map.of("frequence", frequence, "push", push));
+  }
+
+  @Test
+  void envoyerDifferes_pushCoupeDepuisLaRetenue_nEnvoieRien() throws Exception {
+    abonner();
+    service(NUIT).envoyerPush("u-nuit", List.of(concert));
+    preferences("jamais", false);
+
+    service(SEPT_HEURES).envoyerDifferes();
+
+    verify(pushService, never()).envoyer(any(), any(), any(), any());
+  }
+
+  @Test
+  void envoyerDifferes_concertMasqueDepuisLaRetenue_nEnvoieRien() throws Exception {
+    abonner();
+    service(NUIT).envoyerPush("u-nuit", List.of(concert));
+    jdbc.update(
+        "INSERT INTO user_matches (user_id, concert_id, masque_le)"
+            + " VALUES ('u-nuit', CAST(:id AS uuid), now())",
+        Map.of("id", concert.concertId()));
+
+    service(SEPT_HEURES).envoyerDifferes();
+
+    verify(pushService, never()).envoyer(any(), any(), any(), any());
   }
 }

@@ -34,6 +34,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class RecalculerMatchesService {
 
+  // Chaque recalcul tient une connexion : le reste du pool reste disponible.
+  private static final int RECALCULS_SIMULTANES = 4;
+
   private static final Logger LOG = LoggerFactory.getLogger(RecalculerMatchesService.class);
   private static final String CLE_USER_ID = "userId";
 
@@ -104,7 +107,7 @@ public class RecalculerMatchesService {
 
     final String aujourdhui = LocalDate.now().toString();
 
-    final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    final ExecutorService executor = Executors.newFixedThreadPool(RECALCULS_SIMULTANES, Thread.ofVirtual().factory());
     try (executor) {
       final List<CompletableFuture<Void>> futures =
           usersARecalculer.stream()
