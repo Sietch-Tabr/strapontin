@@ -14,22 +14,26 @@ when_to_use: >
 
 L'opération écrase la base du dev : la confirmer avec l'utilisateur avant l'étape 3. Accès aux conteneurs : `.claude/scripts/acces.local.sh` (voir `acces.exemple.sh`), noté `acces` ci-dessous.
 
+**Le dump de prod ne reste nulle part** : que la procédure aboutisse ou s'arrête, terminer par
+`acces dev exec "rm -f /tmp/strapontin_prod.dump /tmp/app_config_dev.sql"` et vérifier que
+`/tmp/strapontin_prod.dump` n'existe plus sur la prod.
+
 ## 1. Préparer
 
 - Démarrer le dev s'il est arrêté : `acces hote exec "pct start 114"`.
 - Sauvegarder la configuration du dev, chiffrée avec son propre `APP_CONFIG_SECRET` :
   ```bash
-  acces dev exec "su postgres -c 'pg_dump -d strapontin --data-only -t app_config' > /tmp/app_config_dev.sql && chmod 644 /tmp/app_config_dev.sql"
+  acces dev exec "umask 077 && su postgres -c 'pg_dump -d strapontin --data-only -t app_config' > /tmp/app_config_dev.sql && chown postgres /tmp/app_config_dev.sql"
   ```
   Fichiers dans `/tmp` et non `/root` : l'utilisateur `postgres` ne peut pas lire `/root` (`pg_restore` et `\i` échouent, après le `dropdb`).
 
 ## 2. Copier la base de prod
 
 ```bash
-acces prod exec "su postgres -c 'pg_dump -Fc -d strapontin -f /tmp/strapontin_prod.dump'"
+acces prod exec "su postgres -c 'umask 077 && pg_dump -Fc -d strapontin -f /tmp/strapontin_prod.dump'"
 acces prod copier /tmp/strapontin_prod.dump dev /tmp/strapontin_prod.dump
 acces prod exec "rm -f /tmp/strapontin_prod.dump"
-acces dev exec "chmod 644 /tmp/strapontin_prod.dump"
+acces dev exec "chmod 600 /tmp/strapontin_prod.dump && chown postgres /tmp/strapontin_prod.dump"
 ```
 
 ## 3. Restaurer sur le dev (après confirmation)

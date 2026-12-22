@@ -25,6 +25,7 @@ tour_complet_le à la date du jour.
 import argparse
 import json
 import subprocess
+import tempfile
 import sys
 from datetime import date
 from pathlib import Path
@@ -73,8 +74,12 @@ def executer_lot(nom: str, curseur: str, lot: int) -> str:
     gabarit = sql_local.read_text()
     requete = gabarit.replace("__CURSEUR__", curseur).replace("__LOT__", str(lot))
 
-    fichier_tmp = Path(f"/tmp/rotation_{nom}_local.sql")
-    fichier_tmp.write_text(requete)
+    # Nom imprévisible : ce fichier est exécuté sur la production.
+    with tempfile.NamedTemporaryFile(
+        "w", prefix=f"rotation_{nom}_", suffix=".sql", delete=False
+    ) as temporaire:
+        temporaire.write(requete)
+    fichier_tmp = Path(temporaire.name)
     if not ACCES.is_file():
         raise SystemExit(f"accès non configuré : {ACCES} introuvable (voir acces.exemple.sh)")
     push_et_exec = run([str(ACCES), "prod", "sql-lecture", str(fichier_tmp)])

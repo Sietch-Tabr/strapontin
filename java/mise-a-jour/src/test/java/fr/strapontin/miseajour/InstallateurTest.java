@@ -89,6 +89,8 @@ class InstallateurTest {
         .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(contenu));
   }
 
+  private boolean preVersion;
+
   private SourceReleases source() {
     return new SourceReleases() {
       @Override
@@ -102,7 +104,7 @@ class InstallateurTest {
             assets.put(nom, new Asset(nom, URI.create("https://github.com/x/" + nom), 1));
           }
         }
-        return Optional.of(new ReleaseGithub("v" + version, version, false, false, assets));
+        return Optional.of(new ReleaseGithub("v" + version, version, false, preVersion, assets));
       }
 
       @Override
@@ -196,6 +198,19 @@ class InstallateurTest {
     assertThrows(InstallationException.class, () -> installateur.installer(actuelle));
     assertTrue(scripts.isEmpty());
     assertTrue(verifies.isEmpty());
+  }
+
+  // Sans profil dev, une demande déposée par le web ne doit pas installer une pré-version.
+  @Test
+  void installer_preVersionHorsDuDev_estRefusee() {
+    preVersion = true;
+    final Installateur installateur = installateur();
+
+    final InstallationException refus =
+        assertThrows(InstallationException.class, () -> installateur.installer(CIBLE));
+
+    assertTrue(refus.getMessage().contains("pré-version"), refus.getMessage());
+    assertTrue(scripts.isEmpty());
   }
 
   @Test

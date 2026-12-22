@@ -26,7 +26,7 @@ case "${1:-}" in
     ;;
   local)
     generer_inventaire
-    docker run --rm -v "$RACINE":/src --entrypoint /osv-scanner "$IMAGE_SCANNER" \
+    docker run --rm -v "$RACINE":/src:ro --entrypoint /osv-scanner "$IMAGE_SCANNER" \
       scan source --config=/src/osv-scanner.toml \
       -L /src/java/target/bom.json -L /src/front/package-lock.json -L /src/e2e/package-lock.json
     ;;

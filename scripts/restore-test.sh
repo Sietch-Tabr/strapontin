@@ -26,6 +26,17 @@ WAIT_DEMARRAGE="${WAIT_DEMARRAGE:-60}"
 WAIT_RESTORE="${WAIT_RESTORE:-30}"
 VZDUMP_ARCHIVE=""
 
+# Ce script détruit LXC_TEMP_ID : jamais la prod, ni un conteneur qu'il n'a pas créé.
+if [ "$LXC_TEMP_ID" = "$LXC_PROD_ID" ]; then
+    echo "[restore-test] ERREUR : LXC_TEMP_ID désigne la prod (${LXC_PROD_ID})" >&2
+    exit 1
+fi
+if pct status "${LXC_TEMP_ID}" >/dev/null 2>&1 \
+    && ! pct config "${LXC_TEMP_ID}" | grep -qx 'hostname: strapontin-restore-test'; then
+    echo "[restore-test] ERREUR : le conteneur ${LXC_TEMP_ID} existe et n'est pas un essai de restauration" >&2
+    exit 1
+fi
+
 cleanup() {
     echo "[restore-test] Nettoyage LXC temporaire ${LXC_TEMP_ID}..."
     pct set "${LXC_TEMP_ID}" --protection 0 2>/dev/null || true

@@ -22,6 +22,20 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 PrivateTmp=yes
 ProtectHome=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LockPersonality=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+PrivateDevices=yes
+SystemCallArchitectures=native
 # Dépose les demandes de mise à jour de l'administration (le module de mise à jour, root, les traite).
 ReadWritePaths=-/var/opt/strapontin/demandes
 

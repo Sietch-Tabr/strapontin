@@ -18,6 +18,12 @@ DOSSIER_SAUVEGARDE="${DOSSIER_SAUVEGARDE:-/var/lib/vz/dump}"
 
 echo "=== Mise à jour système LXC $VMID ==="
 
+# Une mise à jour, une restauration ou une rotation en cours tient le verrou du conteneur.
+if pct exec "$VMID" -- test -d /var/opt/strapontin/verrou; then
+    echo "ERREUR : une opération d'exploitation est en cours sur le LXC $VMID" >&2
+    exit 1
+fi
+
 # 1. Sauvegarde Proxmox avant toute modification (les deux plus récentes sont conservées)
 echo "[1/4] Sauvegarde vzdump..."
 vzdump "$VMID" --mode snapshot --storage "$STOCKAGE_SAUVEGARDE" --compress zstd \
@@ -26,13 +32,18 @@ ARCHIVE="$(ls -t "$DOSSIER_SAUVEGARDE"/vzdump-lxc-"$VMID"-*.tar.zst | head -1)"
 echo "  Archive : $ARCHIVE"
 RETOUR_ARRIERE="pct set $VMID --protection 0; pct stop $VMID; pct restore $VMID $ARCHIVE --force"
 
-# 2. apt update + upgrade (hors paquets blacklistés dans 50unattended-upgrades)
+# 2. apt update + upgrade. La liste noire d'unattended-upgrades ne s'applique pas à apt-get :
+# PostgreSQL et Java sont retenus le temps de la mise à jour.
 echo "[2/4] apt update + upgrade..."
-pct exec "$VMID" -- bash -c "
-    DEBIAN_FRONTEND=noninteractive apt-get update -qq
-    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
-    DEBIAN_FRONTEND=noninteractive apt-get autoremove -y --purge
-"
+pct exec "$VMID" -- bash -s <<'MAJ'
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq || exit 1
+retenus="$(dpkg-query -W -f='${db:Status-Status} ${Package}\n' 'postgresql-*' 'temurin-*' 2>/dev/null \
+    | awk '$1 == "installed" { print $2 }' | grep -vxF "$(apt-mark showhold)")"
+[ -z "$retenus" ] || apt-mark hold $retenus > /dev/null || exit 1
+trap '[ -z "$retenus" ] || apt-mark unhold $retenus > /dev/null' EXIT
+apt-get upgrade -y && apt-get autoremove -y --purge
+MAJ
 
 # 3. Vérifier que les services sont toujours actifs
 echo "[3/4] Vérification des services..."

@@ -42,7 +42,11 @@ Contrôle final après `update.sh` : `sha256sum` de `web.jar`, `worker.jar`, `mi
 
 ```bash
 ssh "$HOST" bash /opt/strapontin/exploitation/backup-local.sh
-ssh "$HOST" /opt/strapontin/exploitation/backup.sh || echo "sauvegarde NAS ignorée (NAS non monté)"
+if ssh "$HOST" mountpoint -q /mnt/backup; then
+  ssh "$HOST" /opt/strapontin/exploitation/backup.sh   # un échec arrête le déploiement
+else
+  echo "sauvegarde NAS ignorée (NAS non monté)"
+fi
 ```
 
 Sur le dev : sauvegarde locale seulement, jamais de sauvegarde NAS.
