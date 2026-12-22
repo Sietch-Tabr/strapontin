@@ -20,15 +20,15 @@ import java.util.regex.Pattern;
  */
 public final class CorrespondanceSalle {
 
+  private static final Pattern SUFFIXE_ARRONDISSEMENT =
+      Pattern.compile("\\s+(paris|lyon|marseille)\\s+\\d{1,2}$");
+
   /**
    * Seuils Levenshtein ≥ 0.75 + containment ratio court/long ≥ 0.5. 0.75 évite
    * les faux positifs entre villes ("zenith bordeaux"/"zenith caen" sim=0.61 →
    * false) tout en couvrant les variantes légitimes ("l olympia"/"olympia"
    * sim=0.78 → true).
    */
-  private static final Pattern SUFFIXE_ARRONDISSEMENT =
-      Pattern.compile("\\s+(paris|lyon|marseille)\\s+\\d{1,2}$");
-
   private static final double SEUIL_SIMILARITE_SALLE = 0.75;
   private static final Pattern MENTION_CEDEX = Pattern.compile("\\s+cedex$");
 

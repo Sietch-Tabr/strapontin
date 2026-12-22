@@ -33,9 +33,6 @@ public final class Dedoublonner {
   private static final String SANS_HEURE = "SANS_HEURE";
 
   /**
-   * Tolérance sous laquelle deux heures distinctes restent compatibles pour la
-   * fusion, très en dessous de tout écart matinée/soirée réel (toujours de
-   * l'ordre de l'heure).
    * Taille d'un groupe ne contenant aucun doublon potentiel (rien à
    * rapprocher).
    */

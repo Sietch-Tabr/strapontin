@@ -33,7 +33,7 @@ public class NominatimSalleSource implements SourceEnrichissementSalle, SourceAv
 
   private static final Logger LOG = LoggerFactory.getLogger(NominatimSalleSource.class);
 
-  // Rayon d'un même lieu à la résolution des salles par position.
+  // Un nom qualifié se cherche aussi sans ce qui suit le séparateur.
   private static final Pattern SEPARATEUR_NOM = Pattern.compile("\\s[-–(]\\s?");
 
   private final ClientNominatim client;
