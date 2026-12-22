@@ -16,6 +16,7 @@ export const versionsChangelog = [
           "Le nom d'un artiste n'est plus remplacé par le titre de son spectacle quand deux billetteries publient la même séance.",
           "Les concerts masqués ou déjà notifiés le restent quand deux fiches d'une même salle ou d'un même artiste sont regroupées.",
           "Les concerts donnés dans une salle d'un complexe que vous suivez sont maintenant notifiés.",
+          "Une salle renommée par la billetterie est mieux retrouvée dans les quartiers très chargés, à Paris notamment.",
         ],
       },
       {

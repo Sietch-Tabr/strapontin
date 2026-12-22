@@ -96,51 +96,67 @@ final class EventimLieuxFetcher {
   /* package-private : appelé par LieuxEventim (même package). */
   List<ConcertBrut> fetchLieu(final String libelle) {
     final LocalDate fin = LocalDate.now(horloge).plusMonths(MOIS_HORIZON_SALLE);
-    final ResultatRegion resultat =
-        parcourirFenetres(
-            debut -> requete(debut, fin).queryParam("venue_names", libelle), fin, Set.of());
-    // Même borne que la requête : un fetch à cheval sur minuit reste complet.
-    if (resultat.horizon() == null || resultat.horizon().isBefore(fin.minusDays(1))) {
-      throw new ReponseIncompleteException(
-          "Eventim lieu=" + libelle + " : couverture tronquée au " + resultat.horizon(),
-          resultat.concerts(),
-          resultat.horizon());
-    }
+    final ResultatRegion resultat = parcourirLieu(libelle, fin);
+    exigerComplet("Eventim lieu=" + libelle, resultat.concerts(), resultat.horizon(), fin);
     return resultat.concerts();
   }
 
+  private ResultatRegion parcourirLieu(final String libelle, final LocalDate fin) {
+    return parcourirFenetres(
+        debut -> requete(debut, fin).queryParam("venue_names", libelle), fin, Set.of());
+  }
+
+  // Même borne que la requête : un fetch à cheval sur minuit reste complet.
+  private static void exigerComplet(
+      final String requete,
+      final List<ConcertBrut> recus,
+      final LocalDate horizon,
+      final LocalDate fin) {
+    if (horizon == null || horizon.isBefore(fin.minusDays(1))) {
+      throw new ReponseIncompleteException(
+          requete + " : couverture tronquée au " + horizon, recus, horizon);
+    }
+  }
+
   /**
-   * Concerts d'un lieu retrouvés par son code postal : repli d'un libellé
-   * stocké que l'API ne reconnaît plus (accents ou casse écrits autrement).
+   * Repli d'un libellé stocké que l'API ne reconnaît plus : la liste des lieux
+   * du code postal donne le libellé actuel.
    * @param codePostal code postal du lieu
    * @param identifiantSalle identifiant préfixé du lieu
-   * @return concerts du code postal rattachés à ce lieu
+   * @return concerts du lieu, vide s'il n'est plus publié
    * @throws ReponseIncompleteException si la couverture est tronquée
    */
   /* package-private : appelé par LieuxEventim (même package). */
   List<ConcertBrut> fetchLieuParCodePostal(final String codePostal, final String identifiantSalle) {
-    final LocalDate fin = LocalDate.now(horloge).plusMonths(MOIS_HORIZON_SALLE);
-    final ResultatRegion resultat =
-        parcourirFenetres(
-            debut ->
-                requete(debut, fin)
-                    .queryParam("postal_code", codePostal)
-                    .queryParam(PARAM_TOP, TOP),
-            fin,
-            Set.of());
-    // Les concerts des autres lieux du code postal ne sont jamais rattachés à
-    // celui-ci, même quand la réponse est tronquée.
-    final List<ConcertBrut> duLieu =
-        resultat.concerts().stream()
-            .filter(c -> identifiantSalle.equals(c.salleSourceId()))
-            .toList();
-    if (resultat.horizon() == null || resultat.horizon().isBefore(fin.minusDays(1))) {
+    final LocalDate aujourdHui = LocalDate.now(horloge);
+    final LocalDate fin = aujourdHui.plusMonths(MOIS_HORIZON_SALLE);
+    final PageProduitsEventim page =
+        attente.getAsBoolean()
+            ? chargeur.apply(
+                UriSources.encoder(
+                    requete(aujourdHui, fin)
+                        .queryParam("postal_code", codePostal)
+                        .queryParam(PARAM_TOP, 1)))
+            : PageProduitsEventim.ECHEC;
+    if (!page.succes()) {
       throw new ReponseIncompleteException(
-          "Eventim code postal=" + codePostal + " : couverture tronquée au " + resultat.horizon(),
-          duLieu,
-          resultat.horizon());
+          "Eventim code postal=" + codePostal + " : lieux illisibles", List.of(), null);
     }
-    return duLieu;
+    final List<ConcertBrut> concerts = new ArrayList<>();
+    LocalDate horizon = fin.minusDays(1);
+    for (final String nom : page.lieux()) {
+      if (identifiantSalle.equals(MapeurProduitEventim.identifiantLieu(nom, codePostal))) {
+        // Un homonyme d'un autre code postal porte le même nom : jamais rattaché au lieu.
+        final ResultatRegion resultat = parcourirLieu(nom, fin);
+        concerts.addAll(
+            resultat.concerts().stream()
+                .filter(c -> identifiantSalle.equals(c.salleSourceId()))
+                .toList());
+        horizon = plusProche(horizon, resultat.horizon());
+      }
+    }
+    exigerComplet("Eventim code postal=" + codePostal, concerts, horizon, fin);
+    return concerts;
   }
 
   /**

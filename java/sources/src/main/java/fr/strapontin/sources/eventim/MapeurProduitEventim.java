@@ -263,13 +263,9 @@ final class MapeurProduitEventim {
         "Cancelled".equalsIgnoreCase((String) produit.get("status")) ? "cancelled" : null;
     // Eventim n'expose pas de venueId stable : identifiant interne tiré du nom
     // normalisé et du code postal (IdentifiantLieuEventim).
-    final String salleNorm = Normalisation.normaliserTexte(salle);
-    final boolean salleInconnue = "Salle inconnue".equals(salle);
     final PositionLieu position = extrairePosition(location);
     final String salleSourceId =
-        (salleNorm.isBlank() || salleInconnue)
-            ? null
-            : "eventim:" + IdentifiantLieuEventim.calculer(salleNorm, position.codePostal());
+        "Salle inconnue".equals(salle) ? null : identifiantLieu(salle, position.codePostal());
     return ConcertBrut.nouveau()
         .artiste(artiste)
         .date(date)
@@ -288,6 +284,12 @@ final class MapeurProduitEventim {
             InvitesEventim.depuis(
                 (String) produit.get(CLE_NOM), produit.get("attractions"), artiste))
         .construire();
+  }
+
+  /* package-private : même identifiant pour un produit et pour le nom d'un lieu. */
+  static String identifiantLieu(final String nom, final String codePostal) {
+    final String norme = Normalisation.normaliserTexte(Normalisation.normaliserCasse(nom));
+    return norme.isBlank() ? null : "eventim:" + IdentifiantLieuEventim.calculer(norme, codePostal);
   }
 
   private static PositionLieu extrairePosition(final Map<?, ?> location) {
