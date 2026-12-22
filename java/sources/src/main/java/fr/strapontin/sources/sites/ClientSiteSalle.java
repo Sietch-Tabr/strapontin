@@ -9,6 +9,8 @@ import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.ConstantesSources;
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -36,11 +38,19 @@ public class ClientSiteSalle {
    */
   private static final String AGENT_ROBOTS = "strapontinbot";
 
+  // Un bean vit des semaines : un robots.txt modifié doit finir par être relu.
+  private static final Duration VALIDITE_ROBOTS = Duration.ofHours(12);
+
+  private static final int REDIRECTIONS_MAX = 3;
+
+  private record ReglesLues(RobotsTxt regles, Instant lues) {}
+
   private static final Duration DELAI_ENTRE_REQUETES_DEFAUT = Duration.ofSeconds(2);
 
   private final RestClient restClient;
   private final Duration delaiEntreRequetes;
-  private final Map<String, RobotsTxt> robotsParHote = new HashMap<>();
+  private final Map<String, ReglesLues> robotsParHote = new HashMap<>();
+  private final InstantSource horloge;
   private boolean premiereRequete = true;
   private Duration delaiActif;
   private final Consumer<Duration> pause;
@@ -71,6 +81,16 @@ public class ClientSiteSalle {
       final RestClient restClient,
       final Duration delaiEntreRequetes,
       final Consumer<Duration> pause) {
+    this(restClient, delaiEntreRequetes, pause, InstantSource.system());
+  }
+
+  /* package-private : horloge substituable par les tests (même package). */
+  ClientSiteSalle(
+      final RestClient restClient,
+      final Duration delaiEntreRequetes,
+      final Consumer<Duration> pause,
+      final InstantSource horloge) {
+    this.horloge = Objects.requireNonNull(horloge, "horloge");
     this.pause = Objects.requireNonNull(pause, "pause");
     this.restClient = Objects.requireNonNull(restClient, "restClient");
     this.delaiEntreRequetes = Objects.requireNonNull(delaiEntreRequetes, "delaiEntreRequetes");
@@ -84,10 +104,31 @@ public class ClientSiteSalle {
    * @throws IllegalStateException si le robots.txt interdit la page
    */
   public String lire(final String adresse) {
-    final URI uri = URI.create(adresse);
+    URI uri = URI.create(adresse);
+    for (int redirections = 0; redirections <= REDIRECTIONS_MAX; redirections++) {
+      final Reponse reponse = lireSiAutorise(uri);
+      if (reponse.redirection() == null) {
+        return reponse.corps();
+      }
+      uri = memeSite(uri, reponse.redirection());
+    }
+    throw new IllegalStateException("trop de redirections " + adresse);
+  }
+
+  private record Reponse(String corps, URI redirection) {}
+
+  private static URI memeSite(final URI origine, final URI redirection) {
+    final URI cible = origine.resolve(redirection);
+    if (!origine.getHost().equalsIgnoreCase(cible.getHost())) {
+      throw new IllegalStateException("redirection hors du site " + origine);
+    }
+    return cible;
+  }
+
+  private Reponse lireSiAutorise(final URI uri) {
     final RobotsTxt regles = robots(uri);
     if (!regles.autorise(cheminAvecRequete(uri))) {
-      throw new IllegalStateException("robots.txt interdit " + adresse);
+      throw new IllegalStateException("robots.txt interdit " + uri);
     }
     // Le Crawl-delay du site allonge la pause, jamais ne la raccourcit.
     delaiActif =
@@ -97,13 +138,13 @@ public class ClientSiteSalle {
 
   private RobotsTxt robots(final URI page) {
     final String hote = page.getScheme() + "://" + page.getAuthority();
-    final RobotsTxt connu = robotsParHote.get(hote);
-    if (connu != null) {
-      return connu;
+    final ReglesLues connu = robotsParHote.get(hote);
+    if (connu != null && connu.lues().plus(VALIDITE_ROBOTS).isAfter(horloge.instant())) {
+      return connu.regles();
     }
     RobotsTxt regles;
     try {
-      regles = RobotsTxt.analyser(recuperer(URI.create(hote + "/robots.txt")), AGENT_ROBOTS);
+      regles = RobotsTxt.analyser(contenuRobots(URI.create(hote + "/robots.txt")), AGENT_ROBOTS);
     } catch (HttpClientErrorException e) {
       if (e.getStatusCode().value() == ConstantesSources.STATUT_ACCES_REFUSE
           || e.getStatusCode().value() == ConstantesSources.STATUT_LIMITATION) {
@@ -112,13 +153,25 @@ public class ClientSiteSalle {
       // Pas de robots.txt (404) : aucune restriction déclarée.
       regles = RobotsTxt.LIBRE;
     }
-    robotsParHote.put(hote, regles);
+    robotsParHote.put(hote, new ReglesLues(regles, horloge.instant()));
     return regles;
   }
 
-  private String recuperer(final URI uri) {
+  private String contenuRobots(final URI adresse) {
+    URI uri = adresse;
+    for (int redirections = 0; redirections <= REDIRECTIONS_MAX; redirections++) {
+      final Reponse reponse = recuperer(uri);
+      if (reponse.redirection() == null) {
+        return reponse.corps();
+      }
+      uri = memeSite(uri, reponse.redirection());
+    }
+    throw new IllegalStateException("trop de redirections " + adresse);
+  }
+
+  private Reponse recuperer(final URI uri) {
     attendre();
-    final String corps =
+    final Reponse reponse =
         restClient
             .get()
             .uri(uri)
@@ -132,10 +185,15 @@ public class ClientSiteSalle {
                 throw HttpServerErrorException.create(
                     resp.getStatusCode(), resp.getStatusText(), resp.getHeaders(), null, null);
               }
-              return LectureBornee.texte(resp.getBody(), LectureBornee.MAX_PAGE);
+              if (resp.getStatusCode().is3xxRedirection()
+                  && resp.getHeaders().getLocation() != null) {
+                return new Reponse("", resp.getHeaders().getLocation());
+              }
+              return new Reponse(
+                  LectureBornee.texte(resp.getBody(), LectureBornee.MAX_PAGE), null);
             });
     LOG.debug("site de salle lu : {}", uri);
-    return corps;
+    return reponse;
   }
 
   private void attendre() {

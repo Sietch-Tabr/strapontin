@@ -142,4 +142,14 @@ class RobotsTxtTest {
         Optional.empty(), RobotsTxt.analyser("User-agent: *\nCrawl-delay: abc\n", AGENT).delai());
     assertEquals(Optional.empty(), RobotsTxt.LIBRE.delai());
   }
+
+  @Test
+  void autorise_motifAJokersMultiples_repondSansExploser() {
+    final RobotsTxt regles =
+        RobotsTxt.analyser("User-agent: *\nDisallow: /" + "*a".repeat(12) + "b\n", "strapontinbot");
+
+    org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(
+        java.time.Duration.ofSeconds(2),
+        () -> org.junit.jupiter.api.Assertions.assertTrue(regles.autorise("/" + "a".repeat(5000))));
+  }
 }
