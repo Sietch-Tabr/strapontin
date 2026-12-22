@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
@@ -60,6 +61,8 @@ class MatchesNonNotifiesLoader {
               SignalementCanalPerdu.A_SIGNALER_SQL,
               SuiviArtisteSql.AVEC_ARTISTES_DU_PLATEAU);
 
+  // Sans exclusion, deux jobs envoient avant que l'un ait marqué.
+  private final ReentrantLock verrouEnvoi = new ReentrantLock();
   private final NamedParameterJdbcTemplate jdbc;
 
   /* package-private : instancié uniquement par NotificationDigestService (même
@@ -150,5 +153,15 @@ class MatchesNonNotifiesLoader {
             // OffsetDateTime est géré automatiquement en écriture.
             .addValue("maintenant", Instant.now().atOffset(java.time.ZoneOffset.UTC))
             .addValue("concertIds", concertIds.stream().map(UUID::fromString).distinct().toList()));
+  }
+
+  /* package-private : appelé par NotificationDigestService. */
+  void sansConcurrence(final Runnable envoi) {
+    verrouEnvoi.lock();
+    try {
+      envoi.run();
+    } finally {
+      verrouEnvoi.unlock();
+    }
   }
 }

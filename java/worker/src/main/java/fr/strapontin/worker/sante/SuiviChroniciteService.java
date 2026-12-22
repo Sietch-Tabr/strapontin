@@ -8,6 +8,7 @@ import fr.strapontin.core.AccesAppConfig;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -39,6 +40,8 @@ public class SuiviChroniciteService {
   public static final int SEUIL_CYCLES_CHRONIQUE = 3;
 
   private final NamedParameterJdbcTemplate jdbc;
+  // Lecture puis écriture d'un même document, depuis des jobs concurrents.
+  private final ReentrantLock verrou = new ReentrantLock();
   private final AccesAppConfig acces;
   private final ObjectMapper objectMapper;
 
@@ -60,8 +63,16 @@ public class SuiviChroniciteService {
    * @param cycleEnEchec true si ce cycle a rencontré au moins une erreur
    * @return cycles consécutifs en échec après cet enregistrement (0 si propre)
    */
-  // Lecture puis écriture d'un même document, depuis des jobs concurrents.
-  public synchronized int enregistrerCycle(final String cle, final boolean cycleEnEchec) {
+  public int enregistrerCycle(final String cle, final boolean cycleEnEchec) {
+    verrou.lock();
+    try {
+      return compterCycle(cle, cycleEnEchec);
+    } finally {
+      verrou.unlock();
+    }
+  }
+
+  private int compterCycle(final String cle, final boolean cycleEnEchec) {
     final Map<String, Integer> streaks = lireStreaks();
     if (!cycleEnEchec) {
       if (streaks.remove(cle) != null) {

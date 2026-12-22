@@ -4,8 +4,6 @@
  */
 package fr.strapontin.web.utilisateur;
 
-import fr.strapontin.core.FiltreArtiste;
-import fr.strapontin.core.Normalisation;
 import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.WorkerTriggerUtils;
 import fr.strapontin.web.admin.LogAdminService;
@@ -16,7 +14,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,8 +35,6 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class PreferencesService {
 
-  private static final int NOM_MAX = 200;
-
   private static final Logger LOG = LoggerFactory.getLogger(PreferencesService.class);
   private static final String CLE_USER_ID = "userId";
   private static final String WORKER_URL = "http://localhost:8081/trigger";
@@ -49,8 +44,7 @@ public class PreferencesService {
   private final ObjectMapper objectMapper;
   private final RestClient restClient;
   private final LogAdminService logAdminService;
-  private final ArtisteService artisteService;
-  private final SalleService salleService;
+  private final PreferencesImportSuivis suivis;
   private final PreferencesExportService preferencesExportService;
 
   /**
@@ -72,8 +66,7 @@ public class PreferencesService {
     this.objectMapper = objectMapper;
     this.restClient = restClient;
     this.logAdminService = logAdminService;
-    this.artisteService = artisteService;
-    this.salleService = salleService;
+    this.suivis = new PreferencesImportSuivis(jdbc, artisteService, salleService);
     this.preferencesExportService = new PreferencesExportService(jdbc);
   }
 
@@ -122,10 +115,10 @@ public class PreferencesService {
     int[] salles = {0, 0};
 
     if (export.artistes() != null) {
-      artistes = importerArtistes(userId, export.artistes());
+      artistes = suivis.importerArtistes(userId, export.artistes());
     }
     if (export.salles() != null) {
-      salles = importerSalles(userId, export.salles());
+      salles = suivis.importerSalles(userId, export.salles());
     }
 
     if (importerConfig && export.config() != null) {
@@ -201,93 +194,6 @@ public class PreferencesService {
    */
   public ExportComplet exporter(final String userId) {
     return preferencesExportService.exporter(userId);
-  }
-
-  /**
-   * résolution de l'UUID artiste via ArtisteService.resoudreArtisteId — même
-   * dédup floue (CorrespondanceArtiste.estDoublonArtiste) que l'ajout
-   * interactif, plutôt qu'un ON CONFLICT exact sur nom_norm qui créait un
-   * doublon de référentiel pour une variante orthographique mineure (ex. "The
-   * Rolling Stones" importé alors que "Rolling Stones" est déjà suivi).
-   */
-  private int[] importerArtistes(final String userId, final List<ArtisteExport> artistes) {
-    final int restant = Math.max(0, 500 - SuivisUtilisateur.nombreArtistes(jdbc, userId));
-    int traites = 0;
-    int inseres = 0;
-    int rejetes = 0;
-    for (final ArtisteExport a : artistes) {
-      if (a == null || a.nom() == null || a.nom().isBlank() || a.nom().length() > NOM_MAX) {
-        rejetes++;
-        continue;
-      }
-      if (FiltreArtiste.estTribute(a.nom())) {
-        rejetes++;
-        continue;
-      }
-      if (inseres >= restant) {
-        rejetes++;
-        continue;
-      }
-      final String nomSaisi = a.nom().strip();
-      final String normalise = Normalisation.normaliserTexte(nomSaisi);
-      final UUID artisteId = artisteService.resoudreArtisteId(nomSaisi, normalise);
-      // Un artiste déjà suivi n'entame pas la limite.
-      inseres +=
-          jdbc.update(
-              """
-              INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)
-              VALUES (:userId, :nom, CAST(:artisteId AS uuid))
-              ON CONFLICT (user_id, artiste_id) DO NOTHING
-              """,
-              Map.of(CLE_USER_ID, userId, "nom", nomSaisi, "artisteId", artisteId.toString()));
-      traites++;
-    }
-    return new int[] {traites, rejetes};
-  }
-
-  /**
-   * résolution de l'UUID salle via SalleService.resoudreSalleId — même dédup
-   * floue (CorrespondanceSalle.estDoublonSalle) que l'ajout interactif, plutôt
-   * qu'un ON CONFLICT exact sur salle_cle. Le salleId de l'export JSON n'est
-   * volontairement pas utilisé pour retrouver une salle existante (comportement
-   * inchangé) — le nom est toujours re-normalisé.
-   */
-  private int[] importerSalles(final String userId, final List<SalleExport> salles) {
-    final int restant = Math.max(0, 200 - SuivisUtilisateur.nombreSalles(jdbc, userId));
-    int traites = 0;
-    int inseres = 0;
-    int rejetes = 0;
-    for (final SalleExport s : salles) {
-      if (s == null) {
-        rejetes++;
-        continue;
-      }
-      final String nomSalle = s.nom() != null && !s.nom().isBlank() ? s.nom().strip() : s.salleId();
-      if (nomSalle == null || nomSalle.isBlank() || nomSalle.length() > NOM_MAX) {
-        rejetes++;
-        continue;
-      }
-      final String salleCle = SalleService.normaliserSalleCle(nomSalle);
-      if (salleCle.isEmpty()) {
-        rejetes++;
-        continue;
-      }
-      if (inseres >= restant) {
-        rejetes++;
-        continue;
-      }
-      final UUID salleId = salleService.resoudreSalleId(nomSalle, salleCle, null);
-      inseres +=
-          jdbc.update(
-              """
-              INSERT INTO user_salles (user_id, salle_id)
-              VALUES (:userId, CAST(:salleId AS uuid))
-              ON CONFLICT (user_id, salle_id) DO NOTHING
-              """,
-              Map.of(CLE_USER_ID, userId, "salleId", salleId.toString()));
-      traites++;
-    }
-    return new int[] {traites, rejetes};
   }
 
   private void importerConfig(final String userId, final ConfigExport config) {

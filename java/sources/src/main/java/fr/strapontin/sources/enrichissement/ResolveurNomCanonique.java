@@ -101,7 +101,6 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
     this.cache = cache;
   }
 
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String rechercherDeezerArtiste(final String nom) {
     final String gabarit =
         ConstantesSources.DEEZER_BASE_URL
@@ -227,6 +226,8 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
    * @param nom nom brut à résoudre
    * @return résultat contenant le nom canonique et la source utilisée
    */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ResultatResolution resoudreNomCanonique(final String type, final String nom) {
     final String cleCache = type + ":" + nom;
     final ResultatResolution cached = cache.getIfPresent(cleCache);

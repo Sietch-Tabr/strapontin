@@ -143,7 +143,10 @@ final class EventimAttractionResolver {
       compteurBilan.enregistrerErreur(CauseEchecHttp.depuis(e));
       LOG.warn("Eventim attractions erreur terme={} : {}", terme, e.getMessage());
       // « Non référencé » ferait compter absents les concerts d'un artiste jamais lu.
-      throw new ReponseIncompleteException("Eventim attractions terme=" + terme, List.of(), null);
+      final ReponseIncompleteException incomplete =
+          new ReponseIncompleteException("Eventim attractions terme=" + terme, List.of(), null);
+      incomplete.addSuppressed(e);
+      throw incomplete;
     }
   }
 

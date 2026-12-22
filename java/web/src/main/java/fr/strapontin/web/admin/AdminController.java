@@ -143,7 +143,7 @@ public class AdminController {
     return ResponseEntity.ok(Map.of(CLE_SUCCES, true, CLE_ACTION, "modifierCompte"));
   }
 
-  // L'adresse ouvre la réinitialisation par e-mail : la changer vaut une prise de compte.
+  // L'adresse ouvre la réinitialisation : la changer vaut prise de compte.
   private static boolean estSensible(final RequeteModifierUtilisateur requete) {
     return requete.email() != null && !requete.email().isBlank()
         || requete.role() != null && "admin".equalsIgnoreCase(requete.role().strip());
@@ -172,9 +172,7 @@ public class AdminController {
   }
 
   /**
-   * Envoie un email de réinitialisation — expose {@code lienReset} dans
-   * la réponse si Resend indisponible (transmission manuelle à un
-   * utilisateur bloqué).
+   * Envoie l'e-mail de réinitialisation ; sans Resend, rend {@code lienReset}.
    * @param userId identifiant de l'utilisateur
    * @param preuve mot de passe et code de l'administrateur
    * @param auth contexte d'authentification admin
@@ -250,12 +248,10 @@ public class AdminController {
 
   /**
    * Réinitialise la 2FA (TOTP) d'un utilisateur.
-   *
    * @param userId identifiant de l'utilisateur
    * @param preuve mot de passe et code de l'administrateur
    * @param auth contexte d'authentification admin
-   * @return 200 si réinitialisé, 400 si compte admin courant, 404 si
-   *     introuvable
+   * @return 200, 400 pour son propre compte, 404 si introuvable
    */
   @PostMapping("/utilisateurs/{userId}/reset-totp")
   public ResponseEntity<Map<String, Object>> reinitialiserTotp(

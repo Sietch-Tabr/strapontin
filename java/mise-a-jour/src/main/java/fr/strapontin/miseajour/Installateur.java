@@ -106,7 +106,7 @@ public final class Installateur {
     if (release.brouillon()) {
       throw new InstallationException("La release v" + cible + " n'est pas publiée");
     }
-    // Le filtre du web ne suffit pas : c'est lui qui dépose la demande exécutée en root.
+    // Le filtre du web ne suffit pas : sa demande est exécutée en root.
     if (release.preRelease() && !chemins.nomEnvironnement().filter("dev"::equals).isPresent()) {
       throw new InstallationException("La pré-version v" + cible + " n'est admise que sur dev");
     }

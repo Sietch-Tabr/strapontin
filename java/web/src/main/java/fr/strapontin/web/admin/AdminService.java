@@ -187,7 +187,7 @@ public class AdminService {
         jdbc.update(
             UtilisateurRepository.SUPPRIMER_SAUF_DERNIER_ADMIN, Map.of(CLE_USER_ID, userId));
     if (supprimes == 0 && !cible.isEmpty()) {
-      // Un administrateur en cours de révocation ne peut pas emporter le dernier permanent.
+      // Un admin en cours de révocation n'emporte pas le dernier permanent.
       throw new ErreurMetier("Impossible de supprimer le seul compte administrateur.", 409);
     }
     if (!cible.isEmpty()) {

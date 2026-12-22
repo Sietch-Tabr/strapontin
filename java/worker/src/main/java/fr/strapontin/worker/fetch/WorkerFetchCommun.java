@@ -25,7 +25,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -203,11 +202,6 @@ public class WorkerFetchCommun {
     retryLotsService.gererResultat(typeJob, identifiantsEnEchec);
   }
 
-  // Liste d'uuid : un transtypage de la colonne en texte écarterait son index.
-  private static List<UUID> enUuid(final List<String> ids) {
-    return ids.stream().map(UUID::fromString).toList();
-  }
-
   /**
    * Met à jour le compteur d'absences consécutives des artistes retraités ce
    * cycle (détail : CLAUDE.md, Jobs background) — remis à zéro si revu,
@@ -222,7 +216,13 @@ public class WorkerFetchCommun {
     }
     jdbc.update(
         SQL_ABSENCES_ARTISTE,
-        Map.of("debut", debutCycle, "seuil", SEUIL_ABSENCES_CONSECUTIVES, "ids", enUuid(ids)));
+        Map.of(
+            "debut",
+            debutCycle,
+            "seuil",
+            SEUIL_ABSENCES_CONSECUTIVES,
+            "ids",
+            IdentifiantsSql.enUuid(ids)));
   }
 
   /**
@@ -261,7 +261,7 @@ public class WorkerFetchCommun {
         new MapSqlParameterSource()
             .addValue("debut", debutCycle)
             .addValue("seuil", SEUIL_ABSENCES_CONSECUTIVES)
-            .addValue("ids", enUuid(ids))
+            .addValue("ids", IdentifiantsSql.enUuid(ids))
             .addValue("horizonTicketmaster", horizons.get("ticketmaster"), Types.DATE)
             .addValue("horizonEventim", horizons.get("eventim"), Types.DATE)
             .addValue("horizonSite", horizons.get("site_salle"), Types.DATE)

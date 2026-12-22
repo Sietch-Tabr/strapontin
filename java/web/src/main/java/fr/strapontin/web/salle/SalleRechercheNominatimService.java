@@ -185,11 +185,8 @@ class SalleRechercheNominatimService {
   }
 
   private ResultatSalle parseNominatimItem(final Map<String, Object> item) {
-    final String type = (String) item.get("type");
     final Map<String, Object> extratags = JsonExterne.tableOuNull(item.get("extratags"));
-    final String amenitySecondaire = extratags != null ? (String) extratags.get("amenity") : null;
-    final boolean pertinent = estTypePertinent(type) || estTypePertinent(amenitySecondaire);
-    if (!pertinent) {
+    if (!estLieuDeSpectacle(item, extratags)) {
       return null;
     }
 
@@ -199,9 +196,7 @@ class SalleRechercheNominatimService {
     }
     final String nom = displayName.split(",")[0].strip();
 
-    final String osmType = (String) item.get("osm_type");
-    final Object osmIdBrut = item.get("osm_id");
-    final String osmId = osmType != null && osmIdBrut != null ? osmType + "/" + osmIdBrut : null;
+    final String osmId = identifiantOsm(item);
 
     final Map<String, Object> address = JsonExterne.tableOuNull(item.get("address"));
     final String ville = extraireVille(address);
@@ -212,6 +207,18 @@ class SalleRechercheNominatimService {
     final String dept = codePostal == null ? null : Normalisation.extraireDeptFrancais(codePostal);
 
     return new ResultatSalle(nom, ville, null, "osm", osmId, wikidataId, dept);
+  }
+
+  private static boolean estLieuDeSpectacle(
+      final Map<String, Object> item, final Map<String, Object> extratags) {
+    return estTypePertinent((String) item.get("type"))
+        || extratags != null && estTypePertinent((String) extratags.get("amenity"));
+  }
+
+  private static String identifiantOsm(final Map<String, Object> item) {
+    final String osmType = (String) item.get("osm_type");
+    final Object osmIdBrut = item.get("osm_id");
+    return osmType != null && osmIdBrut != null ? osmType + "/" + osmIdBrut : null;
   }
 
   private static String extraireVille(final Map<String, Object> address) {

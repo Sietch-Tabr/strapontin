@@ -52,7 +52,7 @@ class SalleRechercheTicketmasterService {
    * @param objectMapper désérialiseur JSON
    * @param cadenceurTicketmaster cadenceur partagé inter-processus avec le
    *     worker
-   * @param budgetRecherches plafond global des recherches, tous utilisateurs confondus
+   * @param budgetRecherches plafond des recherches, tous comptes confondus
    */
   /* package-private : instancié uniquement par SalleService (même package). */
   SalleRechercheTicketmasterService(

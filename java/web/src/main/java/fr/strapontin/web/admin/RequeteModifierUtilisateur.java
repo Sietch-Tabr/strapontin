@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Corps JSON de la requête PATCH /api/admin/utilisateurs/{userId}.
- * @param motDePasse mot de passe de l'administrateur, exigé pour l'adresse ou la promotion
+ * @param motDePasse mot de passe admin, pour l'adresse ou la promotion
  * @param codeTotp code de double authentification de l'administrateur
  *
  * @since 2.1.0

@@ -180,13 +180,10 @@ public class SalleService {
   }
 
   /**
-   * Données d'ajout d'une salle à la liste de suivi.
-   * @param userId identifiant de l'utilisateur
+   * @param userId utilisateur qui ajoute ; identifiants externes facultatifs
    * @param nom nom de la salle (non-vide, max 200 car.)
-   * @param tmVenueId identifiant Ticketmaster, peut être {@code null}
-   * @param osmId identifiant OSM {@code "type/id"}, peut être {@code null}
-   * @param wikidataId Q-ID Wikidata, peut être {@code null}
-   * @param dept département du lieu choisi, peut être {@code null}
+   * @param tmVenueId Ticketmaster ; {@code osmId} OSM ; {@code wikidataId} Q-ID
+   * @param dept département du lieu choisi
    */
   public record DonneesAjoutSalle(
       String userId, String nom, String tmVenueId, String osmId, String wikidataId, String dept) {}
@@ -289,9 +286,8 @@ public class SalleService {
   }
 
   /**
-   * Résout l'UUID d'une salle, réutilisant un doublon flou (même algorithme
-   * que ReconciliateurSalles/WikidataSalleSource/{@link #fusionnerOuAjouter}).
-   * Public : aussi utilisé par PreferencesService.importerSalles.
+   * Résout l'UUID d'une salle, doublon flou compris, comme
+   * {@link #fusionnerOuAjouter} ; sert aussi à l'import des préférences.
    * @param nom nom affiché tel que saisi
    * @param salleCle clé normalisée ({@link #normaliserSalleCle})
    * @param dept département du lieu, ou {@code null} s'il est inconnu

@@ -43,8 +43,6 @@ public class ClientSiteSalle {
 
   private static final int REDIRECTIONS_MAX = 3;
 
-  private record ReglesLues(RobotsTxt regles, Instant lues) {}
-
   private static final Duration DELAI_ENTRE_REQUETES_DEFAUT = Duration.ofSeconds(2);
 
   private final RestClient restClient;
@@ -54,6 +52,8 @@ public class ClientSiteSalle {
   private boolean premiereRequete = true;
   private Duration delaiActif;
   private final Consumer<Duration> pause;
+
+  private record ReglesLues(RobotsTxt regles, Instant lues) {}
 
   /** Client de production : délai de deux secondes entre deux requêtes. */
   public ClientSiteSalle() {

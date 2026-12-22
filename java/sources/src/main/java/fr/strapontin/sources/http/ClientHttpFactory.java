@@ -28,7 +28,7 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
  */
 public final class ClientHttpFactory {
 
-  // Large devant une page Ticketmaster de 200 événements, étroit devant le tas du service.
+  // Large pour 200 événements Ticketmaster, étroit devant le tas.
   private static final int TAILLE_REPONSE_MAX = 20 * 1024 * 1024;
 
   private ClientHttpFactory() {}
@@ -86,6 +86,7 @@ public final class ClientHttpFactory {
     }
   }
 
+  /** Flux de réponse qui échoue au-delà de la taille admise. */
   private static final class FluxBorne extends FilterInputStream {
     private long lus;
 

@@ -23,7 +23,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class UtilisateurRepository {
 
-  /** Supprime {@code :userId}, sauf s'il est le seul administrateur permanent (verrouillage). */
+  /** Supprime {@code :userId}, sauf dernier administrateur permanent. */
   public static final String SUPPRIMER_SAUF_DERNIER_ADMIN =
       """
       WITH admins AS (

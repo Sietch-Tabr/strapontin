@@ -80,8 +80,7 @@ public class WorkerPurgeService {
    * @param workerStatsService journalisation du bilan de purge
    * @param emailCompteService envoi des relances avant purge de compte
    * @param configService lecture de PUBLIC_BASE_URL (lien d'activation)
-   * @param logsAdminWorker signalement admin des relances, des suppressions
-   *     de comptes et des lieux supprimés avec leur salle
+   * @param logsAdminWorker signalement admin des comptes et lieux supprimés
    * @param transaction suppression d'une salle sous verrou
    */
   public WorkerPurgeService(
@@ -99,7 +98,7 @@ public class WorkerPurgeService {
     this.logsAdminWorker = logsAdminWorker;
   }
 
-  // Verrou puis nouvelle instruction : un suivi posé entre la sélection et ici est vu.
+  // Verrou puis relecture : un suivi posé depuis la sélection est vu.
   private boolean supprimerSalleDelaissee(final UUID id) {
     return Boolean.TRUE.equals(
         transaction.execute(_ -> {
@@ -203,58 +202,57 @@ public class WorkerPurgeService {
    */
   public void executerPurgerSalles() {
     LOG.info("purger:salles démarré");
-    workerStatsService.executerAvecStats(
-        LOG,
-        "purger:salles",
-        () -> {
-          final List<UUID> candidats =
-              jdbc.query(
-                  """
-                  SELECT id FROM salles
-                  WHERE NOT EXISTS (
-                      SELECT 1 FROM concerts WHERE salle_id = salles.id AND date >= CURRENT_DATE)
-                    AND NOT EXISTS (
-                      SELECT 1 FROM user_salles WHERE salle_id = salles.id)
-                    AND NOT EXISTS (
-                      SELECT 1 FROM salles sous_salle WHERE sous_salle.salle_parent_id = salles.id)
-                  """,
-                  Map.of(),
-                  (rs, _) -> rs.getObject("id", UUID.class));
+    workerStatsService.executerAvecStats(LOG, "purger:salles", this::purgerSallesOrphelines);
+  }
 
-          int supprimes = 0;
-          final List<String> lieuxSupprimes = new ArrayList<>();
-          for (final UUID id : candidats) {
-            try {
-              final List<String> lieux =
-                  jdbc.queryForList(
-                      "SELECT source || ':' || identifiant_externe FROM salle_sources"
-                          + " WHERE salle_id = CAST(:id AS uuid)",
-                      Map.of("id", id),
-                      String.class);
-              if (supprimerSalleDelaissee(id)) {
-                lieuxSupprimes.addAll(lieux);
-                supprimes++;
-              }
-            } catch (DataIntegrityViolationException e) {
-              // Une salle bloquée ne doit pas empêcher la purge des candidates suivantes.
-              LOG.warn(
-                  "purger:salles suppression bloquée salleId={} — doublon TM/Eventim jamais"
-                      + " fusionné ou contrainte de clé étrangère",
-                  id);
-            }
-          }
+  private ResultatPersistance purgerSallesOrphelines() {
+    final List<UUID> candidats =
+        jdbc.query(
+            """
+            SELECT id FROM salles
+            WHERE NOT EXISTS (
+                SELECT 1 FROM concerts WHERE salle_id = salles.id AND date >= CURRENT_DATE)
+              AND NOT EXISTS (
+                SELECT 1 FROM user_salles WHERE salle_id = salles.id)
+              AND NOT EXISTS (
+                SELECT 1 FROM salles sous_salle WHERE sous_salle.salle_parent_id = salles.id)
+            """,
+            Map.of(),
+            (rs, _) -> rs.getObject("id", UUID.class));
 
-          // Un lieu peut avoir été saisi par un admin : sa disparition reste traçable.
-          if (!lieuxSupprimes.isEmpty()) {
-            logsAdminWorker.inserer(
-                "info",
-                "purger-salles",
-                "lieux supprimés avec leurs salles orphelines : " + lieuxSupprimes.size(),
-                Map.of("salles", supprimes, "lieux", lieuxSupprimes));
-          }
-          LOG.info("purger:salles terminé supprimes={}", supprimes);
-          return new ResultatPersistance(0, supprimes);
-        });
+    int supprimes = 0;
+    final List<String> lieuxSupprimes = new ArrayList<>();
+    for (final UUID id : candidats) {
+      try {
+        final List<String> lieux =
+            jdbc.queryForList(
+                "SELECT source || ':' || identifiant_externe FROM salle_sources"
+                    + " WHERE salle_id = CAST(:id AS uuid)",
+                Map.of("id", id),
+                String.class);
+        if (supprimerSalleDelaissee(id)) {
+          lieuxSupprimes.addAll(lieux);
+          supprimes++;
+        }
+      } catch (DataIntegrityViolationException e) {
+        // Une salle bloquée ne doit pas empêcher la purge des candidates suivantes.
+        LOG.warn(
+            "purger:salles suppression bloquée salleId={} — doublon TM/Eventim jamais"
+                + " fusionné ou contrainte de clé étrangère",
+            id);
+      }
+    }
+
+    // Un lieu peut avoir été saisi par un admin : sa disparition reste traçable.
+    if (!lieuxSupprimes.isEmpty()) {
+      logsAdminWorker.inserer(
+          "info",
+          "purger-salles",
+          "lieux supprimés avec leurs salles orphelines : " + lieuxSupprimes.size(),
+          Map.of("salles", supprimes, "lieux", lieuxSupprimes));
+    }
+    LOG.info("purger:salles terminé supprimes={}", supprimes);
+    return new ResultatPersistance(0, supprimes);
   }
 
   /**

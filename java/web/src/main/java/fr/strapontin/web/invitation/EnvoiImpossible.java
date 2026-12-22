@@ -9,7 +9,7 @@ import fr.strapontin.web.email.EmailService;
 import java.io.Serial;
 
 /**
- * E-mail non parti : la transaction est annulée, contrairement aux autres refus métier.
+ * E-mail non parti : transaction annulée, à la différence des refus métier.
  *
  * @since 3.2.7
  * @author Kwaite

@@ -132,7 +132,7 @@ public class InvitationUtilisateurService {
           409);
     }
     depot.enregistrerEnvoi(parrainId);
-    // La ligne est créée dans tous les cas : la liste du parrain ne révèle aucun compte.
+    // Créée dans tous les cas : la liste du parrain ne révèle aucun compte.
     final boolean aEnvoyer = !depot.compteExiste(email) && !depot.invitationEnAttentePour(email);
     final String token = GenerateurSecrets.genererToken(32);
     depot.creer(parrainId, email, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));

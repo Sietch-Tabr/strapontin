@@ -11,7 +11,6 @@ import jakarta.validation.constraints.Size;
  *
  * @param motDePasse mot de passe de l'administrateur connecté
  * @param codeTotp code de double authentification, ignoré si elle est inactive
- *
  * @since 3.2.7
  * @author Kwaite
  */

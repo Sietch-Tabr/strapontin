@@ -32,8 +32,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
  */
 class NotificationPushDigestService {
 
-  // Le service push refuse une charge de plus de 4 Ko : au-delà, les lignes sont comptées.
+  // Charge refusée au-delà de 4 Ko : le surplus est seulement compté.
   private static final int LIGNES_PUSH_MAX = 10;
+  private static final int TAILLE_CORPS = 4096;
 
   private static final String SEP = " · ";
   private static final Logger LOG = LoggerFactory.getLogger(NotificationPushDigestService.class);
@@ -327,7 +328,7 @@ class NotificationPushDigestService {
    */
   private static String construireLignesPreventePush(
       final List<NotificationDigestService.ConcertNotif> concerts) {
-    final StringBuilder corps = new StringBuilder();
+    final StringBuilder corps = new StringBuilder(TAILLE_CORPS);
     String artistePrecedent = null;
     for (final NotificationDigestService.ConcertNotif c :
         concerts.subList(0, Math.min(concerts.size(), LIGNES_PUSH_MAX))) {

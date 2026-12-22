@@ -140,10 +140,19 @@ public class NotificationDigestService {
    * @param frequence {@code "temps_reel"} (après chaque recalcul),
    *     {@code "quotidien"} (cron 12h) ou {@code "hebdomadaire"} (dimanche 12h)
    */
+  public void executerDigest(final String frequence) {
+    matchesLoader.sansConcurrence(() -> envoyerDigestFrequence(frequence));
+  }
+
+  private void envoyerPushRetenus() {
+    final int utilisateurs = pushDigestService.envoyerDifferes();
+    pushDigestService.remonterBilanPush();
+    LOG.info("notifier:digest — push retenus envoyés, utilisateurs={}", utilisateurs);
+  }
+
   // Tâche planifiée : l'erreur est journalisée, le cycle continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  // Plusieurs jobs l'appellent : sans exclusion, deux envois partent avant le marquage.
-  public synchronized void executerDigest(final String frequence) {
+  private void envoyerDigestFrequence(final String frequence) {
     LOG.info("notifier:digest démarré frequence={}", frequence);
     final long debut = System.currentTimeMillis();
     int nbUtilisateurs = 0;
@@ -180,10 +189,8 @@ public class NotificationDigestService {
    * Envoie à 7 h les push retenus pendant la plage silencieuse (22 h à 7 h,
    * heure de Paris).
    */
-  public synchronized void envoyerPushDifferes() {
-    final int utilisateurs = pushDigestService.envoyerDifferes();
-    pushDigestService.remonterBilanPush();
-    LOG.info("notifier:digest — push retenus envoyés, utilisateurs={}", utilisateurs);
+  public void envoyerPushDifferes() {
+    matchesLoader.sansConcurrence(this::envoyerPushRetenus);
   }
 
   /**

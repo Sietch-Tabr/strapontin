@@ -57,7 +57,7 @@ public final class CadenceurAppelsPartage implements CadenceurAppels {
     }
   }
 
-  // Transaction propre : le verrou de la ligne ne dure pas autant que celle de l'appelant.
+  // Transaction propre : le verrou de ligne ne suit pas celle de l'appelant.
   private Long reserverCreneau() {
     final TransactionTemplate transaction =
         new TransactionTemplate(

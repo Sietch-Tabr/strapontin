@@ -82,7 +82,7 @@ final class RobotsTxt {
       return new Regle(autorise, motif);
     }
 
-    // Parcours linéaire : une expression à jokers multiples revient en arrière sans fin.
+    // Linéaire : des jokers en expression régulière reviennent sans fin.
     /* package-private : membre d'un enregistrement privé. */
     boolean correspond(final String chemin) {
       final boolean ancre = motif.endsWith("$");
