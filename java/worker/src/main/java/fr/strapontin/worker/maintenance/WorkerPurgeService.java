@@ -322,9 +322,11 @@ public class WorkerPurgeService {
           int relances = 0;
           for (final Map<String, Object> ligne : aRelancer) {
             final String email = (String) ligne.get(CLE_EMAIL);
-            if (emailCompteService.envoyerRelanceInactivite(email, DELAI_GRACE_JOURS)) {
-              relances++;
+            // Pas de délai de grâce sans préavis parti : la relance sera retentée.
+            if (!emailCompteService.envoyerRelanceInactivite(email, DELAI_GRACE_JOURS)) {
+              continue;
             }
+            relances++;
             jdbc.update(
                 "UPDATE users SET purge_le = now() + make_interval(days => :delai)"
                     + " WHERE id = :id",
@@ -334,7 +336,7 @@ public class WorkerPurgeService {
               jdbc.update(
                   "DELETE FROM users WHERE purge_le IS NOT NULL AND purge_le < now()", Map.of());
           LOG.info("gerer:comptes-inactifs terminé relances={} supprimes={}", relances, supprimes);
-          signalerComptesTouches(aRelancer.size(), supprimes);
+          signalerComptesTouches(relances, supprimes);
           return new ResultatPersistance(0, relances + supprimes);
         });
   }
@@ -360,10 +362,12 @@ public class WorkerPurgeService {
           for (final Map<String, Object> ligne : aRelancer) {
             final String email = (String) ligne.get(CLE_EMAIL);
             final String lien = baseUrl + "/reset-password?token=" + creerJetonInvitation(email);
-            if (emailCompteService.envoyerRelanceInvitation(
+            // Le lien, même non parti, retient la suppression jusqu'à la prochaine tentative.
+            if (!emailCompteService.envoyerRelanceInvitation(
                 email, lien, LocalDate.now().plusDays(DUREE_LIEN_RELANCE_JOURS))) {
-              relances++;
+              continue;
             }
+            relances++;
             jdbc.update(
                 "UPDATE users SET relance_invitation_envoyee_le = now() WHERE id = :id",
                 Map.of(CLE_ID, ligne.get(CLE_ID)));

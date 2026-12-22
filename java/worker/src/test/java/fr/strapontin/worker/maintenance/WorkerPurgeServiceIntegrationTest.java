@@ -106,6 +106,32 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
         .envoyerRelanceInvitation(eq("expire@test.fr"), anyString(), any());
   }
 
+  @Test
+  void executerGererComptesInactifs_envoiEchoue_neProgrammePasLaPurge() {
+    creerCompte("inactif", ilYA(210), false);
+
+    service.executerGererComptesInactifs();
+
+    assertEquals(
+        List.of(),
+        jdbc.queryForList(
+            "SELECT id FROM users WHERE purge_le IS NOT NULL", Map.of(), String.class));
+  }
+
+  @Test
+  void executerGererInvitesExpires_envoiEchoue_relanceRetenteeEtCompteConserve() {
+    creerInvite("relance", ilYA(20), null);
+
+    service.executerGererInvitesExpires();
+
+    assertEquals(
+        List.of("relance"),
+        jdbc.queryForList(
+            "SELECT id FROM users WHERE relance_invitation_envoyee_le IS NULL",
+            Map.of(),
+            String.class));
+  }
+
   private void creerInvite(final String id, final Timestamp creeLe, final Timestamp relanceLe) {
     jdbc.update(
         "INSERT INTO users (id, username, email, must_change_credentials, created_at,"
