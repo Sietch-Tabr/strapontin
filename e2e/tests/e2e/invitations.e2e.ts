@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { FICHIER_AUTH_ADMIN, FICHIER_AUTH_USER } from "./global-setup.js";
+import { LXC_DEV_HOTE } from "./helpers/lxc.js";
 import {
   BASE_URL,
   creerContexteAdmin,
@@ -28,8 +29,6 @@ async function idUtilisateur(
     if (page >= (totalPages ?? 1) - 1) throw new Error("e2euser introuvable");
   }
 }
-
-const LXC_DEV_HOTE = "root@192.168.20.78";
 
 /**
  * Les jetons ne sont stockés que hachés (SHA-256) : aucun endpoint ne rend le lien d'une invitation

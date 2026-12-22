@@ -36,7 +36,7 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
  *
  * <p>Couvre les propriétés des cookies de session et l'encodeur de mots de passe. Les règles
  * d'autorisation ({@code securityFilterChain}, {@link SecurityConfiguration}) sont vérifiées par
- * les tests E2E Playwright (auth.spec.js).
+ * les tests E2E Playwright (auth.e2e.ts).
  *
  * @since 2.2.5
  * @author Kwaite

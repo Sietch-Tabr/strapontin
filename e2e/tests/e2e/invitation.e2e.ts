@@ -3,11 +3,11 @@ import { test, expect, request as playwrightRequest } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { FICHIER_AUTH_ADMIN } from "./global-setup.js";
+import { LXC_DEV_HOTE } from "./helpers/lxc.js";
 
 test.use({ storageState: FICHIER_AUTH_ADMIN });
 
 const BASE_URL = process.env["E2E_BASE_URL"] ?? "http://192.168.20.78:8080";
-const LXC_DEV_HOTE = "root@192.168.20.78";
 
 /** SHA-256 hex du token brut, identique à AuthService.sha256Hex côté serveur. */
 function sha256Hex(token: string): string {

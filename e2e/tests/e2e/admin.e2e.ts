@@ -787,13 +787,15 @@ test.describe("Scénario: admin — API endpoints", () => {
     expect(deezer.nbArtistesConfigures).not.toBeUndefined();
   });
 
-  test("api_admin_revoquerAdmin_seulAdmin_retourne409", async ({ request }) => {
+  test("api_admin_revoquerAdmin_soiMeme_retourne400", async ({ request }) => {
     const repUsers = await request.get("/api/admin/utilisateurs");
     const { utilisateurs: users } = await repUsers.json();
-    const admins = users.filter((u: { role: string }) => u.role === "admin");
-    if (admins.length !== 1) return;
+    const moi = users.find(
+      (u: { username: string }) => u.username === "e2eadmin",
+    );
+    expect(moi).toBeDefined();
     const rep = await request.post(
-      `/api/admin/utilisateurs/${admins[0].id}/revoquer-admin`,
+      `/api/admin/utilisateurs/${moi.id}/revoquer-admin`,
     );
     expect(rep.status()).toBe(400);
   });

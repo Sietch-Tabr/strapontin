@@ -1,6 +1,22 @@
 import { test, expect, type Page } from "@playwright/test";
 import { FICHIER_AUTH_ADMIN, FICHIER_AUTH_USER } from "./global-setup.js";
 
+// Le document de l'application répond 200 même quand son API échoue : on surveille les appels.
+const erreursApi: string[] = [];
+
+test.beforeEach(({ page }) => {
+  erreursApi.length = 0;
+  page.on("response", (reponse) => {
+    if (reponse.url().includes("/api/") && reponse.status() >= 500)
+      erreursApi.push(`${reponse.status()} ${reponse.url()}`);
+  });
+});
+
+test.afterEach(async ({ page }) => {
+  await page.waitForLoadState("networkidle");
+  expect(erreursApi).toEqual([]);
+});
+
 test.describe("Scénario: navigation et chargement des pages", () => {
   test("accueil_charge_sans_erreur_500", async ({ page }) => {
     const response = await page.goto("/");
