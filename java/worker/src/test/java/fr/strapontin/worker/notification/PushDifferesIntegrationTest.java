@@ -123,6 +123,33 @@ class PushDifferesIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
+  void envoyerDifferes_artisteSuiviSurLePlateau_leNomme() throws Exception {
+    abonner();
+    jdbc.update("DELETE FROM artistes WHERE nom_norm = 'tryo nuit'", Map.of());
+    final UUID tryo =
+        jdbc.queryForObject(
+            "INSERT INTO artistes (nom, nom_norm) VALUES ('Tryo', 'tryo nuit') RETURNING id",
+            Map.of(),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)"
+            + " VALUES ('u-nuit', 'Tryo', CAST(:id AS uuid))",
+        Map.of("id", tryo.toString()));
+    jdbc.update(
+        "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom, artiste_id)"
+            + " VALUES (CAST(:id AS uuid), 'tryo nuit', 'Tryo', CAST(:artiste AS uuid))",
+        Map.of("id", concert.concertId(), "artiste", tryo.toString()));
+    service(NUIT).envoyerPush("u-nuit", List.of(concert));
+
+    service(SEPT_HEURES).envoyerDifferes();
+
+    final org.mockito.ArgumentCaptor<String> charge =
+        org.mockito.ArgumentCaptor.forClass(String.class);
+    verify(pushService).envoyer(any(), any(), any(), charge.capture());
+    assertTrue(charge.getValue().contains("Groupe Nuit (avec Tryo)"), charge.getValue());
+  }
+
+  @Test
   void envoyerPush_enPlageSilencieuse_retientLEnvoiSansRienEnvoyer() throws Exception {
     abonner();
 

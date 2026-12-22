@@ -219,6 +219,49 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
     assertTrue(options.getValue().getText().contains("Ensemble !!! (avec Tryo)"));
   }
 
+  @Test
+  void executerDigest_nombreuxArtistesSuivisSurLePlateau_enNommeTrois() throws Exception {
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_artistes)"
+            + " VALUES ('u1', CAST('quotidien' AS frequence_notif), true)",
+        Map.of());
+    final UUID evenementId =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm)"
+                + " VALUES ('festival', CAST(:date AS date), 'parc') RETURNING id",
+            Map.of("date", LocalDate.now().plusMonths(3).toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), CAST('ticketmaster' AS source_concert),"
+            + " 'Festival', 'Parc')",
+        Map.of("id", evenementId.toString()));
+    for (final String nom : java.util.List.of("Delta", "Alpha", "Charlie", "Bravo")) {
+      final String id =
+          jdbc.queryForObject(
+              "INSERT INTO artistes (nom, nom_norm) VALUES (:n, lower(:n)) RETURNING id",
+              Map.of("n", nom),
+              String.class);
+      jdbc.update(
+          "INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)"
+              + " VALUES ('u1', :n, CAST(:id AS uuid))",
+          Map.of("n", nom, "id", id));
+      jdbc.update(
+          "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom, artiste_id)"
+              + " VALUES (CAST(:e AS uuid), lower(:n), :n, CAST(:id AS uuid))",
+          Map.of("e", evenementId.toString(), "n", nom, "id", id));
+    }
+    recalcul.recalculerMatches(null);
+
+    service.executerDigest("quotidien");
+
+    final ArgumentCaptor<CreateEmailOptions> options =
+        ArgumentCaptor.forClass(CreateEmailOptions.class);
+    verify(emails).send(options.capture());
+    assertTrue(options.getValue().getText().contains("Festival (avec Alpha, Bravo, Charlie…)"));
+  }
+
   private UUID creerSalle(final String cle, final String parentId) {
     return jdbc.queryForObject(
         "INSERT INTO salles (salle_cle, nom, nom_norm, salle_parent_id)"

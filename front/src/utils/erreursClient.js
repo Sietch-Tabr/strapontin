@@ -71,7 +71,7 @@ export function construireCorpsErreurPromise(raison, urlPage, contexte = {}) {
   return {
     type: "promise-rejection",
     message,
-    url: urlPage ?? "",
+    url: String(urlPage ?? "").split(/[?#]/)[0],
     nom: raison instanceof Error ? raison.name : undefined,
     pile: extrairePile(raison),
     ...contexte,

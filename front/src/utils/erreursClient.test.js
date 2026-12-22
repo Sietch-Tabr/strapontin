@@ -141,3 +141,14 @@ describe("pile d'appel", () => {
     expect(construireCorpsErreurPromise("échec", "/").pile).toBeUndefined();
   });
 });
+
+describe("construireCorpsErreurPromise et jetons", () => {
+  test("retire la requête et le fragment de l'adresse de la page", () => {
+    const corps = construireCorpsErreurPromise(
+      "boum",
+      "https://strapontin.fr/reset-password?token=abc#x",
+    );
+
+    expect(corps.url).toBe("https://strapontin.fr/reset-password");
+  });
+});

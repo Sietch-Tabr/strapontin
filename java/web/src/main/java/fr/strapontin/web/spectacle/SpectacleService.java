@@ -194,7 +194,8 @@ public class SpectacleService {
           params,
           "SELECT salle_id FROM user_salles WHERE user_id = :u",
           userId,
-          "c.salle_id IN (:salleIds)",
+          "(c.salle_id IN (:salleIds) OR c.salle_id IN"
+              + " (SELECT id FROM salles WHERE salle_parent_id IN (:salleIds)))",
           "salleIds");
     }
   }

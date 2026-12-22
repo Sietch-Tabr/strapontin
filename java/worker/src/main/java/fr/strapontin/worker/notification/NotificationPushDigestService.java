@@ -183,17 +183,18 @@ class NotificationPushDigestService {
         new LinkedHashMap<>();
     jdbc.query(
         """
-        SELECT pd.user_id, pd.source, CAST(c.id AS text) AS concert_id,
-               COALESCE(a.nom, c.artiste) AS artiste, CAST(c.date AS text) AS date,
-               c.salle, c.ville, c.url, c.artiste_norm, %s AS statut,
+        SELECT um.user_id, um.source, CAST(c.id AS text) AS concert_id,
+               COALESCE(a.nom, c.artiste) || %2$s AS artiste, CAST(c.date AS text) AS date,
+               c.salle, c.ville, c.url, c.artiste_norm, %1$s AS statut,
                c.date_a_confirmer
-        FROM push_differes pd
-        JOIN concerts c ON c.id = pd.concert_id
+        FROM push_differes um
+        JOIN concerts c ON c.id = um.concert_id
         JOIN evenements ev ON ev.id = c.id
         LEFT JOIN artistes a ON a.id = c.artiste_id
-        ORDER BY pd.user_id, c.date
+        ORDER BY um.user_id, c.date
         """
-            .formatted(StatutNotification.SQL_STATUT_ANNONCE),
+            .formatted(
+                StatutNotification.SQL_STATUT_ANNONCE, SuiviArtisteSql.AVEC_ARTISTES_DU_PLATEAU),
         Map.of(),
         rs -> {
           parUtilisateur
@@ -319,7 +320,7 @@ class NotificationPushDigestService {
     final StringBuilder corps = new StringBuilder();
     String artistePrecedent = null;
     for (final NotificationDigestService.ConcertNotif c : concerts) {
-      if (artistePrecedent != null && !artistePrecedent.equals(c.artiste())) {
+      if (artistePrecedent != null && !artistePrecedent.equals(c.artisteNorm())) {
         corps.append('\n');
       }
       if (!corps.isEmpty()) {
@@ -332,7 +333,7 @@ class NotificationPushDigestService {
           .append(SEP)
           .append(CompositionMessage.lieu(c, ", "))
           .append(avecSeparateur(CompositionMessage.etiquette(c), SEP, ""));
-      artistePrecedent = c.artiste();
+      artistePrecedent = c.artisteNorm();
     }
     return corps.toString();
   }
