@@ -100,4 +100,21 @@ class SessionsCompteIntegrationTest extends AbstractWebIntegrationTest {
             Long.class));
     assertEquals(1, nombre("bob"));
   }
+
+  @Test
+  void limiter_sessionsEnAttenteDeSecondFacteur_neComptentPasEtRestent() {
+    for (int i = 1; i <= SessionsCompte.MAX_SESSIONS - 1; i++) {
+      session("alice", i * 1000L);
+    }
+    session("alice", 50_000L);
+    jdbc.update(
+        "INSERT INTO SPRING_SESSION_ATTRIBUTES (SESSION_PRIMARY_ID, ATTRIBUTE_NAME,"
+            + " ATTRIBUTE_BYTES) SELECT PRIMARY_ID, 'TOTP_EN_ATTENTE', '' FROM SPRING_SESSION"
+            + " WHERE CREATION_TIME = 50000",
+        Map.of());
+
+    sessions.limiter("alice");
+
+    assertEquals(SessionsCompte.MAX_SESSIONS, nombre("alice"));
+  }
 }

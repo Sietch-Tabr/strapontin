@@ -131,12 +131,13 @@ public class InvitationUtilisateurService {
           409);
     }
     depot.enregistrerEnvoi(parrainId);
-    if (depot.compteExiste(email) || depot.invitationEnAttentePour(email)) {
-      return;
-    }
+    // La ligne est créée dans tous les cas : la liste du parrain ne révèle aucun compte.
+    final boolean aEnvoyer = !depot.compteExiste(email) && !depot.invitationEnAttentePour(email);
     final String token = GenerateurSecrets.genererToken(32);
     depot.creer(parrainId, email, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
-    emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token);
+    if (aEnvoyer) {
+      emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token);
+    }
   }
 
   /**
@@ -157,7 +158,9 @@ public class InvitationUtilisateurService {
     final String token = GenerateurSecrets.genererToken(32);
     depot.renouveler(id, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
     depot.enregistrerEnvoi(parrainId);
-    emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token);
+    if (!depot.compteExiste(email)) {
+      emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token);
+    }
   }
 
   // Avant de lire l'adresse : la réponse ne révèle aucun compte.

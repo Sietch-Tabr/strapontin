@@ -161,9 +161,10 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
 
     service.inviter(parrain, "inscrit@exemple.fr", BASE);
 
-    assertEquals(0L, compter("invitations_utilisateurs"));
+    // La liste du parrain est la même que pour une adresse inconnue.
+    assertEquals(1L, compter("invitations_utilisateurs"));
     verify(emailService, never()).envoyerInvitation(any(), any());
-    assertEquals(2, service.etat(parrain).restantes());
+    assertEquals(1, service.etat(parrain).restantes());
   }
 
   @Test
@@ -173,7 +174,7 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
 
     service.inviter(autre, "ami@exemple.fr", BASE);
 
-    assertEquals(1L, compter("invitations_utilisateurs"));
+    assertEquals(2L, compter("invitations_utilisateurs"));
     verify(emailService, times(1)).envoyerInvitation(any(), any());
   }
 
@@ -335,5 +336,17 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
     } finally {
       executeur.shutdownNow();
     }
+  }
+
+  @Test
+  void renvoyer_adresseDejaInscrite_nEnvoieRien() {
+    creerUtilisateur("inscrit@exemple.fr", "inscrit");
+    service.inviter(parrain, "inscrit@exemple.fr", BASE);
+    final UUID id =
+        jdbc.queryForObject("SELECT id FROM invitations_utilisateurs", Map.of(), UUID.class);
+
+    service.renvoyer(parrain, id, BASE);
+
+    verify(emailService, never()).envoyerInvitation(any(), any());
   }
 }

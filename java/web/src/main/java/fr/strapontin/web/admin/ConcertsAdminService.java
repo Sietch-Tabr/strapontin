@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.admin;
 
+import fr.strapontin.web.Pagination;
 import fr.strapontin.core.ProduitEventim;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -76,7 +77,7 @@ public class ConcertsAdminService {
    * @return page de concerts en attente de revue
    */
   public ReponseConcertsAConfirmer lister(final int page) {
-    final int pageNum = Math.max(0, page);
+    final int pageNum = Pagination.numeroBorne(page);
     final Map<String, Object> paramsPage =
         Map.of("taille", TAILLE_PAGE_DEFAUT, "offset", pageNum * TAILLE_PAGE_DEFAUT);
     final long[] total = {0};

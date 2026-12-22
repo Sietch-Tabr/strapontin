@@ -106,6 +106,13 @@ public class ParametresService {
   }
 
   /**
+   * @return {@code true} si le quota d'envoi empêche tout e-mail
+   */
+  public boolean envoiImpossible() {
+    return emailService.quotaEpuise();
+  }
+
+  /**
    * Déclenche le flux de confirmation de changement d'email
    * (token sécurisé, {@code pending_email}, lien envoyé).
    * @param details utilisateur courant

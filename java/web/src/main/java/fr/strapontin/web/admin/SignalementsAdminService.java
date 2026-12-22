@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.admin;
 
+import fr.strapontin.web.Pagination;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -102,7 +103,7 @@ public class SignalementsAdminService {
    * @return page de signalements actifs
    */
   public ReponseSignalements lister(final int page) {
-    final int pageNum = Math.max(0, page);
+    final int pageNum = Pagination.numeroBorne(page);
     final Map<String, Object> paramsPage =
         Map.of("taille", TAILLE_PAGE_DEFAUT, "offset", pageNum * TAILLE_PAGE_DEFAUT);
     final List<EntreeSignalement> signalements =

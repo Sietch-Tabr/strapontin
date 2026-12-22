@@ -72,7 +72,7 @@ final class ReponsesAccesApi {
         if (auth != null) {
           meta.put("userId", auth.getName());
         }
-        logAdminService.logAdmin(
+        logAdminService.logAdminSansRepetition(
             "warn", "web", "Accès API refusé : " + request.getServletPath(), meta);
       } catch (Exception e) {
         LOG.warn("échec de la journalisation d'un accès refusé", e);

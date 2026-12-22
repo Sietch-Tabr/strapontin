@@ -146,4 +146,32 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
     assertEquals(false, config.get("notif_salles"));
     assertEquals(false, config.get("notif_artistes_push"));
   }
+
+  @Test
+  void modifierUtilisateur_adresseChangee_revoqueSessionsEtLiens() {
+    insererAdmin("admin7");
+    insererAdmin("admin8");
+    jdbc.update("UPDATE users SET username = 'admin8' WHERE id = 'admin8'", Map.of());
+    jdbc.update(
+        "INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)"
+            + " SELECT 'v-adresse', 'reset:' || email, 'h', now() + interval '1 hour', now(),"
+            + " now() FROM users WHERE id = 'admin8'",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO SPRING_SESSION (PRIMARY_ID, SESSION_ID, CREATION_TIME, LAST_ACCESS_TIME,"
+            + " MAX_INACTIVE_INTERVAL, EXPIRY_TIME, PRINCIPAL_NAME) SELECT 'p', 'p', 0, 0, 60,"
+            + " 9999999999999, username FROM users WHERE id = 'admin8'",
+        Map.of());
+
+    service.modifierUtilisateur(
+        "admin8", new RequeteModifierUtilisateur(null, "nouvelle@test.fr", null), "admin7");
+
+    assertEquals(
+        0L,
+        jdbc.queryForObject(
+            "SELECT (SELECT count(*) FROM verifications WHERE id = 'v-adresse')"
+                + " + (SELECT count(*) FROM SPRING_SESSION WHERE PRIMARY_ID = 'p')",
+            Map.of(),
+            Long.class));
+  }
 }

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.admin;
 
+import fr.strapontin.web.Pagination;
 import fr.strapontin.core.FusionEvenementsSql;
 import fr.strapontin.core.FusionSallesSql;
 import java.util.Arrays;
@@ -121,7 +122,7 @@ public class ReferentielSallesService {
    */
   public ReponseReferentielSalles lister(final FiltresRechercheSalles filtresRecherche) {
     Objects.requireNonNull(filtresRecherche, "filtresRecherche");
-    final int pageNum = Math.max(0, filtresRecherche.page());
+    final int pageNum = Pagination.numeroBorne(filtresRecherche.page());
     final FiltresSalles filtres = construireFiltresSalles(filtresRecherche);
 
     final Map<String, Object> paramsPage = new HashMap<>(filtres.params());

@@ -172,4 +172,22 @@ class RateLimitingLoginFilterTest {
 
     verify(resp).setStatus(429);
   }
+
+  @Test
+  void doFilter_secretInterneFauxAResepetition_finitPar429() throws Exception {
+    final org.springframework.mock.web.MockHttpServletResponse[] derniere = {null};
+    for (int i = 0; i < 25; i++) {
+      final var requete =
+          new org.springframework.mock.web.MockHttpServletRequest(
+              "POST", "/api/interne/backup-statut");
+      requete.setServletPath("/api/interne/backup-statut");
+      derniere[0] = new org.springframework.mock.web.MockHttpServletResponse();
+      filtre.doFilter(
+          requete,
+          derniere[0],
+          (req, rep) -> ((jakarta.servlet.http.HttpServletResponse) rep).setStatus(403));
+    }
+
+    org.junit.jupiter.api.Assertions.assertEquals(429, derniere[0].getStatus());
+  }
 }

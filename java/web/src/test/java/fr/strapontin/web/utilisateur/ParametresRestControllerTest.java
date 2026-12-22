@@ -59,13 +59,14 @@ class ParametresRestControllerTest {
   }
 
   @Test
-  void emailChange_adresseDejaUtilisee_retourne400() {
+  void emailChange_adresseDejaUtilisee_repondCommePourUneAdresseLibre() {
+    preparerEnvoiPossible();
     when(parametresService.emailDejaUtilise("bob@test.fr", "u1")).thenReturn(true);
 
     final var reponse =
         controller.emailChange(new RequeteEmailChange("bob@test.fr", "mdp", null), auth);
 
-    assertEquals(400, reponse.getStatusCode().value());
+    assertEquals(200, reponse.getStatusCode().value());
     verify(parametresService, never()).demanderChangementEmail(any(), anyString(), anyString());
   }
 

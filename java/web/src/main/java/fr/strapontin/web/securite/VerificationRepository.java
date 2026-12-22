@@ -123,7 +123,9 @@ public class VerificationRepository {
     Objects.requireNonNull(tokenHash);
     final List<String> lignes =
         jdbc.queryForList(
-            "SELECT identifier FROM verifications WHERE value = :tokenHash AND expires_at > NOW()",
+            // Verrou tenu jusqu'à la fin de la transaction : un lien ne sert qu'une fois.
+            "SELECT identifier FROM verifications WHERE value = :tokenHash AND expires_at > NOW()"
+                + " FOR UPDATE",
             Map.of("tokenHash", tokenHash),
             String.class);
     return lignes.isEmpty() ? Optional.empty() : Optional.of(lignes.get(0));

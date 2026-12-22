@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.spectacle;
 
+import fr.strapontin.web.Pagination;
 import static fr.strapontin.web.concert.FiltreConcertsBuilder.CONCERTS_PAR_PAGE;
 
 import fr.strapontin.web.concert.FiltreConcerts;
@@ -66,7 +67,7 @@ public class SpectacleService {
     Objects.requireNonNull(filtre, "filtre");
     Objects.requireNonNull(userId);
     final LocalDate aujourd8 = LocalDate.now();
-    final int pageNum = Math.max(0, filtre.page());
+    final int pageNum = Pagination.numeroBorne(filtre.page());
     final boolean filtreDisponibles = userConfigService.lireFiltreDisponibles(userId);
     final boolean inclureIndisponibles =
         filtre.indisponibles() != null ? "1".equals(filtre.indisponibles()) : !filtreDisponibles;

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.admin;
 
+import fr.strapontin.web.Pagination;
 import fr.strapontin.core.FusionEvenementsSql;
 import java.time.OffsetDateTime;
 import java.util.Arrays;
@@ -77,7 +78,7 @@ public class ReferentielArtistesService {
    */
   public ReponseReferentielArtistes lister(
       final int page, final String nom, final String statut, final boolean wikidataManquant) {
-    final int pageNum = Math.max(0, page);
+    final int pageNum = Pagination.numeroBorne(page);
     final FiltresArtistes filtres = construireFiltresArtistes(nom, statut, wikidataManquant);
 
     final Map<String, Object> paramsPage = new HashMap<>(filtres.params());

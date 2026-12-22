@@ -47,6 +47,7 @@ public class SessionsCompte {
    * Ne garde que les sessions les plus récentes d'un compte, de sorte que la
    * session en cours d'ouverture porte leur nombre à {@link #MAX_SESSIONS} :
    * Spring Session ne l'écrit qu'en fin de réponse, elle n'est pas comptée ici.
+   * Les sessions en attente du second facteur ne comptent pas et restent.
    * @param identifiant identifiant du compte
    */
   public void limiter(final String identifiant) {
@@ -54,8 +55,10 @@ public class SessionsCompte {
     jdbc.update(
         """
         DELETE FROM SPRING_SESSION WHERE PRIMARY_ID IN (
-          SELECT PRIMARY_ID FROM SPRING_SESSION WHERE PRINCIPAL_NAME = :identifiant
-          ORDER BY CREATION_TIME DESC OFFSET :max)
+          SELECT s.PRIMARY_ID FROM SPRING_SESSION s WHERE s.PRINCIPAL_NAME = :identifiant
+            AND NOT EXISTS (SELECT 1 FROM SPRING_SESSION_ATTRIBUTES a
+              WHERE a.SESSION_PRIMARY_ID = s.PRIMARY_ID AND a.ATTRIBUTE_NAME = 'TOTP_EN_ATTENTE')
+          ORDER BY s.CREATION_TIME DESC OFFSET :max)
         """,
         Map.of(CLE_IDENTIFIANT, identifiant, "max", MAX_SESSIONS - 1));
   }

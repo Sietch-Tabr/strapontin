@@ -5,7 +5,6 @@
 package fr.strapontin.web.securite;
 
 import fr.strapontin.core.EmpreinteJournal;
-import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import jakarta.servlet.http.Cookie;
@@ -80,8 +79,6 @@ public class AuthController {
 
     final String identifiantNorm = req.identifiant().strip().toLowerCase(Locale.ROOT);
     final String adresse = httpRequest.getRemoteAddr();
-    // Saisie libre : jamais écrite telle quelle dans le journal.
-    final String identifiantJournal = SaisieJournal.neutraliser(identifiantNorm, 100);
     if (!verrouillage.autoriser(identifiantNorm, adresse)) {
       throw new ErreurMetier(
           "Trop de tentatives. Réessayez dans quelques minutes.",
@@ -96,11 +93,13 @@ public class AuthController {
       auth = authenticationManager.authenticate(tokenNonAuthentifie);
     } catch (BadCredentialsException e) {
       if (verrouillage.estEpuise(identifiantNorm, adresse)) {
+        // Jamais la saisie : un mot de passe tapé dans ce champ finirait au journal.
+        final String empreinte = EmpreinteJournal.empreinteDe(identifiantNorm);
         logAdminService.logAdmin(
             "warn",
             "auth",
-            "Connexion verrouillée temporairement après échecs répétés : " + identifiantJournal,
-            Map.of("identifiant", identifiantJournal, "ip", String.valueOf(adresse)));
+            "Connexion verrouillée temporairement après échecs répétés : " + empreinte,
+            Map.of("identifiantHash", empreinte, "ip", String.valueOf(adresse)));
       }
       throw e;
     }
@@ -109,12 +108,14 @@ public class AuthController {
     final EtablisseurSession.SessionOuverte sessionOuverte =
         EtablisseurSession.ouvrir(auth, httpRequest, "Principal inattendu après authentification");
     final UtilisateurDetails details = sessionOuverte.details();
-    sessionsCompte.limiter(details.identifiant());
     final boolean totpRequis = details.twoFactorActif();
     if (totpRequis) {
+      // Le plafond attend le second facteur : un mot de passe volé n'évince personne.
       sessionOuverte
           .session()
           .setAttribute(TotpSuccessHandler.SESSION_TOTP_EN_ATTENTE, Boolean.TRUE);
+    } else {
+      sessionsCompte.limiter(details.identifiant());
     }
     LOG.debug(
         "Connexion réussie : identifiantHash={}",
@@ -213,6 +214,7 @@ public class AuthController {
       }
       case SUCCES -> {
         session.removeAttribute(TotpSuccessHandler.SESSION_TOTP_EN_ATTENTE);
+        sessionsCompte.limiter(principal.identifiant());
         LOG.debug(
             "Challenge TOTP validé : identifiantHash={}",
             EmpreinteJournal.empreinteDe(principal.identifiant()));
