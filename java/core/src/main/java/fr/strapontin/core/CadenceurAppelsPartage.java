@@ -5,7 +5,11 @@
 package fr.strapontin.core;
 
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Implémentation de {@link CadenceurAppels} adossée à Postgres — coordonne
@@ -42,8 +46,25 @@ public final class CadenceurAppelsPartage implements CadenceurAppels {
    */
   @Override
   public void attendre() {
-    final Long attenteMs =
-        jdbc.queryForObject(
+    final Long attenteMs = reserverCreneau();
+    if (attenteMs == null || attenteMs <= 0) {
+      return;
+    }
+    try {
+      Thread.sleep(attenteMs);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  // Transaction propre : le verrou de la ligne ne dure pas autant que celle de l'appelant.
+  private Long reserverCreneau() {
+    final TransactionTemplate transaction =
+        new TransactionTemplate(
+            new DataSourceTransactionManager(
+                Objects.requireNonNull(jdbc.getJdbcTemplate().getDataSource())));
+    transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    return transaction.execute(_ -> jdbc.queryForObject(
             """
             UPDATE cadences_appels_externes
             SET prochain_appel_autorise = GREATEST(prochain_appel_autorise, clock_timestamp())
@@ -53,14 +74,6 @@ public final class CadenceurAppelsPartage implements CadenceurAppels {
                 - (:delaiMs || ' milliseconds')::interval - clock_timestamp()) * 1000)::bigint
             """,
             Map.of("cle", cle, "delaiMs", delaiMinMs),
-            Long.class);
-    if (attenteMs == null || attenteMs <= 0) {
-      return;
-    }
-    try {
-      Thread.sleep(attenteMs);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-    }
+            Long.class));
   }
 }
