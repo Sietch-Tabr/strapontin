@@ -239,6 +239,14 @@ final class ClientSparqlWikidata {
   }
 
   /**
+   * @return identifiants Q des entités portant exactement ce nom
+   */
+  /* package-private : appelé par WikidataArtisteSource (même package). */
+  List<String> rechercherEntitesNommees(final String nom, final int limite) {
+    return recherche.rechercherNommes(nom, limite);
+  }
+
+  /**
    * Retourne le bilan agrégé des appels SPARQL depuis le dernier
    * prélèvement et remet les compteurs à zéro — une instance par
    * source (non partagée), chacune prélève son propre bilan.

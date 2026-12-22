@@ -8,6 +8,7 @@ import fr.strapontin.core.CompteurBilanFetch;
 import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.UtilitairesChaine;
+import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.http.CauseEchecHttp;
 import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.sources.http.UriSources;
@@ -141,7 +142,8 @@ final class EventimAttractionResolver {
     } catch (Exception e) {
       compteurBilan.enregistrerErreur(CauseEchecHttp.depuis(e));
       LOG.warn("Eventim attractions erreur terme={} : {}", terme, e.getMessage());
-      return null;
+      // « Non référencé » ferait compter absents les concerts d'un artiste jamais lu.
+      throw new ReponseIncompleteException("Eventim attractions terme=" + terme, List.of(), null);
     }
   }
 

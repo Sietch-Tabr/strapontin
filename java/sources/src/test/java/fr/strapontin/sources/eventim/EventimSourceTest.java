@@ -944,7 +944,7 @@ class EventimSourceTest {
                 MediaType.APPLICATION_JSON));
 
     final EventimSource source = new EventimSource(restClient);
-    source.fetchArtiste("Julien Clerc");
+    assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
 
     serveur.verify();
   }
@@ -1251,7 +1251,7 @@ class EventimSourceTest {
         .andRespond(withServerError());
 
     final EventimSource source = new EventimSource(restClient);
-    source.fetchArtiste("Julien Clerc");
+    assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
 
     final BilanFetch bilan = source.preleverBilan();
     assertEquals(1, bilan.appels());
@@ -1295,7 +1295,7 @@ class EventimSourceTest {
         .andRespond(withServerError());
 
     final EventimSource source = new EventimSource(restClient);
-    source.fetchArtiste("Julien Clerc");
+    assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
     source.preleverBilan();
 
     final BilanFetch second = source.preleverBilan();
@@ -1420,5 +1420,22 @@ class EventimSourceTest {
 
     assertTrue(source.fetchSalle("eventim:internal:accor arena", null).isEmpty());
     serveur.verify();
+  }
+
+  // Une erreur du service n'est pas « artiste non référencé » : ses concerts seraient comptés
+  // absents.
+  @Test
+  void fetchArtiste_rechercheDAttractionEnErreur_lectureIncomplete() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("/attractions")))
+        .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators
+            .withServerError());
+    final EventimSource source = new EventimSource(builder.build());
+
+    org.junit.jupiter.api.Assertions.assertThrows(
+        fr.strapontin.sources.ReponseIncompleteException.class,
+        () -> source.fetchArtiste("Indochine"));
   }
 }
