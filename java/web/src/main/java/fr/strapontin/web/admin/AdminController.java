@@ -106,7 +106,7 @@ public class AdminController {
           corps.put(CLE_SUCCES, true);
           corps.put("email", r.email());
           corps.put("identifiant", r.identifiant());
-          if (!emailDisponible) {
+          if (!emailDisponible || !r.emailEnvoye()) {
             corps.put("lienReset", r.lienReset());
           }
           return ResponseEntity.status(201).<Map<String, Object>>body(corps);
@@ -180,7 +180,7 @@ public class AdminController {
           corps.put(CLE_SUCCES, true);
           corps.put(CLE_ACTION, "reinitialiserMdp");
           corps.put("email", r.email());
-          if (!emailDisponible) {
+          if (!emailDisponible || !r.emailEnvoye()) {
             corps.put("lienReset", r.lienReset());
           }
           return ResponseEntity.ok(corps);

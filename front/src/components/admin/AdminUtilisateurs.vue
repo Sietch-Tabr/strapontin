@@ -417,7 +417,13 @@ async function actionSurCompte(
     const corps = await lireJson(rep);
     if (rep.ok) {
       if (recharger) await rechargerUtilisateurs();
-      afficherToast(succes, "succes");
+      if (corps.lienReset) {
+        inviteEmail.value = corps.email ?? "";
+        lienInvitation.value = corps.lienReset;
+        dialoguesRef.value.ouvrir("invitation");
+      } else {
+        afficherToast(succes, "succes");
+      }
     } else {
       afficherToast(corps.erreur || echec, "erreur");
     }

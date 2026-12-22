@@ -320,10 +320,12 @@ public class WorkerPurgeService {
                       + " AND derniere_connexion_le < now() - make_interval(months => :seuilMois)",
                   Map.of("seuilMois", SEUIL_MOIS_INACTIVITE));
           int relances = 0;
+          final List<Object> enEchec = new ArrayList<>();
           for (final Map<String, Object> ligne : aRelancer) {
             final String email = (String) ligne.get(CLE_EMAIL);
             // Pas de délai de grâce sans préavis parti : la relance sera retentée.
             if (!emailCompteService.envoyerRelanceInactivite(email, DELAI_GRACE_JOURS)) {
+              enEchec.add(ligne.get(CLE_ID));
               continue;
             }
             relances++;
@@ -337,6 +339,7 @@ public class WorkerPurgeService {
                   "DELETE FROM users WHERE purge_le IS NOT NULL AND purge_le < now()", Map.of());
           LOG.info("gerer:comptes-inactifs terminé relances={} supprimes={}", relances, supprimes);
           signalerComptesTouches(relances, supprimes);
+          signalerRelancesNonParties(enEchec);
           return new ResultatPersistance(0, relances + supprimes);
         });
   }
@@ -359,12 +362,14 @@ public class WorkerPurgeService {
                       + " AND created_at < now() - make_interval(days => :seuil)",
                   Map.of(CLE_SEUIL, SEUIL_JOURS_RELANCE_INVITATION));
           int relances = 0;
+          final List<Object> enEchec = new ArrayList<>();
           for (final Map<String, Object> ligne : aRelancer) {
             final String email = (String) ligne.get(CLE_EMAIL);
             final String lien = baseUrl + "/reset-password?token=" + creerJetonInvitation(email);
             // Le lien, même non parti, retient la suppression jusqu'à la prochaine tentative.
             if (!emailCompteService.envoyerRelanceInvitation(
                 email, lien, LocalDate.now().plusDays(DUREE_LIEN_RELANCE_JOURS))) {
+              enEchec.add(ligne.get(CLE_ID));
               continue;
             }
             relances++;
@@ -383,6 +388,7 @@ public class WorkerPurgeService {
                   """,
                   Map.of(CLE_SEUIL, SEUIL_JOURS_EXPIRATION_INVITATION));
           LOG.info("gerer:invites-expires terminé relances={} supprimes={}", relances, supprimes);
+          signalerRelancesNonParties(enEchec);
           return new ResultatPersistance(0, relances + supprimes);
         });
   }
@@ -404,6 +410,17 @@ public class WorkerPurgeService {
             "duree",
             DUREE_LIEN_RELANCE_JOURS));
     return token;
+  }
+
+  // Compte conservé : l'erreur part par e-mail à l'administrateur.
+  private void signalerRelancesNonParties(final List<Object> comptes) {
+    if (!comptes.isEmpty()) {
+      logsAdminWorker.inserer(
+          "error",
+          "purge-comptes",
+          "relance non partie, compte conservé sans suppression : " + comptes.size(),
+          Map.of("comptes", comptes));
+    }
   }
 
   private void signalerComptesTouches(final int relances, final int supprimes) {

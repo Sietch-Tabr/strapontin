@@ -5,6 +5,7 @@
 package fr.strapontin.web.utilisateur;
 
 import fr.strapontin.core.GenerateurSecrets;
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import java.sql.Timestamp;
@@ -133,7 +134,10 @@ public class ParametresService {
         "UPDATE users SET pending_email = :email WHERE id = :id",
         Map.of("email", emailNorm, "id", details.id()));
     final String lien = baseUrl + "/api/parametres/confirmer-email?token=" + token;
-    emailService.envoyerConfirmationEmail(emailNorm, lien);
+    // Levée dans la transaction : l'adresse en attente n'est pas conservée.
+    if (!emailService.envoyerConfirmationEmail(emailNorm, lien)) {
+      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    }
   }
 
   /**

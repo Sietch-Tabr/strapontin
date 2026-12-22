@@ -64,6 +64,13 @@ public class AuthService {
   }
 
   /**
+   * @return {@code true} si le quota d'envoi empêche tout e-mail
+   */
+  public boolean envoiImpossible() {
+    return emailService.quotaEpuise();
+  }
+
+  /**
    * Déclenche un email de réinitialisation de mot de passe.
    *
    * <p>Sans effet pour un email inconnu (anti-énumération) ; un compte jamais

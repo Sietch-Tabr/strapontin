@@ -202,12 +202,12 @@
     aria-modal="true"
   >
     <h2 id="titre-dialog-invitation" class="dialog-titre">
-      {{ lienInvitation ? "Compte créé" : "Invitation envoyée" }}
+      {{ lienInvitation ? "Lien à transmettre" : "Invitation envoyée" }}
     </h2>
     <template v-if="lienInvitation">
       <p class="dialog-corps">
-        Aucun service email n'est configuré : transmettez ce lien à
-        <strong>{{ inviteEmail }}</strong> pour qu'il finalise son inscription.
+        L'e-mail n'a pas pu être envoyé : transmettez ce lien à
+        <strong>{{ inviteEmail }}</strong>.
         Il expire après utilisation.
       </p>
       <div class="dialog-lien">
@@ -216,7 +216,7 @@
           type="text"
           readonly
           :value="lienInvitation"
-          aria-label="Lien d'invitation"
+          aria-label="Lien à transmettre"
         />
         <button
           type="button"

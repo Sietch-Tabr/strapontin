@@ -62,7 +62,7 @@ class AdminControllerReinitialiserMdpTest {
     when(emailService.estDisponible()).thenReturn(false);
     when(adminService.reinitialiserMdp(eq("user-2"), eq("admin-1"), anyString()))
         .thenReturn(
-            Optional.of(new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset")));
+            Optional.of(new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset", true)));
 
     final ResponseEntity<Map<String, Object>> reponse =
         controller.reinitialiserMdp("user-2", authPour("admin-1"));
@@ -76,13 +76,27 @@ class AdminControllerReinitialiserMdpTest {
     when(emailService.estDisponible()).thenReturn(true);
     when(adminService.reinitialiserMdp(eq("user-2"), eq("admin-1"), anyString()))
         .thenReturn(
-            Optional.of(new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset")));
+            Optional.of(new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset", true)));
 
     final ResponseEntity<Map<String, Object>> reponse =
         controller.reinitialiserMdp("user-2", authPour("admin-1"));
 
     assertEquals(200, reponse.getStatusCode().value());
     assertFalse(reponse.getBody().containsKey("lienReset"));
+  }
+
+  @Test
+  void reinitialiserMdp_envoiBloque_exposeLienReset() {
+    when(emailService.estDisponible()).thenReturn(true);
+    when(adminService.reinitialiserMdp(eq("user-2"), eq("admin-1"), anyString()))
+        .thenReturn(
+            Optional.of(
+                new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset", false)));
+
+    final ResponseEntity<Map<String, Object>> reponse =
+        controller.reinitialiserMdp("user-2", authPour("admin-1"));
+
+    assertEquals("https://strapontin.fr/reset", reponse.getBody().get("lienReset"));
   }
 
   @Test

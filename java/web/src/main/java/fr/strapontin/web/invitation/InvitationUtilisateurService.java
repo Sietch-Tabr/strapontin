@@ -122,6 +122,7 @@ public class InvitationUtilisateurService {
   public void inviter(final String parrainId, final String emailBrut, final String baseUrl) {
     Objects.requireNonNull(emailBrut, "emailBrut");
     final String email = emailBrut.strip().toLowerCase(Locale.ROOT);
+    exigerEnvoiPossible();
     verrouillerEtVerifier(parrainId);
     if (depot.compterEnAttente(parrainId) >= plafond(parrainId)) {
       throw new ErreurMetier(
@@ -147,6 +148,7 @@ public class InvitationUtilisateurService {
    */
   @Transactional(noRollbackFor = ErreurMetier.class)
   public void renvoyer(final String parrainId, final UUID id, final String baseUrl) {
+    exigerEnvoiPossible();
     verrouillerEtVerifier(parrainId);
     final String email =
         depot
@@ -156,6 +158,13 @@ public class InvitationUtilisateurService {
     depot.renouveler(id, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
     depot.enregistrerEnvoi(parrainId);
     emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token);
+  }
+
+  // Avant de lire l'adresse : la réponse ne révèle aucun compte.
+  private void exigerEnvoiPossible() {
+    if (emailService.quotaEpuise()) {
+      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    }
   }
 
   /**

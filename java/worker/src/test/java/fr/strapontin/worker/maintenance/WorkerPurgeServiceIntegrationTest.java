@@ -132,6 +132,20 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
             String.class));
   }
 
+  @Test
+  void executerGererComptesInactifs_envoiEchoue_signaleUneErreurAuJournal() {
+    creerCompte("inactif", ilYA(210), false);
+
+    service.executerGererComptesInactifs();
+
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM logs_admin WHERE niveau = 'error' AND source = 'purge-comptes'",
+            Map.of(),
+            Integer.class));
+  }
+
   private void creerInvite(final String id, final Timestamp creeLe, final Timestamp relanceLe) {
     jdbc.update(
         "INSERT INTO users (id, username, email, must_change_credentials, created_at,"

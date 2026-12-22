@@ -11,7 +11,7 @@ export const versionsChangelog = [
       {
         categorie: "Concerts et salles",
         items: [
-          "Un concert annoncé annulé par une billetterie reste en vente tant qu'une autre le vend encore.",
+          "Un concert annoncé annulé par une billetterie reste en vente tant qu'une autre le vend encore ; remis en vente après une annulation annoncée, il vous est signalé à nouveau.",
           "Un concert reporté puis annulé est maintenant bien marqué annulé.",
           "Le nom d'un artiste n'est plus remplacé par le titre de son spectacle quand deux billetteries publient la même séance.",
           "Les concerts masqués ou déjà notifiés le restent quand deux fiches d'une même salle ou d'un même artiste sont regroupées.",
@@ -22,7 +22,7 @@ export const versionsChangelog = [
         categorie: "Notifications",
         items: [
           "Quand un concert vous est signalé pour un artiste du plateau, le message le nomme (« avec … »).",
-          "Une alerte bloquée par le quota d'envoi n'est plus considérée comme partie, et sera retentée.",
+          "Un e-mail bloqué par le quota d'envoi n'est plus annoncé comme envoyé ; les alertes sont retentées.",
           "Un compte inactif ou une invitation n'est supprimé qu'après l'envoi effectif de la relance.",
         ],
       },

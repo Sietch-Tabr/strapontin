@@ -131,6 +131,19 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
   }
 
   @Test
+  void inviter_quotaEpuise_refusePourTouteAdresseSansRienCreer() {
+    creerUtilisateur("inscrit@exemple.fr", "inscrit");
+    when(emailService.quotaEpuise()).thenReturn(true);
+
+    for (final String adresse : List.of("inscrit@exemple.fr", "ami@exemple.fr")) {
+      final ErreurMetier erreur =
+          assertThrows(ErreurMetier.class, () -> service.inviter(parrain, adresse, BASE));
+      assertEquals(503, erreur.getStatus());
+    }
+    assertEquals(0L, compter("invitations_utilisateurs"));
+  }
+
+  @Test
   void inviter_troisiemeInvitationEnAttente_estRefusee() {
     service.inviter(parrain, "a@exemple.fr", BASE);
     service.inviter(parrain, "b@exemple.fr", BASE);

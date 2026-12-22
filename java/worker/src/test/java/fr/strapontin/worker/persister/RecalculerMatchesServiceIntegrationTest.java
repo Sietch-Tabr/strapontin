@@ -232,6 +232,17 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     assertEquals(1, compterMatches("u1"));
   }
 
+  @Test
+  void recalculerMatches_seanceRemiseEnVenteApresAnnulationAnnoncee_repasseAuDigest() {
+    matchSuivi(true);
+    jdbc.update("UPDATE user_matches SET statut_notifie = 'cancelled'", Map.of());
+    modifierSeance("statut = 'onsale'");
+
+    service.recalculerMatches(null);
+
+    assertTrue(enAttenteDeNotification("u1"));
+  }
+
   // Un match masqué par l'utilisateur ne revient jamais au digest, même annulé.
   @Test
   void recalculerMatches_matchMasqueDevenuAnnule_neRepassePasAuDigest() {

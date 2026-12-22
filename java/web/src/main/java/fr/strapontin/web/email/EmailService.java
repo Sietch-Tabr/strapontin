@@ -23,6 +23,10 @@ public class EmailService {
 
   private static final Logger LOG = LoggerFactory.getLogger(EmailService.class);
 
+  /** Réponse commune quand un e-mail attendu ne peut pas partir. */
+  public static final String MESSAGE_ENVOI_INDISPONIBLE =
+      "L'envoi d'e-mails est momentanément indisponible. Réessayez demain.";
+
   private final ConfigService configService;
   private final EmailSender emailSender;
 
@@ -37,14 +41,15 @@ public class EmailService {
    *
    * @param email l'adresse email du destinataire
    * @param lienReset le lien de création de compte (valable 7 jours)
+   * @return {@code false} si l'e-mail n'est pas parti
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerInvitation(final String email, final String lienReset) {
+  public boolean envoyerInvitation(final String email, final String lienReset) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — email invitation non envoyé");
-      return;
+      return false;
     }
 
     final String corps = EmailTemplates.invitation(lienReset, ctx.get().baseUrl());
@@ -62,16 +67,20 @@ public class EmailService {
             .formatted(lienReset);
 
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           email,
           ctx.get().expediteur(),
           "Votre invitation à créer un compte",
           corps,
-          texte);
+          texte)) {
+        return false;
+      }
       LOG.info("Invitation envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
+      return true;
     } catch (Exception e) {
       LOG.error("Échec envoi invitation : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
+      return false;
     }
   }
 
@@ -80,14 +89,15 @@ public class EmailService {
    *
    * @param email l'adresse email du destinataire
    * @param lienReset le lien de réinitialisation (valable 1 heure)
+   * @return {@code false} si l'e-mail n'est pas parti
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerResetMotDePasse(final String email, final String lienReset) {
+  public boolean envoyerResetMotDePasse(final String email, final String lienReset) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — email reset non envoyé");
-      return;
+      return false;
     }
 
     final String corps = EmailTemplates.resetMotDePasse(lienReset, ctx.get().baseUrl());
@@ -105,16 +115,20 @@ public class EmailService {
             .formatted(lienReset);
 
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           email,
           ctx.get().expediteur(),
           "Réinitialisation de votre mot de passe",
           corps,
-          texte);
+          texte)) {
+        return false;
+      }
       LOG.info("Email reset MDP envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
+      return true;
     } catch (Exception e) {
       LOG.error("Échec envoi reset MDP : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
+      return false;
     }
   }
 
@@ -166,14 +180,15 @@ public class EmailService {
    *
    * @param email le nouvel email destinataire
    * @param lien le lien de confirmation (valable 24 heures)
+   * @return {@code false} si l'e-mail n'est pas parti
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerConfirmationEmail(final String email, final String lien) {
+  public boolean envoyerConfirmationEmail(final String email, final String lien) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — confirmation email non envoyée");
-      return;
+      return false;
     }
 
     final String corps = EmailTemplates.confirmationEmail(lien, ctx.get().baseUrl());
@@ -191,18 +206,29 @@ public class EmailService {
             .formatted(lien);
 
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           email,
           ctx.get().expediteur(),
           "Confirmez votre nouvelle adresse email",
           corps,
-          texte);
+          texte)) {
+        return false;
+      }
       LOG.info("Confirmation email envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
+      return true;
     } catch (Exception e) {
       LOG.error(
           "Échec envoi confirmation email : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
+      return false;
     }
+  }
+
+  /**
+   * @return {@code true} si le quota d'envoi du jour ou du mois est épuisé
+   */
+  public boolean quotaEpuise() {
+    return emailSender.quotaEpuise();
   }
 
   /**

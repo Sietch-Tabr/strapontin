@@ -150,11 +150,11 @@ public class AdminService {
         expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    emailService.envoyerInvitation(email, lienReset);
+    final boolean emailEnvoye = emailService.envoyerInvitation(email, lienReset);
     logAdminService.logAdmin(
         "info", SOURCE_ADMIN, "compte créé", Map.of(CLE_EMAIL, email, CLE_PAR_ADMIN, adminId));
 
-    return Optional.of(new ResultatCreation(email, usernameTemp, lienReset));
+    return Optional.of(new ResultatCreation(email, usernameTemp, lienReset, emailEnvoye));
   }
 
   /**
@@ -226,14 +226,14 @@ public class AdminService {
         UUID.randomUUID().toString(), prefixeReset, GenerateurSecrets.sha256Hex(token), expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    emailService.envoyerResetMotDePasse(email, lienReset);
+    final boolean emailEnvoye = emailService.envoyerResetMotDePasse(email, lienReset);
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,
         "mot de passe réinitialisé",
         Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
 
-    return Optional.of(new ResultatReset(email, lienReset));
+    return Optional.of(new ResultatReset(email, lienReset, emailEnvoye));
   }
 
   /**

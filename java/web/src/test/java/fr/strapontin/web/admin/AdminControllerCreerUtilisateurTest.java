@@ -61,7 +61,7 @@ class AdminControllerCreerUtilisateurTest {
         .thenReturn(Optional.of("https://strapontin.fr"));
     when(emailService.estDisponible()).thenReturn(true);
     when(adminService.creerUtilisateur(eq("alice@exemple.fr"), eq("admin-1"), anyString()))
-        .thenReturn(Optional.of(new ResultatCreation("alice@exemple.fr", "alice123", null)));
+        .thenReturn(Optional.of(new ResultatCreation("alice@exemple.fr", "alice123", null, true)));
 
     final ResponseEntity<Map<String, Object>> reponse =
         controller.creerUtilisateur(
