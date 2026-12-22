@@ -1,10 +1,16 @@
 <template>
   <Transition name="banniere-glissement">
+    <!-- Survol et focus ne font que suspendre la fermeture : aucune action à offrir au clavier. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
     <div
       v-if="visible && banniere"
       class="banniere-overlay"
       :class="'banniere-overlay--' + MODIFICATEURS[banniere.type]"
       :role="banniere.type === 'error' ? 'alert' : 'status'"
+      @mouseenter="suspendreFermeture('survol')"
+      @mouseleave="reprendreFermeture('survol')"
+      @focusin="suspendreFermeture('focus')"
+      @focusout="reprendreFermeture('focus')"
     >
       <svg class="banniere-icone icone" aria-hidden="true">
         <use :href="'/icons/lucide-sprite.svg#' + icone" />
@@ -33,7 +39,11 @@
 defineOptions({ name: "BanniereSysteme" });
 
 import { computed } from "vue";
-import { useBanniere } from "../../composables/useBanniere.js";
+import {
+  useBanniere,
+  suspendreFermeture,
+  reprendreFermeture,
+} from "../../composables/useBanniere.js";
 
 const { banniere, visible, fermer } = useBanniere();
 
@@ -110,6 +120,11 @@ const MODIFICATEURS = {
   opacity: 0.25;
   transform-origin: left;
   animation: reduire-progression var(--duree-banniere) linear forwards;
+}
+
+.banniere-overlay:hover .banniere-progression,
+.banniere-overlay:focus-within .banniere-progression {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
