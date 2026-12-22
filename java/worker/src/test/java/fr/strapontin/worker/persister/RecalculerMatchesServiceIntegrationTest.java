@@ -257,6 +257,20 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     assertEquals(1, compterMatches("u1"));
   }
 
+  // Un match antérieur, pas encore parti au digest, n'est pas tu par l'annulation.
+  @Test
+  void recalculerMatches_matchEnAttenteDevenuAnnule_resteAuDigest() {
+    matchSuivi(true);
+    jdbc.update(
+        "UPDATE user_matches SET notification_envoyee_le = NULL, annonce_envoyee = false",
+        Map.of());
+    modifierSeance("statut = 'cancelled'");
+
+    service.recalculerMatches(null);
+
+    assertTrue(enAttenteDeNotification("u1"));
+  }
+
   // Séance disparue des billetteries et proposée à la suppression : annonce avec réserve.
   @Test
   void recalculerMatches_seanceProposeeALaSuppressionApresLeSeuil_repasseAuDigest() {

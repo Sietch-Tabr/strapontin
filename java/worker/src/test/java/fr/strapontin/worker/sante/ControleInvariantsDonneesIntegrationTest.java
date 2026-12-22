@@ -315,6 +315,11 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     controle.verifier();
     assertEquals(List.of("annulation_une_billetterie"), actifs());
 
+    // Ticketmaster ne repasse qu'une fois par semaine sur une salle.
+    jdbc.update("UPDATE observations SET updated_at = now() - interval '7 days'", Map.of());
+    controle.verifier();
+    assertEquals(List.of("annulation_une_billetterie"), actifs());
+
     jdbc.update("UPDATE observations SET statut = 'cancelled'", Map.of());
     controle.verifier();
     assertEquals(List.of(), actifs());

@@ -285,7 +285,7 @@ final class ControleInvariantsComplementaires {
   /**
    * Une séance à venir annulée par une source alors qu'une autre la présente
    * encore,
-   * observations de moins de trois jours des deux côtés.
+   * observations de moins de huit jours des deux côtés.
    */
   private Map<UUID, Map<String, Object>> annulationsUneBilletterie() {
     final Map<UUID, Map<String, Object>> anomalies = new LinkedHashMap<>();
@@ -294,10 +294,10 @@ final class ControleInvariantsComplementaires {
         SELECT e.id, e.artiste_norm, e.date,
                (SELECT string_agg(DISTINCT o.source::text, ', ') FROM observations o
                  WHERE o.evenement_id = e.id AND o.statut = 'cancelled'
-                   AND o.updated_at > now() - interval '3 days') AS annulee_par,
+                   AND o.updated_at > now() - interval '8 days') AS annulee_par,
                (SELECT string_agg(DISTINCT o.source::text, ', ') FROM observations o
                  WHERE o.evenement_id = e.id AND o.statut IS DISTINCT FROM 'cancelled'
-                   AND o.updated_at > now() - interval '3 days') AS encore_vue_par
+                   AND o.updated_at > now() - interval '8 days') AS encore_vue_par
         FROM evenements e
         WHERE e.date >= CURRENT_DATE
         """,

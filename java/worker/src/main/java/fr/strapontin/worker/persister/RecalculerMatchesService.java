@@ -18,9 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -172,8 +170,8 @@ public class RecalculerMatchesService {
     }
 
     supprimerMatchesPetimes(userId, concertIds);
-    insererNouveauxMatches(userId, concertIds);
-    marquerIndisponiblesCommeLus(userId, concertIds);
+    final List<UUID> nouveaux = insererNouveauxMatches(userId, concertIds);
+    marquerIndisponiblesCommeLus(userId, concertIds, nouveaux);
     renotification.reinitialiser(userId);
 
     LOG.info("matches recalculés userId={} matches={}", userId, concertIds.size());
@@ -246,21 +244,18 @@ public class RecalculerMatchesService {
         Map.of(CLE_USER_ID, userId, "concertIds", concertIds));
   }
 
-  private void insererNouveauxMatches(final String userId, final Set<UUID> concertIds) {
-    final String sql =
+  private List<UUID> insererNouveauxMatches(final String userId, final Set<UUID> concertIds) {
+    return jdbc.queryForList(
         "INSERT INTO user_matches (user_id, concert_id)"
-            + " VALUES (:userId, :concertId) ON CONFLICT DO NOTHING";
-    final SqlParameterSource[] params =
-        concertIds.stream()
-            .map(id ->
-                new MapSqlParameterSource().addValue(CLE_USER_ID, userId).addValue("concertId", id))
-            .toArray(SqlParameterSource[]::new);
-    if (params.length > 0) {
-      jdbc.batchUpdate(sql, params);
-    }
+            + " SELECT :userId, id FROM evenements WHERE id IN (:concertIds)"
+            + " ON CONFLICT DO NOTHING RETURNING concert_id",
+        Map.of(CLE_USER_ID, userId, "concertIds", concertIds),
+        UUID.class);
   }
 
-  private void marquerIndisponiblesCommeLus(final String userId, final Set<UUID> concertIds) {
+  // Annulation d'un match déjà en attente : il reste au digest, pour l'annoncer.
+  private void marquerIndisponiblesCommeLus(
+      final String userId, final Set<UUID> concertIds, final List<UUID> nouveaux) {
     jdbc.update(
         """
         UPDATE user_matches um
@@ -272,9 +267,17 @@ public class RecalculerMatchesService {
             SELECT c.id FROM concerts c
             WHERE c.id IN (:concertIds)
               AND c.disponible = false
+              AND (c.statut <> 'cancelled' OR c.id IN (:nouveaux))
           )
         """,
-        Map.of(CLE_USER_ID, userId, "concertIds", concertIds));
+        Map.of(
+            CLE_USER_ID,
+            userId,
+            "concertIds",
+            concertIds,
+            "nouveaux",
+            // IN () est une erreur de syntaxe : un identifiant qui n'existe pas la remplace.
+            nouveaux.isEmpty() ? List.of(new UUID(0, 0)) : nouveaux));
   }
 
   private void purgerMatchesOrphelins(final Set<String> usersAvecAbonnements) {

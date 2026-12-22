@@ -392,6 +392,61 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         jdbc.queryForObject("SELECT statut FROM observations", Map.of(), String.class));
   }
 
+  private ConcertBrut seanceStatut(final String source, final String statut) {
+    return ConcertBrut.nouveau()
+        .artiste("Carpenter Brut")
+        .date("2098-11-12")
+        .heure("20:00")
+        .salle("Corum")
+        .ville("Montpellier")
+        .dept("34")
+        .url("https://" + source + ".example/carpenter")
+        .source(source)
+        .statut(statut)
+        .construire();
+  }
+
+  private void passer(final String source, final String statut) {
+    persisterConcerts.persisterConcerts(seuls(List.of(seanceStatut(source, statut))));
+  }
+
+  private String statutFiche() {
+    return jdbc.queryForObject("SELECT statut FROM evenements", Map.of(), String.class);
+  }
+
+  @Test
+  void persisterConcerts_annulationAlorsQuUneAutreBilletterieVend_resteEnVente() {
+    passer("eventim", null);
+    passer("ticketmaster", "cancelled");
+
+    assertNotEquals("cancelled", statutFiche());
+  }
+
+  @Test
+  void persisterConcerts_ficheAnnuleePuisVendueAilleurs_revientEnVente() {
+    passer("ticketmaster", "cancelled");
+    passer("eventim", null);
+
+    assertEquals("onsale", statutFiche());
+  }
+
+  @Test
+  void persisterConcerts_venteAilleursPlusRevueDepuisHuitJours_annule() {
+    passer("eventim", null);
+    jdbc.update("UPDATE observations SET updated_at = now() - interval '9 days'", Map.of());
+    passer("ticketmaster", "cancelled");
+
+    assertEquals("cancelled", statutFiche());
+  }
+
+  @Test
+  void persisterConcerts_seanceReporteePuisAnnulee_annule() {
+    passer("ticketmaster", "rescheduled");
+    passer("ticketmaster", "cancelled");
+
+    assertEquals("cancelled", statutFiche());
+  }
+
   // Une fiche revue par n'importe quel fetch, y compris dans une salle que le comptage par lieu
   // ne couvre pas, n'est plus marquée absente ni à confirmer.
   @Test
