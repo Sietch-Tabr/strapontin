@@ -9,7 +9,7 @@
 -- une simple absence d'activité.
 -- Les comptes en fréquence hebdomadaire ne sont comptés qu'une fois passé le
 -- récapitulatif du dimanche 12h (Paris) suivant la détection du concert : avant,
--- le match en attente est normal (faux positif du 07/11/2026, thomasw).
+-- le match en attente est normal (faux positif du 07/11/2026).
 -- Le suivi de l'artiste compte aussi : un artiste suivi après ce dimanche ne
 -- peut être notifié qu'au récapitulatif suivant (faux positif du 15/12/2026).
 SELECT um.user_id, c.artiste, c.date, c.first_seen,

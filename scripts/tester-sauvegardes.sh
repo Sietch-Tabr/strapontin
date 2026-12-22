@@ -26,14 +26,14 @@ cat > "$FAUX/su" <<'FIN'
 #!/usr/bin/env bash
 commande="${*: -1}"
 case "$commande" in
-    "psql -v ON_ERROR_STOP=1 -q strapontin")
+    "psql -v ON_ERROR_STOP=1 -q strapontin_restauration")
         cat > "$TMP_ENTREE/psql.sql"
         if grep -q ERREUR_SQL "$TMP_ENTREE/psql.sql"; then
             echo "psql:<stdin>:3: ERROR:  erreur simulée"
             exit 3
         fi ;;
     "psql -v ON_ERROR_STOP=1 -q -d postgres") cat > "$TMP_ENTREE/alter.sql" ;;
-    dropdb*) echo "$commande" > "$TMP_ENTREE/reinit.txt" ;;
+    dropdb*) echo "$commande" >> "$TMP_ENTREE/reinit.txt" ;;
     *) exit 0 ;;
 esac
 FIN
@@ -53,14 +53,15 @@ DUMP="$TMP/nas/strapontin-prod_20260101_000000.sql.gz"
 printf -- '-- dump de test\nCREATE TABLE t (a int);\n' | gzip -c > "$DUMP"
 cp "$ENV_FICHIER" "${DUMP%.sql.gz}.env"
 
-# 2. restore.sh sur la sauvegarde .sql.gz : services arrêtés puis démarrés, base recréée pour le
-# compte du .env, dump rejoué, mot de passe réaligné, .env restauré en 0600, verrou libéré.
+# 2. restore.sh sur la sauvegarde .sql.gz : dump rejoué dans une base temporaire du compte du .env,
+# puis services arrêtés, base remplacée, mot de passe réaligné, .env en 0600, verrou libéré.
 repartir
 printf 'SPRING_DATASOURCE_PASSWORD=ancien\n' > "$ENV_FICHIER"
 bash "$RACINE/restore.sh" "$DUMP" > /dev/null
 verifier grep -q "CREATE TABLE t" "$TMP/entree/psql.sql"
 verifier grep -q "SPRING_DATASOURCE_PASSWORD=secret" "$ENV_FICHIER"
-verifier grep -q "createdb -O 'strapontin' strapontin" "$TMP/entree/reinit.txt"
+verifier grep -q "createdb -O 'strapontin' strapontin_restauration" "$TMP/entree/reinit.txt"
+verifier grep -q "RENAME TO strapontin" "$TMP/entree/reinit.txt"
 verifier grep -q "ALTER ROLE \"strapontin\" WITH PASSWORD E'secret'" "$TMP/entree/alter.sql"
 verifier test "$(stat -c %a "$ENV_FICHIER" 2>/dev/null || stat -f %Lp "$ENV_FICHIER")" = 600
 verifier test "$(sed -n 1p "$TMP/entree/systemctl.txt")" = "stop strapontin-web strapontin-worker"
@@ -100,7 +101,7 @@ verifier test ! -e "$TMP/entree/psql.sql"
 verifier test ! -e "$VERROU_DIR"
 
 # 5. Une erreur SQL arrête la restauration : code de sortie non nul, message de psql, services
-# arrêtés puis jamais redémarrés, .env actuel intact.
+# jamais arrêtés, base et .env actuels intacts.
 # Instruction admise par le contrôle du dump : l'échec doit venir de psql, pas d'un refus préalable.
 printf -- 'CREATE TABLE t (a int);\nCREATE TABLE ERREUR_SQL (a int);\n' | gzip -c > "$TMP/strapontin-prod_erreur.sql.gz"
 repartir
@@ -110,8 +111,9 @@ if bash "$RACINE/restore.sh" "$TMP/strapontin-prod_erreur.sql.gz" > /dev/null 2>
     echecs=$((echecs + 1))
 fi
 verifier grep -q "erreur simulée" "$TMP/sortie-erreur"
-verifier grep -q "Les services restent arrêtés" "$TMP/sortie-erreur"
-verifier test "$(wc -l < "$TMP/entree/systemctl.txt" | tr -d ' ')" = 1
+verifier grep -q "La base actuelle est intacte" "$TMP/sortie-erreur"
+verifier test ! -e "$TMP/entree/systemctl.txt"
+verifier test "$(grep -c "RENAME TO" "$TMP/entree/reinit.txt")" = 0
 verifier cmp -s "$ENV_FICHIER" "$TMP/env-avant"
 verifier test ! -e "$VERROU_DIR"
 
