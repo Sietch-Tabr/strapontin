@@ -49,7 +49,8 @@ final class SalleSuggestions {
         preferer(existant.tmVenueId(), candidat.tmVenueId()),
         existant.source(),
         preferer(existant.osmId(), candidat.osmId()),
-        preferer(existant.wikidataId(), candidat.wikidataId()));
+        preferer(existant.wikidataId(), candidat.wikidataId()),
+        preferer(existant.dept(), candidat.dept()));
   }
 
   private static String preferer(final String existant, final String candidat) {

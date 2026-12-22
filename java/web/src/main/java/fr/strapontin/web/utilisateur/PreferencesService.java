@@ -261,7 +261,7 @@ public class PreferencesService {
         rejetes++;
         continue;
       }
-      final UUID salleId = salleService.resoudreSalleId(nomSalle, salleCle);
+      final UUID salleId = salleService.resoudreSalleId(nomSalle, salleCle, null);
       jdbc.update(
           """
           INSERT INTO user_salles (user_id, salle_id)

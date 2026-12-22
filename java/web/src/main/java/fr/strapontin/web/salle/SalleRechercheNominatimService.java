@@ -7,6 +7,7 @@ package fr.strapontin.web.salle;
 import fr.strapontin.core.CadenceurAppels;
 import fr.strapontin.core.CadenceurAppelsPartage;
 import fr.strapontin.core.JsonExterne;
+import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.sources.enrichissement.ClientNominatim;
 import fr.strapontin.sources.http.IdentiteHttp;
@@ -207,7 +208,10 @@ class SalleRechercheNominatimService {
 
     final String wikidataId = extratags != null ? (String) extratags.get("wikidata") : null;
 
-    return new ResultatSalle(nom, ville, null, "osm", osmId, wikidataId);
+    final String codePostal = address != null ? (String) address.get("postcode") : null;
+    final String dept = codePostal == null ? null : Normalisation.extraireDeptFrancais(codePostal);
+
+    return new ResultatSalle(nom, ville, null, "osm", osmId, wikidataId, dept);
   }
 
   private static String extraireVille(final Map<String, Object> address) {

@@ -130,6 +130,8 @@ class SalleRechercheTicketmasterService {
     final String id = (String) venue.get("id");
     final Map<String, Object> city = JsonExterne.tableOuNull(venue.get("city"));
     final String ville = city != null ? (String) city.get("name") : null;
-    return new ResultatSalle(nom, ville, id, "ticketmaster");
+    final String codePostal = (String) venue.get("postalCode");
+    final String dept = codePostal == null ? null : Normalisation.extraireDeptFrancais(codePostal);
+    return new ResultatSalle(nom, ville, id, "ticketmaster", null, null, dept);
   }
 }

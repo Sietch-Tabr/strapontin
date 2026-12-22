@@ -228,4 +228,18 @@ class SalleRepositoryIntegrationTest extends AbstractWebIntegrationTest {
         false,
         suivies.stream().filter(s -> s.id().equals(nonCouverte)).findFirst().get().couverte());
   }
+
+  // Une saisie d'utilisateur ne renomme pas la salle du référentiel.
+  @Test
+  void upsertSalle_salleExistante_gardeSonNom() {
+    final UUID premiere = repository.upsertSalle("le bataclan", "Le Bataclan");
+
+    final UUID seconde = repository.upsertSalle("le bataclan", "LE BATACLAN !!!");
+
+    assertEquals(premiere, seconde);
+    assertEquals(
+        "Le Bataclan",
+        jdbc.queryForObject(
+            "SELECT nom FROM salles WHERE salle_cle = 'le bataclan'", Map.of(), String.class));
+  }
 }

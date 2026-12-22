@@ -106,7 +106,8 @@ public class SalleController {
     final String wikidataId = videVersNull(requete.wikidataId());
 
     salleService.ajouter(
-        new SalleService.DonneesAjoutSalle(userId, nom, tmVenueId, osmId, wikidataId));
+        new SalleService.DonneesAjoutSalle(
+            userId, nom, tmVenueId, osmId, wikidataId, videVersNull(requete.dept())));
     return ResponseEntity.status(201).body(Map.of("succes", true));
   }
 

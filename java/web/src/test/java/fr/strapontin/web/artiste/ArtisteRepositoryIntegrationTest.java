@@ -126,4 +126,20 @@ class ArtisteRepositoryIntegrationTest extends AbstractWebIntegrationTest {
 
     assertTrue(repository.rechercherEnBase("%krashkarma%").isEmpty());
   }
+
+  // Une saisie d'utilisateur ne renomme pas l'artiste du référentiel.
+  @Test
+  void upsertArtiste_artisteExistant_gardeSonNom() {
+    final java.util.UUID premier = repository.upsertArtiste("Angèle", "angele maison");
+
+    final java.util.UUID second = repository.upsertArtiste("ANGELE !!!", "angele maison");
+
+    org.junit.jupiter.api.Assertions.assertEquals(premier, second);
+    org.junit.jupiter.api.Assertions.assertEquals(
+        "Angèle",
+        jdbc.queryForObject(
+            "SELECT nom FROM artistes WHERE nom_norm = 'angele maison'",
+            java.util.Map.of(),
+            String.class));
+  }
 }

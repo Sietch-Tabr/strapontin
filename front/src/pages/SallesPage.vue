@@ -81,7 +81,7 @@
               type="button"
               class="bouton bouton-petit bouton-secondaire"
               :aria-label="'Suivre ' + r.salle"
-              @click="ajouter(r.salle, r.tmVenueId, r.osmId, r.wikidataId)"
+              @click="ajouter(r.salle, r.tmVenueId, r.osmId, r.wikidataId, r.dept)"
             >
               Suivre
             </button>
@@ -284,7 +284,13 @@ async function rechercher() {
   }
 }
 
-async function ajouter(nom, tmVenueId, osmId = null, wikidataId = null) {
+async function ajouter(
+  nom,
+  tmVenueId,
+  osmId = null,
+  wikidataId = null,
+  dept = null,
+) {
   erreur.value = "";
   // le nudge doit se baser sur l'état AVANT l'ajout — un seul ajout ne doit pas se compter
   // lui-même comme preuve d'un compte déjà actif.
@@ -308,6 +314,7 @@ async function ajouter(nom, tmVenueId, osmId = null, wikidataId = null) {
         tmVenueId: tmVenueId || null,
         osmId,
         wikidataId,
+        dept,
       }),
       signal: controleur.signal,
     });

@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -131,7 +132,8 @@ class PreferencesServiceTest {
   @Test
   void importerSalles_doublonFlou_reutiliseUuidResoluParSalleService() {
     final UUID salleExistante = UUID.randomUUID();
-    when(salleService.resoudreSalleId(eq("Zenith Paris"), anyString())).thenReturn(salleExistante);
+    when(salleService.resoudreSalleId(eq("Zenith Paris"), anyString(), isNull()))
+        .thenReturn(salleExistante);
     when(jdbc.update(anyString(), anyMap())).thenReturn(1);
 
     final ExportComplet export =
@@ -142,7 +144,7 @@ class PreferencesServiceTest {
         service.importer("u1", export, false, false);
 
     assertEquals(1, resultat.salles());
-    verify(salleService).resoudreSalleId(eq("Zenith Paris"), anyString());
+    verify(salleService).resoudreSalleId(eq("Zenith Paris"), anyString(), isNull());
     verify(jdbc, never())
         .update(org.mockito.ArgumentMatchers.contains("INSERT INTO salles"), anyMap());
   }
@@ -178,7 +180,8 @@ class PreferencesServiceTest {
     when(jdbc.queryForObject(
             org.mockito.ArgumentMatchers.contains("user_salles"), anyMap(), eq(Integer.class)))
         .thenReturn(199);
-    when(salleService.resoudreSalleId(anyString(), anyString())).thenReturn(UUID.randomUUID());
+    when(salleService.resoudreSalleId(anyString(), anyString(), isNull()))
+        .thenReturn(UUID.randomUUID());
     when(jdbc.update(anyString(), anyMap())).thenReturn(1);
 
     final ExportComplet export =
@@ -206,7 +209,7 @@ class PreferencesServiceTest {
 
     assertEquals(0, resultat.salles());
     assertEquals(1, resultat.rejetes());
-    verify(salleService, never()).resoudreSalleId(anyString(), anyString());
+    verify(salleService, never()).resoudreSalleId(anyString(), anyString(), isNull());
   }
 
   @Test
@@ -305,7 +308,7 @@ class PreferencesServiceTest {
 
     when(artisteService.resoudreArtisteId(eq("Radiohead"), anyString()))
         .thenReturn(UUID.randomUUID());
-    when(salleService.resoudreSalleId(eq("Zenith Paris"), anyString()))
+    when(salleService.resoudreSalleId(eq("Zenith Paris"), anyString(), isNull()))
         .thenReturn(UUID.randomUUID());
     when(jdbc.update(anyString(), anyMap())).thenReturn(1);
 

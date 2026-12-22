@@ -13,7 +13,13 @@ package fr.strapontin.web.salle;
  * @author Kwaite
  */
 public record ResultatSalle(
-    String salle, String ville, String tmVenueId, String source, String osmId, String wikidataId) {
+    String salle,
+    String ville,
+    String tmVenueId,
+    String source,
+    String osmId,
+    String wikidataId,
+    String dept) {
 
   /**
    * Construit un résultat sans métadonnées OSM/Wikidata, pour les sources
@@ -22,6 +28,6 @@ public record ResultatSalle(
    */
   public ResultatSalle(
       final String salle, final String ville, final String tmVenueId, final String source) {
-    this(salle, ville, tmVenueId, source, null, null);
+    this(salle, ville, tmVenueId, source, null, null, null);
   }
 }

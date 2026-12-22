@@ -135,7 +135,7 @@ class SalleServiceTest {
     when(salleRepository.compterPourUtilisateur("u1")).thenReturn(0);
 
     salleService.ajouter(
-        new SalleService.DonneesAjoutSalle("u1", "Rockstore", null, "way/12345", "Q3438008"));
+        new SalleService.DonneesAjoutSalle("u1", "Rockstore", null, "way/12345", "Q3438008", null));
 
     verify(salleRepository).enregistrerSalleSource(uuid, "osm", "way/12345");
     verify(salleRepository).mettreAJourWikidataId(uuid, "Q3438008");
@@ -157,7 +157,7 @@ class SalleServiceTest {
 
     org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
         salleService.ajouter(
-            new SalleService.DonneesAjoutSalle("u1", "Rockstore", null, null, "Q3438008")));
+            new SalleService.DonneesAjoutSalle("u1", "Rockstore", null, null, "Q3438008", null)));
 
     verify(salleRepository).ajouterPourUtilisateur("u1", uuid);
   }
@@ -172,7 +172,7 @@ class SalleServiceTest {
     when(salleRepository.compterPourUtilisateur("u1")).thenReturn(0);
 
     salleService.ajouter(
-        new SalleService.DonneesAjoutSalle("u1", "L'Olympia", null, null, "Q915451"));
+        new SalleService.DonneesAjoutSalle("u1", "L'Olympia", null, null, "Q915451", null));
 
     verify(salleRepository, org.mockito.Mockito.never()).upsertSalle(any(), any());
     verify(salleRepository).ajouterPourUtilisateur("u1", olympia);
@@ -184,7 +184,8 @@ class SalleServiceTest {
   void fusionnerOuAjouter_candidatCorrespondantExistant_fusionneLesIdentifiants() {
     final List<ResultatSalle> liste =
         new ArrayList<>(
-            List.of(new ResultatSalle("Rockstore", "Montpellier", null, "osm", "way/1", "Q1")));
+            List.of(
+                new ResultatSalle("Rockstore", "Montpellier", null, "osm", "way/1", "Q1", null)));
     final ResultatSalle candidatTm = new ResultatSalle("Rockstore", null, "tm123", "ticketmaster");
 
     SalleSuggestions.fusionnerOuAjouter(liste, candidatTm);
@@ -201,7 +202,7 @@ class SalleServiceTest {
   void fusionnerOuAjouter_candidatSansCorrespondance_ajouteNouvelleEntree() {
     final List<ResultatSalle> liste = new ArrayList<>();
     final ResultatSalle candidat =
-        new ResultatSalle("Bataclan", "Paris", null, "osm", "way/2", "Q2");
+        new ResultatSalle("Bataclan", "Paris", null, "osm", "way/2", "Q2", null);
 
     SalleSuggestions.fusionnerOuAjouter(liste, candidat);
 
@@ -350,5 +351,36 @@ class SalleServiceTest {
     salleService.lister("user1", "terme");
 
     verify(salleRechercheTicketmasterService).rechercher("terme");
+  }
+
+  @Test
+  void ajouter_homonymeDUnAutreDepartement_neReprendPasSaFiche() {
+    final Map<String, Object> autre = new java.util.HashMap<>();
+    autre.put("id", UUID.randomUUID());
+    autre.put("salle_cle", "olympia");
+    autre.put("nom", "Olympia");
+    autre.put("dept", "75");
+    when(salleRepository.chercherCandidatsParCle(any())).thenReturn(List.of(autre));
+    final UUID nouvelle = UUID.randomUUID();
+    when(salleRepository.upsertSalle("olympia 33", "Olympia")).thenReturn(nouvelle);
+
+    salleService.ajouter(
+        new SalleService.DonneesAjoutSalle("u1", "Olympia", null, null, null, "33"));
+
+    verify(salleRepository).ajouterPourUtilisateur("u1", nouvelle);
+  }
+
+  // Un identifiant saisi par un utilisateur ne s'ajoute pas à une salle déjà reliée.
+  @Test
+  void ajouter_salleDejaReliee_nEnregistreAucuneSource() {
+    final UUID existante = UUID.randomUUID();
+    when(salleRepository.chercherCandidatsParCle(any())).thenReturn(List.of());
+    when(salleRepository.upsertSalle("olympia", "Olympia")).thenReturn(existante);
+    when(salleRepository.lireIdentifiantsSources(existante)).thenReturn("tm:abc");
+
+    salleService.ajouter(
+        new SalleService.DonneesAjoutSalle("u1", "Olympia", "xyz", null, null, null));
+
+    verify(salleRepository, never()).enregistrerSalleSource(any(), anyString(), anyString());
   }
 }

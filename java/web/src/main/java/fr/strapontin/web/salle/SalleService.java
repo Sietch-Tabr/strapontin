@@ -116,7 +116,14 @@ public class SalleService {
               .filter(
                   r -> !sallesDejaAjoutees.contains(normaliserSalleCle((String) r.get("salle"))))
               .map(r ->
-                  new ResultatSalle((String) r.get("salle"), (String) r.get("ville"), null, "base"))
+                  new ResultatSalle(
+                      (String) r.get("salle"),
+                      (String) r.get("ville"),
+                      null,
+                      "base",
+                      null,
+                      null,
+                      (String) r.get("dept")))
               .collect(Collectors.toCollection(ArrayList::new));
 
       completerAvecSourcesExternes(listeResultats, sallesDejaAjoutees, recherche);
@@ -170,7 +177,7 @@ public class SalleService {
    */
   @Transactional
   public void ajouter(final String userId, final String nom, final String tmVenueId) {
-    ajouter(new DonneesAjoutSalle(userId, nom, tmVenueId, null, null));
+    ajouter(new DonneesAjoutSalle(userId, nom, tmVenueId, null, null, null));
   }
 
   /**
@@ -180,9 +187,10 @@ public class SalleService {
    * @param tmVenueId identifiant Ticketmaster, peut être {@code null}
    * @param osmId identifiant OSM {@code "type/id"}, peut être {@code null}
    * @param wikidataId Q-ID Wikidata, peut être {@code null}
+   * @param dept département du lieu choisi, peut être {@code null}
    */
   public record DonneesAjoutSalle(
-      String userId, String nom, String tmVenueId, String osmId, String wikidataId) {}
+      String userId, String nom, String tmVenueId, String osmId, String wikidataId, String dept) {}
 
   /**
    * Ajoute une salle : celle qui porte déjà le lieu Ticketmaster ou l'élément
@@ -203,10 +211,16 @@ public class SalleService {
     final UUID connue =
         salleRepository.trouverParIdentifiants(
             donnees.tmVenueId(), blancEnNull(donnees.wikidataId()));
-    final UUID salleId = connue != null ? connue : resoudreSalleId(donnees.nom(), salleCle);
+    final UUID salleId =
+        connue != null
+            ? connue
+            : resoudreSalleId(donnees.nom(), salleCle, blancEnNull(donnees.dept()));
     validerAjoutSalle(donnees.userId(), salleId);
-    enregistrerSourcesSalle(
-        salleId, donnees.nom(), donnees.tmVenueId(), donnees.osmId(), donnees.wikidataId());
+    // Un identifiant saisi ne s'ajoute pas à une salle déjà reliée à une source.
+    if (salleRepository.lireIdentifiantsSources(salleId) == null) {
+      enregistrerSourcesSalle(
+          salleId, donnees.nom(), donnees.tmVenueId(), donnees.osmId(), donnees.wikidataId());
+    }
     salleRepository.ajouterPourUtilisateur(donnees.userId(), salleId);
 
     executerApresCommit(salleId);
@@ -291,9 +305,10 @@ public class SalleService {
    * Public : aussi utilisé par PreferencesService.importerSalles.
    * @param nom nom affiché tel que saisi
    * @param salleCle clé normalisée ({@link #normaliserSalleCle})
+   * @param dept département du lieu, ou {@code null} s'il est inconnu
    * @return UUID de la salle existante ou nouvellement créée
    */
-  public UUID resoudreSalleId(final String nom, final String salleCle) {
+  public UUID resoudreSalleId(final String nom, final String salleCle, final String dept) {
     Objects.requireNonNull(nom, "nom");
     final Set<String> tokens =
         Arrays.stream(nom.split("\\s+"))
@@ -301,8 +316,17 @@ public class SalleService {
             .filter(t -> t.length() >= 3)
             .collect(Collectors.toSet());
     final String nomNormCible = Normalisation.normaliserTexte(nom);
+    String cle = salleCle;
     for (final Map<String, Object> candidat : salleRepository.chercherCandidatsParCle(tokens)) {
       final String cleCandidate = (String) candidat.get("salle_cle");
+      final String deptCandidat = (String) candidat.get("dept");
+      if (dept != null && deptCandidat != null && !dept.equals(deptCandidat)) {
+        // La clé est unique : l'homonyme d'ailleurs en reçoit une distincte.
+        if (cleCandidate.equals(salleCle)) {
+          cle = salleCle + " " + dept;
+        }
+        continue;
+      }
       if (cleCandidate.equals(salleCle)) {
         return salleRepository.upsertSalle(salleCle, nom);
       }
@@ -312,7 +336,7 @@ public class SalleService {
         return (UUID) candidat.get("id");
       }
     }
-    return salleRepository.upsertSalle(salleCle, nom);
+    return salleRepository.upsertSalle(cle, nom);
   }
 
   /**

@@ -83,13 +83,13 @@ class SalleRepository {
   List<Map<String, Object>> rechercherEnBase(final String pattern) {
     return jdbc.queryForList(
         """
-        SELECT salle, ville FROM (
-            SELECT DISTINCT salle, ville
+        SELECT salle, ville, dept FROM (
+            SELECT DISTINCT salle, ville, dept
             FROM concerts
             WHERE salle_cle LIKE :pattern
               AND salle_id IS NULL
             UNION
-            SELECT DISTINCT s.nom AS salle, s.ville AS ville
+            SELECT DISTINCT s.nom AS salle, s.ville AS ville, s.dept AS dept
             FROM salles s
             WHERE EXISTS (SELECT 1 FROM concerts c WHERE c.salle_id = s.id)
               AND s.nom_cle LIKE :pattern
@@ -138,7 +138,7 @@ class SalleRepository {
    * floue ({@code CorrespondanceSalle.estDoublonSalle}, non exprimable en
    * SQL).
    * @param tokens clés normalisées, filtrées aux tokens ≥ 3 caractères
-   * @return jusqu'à 50 candidats (id, salle_cle, nom), vide si tokens vide
+   * @return jusqu'à 50 candidats (id, salle_cle, nom, dept), vide si tokens vide
    */
   /* package-private : accès SQL réservé à SalleService (même package), pattern
    * service/repository. */
@@ -163,7 +163,7 @@ class SalleRepository {
     }
 
     return jdbc.queryForList(
-        "SELECT id, salle_cle, nom FROM salles WHERE " + whereTokens + " LIMIT 50", params);
+        "SELECT id, salle_cle, nom, dept FROM salles WHERE " + whereTokens + " LIMIT 50", params);
   }
 
   /**
@@ -185,7 +185,7 @@ class SalleRepository {
         """
         INSERT INTO salles (salle_cle, nom, nom_norm)
         VALUES (:salleCle, :nom, :nomNorm)
-        ON CONFLICT (salle_cle) DO UPDATE SET nom = EXCLUDED.nom
+        ON CONFLICT (salle_cle) DO UPDATE SET nom = salles.nom
         RETURNING id
         """,
         params,
