@@ -148,7 +148,10 @@ public final class Dedoublonner {
         }
         final double sim =
             DistanceTexte.similarite(groupe.get(i).artisteNorm(), groupe.get(j).artisteNorm());
-        if (sim >= SEUIL_SIMILARITE && heuresCompatibles(groupe.get(i), groupe.get(j))) {
+        // L'heure se compare à tout le sous-groupe : une fiche sans heure n'y fait pas pont.
+        final ConcertEnrichi candidat = groupe.get(j);
+        if (sim >= SEUIL_SIMILARITE
+            && sousGroupe.stream().allMatch(membre -> heuresCompatibles(membre, candidat))) {
           sousGroupe.add(groupe.get(j));
           traites[j] = true;
         }

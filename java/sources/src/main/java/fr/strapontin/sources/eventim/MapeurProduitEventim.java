@@ -10,6 +10,7 @@ import fr.strapontin.core.IdentifiantLieuEventim;
 import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.PositionLieu;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -89,7 +90,7 @@ final class MapeurProduitEventim {
   /* package-private : appelé par EventimSource (même package). */
   static String[] parseDateEventim(final String dateStr) {
     Objects.requireNonNull(dateStr, "dateStr");
-    final String datePart = dateStr.substring(0, 10);
+    final String datePart = LocalDate.parse(dateStr.split("T", 2)[0]).toString();
     final int tIndex = dateStr.indexOf('T');
     if (tIndex == -1) {
       return new String[] {datePart, null};

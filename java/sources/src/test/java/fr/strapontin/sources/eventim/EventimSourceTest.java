@@ -1438,4 +1438,11 @@ class EventimSourceTest {
         fr.strapontin.sources.ReponseIncompleteException.class,
         () -> source.fetchArtiste("Indochine"));
   }
+
+  @Test
+  void parseDateEventim_dateIllisible_refuse() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        java.time.format.DateTimeParseException.class,
+        () -> EventimSource.parseDateEventim("prochainement"));
+  }
 }
