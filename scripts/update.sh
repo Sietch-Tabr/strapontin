@@ -186,11 +186,17 @@ echo "[update] Sauvegarde des JARs..."
 
 # Activation atomique : mv est atomique sur le même filesystem
 echo "[update] Activation des nouveaux JARs..."
-mv "$APP_JARS/web.jar.new" "$APP_JARS/web.jar"
-mv "$APP_JARS/worker.jar.new" "$APP_JARS/worker.jar"
-
-echo "[update] Redémarrage des services..."
-systemctl restart strapontin-web strapontin-worker
+activer_et_redemarrer() {
+    mv "$APP_JARS/web.jar.new" "$APP_JARS/web.jar" \
+        && mv "$APP_JARS/worker.jar.new" "$APP_JARS/worker.jar" \
+        && echo "[update] Redémarrage des services..." \
+        && systemctl restart strapontin-web strapontin-worker
+}
+if ! activer_et_redemarrer; then
+    echo "[update] ERREUR : activation ou redémarrage impossible" >&2
+    rollback
+    exit 1
+fi
 
 echo "[update] Attente démarrage web (max 60 s)..."
 HEALTH_OK=false

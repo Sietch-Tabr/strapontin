@@ -6,6 +6,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=root
+TimeoutStartSec=30min
 ExecStart=/usr/bin/java -Xms64m -Xmx256m -jar /opt/strapontin/application/mise-a-jour.jar
 # Un oneshot n'est relancé que par une nouvelle demande : jamais de reprise automatique.
 Restart=no

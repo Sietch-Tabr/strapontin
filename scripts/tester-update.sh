@@ -71,6 +71,15 @@ lancer
 verifier test "$CODE" = 1
 verifier test "$(cat "$APP_JARS/web.jar")" = v1
 
+# 0 bis. Redémarrage en échec : retour aux JARs précédents.
+preparer
+printf '#!/usr/bin/env bash\n[ "$1" = restart ] && [ ! -e "$TMP_JOURNAL.restart" ] && { touch "$TMP_JOURNAL.restart"; exit 1; }\nexit 0\n' > "$FAUX/systemctl"
+rm -f "$TMP/journal.restart"
+lancer
+verifier test "$CODE" = 1
+verifier test "$(cat "$APP_JARS/web.jar")" = v1
+printf '#!/usr/bin/env bash\nexit 0\n' > "$FAUX/systemctl"
+
 # 1. Déploiement réussi : nouveaux JARs actifs, baseline régénérée.
 preparer
 lancer
