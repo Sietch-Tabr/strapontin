@@ -154,8 +154,8 @@ class ArtisteRepositoryIntegrationTest extends AbstractWebIntegrationTest {
       jdbc.update(
           "INSERT INTO users (id, email) VALUES (:u, :u || '@test.fr')", Map.of("u", compte));
       jdbc.update(
-          "INSERT INTO user_artistes (user_id, artiste_id, artiste_affiche, artiste_normalise)"
-              + " VALUES (:u, :a, 'Suivi', 'suivi')",
+          "INSERT INTO user_artistes (user_id, artiste_id, artiste_affiche)"
+              + " VALUES (:u, :a, 'Suivi')",
           Map.of("u", compte, "a", artiste));
     }
 
