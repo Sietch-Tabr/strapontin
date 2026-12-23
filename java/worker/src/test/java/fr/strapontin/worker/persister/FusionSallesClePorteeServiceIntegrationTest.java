@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -512,5 +513,114 @@ class FusionSallesClePorteeServiceIntegrationTest extends AbstractWorkerIntegrat
         Map.of("id", operaLimoges.toString()));
 
     assertEquals(0, fusionSallesClePortee.fusionner());
+  }
+
+  @Test
+  void fusionner_concertMasqueSurLaSalleAbsorbee_resteMasqueSurLaCible() {
+    final UUID absorbee = creerSalle("Opera Limoges", "87", null, LAT, LON);
+    final UUID cible = creerSalle("Opera de Limoges", "87", "Q3354551", LAT, LON);
+    creerConcert("laurent voulzy", "20:30", "87", absorbee);
+    creerConcert("laurent voulzy", "20:30", "87", cible);
+    jdbc.update(
+        "INSERT INTO users (id, username, email) VALUES ('u1', 'u1', 'u1@test.fr')"
+            + " ON CONFLICT DO NOTHING",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO user_matches (user_id, concert_id, masque_le, notification_envoyee_le)"
+            + " SELECT 'u1', id, now(), now() FROM evenements WHERE salle_id = CAST(:s AS uuid)",
+        Map.of("s", absorbee.toString()));
+    jdbc.update(
+        "INSERT INTO user_matches (user_id, concert_id)"
+            + " SELECT 'u1', id FROM evenements WHERE salle_id = CAST(:s AS uuid)",
+        Map.of("s", cible.toString()));
+
+    assertEquals(1, fusionSallesClePortee.fusionner());
+
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM user_matches"
+                + " WHERE masque_le IS NOT NULL AND notification_envoyee_le IS NOT NULL",
+            Map.of(),
+            Integer.class));
+  }
+
+  @Test
+  void fusionner_erreurEnCoursDeFusion_neLaisseAucuneModification() {
+    final UUID absorbee = creerSalle("Opera Limoges", "87", null, LAT, LON);
+    final UUID cible = creerSalle("Opera de Limoges", "87", "Q3354551", LAT, LON);
+    creerConcert("laurent voulzy", "20:30", "87", absorbee);
+    creerConcert("laurent voulzy", "20:30", "87", cible);
+    interdireSuppression("salles");
+
+    try {
+      assertThrows(DataAccessException.class, () -> fusionSallesClePortee.fusionner());
+
+      assertEquals(
+          2, jdbc.queryForObject("SELECT count(*) FROM evenements", Map.of(), Integer.class));
+    } finally {
+      jdbc.getJdbcOperations().execute("DROP TRIGGER refus ON salles");
+    }
+  }
+
+  private void interdireSuppression(final String table) {
+    jdbc.getJdbcOperations()
+        .execute(
+            "CREATE OR REPLACE FUNCTION refuser_suppression() RETURNS trigger LANGUAGE plpgsql"
+                + " AS $$ BEGIN RAISE EXCEPTION 'suppression refusée'; END $$");
+    jdbc.getJdbcOperations()
+        .execute(
+            "CREATE TRIGGER refus BEFORE DELETE ON "
+                + table
+                + " FOR EACH ROW EXECUTE FUNCTION refuser_suppression()");
+  }
+
+  @Test
+  void fusionner_annonceEnAttenteSurLaCible_resteAEnvoyer() {
+    final UUID absorbee = creerSalle("Opera Limoges", "87", null, LAT, LON);
+    final UUID cible = creerSalle("Opera de Limoges", "87", "Q3354551", LAT, LON);
+    creerConcert("laurent voulzy", "20:30", "87", absorbee);
+    creerConcert("laurent voulzy", "20:30", "87", cible);
+    jdbc.update(
+        "INSERT INTO users (id, username, email) VALUES ('u1', 'u1', 'u1@test.fr')"
+            + " ON CONFLICT DO NOTHING",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO user_matches (user_id, concert_id, notification_envoyee_le, annonce_envoyee)"
+            + " SELECT 'u1', id, CASE WHEN salle_id = CAST(:s AS uuid) THEN now() END, true"
+            + " FROM evenements",
+        Map.of("s", absorbee.toString()));
+
+    assertEquals(1, fusionSallesClePortee.fusionner());
+
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM user_matches WHERE notification_envoyee_le IS NULL",
+            Map.of(),
+            Integer.class));
+  }
+
+  @Test
+  void fusionnerSiPermise_sallesDeclareesDistinctes_neFusionnePas() {
+    final UUID premiere = creerSalle("Theatre de Poche", "75", null);
+    final UUID seconde = creerSalle("Theatre de Poche Paris", "75", null);
+    jdbc.update(
+        "INSERT INTO salles_paires_distinctes (salle_a, salle_b) VALUES"
+            + " (LEAST(CAST(:a AS uuid), CAST(:b AS uuid)),"
+            + " GREATEST(CAST(:a AS uuid), CAST(:b AS uuid)))",
+        Map.of("a", premiere.toString(), "b", seconde.toString()));
+
+    assertFalse(fusionSallesClePortee.fusionnerSiPermise(premiere, seconde));
+    assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM salles", Map.of(), Integer.class));
+  }
+
+  @Test
+  void fusionnerSiPermise_aucuneExclusion_fusionne() {
+    final UUID premiere = creerSalle("Theatre de Poche", "75", null);
+    final UUID seconde = creerSalle("Theatre de Poche Paris", "75", null);
+
+    assertTrue(fusionSallesClePortee.fusionnerSiPermise(premiere, seconde));
+    assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM salles", Map.of(), Integer.class));
   }
 }

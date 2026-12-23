@@ -206,4 +206,21 @@ class FetchArtistesBatchExecutorTest {
 
     verify(tm, never()).fetchArtistesLot(anyList());
   }
+
+  // Ticketmaster est sauté pour un artiste ambigu : ses fiches ne sont pas absentes pour autant.
+  @Test
+  void executer_artisteAmbigu_neCompteAucuneAbsencePourLui() throws Exception {
+    final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
+    final Map<String, Object> ambigu = ligneArtiste("a2");
+    ambigu.put("nb_ids_distincts", 2);
+    when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(ligneArtiste("a1"), ambigu));
+    final TicketmasterSource tm = mock(TicketmasterSource.class);
+    when(tm.fetchArtistesLot(anyList())).thenReturn(List.of());
+    final WorkerFetchCommun commun = mock(WorkerFetchCommun.class);
+    final FetchArtistesBatchExecutor executeur = executeur(jdbc, tm, commun);
+
+    executeur.executer(null);
+
+    verify(commun).mettreAJourAbsencesArtistes(eq(List.of("a1")), anyString());
+  }
 }

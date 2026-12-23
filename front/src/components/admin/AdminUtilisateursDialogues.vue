@@ -202,13 +202,12 @@
     aria-modal="true"
   >
     <h2 id="titre-dialog-invitation" class="dialog-titre">
-      {{ lienInvitation ? "Compte créé" : "Invitation envoyée" }}
+      {{ lienInvitation ? "Lien à transmettre" : "Invitation envoyée" }}
     </h2>
     <template v-if="lienInvitation">
       <p class="dialog-corps">
-        Aucun service email n'est configuré : transmettez ce lien à
-        <strong>{{ inviteEmail }}</strong> pour qu'il finalise son inscription.
-        Il expire après utilisation.
+        L'e-mail n'a pas pu être envoyé : transmettez ce lien à
+        <strong>{{ inviteEmail }}</strong>. Il expire après utilisation.
       </p>
       <div class="dialog-lien">
         <input
@@ -216,7 +215,7 @@
           type="text"
           readonly
           :value="lienInvitation"
-          aria-label="Lien d'invitation"
+          aria-label="Lien à transmettre"
         />
         <button
           type="button"
@@ -287,10 +286,12 @@ function fermer(nom) {
   dialogues[nom].value?.close();
 }
 
-function copierLien() {
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(props.lienInvitation);
+async function copierLien() {
+  try {
+    await navigator.clipboard.writeText(props.lienInvitation);
     afficherToast("Lien copié.", "succes");
+  } catch {
+    afficherToast("Copie impossible : sélectionnez le lien.", "erreur");
   }
 }
 

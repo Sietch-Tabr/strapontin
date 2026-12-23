@@ -4,11 +4,14 @@
  */
 package fr.strapontin.web.salle;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import fr.strapontin.core.CadenceurAppels;
+import fr.strapontin.web.BudgetRecherchesExternes;
+import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -51,7 +54,11 @@ class SalleRechercheTicketmasterServiceTest {
 
     final SalleRechercheTicketmasterService service =
         new SalleRechercheTicketmasterService(
-            configService, restClient, new ObjectMapper(), cadenceur);
+            configService,
+            restClient,
+            new ObjectMapper(),
+            cadenceur,
+            new BudgetRecherchesExternes(mock(LogAdminService.class)));
 
     service.rechercher("Bataclan");
 
@@ -78,9 +85,29 @@ class SalleRechercheTicketmasterServiceTest {
                 "{\"_embedded\":{\"venues\":[]}}", MediaType.APPLICATION_JSON));
 
     new SalleRechercheTicketmasterService(
-            configService, restClient, new ObjectMapper(), mock(CadenceurAppels.class))
+            configService,
+            restClient,
+            new ObjectMapper(),
+            mock(CadenceurAppels.class),
+            new BudgetRecherchesExternes(mock(LogAdminService.class)))
         .rechercher("Théâtre, Paris");
 
     serveur.verify();
+  }
+
+  @Test
+  void rechercher_plafondGlobalAtteint_nInterrogePasTicketmaster() {
+    final BudgetRecherchesExternes budget = mock(BudgetRecherchesExternes.class);
+    final ConfigService configService = mock(ConfigService.class);
+    when(configService.lireConfig("TICKETMASTER_API_KEY")).thenReturn(Optional.of("cle"));
+    final CadenceurAppels cadenceur = mock(CadenceurAppels.class);
+
+    assertTrue(
+        new SalleRechercheTicketmasterService(
+                configService, mock(RestClient.class), new ObjectMapper(), cadenceur, budget)
+            .rechercher("Bataclan")
+            .isEmpty());
+
+    org.mockito.Mockito.verifyNoInteractions(cadenceur);
   }
 }

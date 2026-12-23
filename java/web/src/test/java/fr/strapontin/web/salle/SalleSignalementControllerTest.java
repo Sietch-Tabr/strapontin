@@ -5,7 +5,9 @@
 package fr.strapontin.web.salle;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
 
 import fr.strapontin.web.BudgetRecherchesExternes;
 import fr.strapontin.web.admin.LogAdminService;
@@ -56,6 +58,17 @@ class SalleSignalementControllerTest {
         .envoyerSignalementSalleManquante(
             new EmailService.SignalementSalleManquante(
                 "La Cigale", "Paris 75018", "", "", "k@test.fr"));
+  }
+
+  @Test
+  void signalerManquante_quotaEpuise_repond503SansEnvoyer() {
+    when(emailService.quotaEpuise()).thenReturn(true);
+
+    final var rep =
+        controller.signalerManquante(new RequeteSignalementSalle("Salle", "", "", ""), auth);
+
+    assertEquals(HttpStatus.SERVICE_UNAVAILABLE, rep.getStatusCode());
+    verify(emailService, never()).envoyerSignalementSalleManquante(any());
   }
 
   @Test

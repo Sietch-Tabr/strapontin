@@ -72,8 +72,9 @@ public class ConfigService {
    */
   public void sauvegarderConfig(final String cle, final String valeur) {
     Objects.requireNonNull(cle, "La clé de configuration est requise");
-    cache.invalidate(cle);
     config.ecrire(cle, valeur);
+    // Après l'écriture : une lecture simultanée recharge sinon l'ancienne valeur.
+    cache.invalidate(cle);
   }
 
   /**

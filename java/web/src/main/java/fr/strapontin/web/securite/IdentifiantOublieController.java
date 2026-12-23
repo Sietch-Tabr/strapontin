@@ -7,7 +7,9 @@ package fr.strapontin.web.securite;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import fr.strapontin.core.EmpreinteJournal;
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
+import fr.strapontin.web.email.EmailService;
 import jakarta.annotation.PreDestroy;
 import jakarta.validation.Valid;
 import java.time.Duration;
@@ -78,16 +80,19 @@ public class IdentifiantOublieController {
   }
 
   /**
-   * Envoie l'identifiant à l'adresse du compte, s'il existe. Retourne toujours
-   * 200 : aucune énumération de comptes ; au-delà de
-   * {@value #MAX_DEMANDES_PAR_ADRESSE} demandes par heure pour une adresse ou
-   * de {@value #MAX_DEMANDES_PAR_HEURE} pour l'ensemble, la demande est ignorée.
+   * Envoie l'identifiant au compte de cette adresse, s'il existe ; au-delà de la
+   * cadence par adresse ou globale, la demande est ignorée sans le dire.
    * @param req le corps contenant l'adresse email
-   * @return 200 dans tous les cas
+   * @return 200, adresse connue ou non
+   * @throws ErreurMetier 503, pour toute adresse, si le quota est épuisé
    */
   @PostMapping("/api/auth/forgot-username")
   public ResponseEntity<Map<String, Object>> identifiantOublie(
       @Valid @RequestBody final IdentifiantOublieRequest req) {
+    // Même réponse pour toute adresse : elle ne révèle aucun compte.
+    if (service.envoiImpossible()) {
+      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    }
     if (req.email() != null && !req.email().isBlank()) {
       final String email = req.email().strip().toLowerCase(Locale.ROOT);
       accepter(email);

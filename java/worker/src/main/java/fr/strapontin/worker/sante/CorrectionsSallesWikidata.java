@@ -163,8 +163,10 @@ final class CorrectionsSallesWikidata {
     jdbc.update(
         // Coordonnées de la même entité (P625) : fausses aussi, elles
         // rattacheraient par proximité GPS des lieux sans rapport.
-        "UPDATE salles SET wikidata_id = NULL, latitude = NULL, longitude = NULL,"
-            + " origine_position = NULL"
+        "UPDATE salles SET wikidata_id = NULL,"
+            + " latitude = CASE WHEN origine_position = 'wikidata' THEN NULL ELSE latitude END,"
+            + " longitude = CASE WHEN origine_position = 'wikidata' THEN NULL ELSE longitude END,"
+            + " origine_position = NULLIF(origine_position, 'wikidata')"
             + " WHERE wikidata_id = :qid",
         Map.of("qid", qid));
     logsAdminWorker.inserer(

@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /**
  * Règles d'un {@code robots.txt} lues comme le prévoit la RFC 9309 : le groupe
@@ -75,26 +74,39 @@ final class RobotsTxt {
     return pause;
   }
 
-  /** Une règle {@code Allow} ou {@code Disallow} et son motif compilé. */
-  private record Regle(boolean autorise, String motif, Pattern forme) {
+  /** Une règle {@code Allow} ou {@code Disallow} et son motif. */
+  private record Regle(boolean autorise, String motif) {
 
     /* package-private : membre d'un enregistrement privé. */
     static Regle creer(final boolean autorise, final String motif) {
-      final boolean ancre = motif.endsWith("$");
-      final String utile = ancre ? motif.substring(0, motif.length() - 1) : motif;
-      final StringBuilder expression = new StringBuilder();
-      for (final String morceau : utile.split("\\*", -1)) {
-        if (expression.length() > 0 || utile.startsWith("*")) {
-          expression.append(".*");
-        }
-        expression.append(Pattern.quote(morceau));
-      }
-      return new Regle(autorise, motif, Pattern.compile(expression + (ancre ? "\\z" : "")));
+      return new Regle(autorise, motif);
     }
 
+    // Linéaire : des jokers en expression régulière reviennent sans fin.
     /* package-private : membre d'un enregistrement privé. */
     boolean correspond(final String chemin) {
-      return forme.matcher(chemin).lookingAt();
+      final boolean ancre = motif.endsWith("$");
+      final String[] morceaux =
+          (ancre ? motif.substring(0, motif.length() - 1) : motif).split("\\*", -1);
+      if (!chemin.startsWith(morceaux[0])) {
+        return false;
+      }
+      int position = morceaux[0].length();
+      final int dernier = morceaux.length - 1;
+      for (int i = 1; i < dernier; i++) {
+        final int trouve = chemin.indexOf(morceaux[i], position);
+        if (trouve < 0) {
+          return false;
+        }
+        position = trouve + morceaux[i].length();
+      }
+      if (dernier == 0) {
+        return !ancre || position == chemin.length();
+      }
+      return ancre
+          ? chemin.length() - morceaux[dernier].length() >= position
+              && chemin.endsWith(morceaux[dernier])
+          : chemin.indexOf(morceaux[dernier], position) >= 0;
     }
 
     /* package-private : membre d'un enregistrement privé. */

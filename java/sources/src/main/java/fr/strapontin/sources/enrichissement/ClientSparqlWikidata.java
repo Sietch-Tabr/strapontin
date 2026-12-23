@@ -40,6 +40,7 @@ import org.springframework.web.client.UnknownContentTypeException;
  */
 final class ClientSparqlWikidata {
 
+  private static final long ATTENTE_MAX_SECONDES = 120;
   private static final Logger LOG = LoggerFactory.getLogger(ClientSparqlWikidata.class);
 
   /* package-private : réutilisée par WikidataSalleSource/WikidataArtisteSource
@@ -239,6 +240,14 @@ final class ClientSparqlWikidata {
   }
 
   /**
+   * @return identifiants Q des entités portant exactement ce nom
+   */
+  /* package-private : appelé par WikidataArtisteSource (même package). */
+  List<String> rechercherEntitesNommees(final String nom, final int limite) {
+    return recherche.rechercherNommes(nom, limite);
+  }
+
+  /**
    * Retourne le bilan agrégé des appels SPARQL depuis le dernier
    * prélèvement et remet les compteurs à zéro — une instance par
    * source (non partagée), chacune prélève son propre bilan.
@@ -265,7 +274,8 @@ final class ClientSparqlWikidata {
     return bindings;
   }
 
-  private static Optional<Long> extraireRetryAfterMs(final HttpHeaders headers) {
+  /* package-private : visibilité élargie pour ClientSparqlWikidataTest. */
+  static Optional<Long> extraireRetryAfterMs(final HttpHeaders headers) {
     if (headers == null) {
       return Optional.empty();
     }
@@ -274,7 +284,8 @@ final class ClientSparqlWikidata {
       return Optional.empty();
     }
     try {
-      return Optional.of(Long.parseLong(valeur) * 1000);
+      // Borné : l'en-tête d'un tiers ne doit pas endormir un job pendant des heures.
+      return Optional.of(Math.clamp(Long.parseLong(valeur), 0, ATTENTE_MAX_SECONDES) * 1000);
     } catch (NumberFormatException e) {
       return Optional.empty();
     }

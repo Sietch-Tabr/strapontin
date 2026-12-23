@@ -3,6 +3,8 @@ import {
   chargerBanniere,
   afficherSiPertinente,
   _etatBanniereTest,
+  suspendreFermeture,
+  reprendreFermeture,
 } from "./useBanniere.js";
 
 function creerFausseSessionStorage() {
@@ -111,5 +113,48 @@ describe("useBanniere", () => {
 
     await afficherSiPertinente();
     expect(visible.value).toBe(false);
+  });
+
+  it("suspendreFermeture_survolOuFocus_arrêteLeDécompteJusquÀLaDernièreSortie", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        reponse({ id: "b6", message: "À lire", type: "info" }),
+      );
+    await chargerBanniere();
+    vi.advanceTimersByTime(6000);
+
+    suspendreFermeture("survol");
+    suspendreFermeture("focus");
+    await chargerBanniere();
+    vi.advanceTimersByTime(60000);
+    reprendreFermeture("survol");
+    vi.advanceTimersByTime(60000);
+    expect(visible.value).toBe(true);
+
+    reprendreFermeture("focus");
+    vi.advanceTimersByTime(3999);
+    expect(visible.value).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(visible.value).toBe(false);
+  });
+
+  it("suspendreFermeture_bannièreRemplacéeParUneErreur_neSeFermePasAvecLeReliquat", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(reponse({ id: "b7", message: "Info", type: "info" }));
+    await chargerBanniere();
+    suspendreFermeture("survol");
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        reponse({ id: "b8", message: "Panne", type: "error" }),
+      );
+    await chargerBanniere();
+
+    reprendreFermeture("survol");
+    vi.advanceTimersByTime(60000);
+
+    expect(visible.value).toBe(true);
   });
 });

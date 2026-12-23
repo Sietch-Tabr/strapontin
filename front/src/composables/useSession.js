@@ -32,6 +32,8 @@ export function useSession() {
         }
         return;
       }
+      // Une erreur du serveur ne dit rien de la session : son corps n'en est pas une.
+      if (!rep.ok) throw new Error();
       session.value = await lireJson(rep);
       sessionErreurReseau.value = false;
       // Accès direct à /admin avant que la session soit connue : la garde du routeur n'a pas pu
@@ -54,7 +56,15 @@ export function useSession() {
     if (session.value) session.value = { ...session.value, nbNouveau: 0 };
   }
 
+  // Un 401 ailleurs que sur la session : on la revérifie avant de renvoyer à la connexion.
+  async function verifierSessionExpiree() {
+    if (!session.value) return false;
+    await chargerSession();
+    return !session.value;
+  }
+
   return {
+    verifierSessionExpiree,
     session: readonly(session),
     chargement: readonly(chargement),
     chargerSession,

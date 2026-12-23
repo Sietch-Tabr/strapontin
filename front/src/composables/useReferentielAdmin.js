@@ -159,7 +159,8 @@ export function useReferentielAdmin({
     let nomEnregistre = false;
     try {
       // Le nom n'est envoyé que s'il a changé : sinon un appel superflu part.
-      const nomChange = (edition.nomAffiche || "") !== edition.nomAfficheInitial;
+      const nomChange =
+        (edition.nomAffiche || "") !== edition.nomAfficheInitial;
       if (nomChange) {
         const rep = await appelApi(`/api/admin/${endpoint}/${edition.id}`, {
           method: "PATCH",
@@ -175,7 +176,8 @@ export function useReferentielAdmin({
         edition.nomAfficheInitial = edition.nomAffiche || "";
       }
       const echangeAvecServeur =
-        nomEnregistre || edition.plusieursScenes !== edition.plusieursScenesInitial;
+        nomEnregistre ||
+        edition.plusieursScenes !== edition.plusieursScenesInitial;
       if (await sauvegarderPlusieursScenes()) {
         fermerEdition();
         if (echangeAvecServeur) {
@@ -237,10 +239,17 @@ export function useReferentielAdmin({
         );
         await charger();
       } else {
-        afficherToast("Impossible de réinitialiser l'enrichissement.", "erreur");
+        afficherToast(
+          "Impossible de réinitialiser l'enrichissement.",
+          "erreur",
+        );
       }
     } catch (e) {
-      if (e.name !== "AbortError") afficherToast("Impossible de réinitialiser l'enrichissement. Vérifiez votre connexion et réessayez.", "erreur");
+      if (e.name !== "AbortError")
+        afficherToast(
+          "Impossible de réinitialiser l'enrichissement. Vérifiez votre connexion et réessayez.",
+          "erreur",
+        );
     }
   }
 
@@ -272,10 +281,17 @@ export function useReferentielAdmin({
         await charger();
       } else {
         const data = await lireJson(rep);
-        afficherToast(data.erreur || "Impossible de fusionner les fiches.", "erreur");
+        afficherToast(
+          data.erreur || "Impossible de fusionner les fiches.",
+          "erreur",
+        );
       }
     } catch (e) {
-      if (e.name !== "AbortError") afficherToast("Impossible de fusionner les fiches. Vérifiez votre connexion et réessayez.", "erreur");
+      if (e.name !== "AbortError")
+        afficherToast(
+          "Impossible de fusionner les fiches. Vérifiez votre connexion et réessayez.",
+          "erreur",
+        );
     } finally {
       enCoursFusion.value = false;
     }

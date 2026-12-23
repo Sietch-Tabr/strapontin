@@ -55,7 +55,7 @@ select controle, valeur from (
       and not exists (select 1 from push_abonnements p where p.user_id = uc.user_id)
   union all select 25, 'frequence_jamais_avec_push_coche', count(*)::text
     from user_config where frequence_notifications = 'jamais' and (notif_artistes_push or notif_salles_push)
-  union all select 26, 'departements_vides_avec_salles_suivies (connu : luthient)', count(*)::text
+  union all select 26, 'departements_vides_avec_salles_suivies (à vérifier par compte)', count(*)::text
     from user_config uc where (uc.departements is null or uc.departements = '{}')
       and exists (select 1 from user_salles us where us.user_id = uc.user_id)
   union all select 27, 'logs_admin_auth (nombre / dernier)', count(*) || ' / ' || coalesce(max(ts)::text, '-')

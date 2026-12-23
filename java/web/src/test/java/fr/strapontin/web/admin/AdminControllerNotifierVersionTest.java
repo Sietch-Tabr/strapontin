@@ -41,7 +41,8 @@ class AdminControllerNotifierVersionTest {
             workerProxyService,
             mock(EmailServiceAdmin.class),
             mock(VapidService.class),
-            buildProperties);
+            buildProperties,
+            mock(fr.strapontin.web.utilisateur.ReauthentificationCompte.class));
   }
 
   @Test

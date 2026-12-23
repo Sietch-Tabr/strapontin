@@ -228,4 +228,44 @@ class SalleRepositoryIntegrationTest extends AbstractWebIntegrationTest {
         false,
         suivies.stream().filter(s -> s.id().equals(nonCouverte)).findFirst().get().couverte());
   }
+
+  // Une saisie d'utilisateur ne renomme pas la salle du référentiel.
+  @Test
+  void upsertSalle_salleExistante_gardeSonNom() {
+    final UUID premiere = repository.upsertSalle("le bataclan", "Le Bataclan");
+
+    final UUID seconde = repository.upsertSalle("le bataclan", "LE BATACLAN !!!");
+
+    assertEquals(premiere, seconde);
+    assertEquals(
+        "Le Bataclan",
+        jdbc.queryForObject(
+            "SELECT nom FROM salles WHERE salle_cle = 'le bataclan'", Map.of(), String.class));
+  }
+
+  @Test
+  void supprimerPourUtilisateur_salleSuivieParDeuxComptes_neRetireQueLeSuiviDuDemandeur() {
+    final UUID salle =
+        jdbc.queryForObject(
+            "INSERT INTO salles (salle_cle, nom, nom_norm) VALUES ('iso', 'iso', 'iso')"
+                + " RETURNING id",
+            Map.of(),
+            UUID.class);
+    for (final String compte : new String[] {"iso1", "iso2"}) {
+      jdbc.update(
+          "INSERT INTO users (id, email) VALUES (:u, :u || '@test.fr')", Map.of("u", compte));
+      jdbc.update(
+          "INSERT INTO user_salles (user_id, salle_id) VALUES (:u, :s)",
+          Map.of("u", compte, "s", salle));
+    }
+
+    assertEquals(1, new SalleRepository(jdbc).supprimerPourUtilisateur("iso1", salle));
+
+    assertEquals(
+        "iso2",
+        jdbc.queryForObject(
+            "SELECT user_id FROM user_salles WHERE salle_id = :s",
+            Map.of("s", salle),
+            String.class));
+  }
 }

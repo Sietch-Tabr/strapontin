@@ -1,3 +1,4 @@
+import { confirmerIdentiteAdmin } from "./helpers/admin.js";
 import { test, expect, request as playwrightRequest } from "@playwright/test";
 import { FICHIER_AUTH_ADMIN, FICHIER_AUTH_USER } from "./global-setup.js";
 import {
@@ -196,6 +197,7 @@ test.describe("Scénario: admin — gestion des utilisateurs", () => {
       page.getByRole("dialog", { name: "Supprimer ce compte ?" }),
     ).toBeVisible({ timeout: 3000 });
     await page.click("button#dialog-supprimer-user-confirmer");
+    await confirmerIdentiteAdmin(page);
 
     await expect(
       page.locator(".user-carte").filter({ hasText: emailTest }),
@@ -302,6 +304,7 @@ test.describe("Scénario: admin — modification utilisateur", () => {
       timeout: 3000,
     });
     await page.click("button#dialog-confirmer-role-ok");
+    await confirmerIdentiteAdmin(page);
     await expect(
       page
         .locator(".user-carte")
@@ -375,6 +378,7 @@ test.describe("Scénario: admin — modification utilisateur", () => {
       timeout: 3000,
     });
     await page.click("button#dialog-confirmer-role-ok");
+    await confirmerIdentiteAdmin(page);
     // Attendre le badge admin avant de recliquer « Modifier » : sinon la fermeture du formulaire de
     // la sauvegarde encore en vol referme l'édition rouverte.
     await expect(
@@ -515,7 +519,7 @@ test.describe("Scénario: admin — onglet Sources", () => {
       await expect(
         dialogue.getByRole("button", { name: "Lancer un fetch" }),
       ).toBeVisible();
-      await dialogue.getByRole("button", { name: "Fermer" }).click();
+      await dialogue.locator("button", { hasText: "Fermer" }).click();
       await expect(ligne).toContainText(`Lieu Eventim : ${libelle}`);
 
       const retrait = await ctx.put(`/api/admin/salles/${salle}/lieu-eventim`, {
@@ -783,13 +787,15 @@ test.describe("Scénario: admin — API endpoints", () => {
     expect(deezer.nbArtistesConfigures).not.toBeUndefined();
   });
 
-  test("api_admin_revoquerAdmin_seulAdmin_retourne409", async ({ request }) => {
+  test("api_admin_revoquerAdmin_soiMeme_retourne400", async ({ request }) => {
     const repUsers = await request.get("/api/admin/utilisateurs");
     const { utilisateurs: users } = await repUsers.json();
-    const admins = users.filter((u: { role: string }) => u.role === "admin");
-    if (admins.length !== 1) return;
+    const moi = users.find(
+      (u: { username: string }) => u.username === "e2eadmin",
+    );
+    expect(moi).toBeDefined();
     const rep = await request.post(
-      `/api/admin/utilisateurs/${admins[0].id}/revoquer-admin`,
+      `/api/admin/utilisateurs/${moi.id}/revoquer-admin`,
     );
     expect(rep.status()).toBe(400);
   });
@@ -890,6 +896,29 @@ test.describe("Scénario: admin — onglet Communication", () => {
       );
 
     await expect(publier).toBeEnabled();
+  });
+});
+
+test.describe("Scénario: admin — configuration protégée", () => {
+  // Refusé sans mot de passe : la configuration du dev reste inchangée.
+  test("admin_urlPublique_sansMotDePasse_dialogueDemandeEtAbandonSansEffet", async ({
+    page,
+  }) => {
+    await page.goto("/admin#configuration");
+    const groupe = page
+      .locator("section#configuration .config-groupe-item")
+      .filter({ hasText: "PUBLIC_BASE_URL" });
+    const avant = await groupe.innerText();
+
+    await groupe.locator("[name=valeur]").fill("https://ailleurs.example");
+    await groupe.getByRole("button").click();
+    const dialogue = page.locator("dialog#dialog-identite-admin");
+    await expect(dialogue).toBeVisible();
+    await dialogue.getByRole("button", { name: "Annuler" }).click();
+
+    await expect(dialogue).toBeHidden();
+    await page.reload();
+    await expect(groupe).toHaveText(avant, { useInnerText: true });
   });
 });
 

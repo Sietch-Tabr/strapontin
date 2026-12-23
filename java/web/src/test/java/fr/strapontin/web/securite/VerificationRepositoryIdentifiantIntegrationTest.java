@@ -76,4 +76,30 @@ class VerificationRepositoryIdentifiantIntegrationTest extends AbstractWebIntegr
 
     assertTrue(repository.identifiantPourEmail("invite@test.fr").isEmpty());
   }
+
+  // Deux emplois simultanés d'un même lien : le second attend la fin du premier.
+  @Test
+  void lireIdentifiantParTokenHash_dansUneTransaction_verrouilleLeJeton() {
+    repository.inserer(
+        "v1", "reset:a@test.fr", "empreinte", java.time.Instant.now().plusSeconds(600));
+    final var transactions =
+        new org.springframework.jdbc.datasource.DataSourceTransactionManager(
+            jdbc.getJdbcTemplate().getDataSource());
+    final var premiere =
+        new org.springframework.transaction.support.TransactionTemplate(transactions);
+
+    premiere.executeWithoutResult(_ -> {
+      repository.lireIdentifiantParTokenHash("empreinte");
+      final var autre =
+          new NamedParameterJdbcTemplate(
+              new DriverManagerDataSource(
+                  postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()));
+      org.junit.jupiter.api.Assertions.assertThrows(
+          org.springframework.dao.DataAccessException.class,
+          () ->
+              autre.queryForList(
+                  "SELECT 1 FROM verifications WHERE value = 'empreinte' FOR UPDATE NOWAIT",
+                  Map.of()));
+    });
+  }
 }

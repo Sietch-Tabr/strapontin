@@ -394,7 +394,7 @@ test.describe("Scénario: catalogue — masquage concerts", () => {
       page.goto("/"),
     ]);
     const donnees = await reponse.json();
-    const chip = page.locator(".chips a", { hasText: "Indisponibles" });
+    const chip = page.locator(".chips button", { hasText: "Indisponibles" });
     if (donnees.inclureIndisponibles) {
       await expect(chip).toHaveClass(/actif/);
     } else {
@@ -623,11 +623,11 @@ test.describe("Scénario: accueil — nettoyage du paramètre ancre après scrol
     await expect(page).not.toHaveURL(/ancre=/, { timeout: 5000 });
 
     // Bascule de filtre suivante : l'ancre, déjà retirée, ne doit pas réapparaître.
-    await page.locator(".chips a", { hasText: "Nouveau" }).click();
+    await page.locator(".chips button", { hasText: "Nouveau" }).click();
     await expect(page).toHaveURL(/nouveau=true/);
     await expect(page).not.toHaveURL(/ancre=/);
 
-    await page.locator(".chips a", { hasText: "Nouveau" }).click();
+    await page.locator(".chips button", { hasText: "Nouveau" }).click();
     await expect(page).not.toHaveURL(/nouveau=true/);
     await expect(page).not.toHaveURL(/ancre=/);
   });

@@ -43,18 +43,17 @@ class AuthControllerTest {
   private AuthenticationManager authenticationManager;
   private TotpChallengeService totpChallengeService;
   private LogAdminService logAdminService;
+  private SessionsCompte sessionsCompte;
 
   @BeforeEach
   void setUp() {
     authenticationManager = mock(AuthenticationManager.class);
     totpChallengeService = mock(TotpChallengeService.class);
     logAdminService = mock(LogAdminService.class);
+    sessionsCompte = mock(SessionsCompte.class);
     authController =
         new AuthController(
-            authenticationManager,
-            totpChallengeService,
-            logAdminService,
-            mock(SessionsCompte.class));
+            authenticationManager, totpChallengeService, logAdminService, sessionsCompte);
   }
 
   // --- verifierTotp ---
@@ -359,7 +358,12 @@ class AuthControllerTest {
                 authController.login(new LoginRequest("alice", "motdepasse12345"), requeteLogin()));
 
     assertEquals(429, erreur.getStatus());
-    verify(logAdminService, times(1)).logAdmin(eq("warn"), eq("auth"), contains("alice"), anyMap());
+    verify(logAdminService, times(1))
+        .logAdmin(
+            eq("warn"),
+            eq("auth"),
+            contains(fr.strapontin.core.EmpreinteJournal.empreinteDe("alice")),
+            anyMap());
     // La tentative verrouillée n'atteint jamais le gestionnaire d'authentification.
     verify(authenticationManager, times(10)).authenticate(any());
   }
@@ -494,5 +498,29 @@ class AuthControllerTest {
   @AfterEach
   void nettoyerContexteDeSecurite() {
     SecurityContextHolder.clearContext();
+  }
+
+  // Un mot de passe seul ne doit pas fermer les sessions établies du compte.
+  @Test
+  void login_secondFacteurAttendu_nePlafonnePasLesSessions() {
+    final UtilisateurDetails principal =
+        new UtilisateurDetails("u1", "alice", "alice@test.fr", "hash", "user", true, false, false);
+    final Authentication auth = mock(Authentication.class);
+    when(auth.getPrincipal()).thenReturn(principal);
+    when(authenticationManager.authenticate(any())).thenReturn(auth);
+
+    authController.login(new LoginRequest("alice", "motdepasse12345"), requeteLogin());
+
+    verify(sessionsCompte, never()).limiter(anyString());
+  }
+
+  @Test
+  void login_verrouillage_neJournalisePasLIdentifiantEnClair() {
+    echouerDixFois("alice.secrete");
+
+    final org.mockito.ArgumentCaptor<String> message =
+        org.mockito.ArgumentCaptor.forClass(String.class);
+    verify(logAdminService).logAdmin(eq("warn"), eq("auth"), message.capture(), anyMap());
+    org.junit.jupiter.api.Assertions.assertFalse(message.getValue().contains("alice.secrete"));
   }
 }

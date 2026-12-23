@@ -139,7 +139,8 @@ async function chargerSetup() {
       // Un 409 porte la raison (double authentification déjà active) : elle s'affiche telle quelle.
       const corps = rep.status === 409 ? await lireJson(rep) : null;
       erreurChargement.value =
-        corps?.erreur ?? "Impossible de charger la configuration de la double authentification.";
+        corps?.erreur ??
+        "Impossible de charger la configuration de la double authentification.";
       return;
     }
     const donnees = await lireJson(rep);
@@ -147,7 +148,8 @@ async function chargerSetup() {
     totpSecret.value = donnees.totpSecret ?? "";
     qrCodeSvg.value = donnees.qrCodeSvg ?? "";
   } catch (_) {
-    erreurChargement.value = "Impossible de charger la configuration de la double authentification.";
+    erreurChargement.value =
+      "Impossible de charger la configuration de la double authentification.";
   } finally {
     chargement.value = false;
   }

@@ -195,4 +195,20 @@ class GestionQuotaResendTest {
 
     verify(acces, org.mockito.Mockito.never()).ecrire(eq("RESEND_QUOTA_JSON"), anyString());
   }
+
+  // L'alerte elle-même consomme un envoi : la marquer ne doit pas l'effacer du compteur.
+  @Test
+  void marquerAlerteEnvoyee_compteurPerime_gardeLesEnvoisComptesDepuis() throws Exception {
+    final CompteurEnvoisResend lu =
+        new CompteurEnvoisResend(jourCourant(), 80, moisCourant(), 100, false, false);
+    enBase(new CompteurEnvoisResend(jourCourant(), 85, moisCourant(), 105, false, false));
+    final org.mockito.ArgumentCaptor<String> json =
+        org.mockito.ArgumentCaptor.forClass(String.class);
+
+    gestionQuotaResend.marquerAlerteEnvoyee(lu);
+
+    verify(acces).ecrire(eq("RESEND_QUOTA_JSON"), json.capture());
+    assertTrue(json.getValue().contains("85"), json.getValue());
+    assertTrue(json.getValue().contains("105"), json.getValue());
+  }
 }

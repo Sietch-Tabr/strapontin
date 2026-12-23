@@ -15,7 +15,8 @@
       externes réassignés) puis {{ feminin ? "supprimée" : "supprimé" }}. Action
       irréversible.
     </p>
-    <div v-if="itemA && itemB" class="champ">
+    <fieldset v-if="itemA && itemB" class="champ choix-conserve">
+      <legend class="lecteur-ecran">Fiche à conserver</legend>
       <label class="champ-label">
         <input v-model="cible" type="radio" name="cible" :value="itemA.id" />
         Conserver « {{ itemA.nomAffiche || itemA.nom }} »
@@ -24,7 +25,7 @@
         <input v-model="cible" type="radio" name="cible" :value="itemB.id" />
         Conserver « {{ itemB.nomAffiche || itemB.nom }} »
       </label>
-    </div>
+    </fieldset>
     <div class="dialog-pied">
       <button
         type="button"
@@ -59,7 +60,9 @@ const emit = defineEmits(["confirmer", "fermer"]);
 
 const feminin = computed(() => props.entite === "salle");
 const pluriel = computed(() => props.entite + "s");
-const article = computed(() => `l'${props.entite}`);
+const article = computed(() =>
+  feminin.value ? "la " + props.entite : "l'" + props.entite,
+);
 
 const dialogRef = ref(null);
 defineExpose({
@@ -67,3 +70,10 @@ defineExpose({
   close: () => dialogRef.value?.close(),
 });
 </script>
+
+<style scoped>
+.choix-conserve {
+  border: 0;
+  padding: 0;
+}
+</style>

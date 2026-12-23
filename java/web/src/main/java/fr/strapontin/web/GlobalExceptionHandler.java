@@ -20,12 +20,14 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -107,6 +109,35 @@ public class GlobalExceptionHandler {
     Objects.requireNonNull(ex, "ex");
     LOG.debug("Corps de requête illisible : {}", ex.getMessage());
     return Map.of(CLE_ERREUR, "Requête invalide.");
+  }
+
+  /**
+   * Retourne 400 pour un paramètre de chemin ou de requête mal formé (UUID,
+   * nombre).
+   *
+   * @param ex l'échec de conversion
+   * @return {@code {"erreur": "Requête invalide."}}
+   */
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  @ResponseStatus(HttpStatus.BAD_REQUEST)
+  public Map<String, Object> gererParametreInvalide(final MethodArgumentTypeMismatchException ex) {
+    Objects.requireNonNull(ex, "ex");
+    LOG.debug("Paramètre mal formé : {}", ex.getName());
+    return Map.of(CLE_ERREUR, "Requête invalide.");
+  }
+
+  /**
+   * Retourne 415 pour un {@code Content-Type} non pris en charge.
+   *
+   * @param ex l'exception de négociation de contenu
+   * @return {@code {"erreur": "Type de contenu non pris en charge."}}
+   */
+  @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+  @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+  public Map<String, Object> gererTypeDeContenu(final HttpMediaTypeNotSupportedException ex) {
+    Objects.requireNonNull(ex, "ex");
+    LOG.debug("Type de contenu refusé : {}", ex.getContentType());
+    return Map.of(CLE_ERREUR, "Type de contenu non pris en charge.");
   }
 
   /**

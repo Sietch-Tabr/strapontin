@@ -49,6 +49,8 @@ Informatif uniquement — jamais appliqué automatiquement, un changement d'OS/P
 
 **Workflow de la CI** : actions épinglées par SHA de commit (version en commentaire) et images désignées par condensat (`docker run` d'osv-scanner et de gitleaks). Lister les actions : `grep -n 'uses:' .github/workflows/ci.yml`, comparer chaque version à la dernière release (`gh api repos/<action>/releases/latest --jq .tag_name`) et vérifier que le SHA épinglé correspond bien au tag (`gh api repos/<action>/git/ref/tags/<tag>`). Dependabot propose ces mises à jour par PR (écosystème `github-actions`) : les relire comme les autres dépendances (changelog). Versions d'outils des runners : Java Temurin 27 et Node 26 (`setup-java`, `setup-node`).
 
+**Image du rejeu local** : `scripts/rejouer-scripts-ci.sh` désigne `eclipse-temurin` par son condensat ; la reprendre à chaque montée de Java.
+
 **Scanner OSV** : l'image est épinglée dans `scripts/analyse-dependances.sh` (`IMAGE_SCANNER`), que le job `dependances` de la CI lance ; elle se compare à la dernière release (`curl -s https://api.github.com/repos/google/osv-scanner/releases/latest`, champ `tag_name`). C'est le contrôle bloquant de la CI : un scanner périmé est un angle mort.
 
 **Hors périmètre, géré par l'utilisateur** (ne pas le reproposer) : les mises à jour `apt` des conteneurs LXC, et les outils du poste (brew, gh, Docker) via topgrade.

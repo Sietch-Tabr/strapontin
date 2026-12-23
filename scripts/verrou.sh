@@ -72,6 +72,11 @@ prendre_verrou() {
         fi
         # Verrou périmé : un seul concurrent remporte le renommage, les autres réessaient.
         if mv "$VERROU_DIR" "$VERROU_DIR.perime.$$.$essai" 2>/dev/null; then
+            # Repris par un autre entre le constat et le renommage : on le lui rend.
+            if proprietaire_vivant "$VERROU_DIR.perime.$$.$essai"; then
+                mv "$VERROU_DIR.perime.$$.$essai" "$VERROU_DIR"
+                continue
+            fi
             rm -rf "$VERROU_DIR.perime.$$.$essai"
             echo "Verrou périmé écarté ($VERROU_DIR)" >&2
         fi

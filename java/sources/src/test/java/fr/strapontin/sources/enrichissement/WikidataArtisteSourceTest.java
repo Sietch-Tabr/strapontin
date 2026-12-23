@@ -471,4 +471,25 @@ class WikidataArtisteSourceTest {
     assertTrue(resultat.isEmpty());
     serveur.verify();
   }
+
+  @Test
+  void enrichirLot_candidatDUnAutreNom_nEstPasRetenu() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("www.wikidata.org/w/api.php")))
+        .andRespond(
+            withSuccess(
+                "{\"search\":[{\"id\":\"Q1\",\"label\":\"Angèle Dubeau\","
+                    + "\"match\":{\"type\":\"label\",\"text\":\"Angèle Dubeau\"}}]}",
+                MediaType.APPLICATION_JSON));
+
+    final Map<UUID, EnrichissementArtiste> resultat =
+        source(builder.build())
+            .enrichirLot(
+                List.of(new ArtisteAEnrichir(UUID.randomUUID(), "Angele", "angele", null, null)));
+
+    assertTrue(resultat.isEmpty());
+    serveur.verify();
+  }
 }

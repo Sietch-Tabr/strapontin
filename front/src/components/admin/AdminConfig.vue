@@ -16,7 +16,9 @@
         >
           <div class="param-libelle-ligne">
             <span class="param-libelle">{{ cle }}</span>
-            <BadgeConfiguration :presente="configParCle[cle]?.presente ?? false" />
+            <BadgeConfiguration
+              :presente="configParCle[cle]?.presente ?? false"
+            />
           </div>
           <p class="param-aide">{{ DESCRIPTIONS_CONFIG[cle] }}</p>
           <p v-if="configParCle[cle]?.valeur" class="param-aide">
@@ -161,6 +163,7 @@
         </p>
       </div>
     </template>
+    <DialogueIdentiteAdmin ref="identiteRef" :totp-actif="totpActif" />
   </section>
 </template>
 
@@ -172,6 +175,7 @@ import { shallowRef, ref, computed, onMounted } from "vue";
 import EtatChargement from "../EtatChargement.vue";
 import BadgeConfiguration from "./BadgeConfiguration.vue";
 import FormulaireSecret from "./FormulaireSecret.vue";
+import DialogueIdentiteAdmin from "./DialogueIdentiteAdmin.vue";
 import AdminConfigVapid from "./AdminConfigVapid.vue";
 import AdminConfigWebhooksResend from "./AdminConfigWebhooksResend.vue";
 import { useToasts } from "../../composables/useToasts.js";
@@ -199,6 +203,15 @@ const testTmEnCours = ref(false);
 const etatEmail = ref(null);
 const testEmailEnCours = ref(false);
 const rotationEnCours = ref(false);
+const totpActif = ref(false);
+const identiteRef = ref(null);
+
+// Ces clés détournent les liens de réinitialisation : le serveur exige une preuve.
+const CLES_PROTEGEES = [
+  "PUBLIC_BASE_URL",
+  "RESEND_API_KEY",
+  "RESEND_WEBHOOK_SECRET",
+];
 
 const configParCle = computed(() => {
   const map = {};
@@ -226,10 +239,14 @@ async function rechargerConfigs() {
 
 async function charger() {
   try {
-    const [repConfig, repInfo] = await Promise.all([
+    const [repConfig, repInfo, repProfil] = await Promise.all([
       appelApi("/api/admin/config"),
       appelApi("/api/admin/info"),
+      appelApi("/api/user/profile"),
     ]);
+    if (repProfil.ok) {
+      totpActif.value = (await lireJson(repProfil)).twoFactorActif === true;
+    }
     if (repConfig.ok) configs.value = await lireJson(repConfig);
     if (repInfo.ok) {
       const info = await lireJson(repInfo);
@@ -314,11 +331,16 @@ async function testerEmail() {
 
 async function sauvegarderConfig(cle, event) {
   const valeur = event.target.querySelector("[name=valeur]")?.value ?? "";
+  let preuve = {};
+  if (CLES_PROTEGEES.includes(cle)) {
+    preuve = await identiteRef.value.demander();
+    if (!preuve) return;
+  }
   try {
     const rep = await appelApi("/api/admin/config", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cle, valeur }),
+      body: JSON.stringify({ cle, valeur, ...preuve }),
     });
     const corps = await lireJson(rep);
     if (rep.ok) {

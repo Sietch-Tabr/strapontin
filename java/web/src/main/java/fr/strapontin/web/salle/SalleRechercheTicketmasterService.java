@@ -6,9 +6,12 @@ package fr.strapontin.web.salle;
 
 import fr.strapontin.core.CadenceurAppels;
 import fr.strapontin.core.JsonExterne;
+import fr.strapontin.core.LectureBornee;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.sources.http.ConstantesSources;
 import fr.strapontin.sources.http.TypesJson;
+import fr.strapontin.web.BudgetRecherchesExternes;
 import fr.strapontin.web.WorkerTriggerUtils;
 import fr.strapontin.web.config.ConfigService;
 import java.util.List;
@@ -41,6 +44,7 @@ class SalleRechercheTicketmasterService {
   private final RestClient restClient;
   private final ObjectMapper objectMapper;
   private final CadenceurAppels cadenceurTicketmaster;
+  private final BudgetRecherchesExternes budgetRecherches;
 
   /**
    * @param configService lecture de la clé API Ticketmaster
@@ -48,17 +52,20 @@ class SalleRechercheTicketmasterService {
    * @param objectMapper désérialiseur JSON
    * @param cadenceurTicketmaster cadenceur partagé inter-processus avec le
    *     worker
+   * @param budgetRecherches plafond des recherches, tous comptes confondus
    */
   /* package-private : instancié uniquement par SalleService (même package). */
   SalleRechercheTicketmasterService(
       final ConfigService configService,
       final RestClient restClient,
       final ObjectMapper objectMapper,
-      final CadenceurAppels cadenceurTicketmaster) {
+      final CadenceurAppels cadenceurTicketmaster,
+      final BudgetRecherchesExternes budgetRecherches) {
     this.configService = configService;
     this.restClient = restClient;
     this.objectMapper = objectMapper;
     this.cadenceurTicketmaster = cadenceurTicketmaster;
+    this.budgetRecherches = budgetRecherches;
   }
 
   /**
@@ -71,7 +78,8 @@ class SalleRechercheTicketmasterService {
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   List<ResultatSalle> rechercher(final String terme) {
     final Optional<String> tmKey = configService.lireConfig("TICKETMASTER_API_KEY");
-    if (tmKey.isEmpty()) {
+    if (tmKey.isEmpty()
+        || !budgetRecherches.consommer(BudgetRecherchesExternes.Service.TICKETMASTER)) {
       return List.of();
     }
 
@@ -92,7 +100,11 @@ class SalleRechercheTicketmasterService {
           .collect(Collectors.toList());
 
     } catch (Exception e) {
-      LOG.warn("TM recherche salle échouée pour '{}'", terme, e);
+      // Ni la trace ni le message : l'adresse appelée porte la clé API.
+      LOG.warn(
+          "TM recherche salle échouée pour '{}' : {}",
+          SaisieJournal.neutraliser(terme, 100),
+          e.getClass().getSimpleName());
       return List.of();
     }
   }
@@ -107,7 +119,8 @@ class SalleRechercheTicketmasterService {
         .uri(gabarit, terme, tmKey)
         .exchange((_, resp) ->
             new WorkerTriggerUtils.ReponseHttp(
-                resp.getStatusCode().value(), resp.bodyTo(String.class)));
+                resp.getStatusCode().value(),
+                LectureBornee.texte(resp.getBody(), LectureBornee.MAX_JSON)));
   }
 
   private List<Map<String, Object>> extraireVenuesTM(final String corps) {
@@ -130,6 +143,8 @@ class SalleRechercheTicketmasterService {
     final String id = (String) venue.get("id");
     final Map<String, Object> city = JsonExterne.tableOuNull(venue.get("city"));
     final String ville = city != null ? (String) city.get("name") : null;
-    return new ResultatSalle(nom, ville, id, "ticketmaster");
+    final String codePostal = (String) venue.get("postalCode");
+    final String dept = codePostal == null ? null : Normalisation.extraireDeptFrancais(codePostal);
+    return new ResultatSalle(nom, ville, id, "ticketmaster", null, null, dept);
   }
 }

@@ -236,11 +236,9 @@ test.describe("Scénario: PWA — cache HTTP assets Vite", () => {
     const indexRep = await request.get("/");
     const html = await indexRep.text();
     const m = html.match(/\/assets\/index-[^"]+\.js/);
-    if (!m) {
-      test.skip(true, "aucun bundle Vite trouvé dans index.html");
-      return;
-    }
-    const rep = await request.get(m[0]);
+    // Sans bundle référencé, l'application ne démarre pas : c'est un échec, pas un saut.
+    expect(m).not.toBeNull();
+    const rep = await request.get(m![0]);
     expect(rep.status()).toBe(200);
     const cacheControl = rep.headers()["cache-control"] ?? "";
     expect(cacheControl).toContain("immutable");

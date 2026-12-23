@@ -63,6 +63,19 @@ public class VerificationRepository {
   }
 
   /**
+   * @param email adresse du compte
+   * @return {@code true} si le compte de cette adresse n'a jamais été activé
+   */
+  public boolean compteEnAttenteActivation(final String email) {
+    Objects.requireNonNull(email);
+    return !jdbc.queryForList(
+            "SELECT 1 FROM users WHERE lower(email) = lower(:email) AND must_change_credentials",
+            Map.of(CLE_EMAIL, email),
+            Integer.class)
+        .isEmpty();
+  }
+
+  /**
    * Supprime les entrées de vérification pour un identifiant donné.
    *
    * @param identifiant préfixe/identifiant de la vérification (ex. {@code
@@ -110,7 +123,9 @@ public class VerificationRepository {
     Objects.requireNonNull(tokenHash);
     final List<String> lignes =
         jdbc.queryForList(
-            "SELECT identifier FROM verifications WHERE value = :tokenHash AND expires_at > NOW()",
+            // Verrou tenu jusqu'à la fin de la transaction : un lien ne sert qu'une fois.
+            "SELECT identifier FROM verifications WHERE value = :tokenHash AND expires_at > NOW()"
+                + " FOR UPDATE",
             Map.of("tokenHash", tokenHash),
             String.class);
     return lignes.isEmpty() ? Optional.empty() : Optional.of(lignes.get(0));

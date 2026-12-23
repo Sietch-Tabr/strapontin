@@ -25,7 +25,7 @@
           {{ user.displayUsername }}
         </p>
         <p class="user-carte-email texte-note">{{ user.email }}</p>
-        <p class="user-carte-activite">
+        <p class="user-carte-activite texte-discret">
           <span v-if="user.derniereActivite"
             >Dernière activité :
             {{ formaterInstant(user.derniereActivite) }}</span
@@ -212,6 +212,20 @@ const modif = reactive({
 // Chaque rechargement remplace l'objet du compte : le plafond saisi revient alors à la valeur
 // du serveur.
 const plafondSaisi = ref(undefined);
+// Un champ n'est réaligné que si sa valeur a changé côté serveur : un rechargement
+// n'efface pas une saisie en cours.
+watch(
+  () => props.user.displayUsername,
+  (nom) => (modif.nom = nom ?? ""),
+);
+watch(
+  () => props.user.email,
+  (email) => (modif.email = email ?? ""),
+);
+watch(
+  () => props.user.role,
+  (role) => (modif.role = role ?? "user"),
+);
 watch(
   () => props.user,
   (user) => {
@@ -276,8 +290,6 @@ function joursAvantRevocation(revocationAdminLe) {
 }
 
 .user-carte-activite {
-  font-size: var(--texte-xs);
-  color: var(--fg-subtle);
   margin-top: var(--espace-1);
 }
 

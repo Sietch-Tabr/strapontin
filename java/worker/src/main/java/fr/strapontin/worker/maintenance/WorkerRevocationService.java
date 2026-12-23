@@ -6,8 +6,8 @@ package fr.strapontin.worker.maintenance;
 
 import fr.strapontin.core.JournalAdmin;
 import fr.strapontin.worker.persister.PersisterConcerts.ResultatPersistance;
-import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -25,6 +25,19 @@ import tools.jackson.databind.json.JsonMapper;
 public class WorkerRevocationService {
 
   private static final Logger LOG = LoggerFactory.getLogger(WorkerRevocationService.class);
+
+  private static final String SQL_REVOQUER_ADMINS =
+      """
+      WITH retrogrades AS (
+        UPDATE users SET role = 'user', revocation_admin_le = NULL
+        WHERE revocation_admin_le < now() AND role = 'admin'
+        RETURNING username
+      ), sessions AS (
+        DELETE FROM spring_session
+        WHERE principal_name IN (SELECT username FROM retrogrades)
+      )
+      SELECT CAST(count(*) AS integer) FROM retrogrades
+      """;
 
   private final NamedParameterJdbcTemplate jdbc;
   private final WorkerStatsService workerStatsService;
@@ -52,22 +65,12 @@ public class WorkerRevocationService {
         LOG,
         "revoquer:admins",
         () -> {
-          final List<String> usernamesRevoques =
-              jdbc.queryForList(
-                  "SELECT username FROM users WHERE revocation_admin_le < now() AND role ="
-                      + " 'admin'",
-                  Map.of(),
-                  String.class);
+          // Une seule instruction : sans suppression des sessions, pas de rétrogradation.
           final int nb =
-              jdbc.update(
-                  """
-                  UPDATE users SET role = 'user', revocation_admin_le = NULL
-                  WHERE revocation_admin_le < now() AND role = 'admin'
-                  """,
-                  Map.of());
+              Objects.requireNonNull(
+                  jdbc.queryForObject(SQL_REVOQUER_ADMINS, Map.of(), Integer.class));
           LOG.info("revoquer:admins terminé nb={}", nb);
           if (nb > 0) {
-            revoquerSessions(usernamesRevoques);
             journal.ecrireDansLaTransaction(
                 "warn",
                 "admin",
@@ -76,30 +79,5 @@ public class WorkerRevocationService {
           }
           return new ResultatPersistance(0, nb);
         });
-  }
-
-  /**
-   * Supprime les sessions Spring Session actives pour les identifiants fournis.
-   *
-   * @param usernames identifiants (colonne {@code username} ) des comptes
-   *     venant d'être rétrogradés
-   */
-  // Tâche planifiée : l'erreur est journalisée, le cycle continue.
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  private void revoquerSessions(final List<String> usernames) {
-    if (usernames.isEmpty()) {
-      return;
-    }
-    try {
-      final int supprimees =
-          jdbc.update(
-              "DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME IN (:usernames)",
-              Map.of("usernames", usernames));
-      if (supprimees > 0) {
-        LOG.info("revoquer:admins — sessions révoquées count={}", supprimees);
-      }
-    } catch (Exception e) {
-      LOG.warn("revoquer:admins — impossible de révoquer les sessions : {}", e.getMessage());
-    }
   }
 }

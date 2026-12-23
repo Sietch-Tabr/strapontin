@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,8 @@ class RegleQuotaResendTest {
 
     final CompteurEnvoisResend compteur = RegleQuotaResend.courant(Optional.of(hier));
 
-    assertEquals(jour, compteur.jour());
+    // Le jour peut changer entre les deux lectures de l'horloge.
+    assertTrue(List.of(jour, RegleQuotaResend.jourCourant()).contains(compteur.jour()));
     assertEquals(0, compteur.envoyesJour());
     assertEquals(90, compteur.envoyesMois());
     assertFalse(compteur.alerteJourEnvoyee());

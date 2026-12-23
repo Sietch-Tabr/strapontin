@@ -20,6 +20,12 @@ Lance toute la suite de tests du projet et résume les résultats. Un run n'est 
    bash scripts/analyse-statique.sh
    ```
 
+   Puis les tests de scripts de la CI, sous Linux (Docker ; porte sur le dernier commit, avec le JAR `exploitation-controle` construit) :
+
+   ```
+   mvn -f java/pom.xml -pl exploitation-controle -am package && bash scripts/rejouer-scripts-ci.sh
+   ```
+
 4. **Tests E2E Playwright** (contre le LXC dev) :
    - Prérequis : le dev répond (`bash scripts/dev.sh etat`). Sinon le signaler et proposer `bash scripts/dev.sh demarrer` puis `/deploy-dev`.
    - Toujours les 5 navigateurs, jamais `--project` ; le script arrête les `playwright-mcp` et rapporte les chiffres exacts :

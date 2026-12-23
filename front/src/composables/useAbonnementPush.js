@@ -1,3 +1,4 @@
+import { enBase64 } from "../utils/base64.js";
 import { appelApi, lireJson } from "../utils/api.js";
 import { attributSecure } from "../utils/liens.js";
 
@@ -56,8 +57,8 @@ export async function abonnerAppareil(cleVapidPublique, signal) {
     body: JSON.stringify({
       endpoint: abonnement.endpoint,
       keys: {
-        p256dh: new Uint8Array(abonnement.getKey("p256dh")).toBase64(),
-        auth: new Uint8Array(abonnement.getKey("auth")).toBase64(),
+        p256dh: enBase64(abonnement.getKey("p256dh")),
+        auth: enBase64(abonnement.getKey("auth")),
       },
     }),
     signal,

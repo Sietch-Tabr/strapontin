@@ -253,6 +253,11 @@ public class TicketmasterSource implements SourceAvecFetchLot, SourceAvecBilanFe
       throw new ReponseIncompleteException("TM fetchArtiste artiste=" + nom, List.of(), null);
     }
     LOG.info("TM fetchArtiste artiste={} total={}", nom, resultat.total());
+    // Une seule page est lue : le reste n'est pas absent, il n'est pas lu.
+    if (resultat.total() > resultat.nbEvenementsRecus()) {
+      throw new ReponseIncompleteException(
+          "TM fetchArtiste tronqué artiste=" + nom, resultat.concerts(), null);
+    }
     return resultat.concerts();
   }
 

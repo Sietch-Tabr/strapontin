@@ -56,12 +56,19 @@ final class RechercheEvenementExistant {
             .addValue(
                 CLE_SALLE_ID,
                 concert.salleId() != null ? concert.salleId().toString() : null,
-                Types.VARCHAR);
+                Types.VARCHAR)
+            .addValue("ville", concert.brut().ville(), Types.VARCHAR);
     final List<UUID> exact =
         jdbc.query(
             "SELECT id FROM evenements WHERE artiste_norm = :artisteNorm AND date = :date"
                 + " AND heure IS NOT DISTINCT FROM :heure"
-                + " AND salle_id IS NOT DISTINCT FROM CAST(:salleId AS uuid)",
+                + " AND salle_id IS NOT DISTINCT FROM CAST(:salleId AS uuid)"
+                // Sans salle, la ville distingue ; absente ou réécrite, c'est la même fiche.
+                + " AND (salle_id IS NOT NULL"
+                + "   OR NULLIF(ville, '') IS NULL OR NULLIF(:ville, '') IS NULL"
+                + "   OR regexp_replace(unaccent(lower(ville)), '[^a-z0-9]+', ' ', 'g')"
+                + "    = regexp_replace(unaccent(lower(:ville)), '[^a-z0-9]+', ' ', 'g'))"
+                + " ORDER BY (lower(ville) IS NOT DISTINCT FROM lower(:ville)) DESC, id",
             paramsExact,
             (rs, _) -> rs.getObject("id", UUID.class));
     return exact.isEmpty() ? null : exact.get(0);
@@ -170,8 +177,8 @@ final class RechercheEvenementExistant {
             """
             SELECT e.id AS id, e.artiste_id AS artiste_id, e.artiste_norm AS artiste_norm,
                    e.heure AS heure,
-                   EXISTS(SELECT 1 FROM observations o WHERE o.evenement_id = e.id
-                          AND o.url ~* '/pack/') AS a_observation_package
+                   (SELECT bool_and(COALESCE(o.url ~* '/pack/', false)) FROM observations o
+                     WHERE o.evenement_id = e.id) AS offres_package_seulement
             FROM evenements e WHERE e.salle_id = CAST(:salleId AS uuid) AND e.date = :date
             """,
             Map.of(CLE_SALLE_ID, concert.salleId().toString(), CLE_DATE, concert.date()));
@@ -183,7 +190,7 @@ final class RechercheEvenementExistant {
       if (!artisteCorrespond(concert, c, heureExistante)) {
         continue;
       }
-      final boolean candidatPackage = Boolean.TRUE.equals(c.get("a_observation_package"));
+      final boolean candidatPackage = Boolean.TRUE.equals(c.get("offres_package_seulement"));
       if (!heuresCompatibles(heureExistante, concert.heure(), candidatPackage, entrantPackage)) {
         continue;
       }

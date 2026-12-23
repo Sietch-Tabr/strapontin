@@ -8,10 +8,8 @@ import java.security.Security;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 /**
- * Enregistrement du fournisseur cryptographique BouncyCastle, requis par
- * {@code web-push} pour charger les clés VAPID (fournisseur {@code "BC"}).
- * À appeler par tout composant qui envoie des notifications push, dans le
- * module web comme dans le worker : l'oubli ne se voit qu'à l'envoi.
+ * Enregistrement du fournisseur cryptographique BouncyCastle ({@code "BC"}),
+ * appelé au démarrage par les composants qui envoient des notifications push.
  * @since 3.0.3
  * @author Kwaite
  */

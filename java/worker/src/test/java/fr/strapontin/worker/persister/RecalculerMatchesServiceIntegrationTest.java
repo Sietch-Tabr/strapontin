@@ -232,6 +232,17 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
     assertEquals(1, compterMatches("u1"));
   }
 
+  @Test
+  void recalculerMatches_seanceRemiseEnVenteApresAnnulationAnnoncee_repasseAuDigest() {
+    matchSuivi(true);
+    jdbc.update("UPDATE user_matches SET statut_notifie = 'cancelled'", Map.of());
+    modifierSeance("statut = 'onsale'");
+
+    service.recalculerMatches(null);
+
+    assertTrue(enAttenteDeNotification("u1"));
+  }
+
   // Un match masqué par l'utilisateur ne revient jamais au digest, même annulé.
   @Test
   void recalculerMatches_matchMasqueDevenuAnnule_neRepassePasAuDigest() {
@@ -255,6 +266,20 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
 
     assertFalse(enAttenteDeNotification("u1"));
     assertEquals(1, compterMatches("u1"));
+  }
+
+  // Un match antérieur, pas encore parti au digest, n'est pas tu par l'annulation.
+  @Test
+  void recalculerMatches_matchEnAttenteDevenuAnnule_resteAuDigest() {
+    matchSuivi(true);
+    jdbc.update(
+        "UPDATE user_matches SET notification_envoyee_le = NULL, annonce_envoyee = false",
+        Map.of());
+    modifierSeance("statut = 'cancelled'");
+
+    service.recalculerMatches(null);
+
+    assertTrue(enAttenteDeNotification("u1"));
   }
 
   // Séance disparue des billetteries et proposée à la suppression : annonce avec réserve.
@@ -574,5 +599,20 @@ class RecalculerMatchesServiceIntegrationTest extends AbstractWorkerIntegrationT
             "SELECT artiste_id FROM evenement_artistes WHERE evenement_id = CAST(:id AS uuid)",
             Map.of("id", soiree.toString()),
             UUID.class));
+  }
+
+  // Un suivi de salle seul n'est jamais prévenu d'une annulation.
+  @Test
+  void recalculerMatches_matchDeSalleEnAttenteDevenuAnnule_estMarqueLu() {
+    insererUser("u1");
+    final UUID salle = insererSalle("salle annulee");
+    insererUserSalle("u1", salle);
+    insererConcert("Inconnu", "inconnu", DATE_FUTURE, "salle annulee", null, salle);
+    service.recalculerMatches(null);
+    modifierSeance("statut = 'cancelled'");
+
+    service.recalculerMatches(null);
+
+    assertFalse(enAttenteDeNotification("u1"));
   }
 }

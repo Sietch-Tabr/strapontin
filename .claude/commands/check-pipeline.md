@@ -9,7 +9,7 @@ Tout passe par `gh`, déjà authentifié : aucun jeton à passer, aucun contexte
 1. Dernière exécution sur main :
 
    ```bash
-   gh run list --branch main --limit 5 --json databaseId,status,conclusion,headSha,displayTitle,createdAt
+   gh run list --workflow ci --branch main --event push --limit 5 --json databaseId,status,conclusion,headSha,displayTitle,createdAt
    ```
 
    Afficher : numéro, statut, conclusion, titre, date. L'exécution « Dependabot Updates » est une autre exécution, sans rapport avec le commit : l'ignorer (`--workflow ci` la filtre).
@@ -46,7 +46,7 @@ Tout passe par `gh`, déjà authentifié : aucun jeton à passer, aucun contexte
 
 | Besoin                    | Commande                                                              |
 | ------------------------- | --------------------------------------------------------------------- |
-| Dernière exécution de ci  | `gh run list --workflow ci --branch main --limit 1`                   |
+| Dernière exécution de ci  | `gh run list --workflow ci --branch main --event push --limit 1`                   |
 | Statut seul               | `gh run view <id> --json status,conclusion`                           |
 | Jobs et leur conclusion   | `gh run view <id> --json jobs`                                        |
 | Journal d'un job          | `gh run view <id> --log --job <idJob>`                                |

@@ -10,6 +10,7 @@ import com.resend.services.emails.model.CreateEmailOptions;
 import com.resend.services.usage.model.UsageEmails;
 import fr.strapontin.core.CompteurEnvoisResend;
 import fr.strapontin.core.EmpreinteJournal;
+import fr.strapontin.core.RegleQuotaResend;
 import fr.strapontin.web.config.ConfigService;
 import java.util.List;
 import java.util.Optional;
@@ -117,6 +118,11 @@ class EmailSender {
     } catch (ResendException e) {
       throw new IllegalStateException("Erreur d'envoi email", e);
     }
+  }
+
+  /* package-private : appelé par EmailService (même package) ; compteur local seul. */
+  boolean quotaEpuise() {
+    return RegleQuotaResend.estAtteint(gestionQuotaResend.lireCompteurCourant());
   }
 
   /**

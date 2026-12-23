@@ -315,6 +315,11 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     controle.verifier();
     assertEquals(List.of("annulation_une_billetterie"), actifs());
 
+    // Ticketmaster ne repasse qu'une fois par semaine sur une salle.
+    jdbc.update("UPDATE observations SET updated_at = now() - interval '7 days'", Map.of());
+    controle.verifier();
+    assertEquals(List.of("annulation_une_billetterie"), actifs());
+
     jdbc.update("UPDATE observations SET statut = 'cancelled'", Map.of());
     controle.verifier();
     assertEquals(List.of(), actifs());
@@ -1108,5 +1113,64 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     controle.verifier();
 
     assertTrue(!actifs().contains("salle_sans_departement"));
+  }
+
+  // Ticketmaster a déplacé la séance d'un an, Eventim publie encore la date d'origine.
+  private UUID ficheReportee(final UUID salle) {
+    final UUID reportee = evenementHeure(salle, "izia", "20:30");
+    jdbc.update(
+        "UPDATE evenements SET statut = 'rescheduled', date = CURRENT_DATE + 395"
+            + " WHERE id = CAST(:id AS uuid)",
+        Map.of("id", reportee.toString()));
+    observer(reportee, "ticketmaster");
+    final UUID origine = evenementHeure(salle, "izia", "20:30");
+    observer(origine, "eventim");
+    return origine;
+  }
+
+  @Test
+  void verifier_dateDOrigineDUnReport_signaleSansAnnuler() {
+    final UUID origine = ficheReportee(creerSalle());
+
+    controle.verifier();
+
+    assertEquals(
+        List.of(origine.toString()),
+        jdbc.queryForList(
+            "SELECT CAST(entite_id AS text) FROM signalements_matching"
+                + " WHERE type = 'date_origine_report' AND resolu_le IS NULL",
+            Map.of(),
+            String.class));
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM evenements WHERE statut = 'cancelled'", Map.of(), Integer.class));
+  }
+
+  @Test
+  void verifier_deuxDatesDOriginePossibles_neSignaleAucunReport() {
+    final UUID salle = creerSalle();
+    ficheReportee(salle);
+    final UUID autreDate = evenementHeure(salle, "izia", "20:45");
+    jdbc.update(
+        "UPDATE evenements SET date = date + 7 WHERE id = CAST(:id AS uuid)",
+        Map.of("id", autreDate.toString()));
+    observer(autreDate, "eventim");
+
+    controle.verifier();
+
+    assertEquals(false, actifs().contains("date_origine_report"));
+  }
+
+  @Test
+  void verifier_heureEloigneeDuReport_neSignaleRien() {
+    final UUID origine = ficheReportee(creerSalle());
+    jdbc.update(
+        "UPDATE evenements SET heure = '15:00' WHERE id = CAST(:id AS uuid)",
+        Map.of("id", origine.toString()));
+
+    controle.verifier();
+
+    assertEquals(false, actifs().contains("date_origine_report"));
   }
 }

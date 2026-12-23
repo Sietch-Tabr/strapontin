@@ -13,6 +13,8 @@ import fr.strapontin.core.ConcertBrut;
 import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.ResultatRegion;
 import fr.strapontin.sources.http.ConstantesSources;
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -620,6 +622,44 @@ class EventimSourceTest {
     assertTrue(source.preleverContainmentsAcceptes().isEmpty());
   }
 
+  // Libellé périmé dans un arrondissement chargé : la liste des lieux du code postal, réponse
+  // réelle, retrouve le nouveau libellé sans dépendre du volume d'une journée.
+  @Test
+  void fetchSalle_libellePerime_retrouveLeLieuParLaListeDesLieuxDuCodePostal() throws IOException {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("venue_names=SALLE%20GAVEAU&")))
+        .andRespond(withSuccess("{\"products\":[]}", MediaType.APPLICATION_JSON));
+    try (InputStream lieux =
+        getClass().getResourceAsStream("/eventim/lieux-code-postal-75008.json")) {
+      serveur
+          .expect(requestTo(org.hamcrest.Matchers.containsString("postal_code=75008&top=1")))
+          .andRespond(withSuccess(lieux.readAllBytes(), MediaType.APPLICATION_JSON));
+    }
+    serveur
+        .expect(
+            requestTo(
+                org.hamcrest.Matchers.containsString("venue_names=SALLE%20GAVEAU%20PARIS%2008&")))
+        .andRespond(
+            withSuccess(
+                """
+                {"products":[{"name":"Recital","productId":"1",
+                "link":"https://www.eventim.fr/event/recital-1/",
+                "typeAttributes":{"liveEntertainment":{"startDate":"2027-03-01T20:00:00+01:00",
+                "location":{"name":"SALLE GAVEAU PARIS 08","city":"Paris","postalCode":"75008"}}}}],
+                "totalResults":1,"totalPages":1}
+                """,
+                MediaType.APPLICATION_JSON));
+
+    final List<ConcertBrut> concerts =
+        new EventimSource(builder.build())
+            .fetchSalle("eventim:internal:salle gaveau paris 08@75008", "SALLE GAVEAU");
+
+    serveur.verify();
+    assertEquals(1, concerts.size());
+  }
+
   private static EventimSource sourceRepondant(final String json) {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
@@ -1211,7 +1251,7 @@ class EventimSourceTest {
         .andRespond(withServerError());
 
     final EventimSource source = new EventimSource(restClient);
-    source.fetchArtiste("Julien Clerc");
+    assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
 
     final BilanFetch bilan = source.preleverBilan();
     assertEquals(1, bilan.appels());
@@ -1255,7 +1295,7 @@ class EventimSourceTest {
         .andRespond(withServerError());
 
     final EventimSource source = new EventimSource(restClient);
-    source.fetchArtiste("Julien Clerc");
+    assertThrows(ReponseIncompleteException.class, () -> source.fetchArtiste("Julien Clerc"));
     source.preleverBilan();
 
     final BilanFetch second = source.preleverBilan();
@@ -1380,5 +1420,30 @@ class EventimSourceTest {
 
     assertTrue(source.fetchSalle("eventim:internal:accor arena", null).isEmpty());
     serveur.verify();
+  }
+
+  // Une erreur du service n'est pas « artiste non référencé » : ses concerts seraient comptés
+  // absents.
+  @Test
+  void fetchArtiste_rechercheDAttractionEnErreur_lectureIncomplete() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("/attractions")))
+        .andRespond(
+            org.springframework.test.web.client.response.MockRestResponseCreators
+                .withServerError());
+    final EventimSource source = new EventimSource(builder.build());
+
+    org.junit.jupiter.api.Assertions.assertThrows(
+        fr.strapontin.sources.ReponseIncompleteException.class,
+        () -> source.fetchArtiste("Indochine"));
+  }
+
+  @Test
+  void parseDateEventim_dateIllisible_refuse() {
+    org.junit.jupiter.api.Assertions.assertThrows(
+        java.time.format.DateTimeParseException.class,
+        () -> EventimSource.parseDateEventim("prochainement"));
   }
 }

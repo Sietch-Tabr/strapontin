@@ -5,6 +5,7 @@
 package fr.strapontin.web.securite;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -15,7 +16,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +45,16 @@ class IdentifiantOublieControllerTest {
     service = mock(IdentifiantOublieService.class);
     logAdminService = mock(LogAdminService.class);
     controller = new IdentifiantOublieController(service, logAdminService, Runnable::run);
+  }
+
+  @Test
+  void identifiantOublie_quotaEpuise_leDitSansRienDeleguer() {
+    when(service.envoiImpossible()).thenReturn(true);
+    final var demande = new IdentifiantOublieRequest("a@test.fr");
+
+    assertThrows(ErreurMetier.class, () -> controller.identifiantOublie(demande));
+
+    verify(service, never()).envoyer(anyString());
   }
 
   @Test

@@ -15,41 +15,51 @@
     </p>
 
     <div class="chips">
-      <a
-        href="#"
+      <button
+        type="button"
+        class="bouton bouton-bascule bouton-petit"
         :class="{ actif: sourceArtistesActive }"
-        :aria-current="sourceArtistesActive ? 'true' : undefined"
-        @click.prevent="toggleSource('artistes')"
-        >Mes artistes</a
+        :aria-pressed="sourceArtistesActive"
+        @click="toggleSource('artistes')"
       >
-      <a
-        href="#"
+        Mes artistes
+      </button>
+      <button
+        type="button"
+        class="bouton bouton-bascule bouton-petit"
         :class="{ actif: sourceSallesActive }"
-        :aria-current="sourceSallesActive ? 'true' : undefined"
-        @click.prevent="toggleSource('salles')"
-        >Mes salles</a
+        :aria-pressed="sourceSallesActive"
+        @click="toggleSource('salles')"
       >
-      <a
-        href="#"
+        Mes salles
+      </button>
+      <button
+        type="button"
+        class="bouton bouton-bascule bouton-petit"
         :class="{ actif: quinzaineActive }"
-        :aria-current="quinzaineActive ? 'true' : undefined"
-        @click.prevent="toggleQuinzaine"
-        >15 prochains jours</a
+        :aria-pressed="quinzaineActive"
+        @click="toggleQuinzaine"
       >
-      <a
-        href="#"
+        15 prochains jours
+      </button>
+      <button
+        type="button"
+        class="bouton bouton-bascule bouton-petit"
         :class="{ actif: masquesActive }"
-        :aria-current="masquesActive ? 'true' : undefined"
-        @click.prevent="toggleMasques"
-        >Masqués</a
+        :aria-pressed="masquesActive"
+        @click="toggleMasques"
       >
-      <a
-        href="#"
+        Masqués
+      </button>
+      <button
+        type="button"
+        class="bouton bouton-bascule bouton-petit"
         :class="{ actif: indisponiblesActive }"
-        :aria-current="indisponiblesActive ? 'true' : undefined"
-        @click.prevent="toggleIndisponibles"
-        >Indisponibles</a
+        :aria-pressed="indisponiblesActive"
+        @click="toggleIndisponibles"
       >
+        Indisponibles
+      </button>
     </div>
 
     <div
@@ -304,8 +314,11 @@ async function demasquerConcert(concert) {
       signal: controleurComposant.signal,
     });
     if (!rep.ok) throw new Error();
-    donnees.value.concerts.splice(donnees.value.concerts.indexOf(concert), 1);
-    donnees.value.totalConcerts--;
+    donnees.value = {
+      ...donnees.value,
+      concerts: donnees.value.concerts.filter((c) => c !== concert),
+      totalConcerts: donnees.value.totalConcerts - 1,
+    };
   } catch (e) {
     if (e.name === "AbortError") return;
     afficherToast("Impossible de réafficher ce concert.", "erreur");
@@ -314,12 +327,12 @@ async function demasquerConcert(concert) {
 
 function formaterPresale(instantIso) {
   if (!instantIso) return "";
-  const d = new Date(instantIso);
-  return (
-    String(d.getDate()).padStart(2, "0") +
-    "/" +
-    String(d.getMonth() + 1).padStart(2, "0")
-  );
+  // Les préventes ouvrent à l'heure de Paris, quel que soit le fuseau de l'appareil.
+  return new Date(instantIso).toLocaleDateString("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "Europe/Paris",
+  });
 }
 
 onUnmounted(() => controleurComposant.abort());

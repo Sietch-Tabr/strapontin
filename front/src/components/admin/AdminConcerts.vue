@@ -14,14 +14,14 @@
         <table id="table-concerts-a-confirmer">
           <thead>
             <tr>
-              <th>Artiste</th>
-              <th>Salle</th>
-              <th>Ville</th>
-              <th>Date</th>
-              <th>Absences</th>
-              <th>Situation</th>
-              <th>Flagué le</th>
-              <th>Actions</th>
+              <th scope="col">Artiste</th>
+              <th scope="col">Salle</th>
+              <th scope="col">Ville</th>
+              <th scope="col">Date</th>
+              <th scope="col">Absences</th>
+              <th scope="col">Situation</th>
+              <th scope="col">Flagué le</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -199,7 +199,11 @@ async function annuler(concert) {
       afficherToast("Impossible de conserver ce concert.", "erreur");
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Impossible de conserver ce concert. Vérifiez votre connexion et réessayez.", "erreur");
+    if (e.name !== "AbortError")
+      afficherToast(
+        "Impossible de conserver ce concert. Vérifiez votre connexion et réessayez.",
+        "erreur",
+      );
   }
 }
 
@@ -224,7 +228,11 @@ async function confirmerSuppression() {
       afficherToast("Impossible de supprimer ce concert.", "erreur");
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Impossible de supprimer ce concert. Vérifiez votre connexion et réessayez.", "erreur");
+    if (e.name !== "AbortError")
+      afficherToast(
+        "Impossible de supprimer ce concert. Vérifiez votre connexion et réessayez.",
+        "erreur",
+      );
   } finally {
     enCoursSuppression.value = false;
   }

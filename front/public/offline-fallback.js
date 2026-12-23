@@ -15,7 +15,7 @@
   // en thème sombre sur ce chemin de secours rare (premier lancement PWA hors-ligne).
   function themeSombre() {
     var m = document.cookie.match(/(?:^|; )theme=([^;]*)/);
-    var theme = m ? decodeURIComponent(m[1]) : "auto";
+    var theme = m ? m[1] : "auto";
     if (theme === "sombre") return true;
     if (theme === "clair") return false;
     return (

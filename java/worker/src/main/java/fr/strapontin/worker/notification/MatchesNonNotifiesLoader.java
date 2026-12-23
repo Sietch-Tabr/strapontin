@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
@@ -24,7 +25,7 @@ class MatchesNonNotifiesLoader {
   private static final String SQL_MATCHES_NON_NOTIFIES =
       """
       SELECT um.user_id, u.email, CAST(c.id AS text) AS concert_id,
-             COALESCE(a.nom, c.artiste) AS artiste,
+             COALESCE(a.nom, c.artiste) || %4$s AS artiste,
              CAST(c.date AS text) AS date, c.salle, c.ville, c.url, c.artiste_norm,
              %1$s AS statut, c.date_a_confirmer,
              uc.notif_artistes, uc.notif_salles,
@@ -40,6 +41,7 @@ class MatchesNonNotifiesLoader {
       JOIN user_config uc ON uc.user_id = um.user_id
       WHERE um.notification_envoyee_le IS NULL
         AND um.masque_le  IS NULL
+        AND ev.date >= CURRENT_DATE
         AND uc.frequence_notifications = CAST(:frequence AS frequence_notif)
         AND (
           ((uc.notif_artistes = true OR uc.notif_artistes_push = true) AND %2$s)
@@ -47,7 +49,8 @@ class MatchesNonNotifiesLoader {
           ((uc.notif_salles = true OR uc.notif_salles_push = true) AND EXISTS (
             SELECT 1 FROM user_salles us
             WHERE us.user_id = um.user_id
-              AND c.salle_id = us.salle_id
+              AND (us.salle_id = c.salle_id
+                   OR us.salle_id = (SELECT s.salle_parent_id FROM salles s WHERE s.id = c.salle_id))
           ))
         )
       ORDER BY um.user_id, c.date
@@ -55,8 +58,11 @@ class MatchesNonNotifiesLoader {
           .formatted(
               StatutNotification.SQL_STATUT_ANNONCE,
               SuiviArtisteSql.SUIT_L_ARTISTE,
-              SignalementCanalPerdu.A_SIGNALER_SQL);
+              SignalementCanalPerdu.A_SIGNALER_SQL,
+              SuiviArtisteSql.AVEC_ARTISTES_DU_PLATEAU);
 
+  // Sans exclusion, deux jobs envoient avant que l'un ait marqué.
+  private final ReentrantLock verrouEnvoi = new ReentrantLock();
   private final NamedParameterJdbcTemplate jdbc;
 
   /* package-private : instancié uniquement par NotificationDigestService (même
@@ -147,5 +153,15 @@ class MatchesNonNotifiesLoader {
             // OffsetDateTime est géré automatiquement en écriture.
             .addValue("maintenant", Instant.now().atOffset(java.time.ZoneOffset.UTC))
             .addValue("concertIds", concertIds.stream().map(UUID::fromString).distinct().toList()));
+  }
+
+  /* package-private : appelé par NotificationDigestService. */
+  void sansConcurrence(final Runnable envoi) {
+    verrouEnvoi.lock();
+    try {
+      envoi.run();
+    } finally {
+      verrouEnvoi.unlock();
+    }
   }
 }

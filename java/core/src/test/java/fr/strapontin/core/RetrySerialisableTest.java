@@ -6,7 +6,6 @@ package fr.strapontin.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -77,6 +76,6 @@ class RetrySerialisableTest {
   void executer_variantesRunnable_executeLOperation() {
     final AtomicInteger appels = new AtomicInteger();
     RetrySerialisable.executer(3, log, "test", appels::incrementAndGet);
-    assertTrue(appels.get() >= 1);
+    assertEquals(1, appels.get());
   }
 }

@@ -58,7 +58,9 @@ describe("titres des pages, lus sur les sources", () => {
     expect(lire("../App.vue")).toContain('libelleCourt: "Spectacles"');
     const barre = lire("../components/layout/BottomNav.vue");
     expect(barre).toContain("item.libelleCourt ?? item.label");
-    expect(barre).toContain(":aria-label=\"item.libelleCourt ? item.label : undefined\"");
+    expect(barre).toContain(
+      ':aria-label="item.libelleCourt ? item.label : undefined"',
+    );
   });
 
   it("aucun libellé de menu ou d'onglet n'emploie « Admin », « Logs » ou « Inviter »", () => {

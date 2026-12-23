@@ -2,10 +2,12 @@ name: ci
 
 # Cache Maven (un jeu par job) dans les seuls jobs qui ne livrent rien (tests, analyse statique, dépendances) : construction
 # et publication téléchargent tout depuis Maven Central, un cache empoisonné ne peut donc pas être livré.
-# Seuls les push de main et de tags écrivent dans le cache (aucune PR, aucun fork).
-# Déclenché par un push sur main (aucune exécution avant le merge) ou sur un tag de version : tous les jobs
-# rejouent alors sur le commit étiqueté, puis le job publication crée la release.
+# Le cache écrit par une PR reste propre à cette PR : main et les tags ne le lisent pas.
+# Déclenché par une PR vers main, un push sur main ou un tag de version : sur un tag, tous les jobs
+# rejouent sur le commit étiqueté, puis le job publication crée la release. Une PR n'atteste ni ne publie.
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     tags: ['v*']
@@ -75,14 +77,7 @@ jobs:
           bash scripts/mvn-avec-reprise.sh -f java/pom.xml -pl core,sources,web,worker,exploitation-commun,mise-a-jour,exploitation-controle -am
           compile checkstyle:check pmd:check pmd:cpd-check spotless:check spotbugs:check -DskipTests
       # Scripts d'exploitation déployés en production : leurs tests tournent avant tout déploiement.
-      - run: bash scripts/tester-mvn-avec-reprise.sh
-      - run: bash scripts/tester-update.sh
-      - run: bash scripts/tester-exploitation.sh
-      - run: bash scripts/tester-verrou.sh
-      - run: bash scripts/tester-preparer-mise-a-jour.sh
-      - run: bash scripts/tester-controle.sh
-      - run: bash scripts/tester-systeme.sh
-      - run: sh scripts/tester-verifier-registre.sh
+      - run: bash scripts/tester-scripts.sh
 
   front:
     name: front
@@ -219,6 +214,7 @@ jobs:
   attestation:
     name: attestation
     needs: [construction]
+    if: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

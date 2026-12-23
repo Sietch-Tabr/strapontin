@@ -11,6 +11,7 @@ import fr.strapontin.web.AbstractWebIntegrationTest;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -125,5 +126,42 @@ class ArtisteRepositoryIntegrationTest extends AbstractWebIntegrationTest {
     creerConcert("Radiohead", "radiohead", 5);
 
     assertTrue(repository.rechercherEnBase("%krashkarma%").isEmpty());
+  }
+
+  // Une saisie d'utilisateur ne renomme pas l'artiste du référentiel.
+  @Test
+  void upsertArtiste_artisteExistant_gardeSonNom() {
+    final java.util.UUID premier = repository.upsertArtiste("Angèle", "angele maison");
+
+    final java.util.UUID second = repository.upsertArtiste("ANGELE !!!", "angele maison");
+
+    org.junit.jupiter.api.Assertions.assertEquals(premier, second);
+    org.junit.jupiter.api.Assertions.assertEquals(
+        "Angèle",
+        jdbc.queryForObject(
+            "SELECT nom FROM artistes WHERE nom_norm = 'angele maison'",
+            java.util.Map.of(),
+            String.class));
+  }
+
+  @Test
+  void supprimer_artisteSuiviParDeuxComptes_neRetireQueLeSuiviDuDemandeur() {
+    creerArtiste("Suivi", "suivi");
+    final UUID artiste =
+        jdbc.queryForObject(
+            "SELECT id FROM artistes WHERE nom_norm = 'suivi'", Map.of(), UUID.class);
+    for (final String compte : new String[] {"u1", "u2"}) {
+      jdbc.update(
+          "INSERT INTO users (id, email) VALUES (:u, :u || '@test.fr')", Map.of("u", compte));
+      jdbc.update(
+          "INSERT INTO user_artistes (user_id, artiste_id, artiste_affiche)"
+              + " VALUES (:u, :a, 'Suivi')",
+          Map.of("u", compte, "a", artiste));
+    }
+
+    assertEquals(1, repository.supprimer("u1", artiste));
+
+    assertEquals(
+        "u2", jdbc.queryForObject("SELECT user_id FROM user_artistes", Map.of(), String.class));
   }
 }

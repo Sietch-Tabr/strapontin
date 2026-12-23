@@ -11,7 +11,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Remet au digest un match déjà notifié dont la séance a changé de statut :
- * prévente ouverte à la vente, séance annulée ou probablement annulée.
+ * prévente ouverte à la vente, séance annulée ou probablement annulée, séance
+ * remise en vente après une annulation annoncée.
  *
  * @since 3.2.3
  * @author Kwaite
@@ -40,6 +41,7 @@ public class RenotificationMatches {
     Objects.requireNonNull(userId);
     reinitialiserPreventesOuvertes(userId);
     reinitialiserAnnulations(userId);
+    reinitialiserRemisesEnVente(userId);
   }
 
   private void reinitialiserPreventesOuvertes(final String userId) {
@@ -54,6 +56,24 @@ public class RenotificationMatches {
           AND um.masque_le IS NULL
           AND (c.statut IS NULL OR c.statut = 'onsale')
         """,
+        Map.of(CLE_USER_ID, userId));
+  }
+
+  private void reinitialiserRemisesEnVente(final String userId) {
+    jdbc.update(
+        """
+        UPDATE user_matches um
+        SET notification_envoyee_le = NULL, statut_notifie = NULL, vu_le = NULL
+        FROM concerts c JOIN evenements ev ON ev.id = c.id
+        WHERE c.id = um.concert_id
+          AND um.user_id = :userId
+          AND um.annonce_envoyee
+          AND um.masque_le IS NULL
+          AND c.date >= CURRENT_DATE
+          AND um.statut_notifie IN ('cancelled', 'cancelled_incertain')
+          AND COALESCE(%s, 'onsale') IN ('onsale', 'presale')
+        """
+            .formatted(StatutNotification.SQL_STATUT_ANNONCE),
         Map.of(CLE_USER_ID, userId));
   }
 

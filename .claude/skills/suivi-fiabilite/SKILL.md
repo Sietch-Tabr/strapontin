@@ -375,4 +375,4 @@ Chaque ligne dit ce qui a été fait et le résultat — si un item n'a pas ét�
 
 **Décisions à prendre** (règle du 17/10/2026) : ne jamais les noyer dans les conclusions. Les poser dans le tour (AskUserQuestion) et, si elles restent ouvertes, les rappeler en toute dernière section du rapport, sous un titre « Décisions en attente », une ligne par décision.
 
-**Utilisateurs** (règle du 17/10/2026) : toujours donner l'identifiant affiché (`users.display_username`, à défaut `username`) en plus des 8 premiers caractères de l'`id`, par exemple « carlthor (2e9988d6) », pour que l'utilisateur reconnaisse les comptes. Dans `spring_session`, `principal_name` est l'identifiant affiché, pas l'`id`.
+**Utilisateurs** (règle du 17/10/2026) : toujours donner l'identifiant affiché (`users.display_username`, à défaut `username`) en plus des 8 premiers caractères de l'`id`, par exemple « nom-affiche (1a2b3c4d) », pour que l'utilisateur reconnaisse les comptes. Dans `spring_session`, `principal_name` est l'identifiant affiché, pas l'`id`.

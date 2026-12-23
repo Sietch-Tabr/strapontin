@@ -5,6 +5,7 @@
 package fr.strapontin.core;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -73,16 +74,25 @@ public final class FusionSallesSql {
   public static void reporterMetadonnees(
       final NamedParameterJdbcTemplate jdbc, final Map<String, Object> ids) {
     Objects.requireNonNull(jdbc, "jdbc");
+    // Retiré de la source avant report : l'index unique refuse deux porteurs.
+    final List<String> identifiants =
+        jdbc.queryForList(
+            "UPDATE salles SET wikidata_id = NULL WHERE id = CAST(:source AS uuid)"
+                + " RETURNING old.wikidata_id",
+            ids,
+            String.class);
+    final Map<String, Object> parametres = new HashMap<>(ids);
+    parametres.put("wikidata", identifiants.isEmpty() ? null : identifiants.getFirst());
     jdbc.update(
         """
         UPDATE salles SET
-          wikidata_id = COALESCE(wikidata_id, (SELECT wikidata_id FROM salles WHERE id = CAST(:source AS uuid))),
+          wikidata_id = COALESCE(wikidata_id, CAST(:wikidata AS text)),
           nom_affiche = COALESCE(nom_affiche, (SELECT nom_affiche FROM salles WHERE id = CAST(:source AS uuid))),
           plusieurs_scenes = plusieurs_scenes
             OR COALESCE((SELECT plusieurs_scenes FROM salles WHERE id = CAST(:source AS uuid)), false)
         WHERE id = CAST(:cible AS uuid)
         """,
-        ids);
+        parametres);
     jdbc.update(
         "UPDATE salles SET salle_parent_id ="
             + " (SELECT salle_parent_id FROM salles WHERE id = CAST(:source AS uuid))"

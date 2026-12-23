@@ -117,7 +117,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
     jdbc.update("DELETE FROM users WHERE id = 'compte-signale'", Map.of());
     jdbc.update(
         "INSERT INTO users (id, email, role, username, display_username) VALUES"
-            + " ('compte-signale', 'c@test.fr', CAST('user' AS role_utilisateur), 'carlthor',"
+            + " ('compte-signale', 'c@test.fr', CAST('user' AS role_utilisateur), 'nom-affiche',"
             + " 'Carl')",
         Map.of());
     jdbc.update(
@@ -132,7 +132,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
         reponse.signalements().stream()
             .anyMatch(e ->
                 "notifications_non_envoyees".equals(e.type())
-                    && "carlthor".equals(e.entite().nom())));
+                    && "nom-affiche".equals(e.entite().nom())));
   }
 
   @Test

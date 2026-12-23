@@ -106,6 +106,10 @@ public final class Installateur {
     if (release.brouillon()) {
       throw new InstallationException("La release v" + cible + " n'est pas publiée");
     }
+    // Le filtre du web ne suffit pas : sa demande est exécutée en root.
+    if (release.preRelease() && !chemins.nomEnvironnement().filter("dev"::equals).isPresent()) {
+      throw new InstallationException("La pré-version v" + cible + " n'est admise que sur dev");
+    }
     return release;
   }
 
@@ -185,7 +189,8 @@ public final class Installateur {
     final Path update = chemins.appExploitation().resolve("update.sh");
     exiger(
         executeur.executer(List.of("bash", update.toString()), Map.of("VERROU_HERITE", "1")),
-        "Le déploiement a échoué : retour automatique à la version précédente");
+        "Le déploiement a échoué : JARs précédents rétablis, mais scripts, unités et base"
+            + " restent ceux de la version demandée");
   }
 
   private void verifierVersion(final Version cible) {

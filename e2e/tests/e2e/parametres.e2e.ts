@@ -788,7 +788,7 @@ test.describe("Scénario: API compte — mot de passe", () => {
   test("api_mdp_nouveau_trop_court_retourne_400", async ({ request }) => {
     const rep = await request.post("/api/user/password", {
       data: {
-        motDePasseActuel: "Q%IypKZT37u77*Vr",
+        motDePasseActuel: "valeur-factice-e2e",
         motDePasseNouveau: "court",
       },
     });

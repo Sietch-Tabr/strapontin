@@ -9,8 +9,8 @@ set -euo pipefail
 # runner. Une exception justifiée se déclare dans osv-scanner.toml (IgnoredVulns, effectiveUntil).
 
 RACINE=$(cd "$(dirname "$0")/.." && pwd)
-# osv-scanner v2.8.0, image désignée par son condensat.
-IMAGE_SCANNER="ghcr.io/google/osv-scanner@sha256:ac5adadd5ad1bedcb2b09b68f7955084237754dbcc2cb77220fdb05d3d71cb7e"
+# osv-scanner v2.8.1, image désignée par son condensat.
+IMAGE_SCANNER="ghcr.io/google/osv-scanner@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612"
 VERSION_CYCLONEDX="2.9.3"
 
 generer_inventaire() {
@@ -26,7 +26,7 @@ case "${1:-}" in
     ;;
   local)
     generer_inventaire
-    docker run --rm -v "$RACINE":/src --entrypoint /osv-scanner "$IMAGE_SCANNER" \
+    docker run --rm -v "$RACINE":/src:ro --entrypoint /osv-scanner "$IMAGE_SCANNER" \
       scan source --config=/src/osv-scanner.toml \
       -L /src/java/target/bom.json -L /src/front/package-lock.json -L /src/e2e/package-lock.json
     ;;

@@ -29,11 +29,6 @@ class ResolveurNomCanoniqueTest {
   }
 
   @Test
-  void constructeurSansArgument_initialise_sansErreur() {
-    assertDoesNotThrow(() -> new ResolveurNomCanonique());
-  }
-
-  @Test
   void resultatResolution_getters_retournentValeursCorrectes() {
     final var resultat = new ResultatResolution("Daft Punk", SourceResolution.DEEZER);
     assertEquals("Daft Punk", resultat.nom());
@@ -491,5 +486,24 @@ class ResolveurNomCanoniqueTest {
     final BilanFetch second = resolveur.preleverBilan();
     assertEquals(0, second.appels());
     assertEquals(0, second.erreursHttp());
+  }
+
+  @Test
+  void resoudreNomCanonique_erreurPuisReponse_nEstPasMemoriseeEnEchec() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final RestClient restClient = builder.build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("/search/artist")))
+        .andRespond(withServerError());
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("/search/artist")))
+        .andRespond(
+            withSuccess("{\"data\":[{\"name\":\"Daft Punk\"}]}", MediaType.APPLICATION_JSON));
+    final ResolveurNomCanonique resolveur = resolveurAvecServeur(serveur, restClient);
+    resolveur.resoudreNomCanonique("artiste", "daft punk");
+
+    assertEquals("Daft Punk", resolveur.resoudreNomCanonique("artiste", "daft punk").nom());
+    serveur.verify();
   }
 }

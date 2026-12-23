@@ -45,6 +45,21 @@ export async function creerSalleReferentiel(
   return salle!.id;
 }
 
+/** Preuve d'identité exigée avant toute action sensible sur un compte. */
+export const PREUVE_ADMIN = {
+  motDePasse: process.env["E2E_ADMIN_MOT_DE_PASSE"] ?? "e2e-admin-2026",
+};
+
+/** Répond au dialogue qui suit la confirmation d'une action sensible. */
+export async function confirmerIdentiteAdmin(page: Page): Promise<void> {
+  const dialogue = page.locator("dialog#dialog-identite-admin");
+  await expect(dialogue).toBeVisible();
+  await dialogue
+    .locator("#identite-admin-mot-de-passe")
+    .fill(PREUVE_ADMIN.motDePasse);
+  await dialogue.locator("#dialog-identite-admin-confirmer").click();
+}
+
 export async function supprimerUtilisateurParEmail(
   email: string,
 ): Promise<void> {
@@ -60,7 +75,9 @@ export async function supprimerUtilisateurParEmail(
         (u) => u.email === email,
       );
       if (cible) {
-        await ctx.delete(`/api/admin/utilisateurs/${cible.id}`);
+        await ctx.delete(`/api/admin/utilisateurs/${cible.id}`, {
+          data: PREUVE_ADMIN,
+        });
         return;
       }
       if (page >= (totalPages ?? 1) - 1) return;

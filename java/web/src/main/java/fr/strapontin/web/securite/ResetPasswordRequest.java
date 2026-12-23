@@ -24,5 +24,6 @@ public record ResetPasswordRequest(
             min = 12,
             max = 200,
             message = "Le mot de passe doit contenir de 12 à 200 caractères.")
+        @LongueurMotDePasse
         String motDePasse,
     @Size(max = 100, message = "Identifiant invalide.") String identifiant) {}

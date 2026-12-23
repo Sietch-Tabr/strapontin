@@ -180,4 +180,38 @@ class ReferentielStatutDetailIntegrationTest extends AbstractWebIntegrationTest 
     assertEquals(1, reponse.salles().size());
     assertEquals("sans source test", reponse.salles().getFirst().nom());
   }
+
+  @Test
+  void fusionnerSalles_identifiantWikidataSurLaSeuleSource_estReporteSurLaCible() {
+    final UUID cible = creerSalle("cible");
+    final UUID source = creerSalle("source");
+    jdbc.update(
+        "UPDATE salles SET wikidata_id = 'Q1' WHERE id = CAST(:id AS uuid)",
+        Map.of("id", source.toString()));
+
+    assertTrue(salles.fusionner(cible, source));
+
+    assertEquals(
+        "Q1", jdbc.queryForObject("SELECT wikidata_id FROM salles", Map.of(), String.class));
+  }
+
+  @Test
+  void fusionnerArtistes_identifiantWikidataSurLaSeuleSource_estReporteSurLaCible() {
+    final UUID cible = creerArtisteFusion("cible", null);
+    final UUID source = creerArtisteFusion("source", "Q2");
+
+    assertTrue(artistes.fusionner(cible, source));
+
+    assertEquals(
+        "Q2", jdbc.queryForObject("SELECT wikidata_id FROM artistes", Map.of(), String.class));
+  }
+
+  private UUID creerArtisteFusion(final String nom, final String wikidata) {
+    return jdbc.queryForObject(
+        "INSERT INTO artistes (nom, nom_norm, wikidata_id) VALUES (:n, :n, :w) RETURNING id",
+        new org.springframework.jdbc.core.namedparam.MapSqlParameterSource()
+            .addValue("n", nom)
+            .addValue("w", wikidata),
+        UUID.class);
+  }
 }

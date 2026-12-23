@@ -31,6 +31,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -80,6 +82,7 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
     jdbc.update("DELETE FROM invitations_utilisateurs", Map.of());
     jdbc.update("DELETE FROM users", Map.of());
     emailService = mock(EmailService.class);
+    when(emailService.envoyerInvitation(any(), any())).thenReturn(true);
     logAdminService = mock(LogAdminService.class);
     configService = mock(ConfigService.class);
     when(configService.lireConfig(anyString())).thenReturn(Optional.empty());
@@ -94,7 +97,8 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
         emailService,
         logAdminService,
         jdbc,
-        new BCryptPasswordEncoder(4));
+        new BCryptPasswordEncoder(4),
+        new TransactionTemplate(transactions));
   }
 
   private String creerUtilisateur(final String email, final String identifiant) {
@@ -131,6 +135,19 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
   }
 
   @Test
+  void inviter_quotaEpuise_refusePourTouteAdresseSansRienCreer() {
+    creerUtilisateur("inscrit@exemple.fr", "inscrit");
+    when(emailService.quotaEpuise()).thenReturn(true);
+
+    for (final String adresse : List.of("inscrit@exemple.fr", "ami@exemple.fr")) {
+      final ErreurMetier erreur =
+          assertThrows(ErreurMetier.class, () -> service.inviter(parrain, adresse, BASE));
+      assertEquals(503, erreur.getStatus());
+    }
+    assertEquals(0L, compter("invitations_utilisateurs"));
+  }
+
+  @Test
   void inviter_troisiemeInvitationEnAttente_estRefusee() {
     service.inviter(parrain, "a@exemple.fr", BASE);
     service.inviter(parrain, "b@exemple.fr", BASE);
@@ -148,9 +165,10 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
 
     service.inviter(parrain, "inscrit@exemple.fr", BASE);
 
-    assertEquals(0L, compter("invitations_utilisateurs"));
+    // La liste du parrain est la même que pour une adresse inconnue.
+    assertEquals(1L, compter("invitations_utilisateurs"));
     verify(emailService, never()).envoyerInvitation(any(), any());
-    assertEquals(2, service.etat(parrain).restantes());
+    assertEquals(1, service.etat(parrain).restantes());
   }
 
   @Test
@@ -160,7 +178,7 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
 
     service.inviter(autre, "ami@exemple.fr", BASE);
 
-    assertEquals(1L, compter("invitations_utilisateurs"));
+    assertEquals(2L, compter("invitations_utilisateurs"));
     verify(emailService, times(1)).envoyerInvitation(any(), any());
   }
 
@@ -321,6 +339,98 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
       assertEquals(1L, compter("invitations_utilisateurs"));
     } finally {
       executeur.shutdownNow();
+    }
+  }
+
+  @Test
+  void renvoyer_adresseDejaInscrite_nEnvoieRien() {
+    creerUtilisateur("inscrit@exemple.fr", "inscrit");
+    service.inviter(parrain, "inscrit@exemple.fr", BASE);
+    final UUID id =
+        jdbc.queryForObject("SELECT id FROM invitations_utilisateurs", Map.of(), UUID.class);
+
+    service.renvoyer(parrain, id, BASE);
+
+    verify(emailService, never()).envoyerInvitation(any(), any());
+  }
+
+  // Sans e-mail parti, le lien déjà reçu reste le bon.
+  @Test
+  void renvoyer_envoiEnEchec_gardeLAncienLienEtSignale503() {
+    service.inviter(parrain, "ami@exemple.fr", BASE);
+    final String ancien = dernierLien().substring((BASE + "/reset-password?token=").length());
+    final UUID id = service.etat(parrain).invitations().get(0).id();
+    when(emailService.envoyerInvitation(any(), any())).thenReturn(false);
+    final TransactionTemplate transaction = new TransactionTemplate(transactions);
+
+    final ErreurMetier erreur =
+        assertThrows(
+            ErreurMetier.class,
+            () -> transaction.executeWithoutResult(_ -> service.renvoyer(parrain, id, BASE)));
+
+    assertEquals(503, erreur.getStatus());
+    assertTrue(service.estLienInvitation(ancien));
+  }
+
+  // L'envoi attend un service tiers : ni transaction ni verrou commun pendant ce temps.
+  @Test
+  void renvoyer_envoie_horsDeTouteTransaction() {
+    service.inviter(parrain, "ami@exemple.fr", BASE);
+    final UUID id = service.etat(parrain).invitations().get(0).id();
+    final AtomicBoolean enTransaction = new AtomicBoolean(true);
+    when(emailService.envoyerInvitation(any(), any()))
+        .thenAnswer(_ -> {
+          enTransaction.set(TransactionSynchronizationManager.isActualTransactionActive());
+          return true;
+        });
+
+    service.renvoyer(parrain, id, BASE);
+
+    assertFalse(enTransaction.get());
+  }
+
+  // Deux parrains au même instant ne dépassent pas ensemble la limite de la journée.
+  @Test
+  void inviter_deuxParrainsSimultanes_respectentLaLimiteJournaliere() throws Exception {
+    final String second = creerUtilisateur("second@exemple.fr", "second");
+    jdbc.update(
+        "INSERT INTO envois_invitations (parrain_id) SELECT :parrain FROM generate_series(1, 29)",
+        Map.of("parrain", creerUtilisateur("tiers@exemple.fr", "tiers")));
+    final TransactionTemplate transaction = new TransactionTemplate(transactions);
+    final java.util.concurrent.CountDownLatch premierEnvoye =
+        new java.util.concurrent.CountDownLatch(1);
+    final java.util.concurrent.CountDownLatch valider = new java.util.concurrent.CountDownLatch(1);
+
+    try (var fils = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+      final var premier =
+          fils.submit(() ->
+              transaction.executeWithoutResult(_ -> {
+                service.inviter(parrain, "un@exemple.fr", BASE);
+                premierEnvoye.countDown();
+                attendre(valider);
+              }));
+      attendre(premierEnvoye);
+      final var suivant =
+          fils.submit(() ->
+              transaction.executeWithoutResult(
+                  _ -> service.inviter(second, "deux@exemple.fr", BASE)));
+      Thread.sleep(500);
+      valider.countDown();
+
+      premier.get();
+      final var refus = assertThrows(java.util.concurrent.ExecutionException.class, suivant::get);
+      assertTrue(refus.getCause() instanceof ErreurMetier, refus.toString());
+    }
+  }
+
+  private static void attendre(final java.util.concurrent.CountDownLatch signal) {
+    try {
+      if (!signal.await(10, java.util.concurrent.TimeUnit.SECONDS)) {
+        throw new IllegalStateException("signal jamais reçu");
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
     }
   }
 }

@@ -144,7 +144,7 @@ public class ClientController {
         break;
       }
       if (!clesConnues.contains(entree.getKey())) {
-        final Object valeur = entree.getValue();
+        final Object valeur = sansJeton(entree.getKey(), entree.getValue());
         meta.put(
             tronquer(entree.getKey(), LONGUEUR_MAX_CLE_META),
             valeur != null
@@ -154,6 +154,13 @@ public class ClientController {
                 : "");
       }
     }
+  }
+
+  // « page » est une adresse : mêmes jetons possibles que « url ».
+  private static Object sansJeton(final String cle, final Object valeur) {
+    return valeur != null && "page".equals(cle)
+        ? SaisieJournal.sansRequete(String.valueOf(valeur))
+        : valeur;
   }
 
   private String tronquer(final String valeur, final int max) {

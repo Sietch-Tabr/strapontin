@@ -397,7 +397,7 @@ tr:hover td {
 .badge-mono {
   font-family: monospace;
   background: var(--bg-muted);
-  color: var(--fg-muted);
+  color: var(--fg);
 }
 .badge-avertissement {
   background: var(--avertissement-bg);
@@ -494,25 +494,8 @@ tr:hover td {
   gap: var(--espace-3);
   margin-bottom: var(--espace-8);
 }
-.chips a {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--espace-2) var(--espace-5);
+.chips .bouton {
   border-radius: var(--radius-pill);
-  font-size: var(--texte-xs);
-  font-weight: 500;
-  border: 1px solid var(--border);
-  color: var(--fg-muted);
-  transition: all 0.15s;
-}
-.chips a:hover {
-  border-color: var(--fg);
-  color: var(--fg);
-}
-.chips a.actif {
-  border-color: var(--fg);
-  background: var(--fg);
-  color: var(--bg);
 }
 /* ── État vide ───────────────────────────────────────────── */
 .etat-vide {

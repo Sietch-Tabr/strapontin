@@ -39,6 +39,7 @@ public class PushService {
   private static final int CAP_ABONNEMENTS = 10;
   private static final int MAX_TENTATIVES_ABONNEMENT = 3;
   private static final String CLE_USER_ID = "userId";
+  private static final String CLE_ENDPOINT = "endpoint";
 
   private final ConfigService configService;
   private final NamedParameterJdbcTemplate jdbc;
@@ -151,8 +152,9 @@ public class PushService {
     final int total =
         Objects.requireNonNullElse(
             jdbc.queryForObject(
-                "SELECT COUNT(*) FROM push_abonnements WHERE user_id = :userId",
-                Map.of(CLE_USER_ID, userId),
+                "SELECT COUNT(*) FROM push_abonnements WHERE user_id = :userId"
+                    + " AND endpoint <> :endpoint",
+                Map.of(CLE_USER_ID, userId, CLE_ENDPOINT, requete.endpoint()),
                 Integer.class),
             0);
     if (total >= CAP_ABONNEMENTS) {
@@ -164,11 +166,12 @@ public class PushService {
         INSERT INTO push_abonnements (user_id, endpoint, p256dh, auth, appareil)
         VALUES (:userId, :endpoint, :p256dh, :auth, :appareil)
         ON CONFLICT (user_id, endpoint)
-        DO UPDATE SET appareil = COALESCE(EXCLUDED.appareil, push_abonnements.appareil)
+        DO UPDATE SET appareil = COALESCE(EXCLUDED.appareil, push_abonnements.appareil),
+            p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth
         """,
         new MapSqlParameterSource()
             .addValue(CLE_USER_ID, userId)
-            .addValue("endpoint", requete.endpoint())
+            .addValue(CLE_ENDPOINT, requete.endpoint())
             .addValue("p256dh", requete.keys().p256dh())
             .addValue("auth", requete.keys().auth())
             .addValue("appareil", appareil));
@@ -185,15 +188,29 @@ public class PushService {
    */
   public void desabonner(final String userId, final String endpoint) {
     Objects.requireNonNull(endpoint);
-    Objects.requireNonNull(userId, "userId");
+    Objects.requireNonNull(userId, CLE_USER_ID);
     jdbc.update(
         "DELETE FROM push_abonnements WHERE user_id = :userId AND endpoint = :endpoint",
-        Map.of(CLE_USER_ID, userId, "endpoint", endpoint));
+        Map.of(CLE_USER_ID, userId, CLE_ENDPOINT, endpoint));
     // Retrait voulu par l'utilisateur : ses choix push tombent sans avertissement.
     jdbc.update(EchecPush.SQL_DECOCHER_PUSH_SANS_APPAREIL, Map.of(CLE_USER_ID, userId));
     jdbc.update(EchecPush.SQL_EFFACER_RETRAIT, Map.of(CLE_USER_ID, userId));
     logAdminService.logAdmin(
         "info", "push", "abonnement push révoqué", Map.of(CLE_USER_ID, userId));
+  }
+
+  /**
+   * Retire l'appareil qui se déconnecte, sans toucher aux préférences.
+   *
+   * @param userId identifiant de l'utilisateur
+   * @param endpoint URL de l'endpoint push de cet appareil
+   */
+  public void detacherAppareil(final String userId, final String endpoint) {
+    Objects.requireNonNull(userId, CLE_USER_ID);
+    Objects.requireNonNull(endpoint, "endpoint");
+    jdbc.update(
+        "DELETE FROM push_abonnements WHERE user_id = :userId AND endpoint = :endpoint",
+        Map.of(CLE_USER_ID, userId, CLE_ENDPOINT, endpoint));
   }
 
   /**
@@ -204,7 +221,7 @@ public class PushService {
    * @return les abonnements actifs, le plus récent en premier
    */
   public List<AbonnementDto> listerAbonnements(final String userId) {
-    Objects.requireNonNull(userId, "userId");
+    Objects.requireNonNull(userId, CLE_USER_ID);
     return jdbc.query(
         "SELECT endpoint, cree_le, appareil, dernier_echec_le, dernier_echec_statut"
             + " FROM push_abonnements WHERE user_id = :userId ORDER BY cree_le DESC",

@@ -64,6 +64,35 @@ lancer() {
     [ ! -e "$VERROU_DIR" ] || { echo "ECHEC : verrou non libéré par update.sh" >&2; exit 1; }
 }
 
+# 0. Séparation des rôles : seulement après un déploiement validé. Un retour arrière laisserait
+# sinon l'ancien outil de sauvegarde écrire des dumps que la restauration refuse.
+preparer
+echo 'touch "$TMP_JOURNAL.roles"' > "$APP_EXPLOITATION/separer-roles.sh"
+rm -f "$TMP/journal.roles"
+SANTE=down lancer
+verifier test ! -e "$TMP/journal.roles"
+preparer
+echo 'touch "$TMP_JOURNAL.roles"' > "$APP_EXPLOITATION/separer-roles.sh"
+lancer
+verifier test -e "$TMP/journal.roles"
+
+# Son échec ne défait pas un déploiement validé : il est signalé.
+preparer
+echo 'exit 1' > "$APP_EXPLOITATION/separer-roles.sh"
+lancer
+verifier test "$CODE" = 0
+verifier test "$(cat "$APP_JARS/web.jar")" = v2
+verifier grep -q "séparation des rôles" "$TMP/sortie"
+
+# 0 bis. Redémarrage en échec : retour aux JARs précédents.
+preparer
+printf '#!/usr/bin/env bash\n[ "$1" = restart ] && [ ! -e "$TMP_JOURNAL.restart" ] && { touch "$TMP_JOURNAL.restart"; exit 1; }\nexit 0\n' > "$FAUX/systemctl"
+rm -f "$TMP/journal.restart"
+lancer
+verifier test "$CODE" = 1
+verifier test "$(cat "$APP_JARS/web.jar")" = v1
+printf '#!/usr/bin/env bash\nexit 0\n' > "$FAUX/systemctl"
+
 # 1. Déploiement réussi : nouveaux JARs actifs, baseline régénérée.
 preparer
 lancer
@@ -91,6 +120,15 @@ verifier test "$(cat "$APP_JARS/web.jar")" = v1
 verifier test "$(nombre_init)" = 0
 verifier test "$(cat "$AIDE_BASE/aide.db")" = base-initiale
 verifier grep -q "NON régénérée" "$TMP/sortie"
+
+# 3 bis. Clé SSH ou tâche planifiée ajoutée hors déploiement : la baseline ne l'absorbe pas.
+for intrus in /root/.ssh/authorized_keys /etc/cron.d/intrus /var/spool/cron/crontabs/root; do
+    preparer
+    AIDE_CODE=4 AIDE_RAPPORT="$(printf 'Added entries:\t1\n\nAdded entries:\n---\nf++++++++++++++++: %s' "$intrus")" \
+        lancer
+    verifier test "$(nombre_init)" = 0
+    verifier grep -qF "$intrus" "$TMP/sortie"
+done
 
 # 4. Livraison dérivée du dépôt (fichier modifié après le dépôt du manifeste) : le déploiement
 # s'arrête avant tout remplacement, les JARs restent ceux d'avant.

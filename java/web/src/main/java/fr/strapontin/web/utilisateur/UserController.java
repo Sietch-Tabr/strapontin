@@ -18,9 +18,12 @@ import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -114,15 +117,18 @@ public class UserController {
   }
 
   /**
-   * Met à jour l'identifiant (username) de l'utilisateur courant.
+   * Change l'identifiant : ferme les autres sessions, renomme celle en cours.
    * @param requete identifiant, mot de passe actuel, code 2FA éventuel
    * @param auth contexte d'authentification
+   * @param httpRequest requête dont la session est conservée
    * @return 200 si mis à jour, 400 si invalide ou déjà utilisé, 422 ou
    *     429 si la ré-authentification est refusée
    */
   @PatchMapping("/identifiant")
   public ResponseEntity<Map<String, Object>> majIdentifiant(
-      @Valid @RequestBody final RequeteIdentifiant requete, final Authentication auth) {
+      @Valid @RequestBody final RequeteIdentifiant requete,
+      final Authentication auth,
+      final HttpServletRequest httpRequest) {
     final UtilisateurDetails details = utilisateur(auth);
     final String userId = details.id();
     final String identifiant = RegleIdentifiant.valider(requete.identifiant());
@@ -133,6 +139,7 @@ public class UserController {
     }
 
     utilisateurRepository.majIdentifiant(userId, identifiant);
+    reporterIdentifiantSurLesSessions(details, identifiant, httpRequest.getSession(false));
     return ResponseEntity.ok(Map.of("succes", "identifiant"));
   }
 
@@ -247,6 +254,34 @@ public class UserController {
 
   private static UtilisateurDetails utilisateur(final Authentication auth) {
     return (UtilisateurDetails) auth.getPrincipal();
+  }
+
+  // Un contexte figé réécrirait l'ancien identifiant à la requête suivante.
+  private void reporterIdentifiantSurLesSessions(
+      final UtilisateurDetails details, final String nouveau, final HttpSession courante) {
+    final String idCourant = courante == null ? null : courante.getId();
+    sessionRepository.findByPrincipalName(nouveau).keySet().stream()
+        .filter(id -> !id.equals(idCourant))
+        .forEach(sessionRepository::deleteById);
+    if (courante == null) {
+      return;
+    }
+    final UtilisateurDetails renomme =
+        new UtilisateurDetails(
+            details.id(),
+            nouveau,
+            details.email(),
+            details.motDePasse(),
+            details.role(),
+            details.twoFactorActif(),
+            details.doitChangerCredentials(),
+            details.verrouille());
+    final SecurityContext contexte = SecurityContextHolder.createEmptyContext();
+    contexte.setAuthentication(
+        UsernamePasswordAuthenticationToken.authenticated(renomme, null, renomme.getAuthorities()));
+    SecurityContextHolder.setContext(contexte);
+    courante.setAttribute(
+        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, contexte);
   }
 
   // Les sessions sont rangées sous l'identifiant courant, pas sous celui figé à la

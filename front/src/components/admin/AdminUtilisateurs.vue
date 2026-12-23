@@ -56,7 +56,9 @@
           @ouvrir-modif="ouvrirModif(u.id)"
           @fermer-modif="fermerModif(u.id)"
           @sauvegarder-modif="(donnees) => sauvegarderModif(u, donnees)"
-          @enregistrer-plafond="(plafond) => envoyerPlafondUtilisateur(u, plafond)"
+          @enregistrer-plafond="
+            (plafond) => envoyerPlafondUtilisateur(u, plafond)
+          "
           @reinitialiser-plafond="reinitialiserPlafondUtilisateur(u)"
           @reinit-mdp="ouvrirDialogue('reinitMdp', u)"
           @reinit-totp="ouvrirDialogue('reinitTotp', u)"
@@ -79,6 +81,7 @@
     </div>
   </section>
 
+  <DialogueIdentiteAdmin ref="identiteRef" :totp-actif="totpActif" />
   <AdminUtilisateursDialogues
     ref="dialoguesRef"
     :emails="emails"
@@ -91,6 +94,7 @@
 </template>
 
 <script setup>
+import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 import PaginationListe from "../PaginationListe.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminUtilisateurs" });
@@ -99,12 +103,15 @@ import { ref, shallowRef, reactive, onMounted, computed } from "vue";
 import EtatChargement from "../EtatChargement.vue";
 import AdminUtilisateurCarte from "./AdminUtilisateurCarte.vue";
 import AdminUtilisateursDialogues from "./AdminUtilisateursDialogues.vue";
+import DialogueIdentiteAdmin from "./DialogueIdentiteAdmin.vue";
 import { useToasts } from "../../composables/useToasts.js";
 
 const { afficherToast } = useToasts();
 const MESSAGE_CONNEXION = "Vérifiez votre connexion et réessayez.";
 
 const dialoguesRef = ref(null);
+const identiteRef = ref(null);
+const totpActif = ref(false);
 const utilisateurs = shallowRef([]);
 const page = ref(0);
 const totalPages = ref(1);
@@ -143,10 +150,7 @@ async function chargerReglagesInvitations() {
       plafondDefautSaisi.value = reglages.plafondDefaut;
     }
   } catch (_) {
-    afficherToast(
-      "Impossible de charger les réglages d'invitation.",
-      "erreur",
-    );
+    afficherToast("Impossible de charger les réglages d'invitation.", "erreur");
   }
 }
 
@@ -234,6 +238,7 @@ async function charger() {
     if (repProfil.ok) {
       const profil = await lireJson(repProfil);
       utilisateurCourantId.value = profil.id ?? null;
+      totpActif.value = profil.twoFactorActif === true;
     }
   } catch (_) {
     afficherToast("Impossible de charger les utilisateurs.", "erreur");
@@ -334,6 +339,13 @@ async function envoyerPatch(u, d, messageSucces = "Utilisateur modifié.") {
     return;
   }
 
+  // L'adresse et la promotion donnent la main sur un compte : le serveur exige une preuve.
+  if (corps.email || corps.role === "admin") {
+    const preuve = await identiteRef.value.demander();
+    if (!preuve) return;
+    Object.assign(corps, preuve);
+  }
+
   try {
     const rep = await appelApi("/api/admin/utilisateurs/" + u.id, {
       method: "PATCH",
@@ -370,6 +382,11 @@ async function confirmerChangementRole() {
 
   try {
     const corpsNomEmail = champsModifies(u, d);
+    if (corpsNomEmail.email) {
+      const preuve = await identiteRef.value.demander();
+      if (!preuve) return;
+      Object.assign(corpsNomEmail, preuve);
+    }
     if (Object.keys(corpsNomEmail).length > 0) {
       const repNomEmail = await appelApi("/api/admin/utilisateurs/" + u.id, {
         method: "PATCH",
@@ -408,16 +425,28 @@ async function confirmerChangementRole() {
 // message du serveur sinon.
 async function actionSurCompte(
   userId,
-  { suffixe = "", methode = "POST", succes, echec, recharger = false },
+  { suffixe = "", methode = "POST", succes, echec, recharger = false, preuve },
 ) {
   try {
-    const rep = await appelApi(`/api/admin/utilisateurs/${userId}${suffixe}`, {
-      method: methode,
-    });
+    const options = { method: methode };
+    if (preuve) {
+      options.headers = { "Content-Type": "application/json" };
+      options.body = JSON.stringify(preuve);
+    }
+    const rep = await appelApi(
+      `/api/admin/utilisateurs/${userId}${suffixe}`,
+      options,
+    );
     const corps = await lireJson(rep);
     if (rep.ok) {
       if (recharger) await rechargerUtilisateurs();
-      afficherToast(succes, "succes");
+      if (corps.lienReset) {
+        inviteEmail.value = corps.email ?? "";
+        lienInvitation.value = corps.lienReset;
+        dialoguesRef.value.ouvrir("invitation");
+      } else {
+        afficherToast(succes, "succes");
+      }
     } else {
       afficherToast(corps.erreur || echec, "erreur");
     }
@@ -448,14 +477,16 @@ function deverrouillerCompte(u) {
 
 // Action de chaque dialogue de confirmation, appliquée au compte retenu à l'ouverture.
 const ACTIONS_CONFIRMEES = {
-  reinitMdp: (id) =>
+  reinitMdp: (id, preuve) =>
     actionSurCompte(id, {
+      preuve,
       suffixe: "/reset-mdp",
       succes: "Email de réinitialisation envoyé.",
       echec: "Impossible de réinitialiser le mot de passe.",
     }),
-  reinitTotp: (id) =>
+  reinitTotp: (id, preuve) =>
     actionSurCompte(id, {
+      preuve,
       suffixe: "/reset-totp",
       succes:
         "Double authentification réinitialisée : l'utilisateur pourra se reconnecter sans code.",
@@ -475,14 +506,17 @@ const ACTIONS_CONFIRMEES = {
       recharger: true,
     }),
   // Rechargement plutôt qu'un filtre local : total et pagination restent ceux du serveur.
-  supprimer: (id) =>
+  supprimer: (id, preuve) =>
     actionSurCompte(id, {
+      preuve,
       methode: "DELETE",
       succes: "Compte supprimé.",
       echec: "Impossible de supprimer le compte.",
       recharger: true,
     }),
 };
+
+const ACTIONS_AVEC_PREUVE = new Set(["supprimer", "reinitMdp", "reinitTotp"]);
 
 function ouvrirDialogue(nom, u) {
   cibles[nom] = u;
@@ -503,13 +537,19 @@ async function confirmerDialogue(nom) {
   const cible = cibles[nom];
   if (!cible) return;
   fermerDialogue(nom);
-  await ACTIONS_CONFIRMEES[nom](cible.id);
+  let preuve;
+  if (ACTIONS_AVEC_PREUVE.has(nom)) {
+    preuve = await identiteRef.value.demander();
+    if (!preuve) return;
+  }
+  await ACTIONS_CONFIRMEES[nom](cible.id, preuve);
 }
 
 onMounted(() => {
   charger();
   chargerReglagesInvitations();
 });
+useRafraichirAuRetour(charger);
 </script>
 
 <style scoped>

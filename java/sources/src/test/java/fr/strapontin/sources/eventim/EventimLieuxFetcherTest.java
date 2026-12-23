@@ -48,7 +48,7 @@ class EventimLieuxFetcherTest {
 
   private static PageProduitsEventim reponse(
       final List<ConcertBrut> concerts, final int total, final int totalPages) {
-    return new PageProduitsEventim(concerts, total, totalPages, concerts.size(), true);
+    return new PageProduitsEventim(concerts, total, totalPages, concerts.size(), true, List.of());
   }
 
   private EventimLieuxFetcher fetcher(final Function<URI, PageProduitsEventim> chargeur) {
@@ -114,11 +114,45 @@ class EventimLieuxFetcherTest {
             .construire();
 
     final List<ConcertBrut> concerts =
-        fetcher(_ -> reponse(List.of(duLieu, voisin), 2, 1))
-            .fetchLieuParCodePostal("93600", "eventim:internal:theatre jacques prevert@93600");
+        fetcher(uri ->
+                uri.getQuery().contains("postal_code")
+                    ? lieux("THEATRE JACQUES PREVERT", "Salle voisine")
+                    : reponse(List.of(duLieu, voisin), 2, 1))
+            .fetchLieuParCodePostal(
+                "93600", "eventim:internal:theatre jacques prevert@93600", "ANCIEN");
 
     assertThat(concerts).containsExactly(duLieu);
+    assertThat(requetes).hasSize(2);
     assertThat(requetes.getFirst().getQuery()).contains("postal_code=93600");
+    assertThat(requetes.getLast().getQuery()).contains("venue_names=THEATRE JACQUES PREVERT");
+  }
+
+  // Aucun lieu du code postal ne porte plus cet identifiant : couverture complète, liste vide.
+  @Test
+  void fetchLieuParCodePostal_lieuPlusPublie_listeVideSansTroncature() {
+    final List<ConcertBrut> concerts =
+        fetcher(_ -> lieux("Salle voisine"))
+            .fetchLieuParCodePostal("75008", "eventim:internal:theatre disparu@75008", "ANCIEN");
+
+    assertThat(concerts).isEmpty();
+    assertThat(requetes).hasSize(1);
+  }
+
+  @Test
+  void fetchLieuParCodePostal_listeDesLieuxEnEchec_leveReponseIncomplete() {
+    final EventimLieuxFetcher fetcher = fetcher(_ -> PageProduitsEventim.ECHEC);
+
+    final ReponseIncompleteException incomplete =
+        assertThrows(
+            ReponseIncompleteException.class,
+            () -> fetcher.fetchLieuParCodePostal("75008", "eventim:internal:x@75008", "ANCIEN"));
+
+    assertThat(incomplete.concertsRecus()).isEmpty();
+    assertThat(incomplete.couvertJusquau()).isNull();
+  }
+
+  private static PageProduitsEventim lieux(final String... noms) {
+    return new PageProduitsEventim(List.of(), 80, 4, 1, true, List.of(noms));
   }
 
   // Réponse tronquée : les concerts des voisins du code postal ne sont pas rattachés au lieu.
@@ -147,22 +181,68 @@ class EventimLieuxFetcherTest {
             .source("eventim")
             .salleSourceId("eventim:internal:salle voisine@75010")
             .construire();
-    final List<ConcertBrut> premierePage = new ArrayList<>(page(demain, "75"));
-    premierePage.add(duLieu);
-    premierePage.add(voisin);
-    // Un jour de plus de 50 produits : la fenêtre ne progresse plus, la couverture est tronquée.
-    final EventimLieuxFetcher lieux =
-        fetcher(_ -> new PageProduitsEventim(premierePage, 53, 1, 53, true));
+    // La page 2 du lieu échoue : seuls ses propres concerts sont conservés.
+    final EventimLieuxFetcher fetcher =
+        fetcher(uri -> {
+          if (uri.getQuery().contains("postal_code")) {
+            return lieux("Théâtre Les Etoiles");
+          }
+          return uri.getQuery().contains("page=2")
+              ? PageProduitsEventim.ECHEC
+              : reponse(List.of(duLieu, voisin), 40, 2);
+        });
 
     final ReponseIncompleteException incomplete =
         assertThrows(
             ReponseIncompleteException.class,
             () ->
-                lieux.fetchLieuParCodePostal(
-                    "75010", "eventim:internal:theatre les etoiles@75010"));
+                fetcher.fetchLieuParCodePostal(
+                    "75010", "eventim:internal:theatre les etoiles@75010", "ANCIEN"));
 
-    // Une fenêtre reprise au dernier jour reçu relit ce jour : les doublons sont écartés en aval.
-    assertThat(incomplete.concertsRecus()).containsOnly(duLieu);
+    assertThat(incomplete.concertsRecus()).containsExactly(duLieu);
+    assertThat(incomplete.couvertJusquau()).isNull();
+  }
+
+  @Test
+  void fetchLieuParCodePostal_produitsSansListeDeLieux_leveReponseIncomplete() {
+    final EventimLieuxFetcher fetcher = fetcher(_ -> lieux());
+
+    assertThrows(
+        ReponseIncompleteException.class,
+        () -> fetcher.fetchLieuParCodePostal("75008", "eventim:internal:x@75008", "X"));
+  }
+
+  @Test
+  void fetchLieuParCodePostal_libelleInchange_nEstPasRelu() {
+    final List<ConcertBrut> concerts =
+        fetcher(_ -> lieux("Salle"))
+            .fetchLieuParCodePostal("75008", "eventim:internal:salle@75008", "Salle");
+
+    assertThat(concerts).isEmpty();
+    assertThat(requetes).hasSize(1);
+  }
+
+  // Deux graphies du même lieu sont lues ; l'horizon le moins avancé l'emporte.
+  @Test
+  void fetchLieuParCodePostal_deuxGraphiesDontUneTronquee_retientLHorizonLePlusProche() {
+    final LocalDate dans10Jours = AUJOURD_HUI.plusDays(10);
+    final EventimLieuxFetcher fetcher =
+        fetcher(uri -> {
+          if (uri.getQuery().contains("postal_code")) {
+            return lieux("SALLE", "Salle");
+          }
+          return uri.getQuery().contains("venue_names=SALLE")
+              ? reponse(page(dans10Jours, "75"), 2000, PLAFOND)
+              : reponse(List.of(), 0, 0);
+        });
+
+    final ReponseIncompleteException incomplete =
+        assertThrows(
+            ReponseIncompleteException.class,
+            () ->
+                fetcher.fetchLieuParCodePostal("75008", "eventim:internal:salle@75008", "ANCIEN"));
+
+    assertThat(incomplete.couvertJusquau()).isEqualTo(dans10Jours.minusDays(1));
   }
 
   // Lieu en échec : ses concerts non reçus ne sont pas absents (aucune absence comptée).
@@ -191,7 +271,7 @@ class EventimLieuxFetcherTest {
             return reponse(List.of(concert(demain, "75")), 60, 3);
           }
           // Produits reçus mais tous écartés (visites de musée) : liste de concerts vide.
-          return new PageProduitsEventim(List.of(), 60, 3, TAILLE_PAGE, true);
+          return new PageProduitsEventim(List.of(), 60, 3, TAILLE_PAGE, true, List.of());
         });
 
     final List<ConcertBrut> concerts = lieux.fetchLieu("INSTITUT DU MONDE ARABE PARIS 05");

@@ -508,6 +508,7 @@ class EnrichissementSallesServiceTest {
         .thenReturn(
             Map.of(salleId, new EnrichissementSalle("Q1", libelleWikidata, null, null, null)));
     final FusionSallesClePorteeService fusion = mock(FusionSallesClePorteeService.class);
+    when(fusion.fusionnerSiPermise(any(), any())).thenReturn(true);
     final SignalementMatchingService signalement = mock(SignalementMatchingService.class);
     new EnrichissementSallesService(
             jdbc,
@@ -545,7 +546,7 @@ class EnrichissementSallesServiceTest {
             "theatre de poche montparnasse",
             porteuse(porteuseId, "theatre de poche montparnasse paris", "sources"));
 
-    verify(issue.fusion()).fusionnerUnePaire(porteuseId, salleId);
+    verify(issue.fusion()).fusionnerSiPermise(porteuseId, salleId);
     verify(issue.signalement(), never())
         .signaler(anyString(), anyString(), any(), anyString(), any());
   }
@@ -562,7 +563,7 @@ class EnrichissementSallesServiceTest {
             "theatre de poche montparnasse",
             porteuse(UUID.randomUUID(), "theatre de poche montparnasse paris", "wikidata"));
 
-    verify(issue.fusion(), never()).fusionnerUnePaire(any(), any());
+    verify(issue.fusion(), never()).fusionnerSiPermise(any(), any());
     verify(issue.signalement())
         .signaler(eq("collision_wikidata_salle"), eq("salle"), eq(salleId), anyString(), any());
   }
@@ -625,7 +626,7 @@ class EnrichissementSallesServiceTest {
             "theatre de poche montparnasse",
             porteuse(UUID.randomUUID(), "theatre montparnasse", "sources"));
 
-    verify(issue.fusion(), never()).fusionnerUnePaire(any(), any());
+    verify(issue.fusion(), never()).fusionnerSiPermise(any(), any());
     verify(issue.signalement())
         .signaler(eq("collision_wikidata_salle"), eq("salle"), eq(salleId), anyString(), any());
   }
@@ -651,6 +652,7 @@ class EnrichissementSallesServiceTest {
     when(source.enrichirLot(any()))
         .thenReturn(Map.of(salleId, new EnrichissementSalle("Q1", null, null, null, null)));
     final FusionSallesClePorteeService fusion = mock(FusionSallesClePorteeService.class);
+    when(fusion.fusionnerSiPermise(any(), any())).thenReturn(true);
     final SignalementMatchingService signalement = mock(SignalementMatchingService.class);
 
     final EnrichissementSallesService service =

@@ -25,6 +25,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -390,6 +392,61 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     assertEquals(
         "cancelled",
         jdbc.queryForObject("SELECT statut FROM observations", Map.of(), String.class));
+  }
+
+  private ConcertBrut seanceStatut(final String source, final String statut) {
+    return ConcertBrut.nouveau()
+        .artiste("Carpenter Brut")
+        .date("2098-11-12")
+        .heure("20:00")
+        .salle("Corum")
+        .ville("Montpellier")
+        .dept("34")
+        .url("https://" + source + ".example/carpenter")
+        .source(source)
+        .statut(statut)
+        .construire();
+  }
+
+  private void passer(final String source, final String statut) {
+    persisterConcerts.persisterConcerts(seuls(List.of(seanceStatut(source, statut))));
+  }
+
+  private String statutFiche() {
+    return jdbc.queryForObject("SELECT statut FROM evenements", Map.of(), String.class);
+  }
+
+  @Test
+  void persisterConcerts_annulationAlorsQuUneAutreBilletterieVend_resteEnVente() {
+    passer("eventim", null);
+    passer("ticketmaster", "cancelled");
+
+    assertNotEquals("cancelled", statutFiche());
+  }
+
+  @Test
+  void persisterConcerts_ficheAnnuleePuisVendueAilleurs_revientEnVente() {
+    passer("ticketmaster", "cancelled");
+    passer("eventim", null);
+
+    assertEquals("onsale", statutFiche());
+  }
+
+  @Test
+  void persisterConcerts_venteAilleursPlusRevueDepuisHuitJours_annule() {
+    passer("eventim", null);
+    jdbc.update("UPDATE observations SET updated_at = now() - interval '9 days'", Map.of());
+    passer("ticketmaster", "cancelled");
+
+    assertEquals("cancelled", statutFiche());
+  }
+
+  @Test
+  void persisterConcerts_seanceReporteePuisAnnulee_annule() {
+    passer("ticketmaster", "rescheduled");
+    passer("ticketmaster", "cancelled");
+
+    assertEquals("cancelled", statutFiche());
   }
 
   // Une fiche revue par n'importe quel fetch, y compris dans une salle que le comptage par lieu
@@ -2852,5 +2909,101 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
             + " VALUES (CAST(:id AS uuid), 'eventim', :identifiant)",
         Map.of("id", id.toString(), "identifiant", "internal:" + nomNorm));
     return id;
+  }
+
+  // La première date reste publiée : la seconde est une autre séance, pas un report.
+  @Test
+  void persisterConcerts_secondeDateDUneManifestationEncorePubliee_neDeplacePasLaPremiere() {
+    final ConcertBrut.Constructeur base =
+        ConcertBrut.nouveau()
+            .artiste("Izia")
+            .heure("20:00")
+            .salle("Olympia")
+            .ville("Paris")
+            .dept("75")
+            .url("https://www.ticketmaster.fr/fr/manifestation/izia/idmanif/653099")
+            .source("ticketmaster")
+            .classification("music");
+    final ConcertBrut premiere = base.date("2098-11-18").statut("onsale").construire();
+    persisterConcerts.persisterConcerts(seuls(List.of(premiere)));
+    final UUID initiale = jdbc.queryForObject("SELECT id FROM evenements", Map.of(), UUID.class);
+
+    persisterConcerts.persisterConcerts(
+        seuls(List.of(premiere, base.date("2099-11-18").statut("rescheduled").construire())));
+
+    assertEquals(
+        "2098-11-18",
+        jdbc.queryForObject(
+            "SELECT date::text FROM evenements WHERE id = CAST(:id AS uuid)",
+            Map.of("id", initiale.toString()),
+            String.class));
+    assertEquals(2L, jdbc.queryForObject("SELECT COUNT(*) FROM evenements", Map.of(), Long.class));
+  }
+
+  // La fiche porte une offre VIP à côté de sa séance : une matinée reste une autre séance.
+  @Test
+  void persisterConcerts_ficheAvecOffrePackEtSeance_neAbsorbePasUneAutreSeance() {
+    final ConcertBrut.Constructeur base =
+        ConcertBrut.nouveau()
+            .artiste("Izia")
+            .date("2098-11-18")
+            .salle("Olympia")
+            .ville("Paris")
+            .dept("75")
+            .source("ticketmaster")
+            .classification("music")
+            .statut("onsale");
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm, ville, dept)"
+            + " VALUES ('olympia', 'Olympia', 'olympia', 'Paris', '75')",
+        Map.of());
+    persisterConcerts.persisterConcerts(
+        seuls(
+            List.of(base.heure("20:00").url("https://www.ticketmaster.fr/event/1").construire())));
+    persisterConcerts.persisterConcerts(
+        seuls(
+            List.of(
+                base.heure("20:00")
+                    .url("https://www.ticketmaster.fr/fr/pack/izia/2")
+                    .construire())));
+
+    assertEquals(
+        2L, jdbc.queryForObject("SELECT COUNT(*) FROM observations", Map.of(), Long.class));
+    persisterConcerts.persisterConcerts(
+        seuls(
+            List.of(base.heure("14:00").url("https://www.ticketmaster.fr/event/3").construire())));
+
+    assertEquals(
+        0L,
+        jdbc.queryForObject(
+            "SELECT COUNT(*) FROM evenements WHERE salle_id IS NULL", Map.of(), Long.class));
+    assertEquals(
+        List.of("14:00:00", "20:00:00"),
+        jdbc.queryForList(
+            "SELECT heure::text FROM evenements ORDER BY heure", Map.of(), String.class));
+  }
+
+  private static ConcertBrut sansSalle(final String ville, final String source) {
+    return ConcertBrut.nouveau()
+        .artiste("Sans Salle")
+        .date("2098-11-12")
+        .heure("20:00")
+        .salle("")
+        .ville(ville)
+        .url("https://" + source + ".example/sans-salle")
+        .source(source)
+        .statut("onsale")
+        .construire();
+  }
+
+  // Sans salle, la ville distingue : son écriture ou son absence ne crée pas de seconde fiche.
+  @ParameterizedTest
+  @CsvSource({"Saint Denis,Saint-Denis", "'',Saint-Denis", "Saint-Denis,''"})
+  void persisterConcerts_villeSansSalleReecrite_gardeLaMemeFiche(
+      final String avant, final String apres) {
+    persisterConcerts.persisterConcerts(seuls(List.of(sansSalle(avant, "ticketmaster"))));
+    persisterConcerts.persisterConcerts(seuls(List.of(sansSalle(apres, "eventim"))));
+
+    assertEquals(1L, nombreEvenements());
   }
 }

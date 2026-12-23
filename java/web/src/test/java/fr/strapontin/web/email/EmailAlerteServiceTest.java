@@ -43,6 +43,7 @@ class EmailAlerteServiceTest {
   void setUp() {
     configService = mock(ConfigService.class);
     emailSender = mock(EmailSender.class);
+    when(emailSender.envoyer(any(), any(), any(), any(), any(), any())).thenReturn(true);
     service = new EmailAlerteService(configService, emailSender);
   }
 
@@ -92,6 +93,34 @@ class EmailAlerteServiceTest {
     service.envoyerNotificationPlainteSpam("plaignant@exemple.fr");
 
     verify(emailSender, never()).obtenirDestinataireAlerte();
+  }
+
+  private void bloquerParLeQuota() {
+    when(emailSender.obtenirContexte())
+        .thenReturn(Optional.of(new EmailSender.ContexteEmail(null, "noreply@exemple.fr", "")));
+    when(emailSender.obtenirDestinataireAlerte()).thenReturn(Optional.of("admin@exemple.fr"));
+    when(emailSender.envoyer(any(), any(), any(), any(), any(), any())).thenReturn(false);
+  }
+
+  @Test
+  void notificationsRebondEtPlainte_quotaAtteint_retournentFauxSansPoserLHorodatage() {
+    bloquerParLeQuota();
+
+    assertFalse(service.envoyerNotificationBounce("rejete@exemple.fr"));
+    assertFalse(service.envoyerNotificationPlainteSpam("plaignant@exemple.fr"));
+
+    verify(configService, never()).sauvegarderConfig(anyString(), anyString());
+  }
+
+  @Test
+  void alertesQuotaEtJournal_quotaAtteint_retournentFaux() {
+    bloquerParLeQuota();
+
+    assertFalse(
+        service.envoyerAlerteQuotaResend(
+            "admin@exemple.fr",
+            new CompteurEnvoisResend("2026-07-18", 85, "2026-07", 200, false, false)));
+    assertFalse(service.envoyerAlerteLogsAdmin("admin@exemple.fr", java.util.List.of()));
   }
 
   // --- envoyerAlerteQuotaResend ---

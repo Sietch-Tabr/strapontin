@@ -20,8 +20,11 @@
         <span
           v-if="item.href === '/' && nbNouveau > 0"
           class="nav-badge nav-badge--barre-laterale"
-          :aria-label="nbNouveau + ' nouveaux concerts'"
-          >{{ nbNouveau > 99 ? "99+" : nbNouveau }}</span
+          aria-hidden="true"
+          >{{ nbNouveau > 99 ? "99+" : nbNouveau }}</span><span
+          v-if="item.href === '/' && nbNouveau > 0"
+          class="lecteur-ecran"
+          >{{ nbNouveau }} nouveaux concerts</span
         >
       </a>
       <hr />
@@ -77,6 +80,7 @@
         <span
           v-if="item.href === '/changelog' && changelogNonVu"
           class="nav-badge--point nav-badge--point-pulsation"
+          role="img"
           aria-label="Nouveautés non lues"
         ></span>
       </a>

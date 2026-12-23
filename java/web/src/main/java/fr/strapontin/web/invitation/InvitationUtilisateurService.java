@@ -5,6 +5,7 @@
 package fr.strapontin.web.invitation;
 
 import fr.strapontin.core.GenerateurSecrets;
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.email.EmailService;
@@ -21,6 +22,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Invitations envoyées par un utilisateur : aucun compte n'existe avant
@@ -47,14 +49,11 @@ public class InvitationUtilisateurService {
   private final LogAdminService logAdminService;
   private final NamedParameterJdbcTemplate jdbc;
   private final PasswordEncoder encodeur;
+  private final TransactionOperations transaction;
 
   /**
-   * @param depot accès SQL
-   * @param reglages plafond et cadence réglables
-   * @param emailService envoi de l'invitation
-   * @param logAdminService trace des dépassements
-   * @param jdbc accès JDBC (création du compte à l'activation)
-   * @param encodeur hachage du mot de passe choisi
+   * Injection Spring, paramètres homonymes des champs ; {@code transaction}
+   * porte la réservation courte d'un renvoi.
    */
   public InvitationUtilisateurService(
       final InvitationUtilisateurRepository depot,
@@ -62,13 +61,15 @@ public class InvitationUtilisateurService {
       final EmailService emailService,
       final LogAdminService logAdminService,
       final NamedParameterJdbcTemplate jdbc,
-      final PasswordEncoder encodeur) {
+      final PasswordEncoder encodeur,
+      final TransactionOperations transaction) {
     this.depot = depot;
     this.reglages = reglages;
     this.emailService = emailService;
     this.logAdminService = logAdminService;
     this.jdbc = jdbc;
     this.encodeur = encodeur;
+    this.transaction = Objects.requireNonNull(transaction, "transaction");
   }
 
   /**
@@ -122,6 +123,7 @@ public class InvitationUtilisateurService {
   public void inviter(final String parrainId, final String emailBrut, final String baseUrl) {
     Objects.requireNonNull(emailBrut, "emailBrut");
     final String email = emailBrut.strip().toLowerCase(Locale.ROOT);
+    exigerEnvoiPossible();
     verrouillerEtVerifier(parrainId);
     if (depot.compterEnAttente(parrainId) >= plafond(parrainId)) {
       throw new ErreurMetier(
@@ -130,12 +132,14 @@ public class InvitationUtilisateurService {
           409);
     }
     depot.enregistrerEnvoi(parrainId);
-    if (depot.compteExiste(email) || depot.invitationEnAttentePour(email)) {
-      return;
-    }
+    // Créée dans tous les cas : la liste du parrain ne révèle aucun compte.
+    final boolean aEnvoyer = !depot.compteExiste(email) && !depot.invitationEnAttentePour(email);
     final String token = GenerateurSecrets.genererToken(32);
     depot.creer(parrainId, email, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
-    emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token);
+    if (aEnvoyer) {
+      final String lien = baseUrl + "/reset-password?token=" + token;
+      ApresCommit.executer(() -> emailService.envoyerInvitation(email, lien));
+    }
   }
 
   /**
@@ -145,17 +149,45 @@ public class InvitationUtilisateurService {
    * @param baseUrl URL publique de l'application
    * @throws ErreurMetier introuvable (404) ou cadence dépassée (429)
    */
-  @Transactional(noRollbackFor = ErreurMetier.class)
   public void renvoyer(final String parrainId, final UUID id, final String baseUrl) {
-    verrouillerEtVerifier(parrainId);
-    final String email =
-        depot
-            .emailEnAttente(parrainId, id)
-            .orElseThrow(() -> new ErreurMetier("Invitation introuvable.", 404));
+    final Reservation reservation = transaction.execute(_ -> reserverRenvoi(parrainId, id));
+    if (reservation.refus() != null) {
+      throw reservation.refus();
+    }
     final String token = GenerateurSecrets.genererToken(32);
+    // Envoi hors transaction : le verrou de cadence est commun à tous les parrains.
+    if (!depot.compteExiste(reservation.email())
+        && !emailService.envoyerInvitation(
+            reservation.email(), baseUrl + "/reset-password?token=" + token)) {
+      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    }
+    // Le nouveau lien n'annule l'ancien que s'il est parti.
     depot.renouveler(id, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
-    depot.enregistrerEnvoi(parrainId);
-    emailService.envoyerInvitation(email, baseUrl + "/reset-password?token=" + token);
+  }
+
+  // Le refus est rendu et non levé : la trace d'un dépassement doit être conservée.
+  private Reservation reserverRenvoi(final String parrainId, final UUID id) {
+    try {
+      exigerEnvoiPossible();
+      verrouillerEtVerifier(parrainId);
+      final String email =
+          depot
+              .emailEnAttente(parrainId, id)
+              .orElseThrow(() -> new ErreurMetier("Invitation introuvable.", 404));
+      depot.enregistrerEnvoi(parrainId);
+      return new Reservation(email, null);
+    } catch (ErreurMetier e) {
+      return new Reservation(null, e);
+    }
+  }
+
+  private record Reservation(String email, ErreurMetier refus) {}
+
+  // Avant de lire l'adresse : la réponse ne révèle aucun compte.
+  private void exigerEnvoiPossible() {
+    if (emailService.quotaEpuise()) {
+      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    }
   }
 
   /**
@@ -261,6 +293,7 @@ public class InvitationUtilisateurService {
       throw new ErreurMetier(
           "Vous avez envoyé trop d'invitations récemment. Réessayez dans un moment.", 429);
     }
+    depot.verrouillerCadenceGlobale();
     if (depot.compterTousEnvoisDepuis(maintenant.minus(1, ChronoUnit.DAYS))
         >= reglages.envoisParJour()) {
       signalerDepassement(parrainId, "jour");

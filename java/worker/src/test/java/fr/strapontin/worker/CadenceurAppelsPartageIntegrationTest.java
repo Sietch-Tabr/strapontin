@@ -4,17 +4,21 @@
  */
 package fr.strapontin.worker;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.strapontin.core.CadenceurAppels;
 import fr.strapontin.core.CadenceurAppelsPartage;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Tests d'intégration de {@link CadenceurAppelsPartage} — vérifie la coordination via une vraie
@@ -85,16 +89,16 @@ class CadenceurAppelsPartageIntegrationTest extends AbstractWorkerIntegrationTes
   @Test
   void attendre_appelsEspacesNaturellement_neBloquePasAuDelaDuNecessaire()
       throws InterruptedException {
-    final CadenceurAppels cadenceur = new CadenceurAppelsPartage(jdbc, CLE_TEST, 50);
+    final CadenceurAppels cadenceur = new CadenceurAppelsPartage(jdbc, CLE_TEST, 1000);
 
     cadenceur.attendre();
-    Thread.sleep(300);
+    Thread.sleep(1100);
     final long debut = System.currentTimeMillis();
     cadenceur.attendre();
     final long ecoule = System.currentTimeMillis() - debut;
 
     assertTrue(
-        ecoule < 150,
+        ecoule < 500,
         "aucune attente artificielle attendue au-delà du round-trip, observé=" + ecoule + "ms");
   }
 
@@ -107,5 +111,25 @@ class CadenceurAppelsPartageIntegrationTest extends AbstractWorkerIntegrationTes
     final long ecoule = System.currentTimeMillis() - debut;
 
     assertTrue(ecoule < 500, "aucune attente attendue à vide, observé=" + ecoule + "ms");
+  }
+
+  @Autowired private PlatformTransactionManager gestionnaire;
+
+  // Un verrou gardé jusqu'à la fin d'un lot bloquait la recherche de salle du module web.
+  @Test
+  void attendre_dansUneTransaction_nePasGarderLeVerrouDeLaLigne() {
+    final CadenceurAppels cadenceur = new CadenceurAppelsPartage(jdbc, CLE_TEST, 10);
+
+    new TransactionTemplate(gestionnaire)
+        .executeWithoutResult(_ -> {
+          cadenceur.attendre();
+          assertDoesNotThrow(() ->
+              CompletableFuture.runAsync(() ->
+                      jdbc.queryForList(
+                          "SELECT cle FROM cadences_appels_externes WHERE cle = :cle"
+                              + " FOR UPDATE NOWAIT",
+                          Map.of("cle", CLE_TEST)))
+                  .join());
+        });
   }
 }

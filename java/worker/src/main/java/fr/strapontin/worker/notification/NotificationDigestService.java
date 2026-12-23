@@ -140,9 +140,19 @@ public class NotificationDigestService {
    * @param frequence {@code "temps_reel"} (après chaque recalcul),
    *     {@code "quotidien"} (cron 12h) ou {@code "hebdomadaire"} (dimanche 12h)
    */
+  public void executerDigest(final String frequence) {
+    matchesLoader.sansConcurrence(() -> envoyerDigestFrequence(frequence));
+  }
+
+  private void envoyerPushRetenus() {
+    final int utilisateurs = pushDigestService.envoyerDifferes();
+    pushDigestService.remonterBilanPush();
+    LOG.info("notifier:digest — push retenus envoyés, utilisateurs={}", utilisateurs);
+  }
+
   // Tâche planifiée : l'erreur est journalisée, le cycle continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void executerDigest(final String frequence) {
+  private void envoyerDigestFrequence(final String frequence) {
     LOG.info("notifier:digest démarré frequence={}", frequence);
     final long debut = System.currentTimeMillis();
     int nbUtilisateurs = 0;
@@ -180,9 +190,7 @@ public class NotificationDigestService {
    * heure de Paris).
    */
   public void envoyerPushDifferes() {
-    final int utilisateurs = pushDigestService.envoyerDifferes();
-    pushDigestService.remonterBilanPush();
-    LOG.info("notifier:digest — push retenus envoyés, utilisateurs={}", utilisateurs);
+    matchesLoader.sansConcurrence(this::envoyerPushRetenus);
   }
 
   /**
@@ -258,8 +266,19 @@ public class NotificationDigestService {
             ? concertsDuCanal(concerts, config.notifArtistesPush(), config.notifSallesPush())
             : List.of();
     final boolean emailOk = emailDigestService.envoyerEmail(userId, email, concertsEmail, config);
-    final boolean pushOk = pushDigestService.envoyerPush(userId, concertsPush);
+    final boolean pushOk = envoyerPushSansEchec(userId, concertsPush);
     return new ResultatDigest(emailOk, pushOk, concertsEmail, concertsPush);
+  }
+
+  // L'email est peut-être parti : une panne du push ne doit pas le faire renvoyer.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  private boolean envoyerPushSansEchec(final String userId, final List<ConcertNotif> concerts) {
+    try {
+      return pushDigestService.envoyerPush(userId, concerts);
+    } catch (Exception e) {
+      LOG.error("notifier:digest push en échec pour user={} : {}", userId, e.getMessage());
+      return false;
+    }
   }
 
   private static List<ConcertNotif> concertsDuCanal(

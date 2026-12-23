@@ -17,7 +17,7 @@ Hôtes : dev `192.168.20.78` (LXC 114, arrêté par défaut : `acces hote exec "
 - Dépôt propre sur `main` à jour : `git status --short` vide, `git fetch origin`, `git rev-parse HEAD` égal à `git rev-parse origin/main`. Les scripts livrés viennent de ce dépôt local : il doit être exactement au commit déployé.
 - Run de ce commit, terminé et vert :
   ```bash
-  gh run list --branch main --commit "$(git rev-parse HEAD)" --json databaseId,status,conclusion
+  gh run list --workflow ci --event push --branch main --commit "$(git rev-parse HEAD)" --json databaseId,status,conclusion
   ```
   Sans run `completed` avec `success` : s'arrêter (ni attente active, ni reconstruction locale).
 
@@ -42,7 +42,11 @@ Contrôle final après `update.sh` : `sha256sum` de `web.jar`, `worker.jar`, `mi
 
 ```bash
 ssh "$HOST" bash /opt/strapontin/exploitation/backup-local.sh
-ssh "$HOST" /opt/strapontin/exploitation/backup.sh || echo "sauvegarde NAS ignorée (NAS non monté)"
+if ssh "$HOST" mountpoint -q /mnt/backup; then
+  ssh "$HOST" /opt/strapontin/exploitation/backup.sh   # un échec arrête le déploiement
+else
+  echo "sauvegarde NAS ignorée (NAS non monté)"
+fi
 ```
 
 Sur le dev : sauvegarde locale seulement, jamais de sauvegarde NAS.

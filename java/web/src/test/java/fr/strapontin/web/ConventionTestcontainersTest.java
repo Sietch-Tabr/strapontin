@@ -35,7 +35,12 @@ class ConventionTestcontainersTest {
           fichiers
               .filter(p -> p.toString().endsWith(".java"))
               .filter(p ->
-                  !List.of("AbstractWebIntegrationTest.java", "ConventionTestcontainersTest.java")
+                  !List.of(
+                          "AbstractWebIntegrationTest.java",
+                          "ConventionTestcontainersTest.java",
+                          // Crée des rôles et y exécute un script : la base partagée en serait
+                          // altérée.
+                          "SeparationRolesIntegrationTest.java")
                       .contains(p.getFileName().toString()))
               .filter(ConventionTestcontainersTest::declareSonPropreConteneur)
               .toList();

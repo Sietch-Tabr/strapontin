@@ -17,8 +17,6 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROTATION_DIR = SCRIPT_DIR / "rotation"
 SNAPSHOTS_DIR = SCRIPT_DIR.parent / "snapshots"
-# Colonne portant la valeur filtrée par le curseur (0 = première colonne) : user_matches filtre sur concert_id.
-COLONNE_CURSEUR = {"user_matches": 1}
 # Accès à la base de prod : fichier local non versionné (gabarit : .claude/scripts/acces.exemple.sh).
 ACCES = SCRIPT_DIR.parents[2] / "scripts" / "acces.local.sh"
 
@@ -68,7 +66,7 @@ def lot_disjoint(entite: str) -> list[list[str]]:
     lot_actuel = lot_snapshot(entite)
     if not lot_actuel:
         raise SystemExit(f"snapshot vide pour {entite}")
-    dernier_id = lot_actuel[-1][COLONNE_CURSEUR.get(entite, 0)]
+    dernier_id = lot_actuel[-1][0]
     gabarit = (ROTATION_DIR / f"{entite}.sql").read_text()
     requete = gabarit.replace("__CURSEUR__", dernier_id).replace(
         "__LOT__", str(len(lot_actuel))

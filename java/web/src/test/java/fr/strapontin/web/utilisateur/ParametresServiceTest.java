@@ -5,9 +5,12 @@
 package fr.strapontin.web.utilisateur;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import java.util.List;
@@ -88,9 +91,22 @@ class ParametresServiceTest {
   }
 
   @Test
+  void demanderChangementEmail_envoiBloque_leDit() {
+    when(details.id()).thenReturn("u1");
+
+    final ErreurMetier erreur =
+        assertThrows(
+            ErreurMetier.class,
+            () -> service.demanderChangementEmail(details, "n@example.com", "http://localhost"));
+
+    assertEquals(503, erreur.getStatus());
+  }
+
+  @Test
   void demanderChangementEmail_nouvelleAdresse_insereVerificationEtEnvoieEmail() {
     when(details.id()).thenReturn("u1");
     when(jdbc.update(anyString(), anyMap())).thenReturn(1);
+    when(emailService.envoyerConfirmationEmail(anyString(), anyString())).thenReturn(true);
 
     service.demanderChangementEmail(details, "nouveau@example.com", "http://localhost");
 
@@ -190,5 +206,14 @@ class ParametresServiceTest {
     when(utilisateurRepository.compterNouveauxMatchesArtistes("u1")).thenReturn(7);
 
     assertEquals(7, service.compterNouveauxMatchesArtistes("u1"));
+  }
+
+  // Sans retrait de l'ancien lien, il appliquerait l'adresse prise sans la vérifier.
+  @Test
+  void noterDemandeSansSuite_adressePrise_retireLesLiensEtGardeLAttente() {
+    service.noterDemandeSansSuite("u1", "pris@example.com");
+
+    verify(jdbc).update(contains("DELETE FROM verifications"), anyMap());
+    verify(jdbc).update(contains("SET pending_email"), anyMap());
   }
 }

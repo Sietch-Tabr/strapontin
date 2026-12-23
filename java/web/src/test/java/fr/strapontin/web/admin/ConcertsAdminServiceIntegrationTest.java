@@ -5,6 +5,7 @@
 package fr.strapontin.web.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -190,5 +191,26 @@ class ConcertsAdminServiceIntegrationTest extends AbstractWebIntegrationTest {
     assertEquals(true, ligne.get("maintenu"));
     assertNull(ligne.get("suppression_suggeree_le"));
     assertEquals(0, ligne.get("absences_consecutives"));
+  }
+
+  @Test
+  void confirmerSuppression_neSupprimeQueLesFichesSignalees() {
+    creerConcertFlague("Signale");
+    creerConcertFlague("Sain");
+    jdbc.update(
+        "UPDATE evenements SET suppression_suggeree_le = NULL WHERE artiste_norm = 'sain'",
+        Map.of());
+    final UUID sain = identifiant("sain");
+    final UUID signale = identifiant("signale");
+
+    assertFalse(service.confirmerSuppression(sain));
+    assertTrue(service.confirmerSuppression(signale));
+
+    assertEquals(sain, jdbc.queryForObject("SELECT id FROM evenements", Map.of(), UUID.class));
+  }
+
+  private UUID identifiant(final String artisteNorm) {
+    return jdbc.queryForObject(
+        "SELECT id FROM evenements WHERE artiste_norm = :a", Map.of("a", artisteNorm), UUID.class);
   }
 }

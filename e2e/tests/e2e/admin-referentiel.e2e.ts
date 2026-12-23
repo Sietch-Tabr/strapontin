@@ -146,12 +146,15 @@ test.describe("Scénario: admin — onglet Référentiel (salles et artistes)", 
     await page.goto("/admin");
     await ouvrirReferentiel(page, "Salles");
     const premierLien = page.locator("section#salles table tbody a").first();
-    if (await premierLien.count()) {
-      await expect(premierLien).toHaveAttribute(
-        "href",
-        /^https:\/\/www\.wikidata\.org\/wiki\//,
-      );
-    }
+    // Un saut déclaré se voit dans le rapport, pas un test vert sans assertion.
+    await expect(
+      page.locator("section#salles table tbody tr").first(),
+    ).toBeVisible();
+    test.skip(!(await premierLien.count()), "aucune salle avec Wikidata");
+    await expect(premierLien).toHaveAttribute(
+      "href",
+      /^https:\/\/www\.wikidata\.org\/wiki\//,
+    );
   });
 
   // Filtre ergonomique ajouté pour faciliter le repérage des candidats à corriger manuellement
@@ -194,12 +197,15 @@ test.describe("Scénario: admin — onglet Référentiel (salles et artistes)", 
     await page.goto("/admin");
     await ouvrirReferentiel(page, "Salles");
     const premierLien = page.locator("section#salles table tbody a").first();
-    if (await premierLien.count()) {
-      const ligne = premierLien.locator("xpath=ancestor::tr");
-      await expect(
-        ligne.getByRole("button", { name: "Réinitialiser" }),
-      ).toBeVisible();
-    }
+    // Un saut déclaré se voit dans le rapport, pas un test vert sans assertion.
+    await expect(
+      page.locator("section#salles table tbody tr").first(),
+    ).toBeVisible();
+    test.skip(!(await premierLien.count()), "aucune salle avec Wikidata");
+    const ligne = premierLien.locator("xpath=ancestor::tr");
+    await expect(
+      ligne.getByRole("button", { name: "Réinitialiser" }),
+    ).toBeVisible();
   });
 
   /**
@@ -586,6 +592,7 @@ test.describe("Scénario: admin — API référentiel salles", () => {
     const rep = await request.get("/api/admin/salles?wikidataManquant=true");
     expect(rep.status()).toBe(200);
     const corps = await rep.json();
+    expect(corps.salles.length).toBeGreaterThan(0);
     expect(
       corps.salles.every(
         (s: { wikidataId: string | null }) => s.wikidataId == null,
@@ -599,6 +606,7 @@ test.describe("Scénario: admin — API référentiel salles", () => {
     const rep = await request.get("/api/admin/artistes?wikidataManquant=true");
     expect(rep.status()).toBe(200);
     const corps = await rep.json();
+    expect(corps.artistes.length).toBeGreaterThan(0);
     expect(
       corps.artistes.every(
         (a: { wikidataId: string | null }) => a.wikidataId == null,

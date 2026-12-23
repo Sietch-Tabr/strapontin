@@ -77,7 +77,7 @@ git rev-parse v<version>^{commit}   # doit égaler origin/main
 Attendre la fin du run du tag, puis le constater :
 
 ```bash
-gh run list --workflow ci --limit 5 --json databaseId,headBranch,status,conclusion   # le run dont headBranch vaut v<version>
+gh run list --workflow ci --event push --limit 5 --json databaseId,headBranch,status,conclusion   # le run dont headBranch vaut v<version>
 gh run watch <id> --exit-status
 gh release list --limit 5
 gh release view v<version> --json tagName,isDraft,isPrerelease,body,assets \

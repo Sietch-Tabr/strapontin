@@ -9,6 +9,7 @@ import static fr.strapontin.web.ControllerUtils.utilisateur;
 
 import fr.strapontin.web.config.ConfigService;
 import fr.strapontin.web.email.EmailService;
+import fr.strapontin.web.utilisateur.ReauthentificationCompte;
 import jakarta.validation.Valid;
 import java.util.HashMap;
 import java.util.Locale;
@@ -44,18 +45,22 @@ public class AdminController {
   private final AdminRevocationService adminRevocationService;
   private final EmailService emailService;
   private final ConfigService configService;
+  private final ReauthentificationCompte reauthentification;
 
   /**
    * @param adminService service d'administration (gestion utilisateurs)
    * @param adminRevocationService révocation différée du rôle admin
    * @param emailService service d'envoi d'emails
    * @param configService service de configuration pour lire PUBLIC_BASE_URL
+   * @param reauthentification preuve d'identité avant une action sensible
    */
   public AdminController(
       final AdminService adminService,
       final AdminRevocationService adminRevocationService,
       final EmailService emailService,
-      final ConfigService configService) {
+      final ConfigService configService,
+      final ReauthentificationCompte reauthentification) {
+    this.reauthentification = reauthentification;
     this.adminService = adminService;
     this.adminRevocationService = adminRevocationService;
     this.emailService = emailService;
@@ -106,7 +111,7 @@ public class AdminController {
           corps.put(CLE_SUCCES, true);
           corps.put("email", r.email());
           corps.put("identifiant", r.identifiant());
-          if (!emailDisponible) {
+          if (!emailDisponible || !r.emailEnvoye()) {
             corps.put("lienReset", r.lienReset());
           }
           return ResponseEntity.status(201).<Map<String, Object>>body(corps);
@@ -131,43 +136,58 @@ public class AdminController {
     if (userId.equals(adminId)) {
       return erreur(400, "Utilisez /parametres pour modifier votre propre compte.");
     }
+    if (estSensible(requete)) {
+      reauthentification.exiger(utilisateur(auth), requete.motDePasse(), requete.codeTotp());
+    }
     adminService.modifierUtilisateur(userId, requete, adminId);
     return ResponseEntity.ok(Map.of(CLE_SUCCES, true, CLE_ACTION, "modifierCompte"));
+  }
+
+  // L'adresse ouvre la réinitialisation : la changer vaut prise de compte.
+  private static boolean estSensible(final RequeteModifierUtilisateur requete) {
+    return requete.email() != null && !requete.email().isBlank()
+        || requete.role() != null && "admin".equalsIgnoreCase(requete.role().strip());
   }
 
   /**
    * Supprime un compte utilisateur.
    *
    * @param userId identifiant de l'utilisateur à supprimer
+   * @param preuve mot de passe et code de l'administrateur
    * @param auth contexte d'authentification admin
    * @return 204 si supprimé, 400 si tentative d'auto-suppression
    */
   @DeleteMapping("/utilisateurs/{userId}")
   public ResponseEntity<Map<String, Object>> supprimerUtilisateur(
-      @PathVariable final String userId, final Authentication auth) {
+      @PathVariable final String userId,
+      @Valid @RequestBody final RequeteReauthentification preuve,
+      final Authentication auth) {
     final String adminId = utilisateur(auth).id();
     if (userId.equals(adminId)) {
       return erreur(400, "Impossible de supprimer ce compte.");
     }
+    reauthentification.exiger(utilisateur(auth), preuve.motDePasse(), preuve.codeTotp());
     adminService.supprimerUtilisateur(userId, adminId);
     return ResponseEntity.ok(Map.of(CLE_SUCCES, true));
   }
 
   /**
-   * Envoie un email de réinitialisation — expose {@code lienReset} dans
-   * la réponse si Resend indisponible (transmission manuelle à un
-   * utilisateur bloqué).
+   * Envoie l'e-mail de réinitialisation ; sans Resend, rend {@code lienReset}.
    * @param userId identifiant de l'utilisateur
+   * @param preuve mot de passe et code de l'administrateur
    * @param auth contexte d'authentification admin
    * @return 200 si envoyé, 400/404 en cas d'erreur, 503 si non configurée
    */
   @PostMapping("/utilisateurs/{userId}/reset-mdp")
   public ResponseEntity<Map<String, Object>> reinitialiserMdp(
-      @PathVariable final String userId, final Authentication auth) {
+      @PathVariable final String userId,
+      @Valid @RequestBody final RequeteReauthentification preuve,
+      final Authentication auth) {
     final String adminId = utilisateur(auth).id();
     if (userId.equals(adminId)) {
       return erreur(400, "Impossible de réinitialiser ce compte.");
     }
+    reauthentification.exiger(utilisateur(auth), preuve.motDePasse(), preuve.codeTotp());
     final Optional<String> baseUrl = resoudreBaseUrl();
     if (baseUrl.isEmpty()) {
       return erreur(503, "PUBLIC_BASE_URL n'est pas configurée. Impossible d'envoyer le lien.");
@@ -180,7 +200,7 @@ public class AdminController {
           corps.put(CLE_SUCCES, true);
           corps.put(CLE_ACTION, "reinitialiserMdp");
           corps.put("email", r.email());
-          if (!emailDisponible) {
+          if (!emailDisponible || !r.emailEnvoye()) {
             corps.put("lienReset", r.lienReset());
           }
           return ResponseEntity.ok(corps);
@@ -228,19 +248,21 @@ public class AdminController {
 
   /**
    * Réinitialise la 2FA (TOTP) d'un utilisateur.
-   *
    * @param userId identifiant de l'utilisateur
+   * @param preuve mot de passe et code de l'administrateur
    * @param auth contexte d'authentification admin
-   * @return 200 si réinitialisé, 400 si compte admin courant, 404 si
-   *     introuvable
+   * @return 200, 400 pour son propre compte, 404 si introuvable
    */
   @PostMapping("/utilisateurs/{userId}/reset-totp")
   public ResponseEntity<Map<String, Object>> reinitialiserTotp(
-      @PathVariable final String userId, final Authentication auth) {
+      @PathVariable final String userId,
+      @Valid @RequestBody final RequeteReauthentification preuve,
+      final Authentication auth) {
     final String adminId = utilisateur(auth).id();
     if (userId.equals(adminId)) {
       return erreur(400, "Impossible de réinitialiser ce compte.");
     }
+    reauthentification.exiger(utilisateur(auth), preuve.motDePasse(), preuve.codeTotp());
     if (adminService.reinitialiserTotp(userId, adminId)) {
       return ResponseEntity.ok(
           Map.<String, Object>of(CLE_SUCCES, true, CLE_ACTION, "reinitialiserTotp"));

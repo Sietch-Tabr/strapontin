@@ -78,9 +78,20 @@ final class AlignementReportTM {
     final List<String> cles = reports.stream().map(c -> cleFiche(c.url())).distinct().toList();
     final Map<String, List<Representation>> parCle = chargerRepresentations(cles);
 
+    final Set<String> encorePubliees =
+        concerts.stream()
+            .filter(c -> c.url() != null && "ticketmaster".equals(c.source()))
+            .map(c -> cleFiche(c.url()) + c.date())
+            .collect(Collectors.toSet());
+
     for (final ValeurConcert c : reports) {
-      final List<Representation> candidats = parCle.get(cleFiche(c.url()));
-      if (candidats != null) {
+      final String cle = cleFiche(c.url());
+      // Une date encore publiée dans le même lot est une autre séance, pas l'ancienne.
+      final List<Representation> candidats =
+          parCle.getOrDefault(cle, List.of()).stream()
+              .filter(r -> r.date().equals(c.date()) || !encorePubliees.contains(cle + r.date()))
+              .toList();
+      if (!candidats.isEmpty()) {
         aligner(c, candidats);
       }
     }

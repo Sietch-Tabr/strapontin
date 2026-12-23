@@ -16,13 +16,16 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Détecte et fusionne en cycle nocturne des paires de salles désignant le
@@ -66,15 +69,20 @@ public class FusionSallesClePorteeService {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final LogsAdminWorker logsAdminWorker;
+  private final TransactionTemplate transaction;
 
   private record PaireSalles(UUID idA, UUID idB) {}
 
   /**
    * @param jdbc accès JDBC
    * @param logsAdminWorker journalisation de chaque fusion effectuée
+   * @param gestionnaire transaction propre à chaque paire fusionnée
    */
   public FusionSallesClePorteeService(
-      final NamedParameterJdbcTemplate jdbc, final LogsAdminWorker logsAdminWorker) {
+      final NamedParameterJdbcTemplate jdbc,
+      final LogsAdminWorker logsAdminWorker,
+      final PlatformTransactionManager gestionnaire) {
+    this.transaction = new TransactionTemplate(gestionnaire);
     this.jdbc = jdbc;
     this.logsAdminWorker = logsAdminWorker;
   }
@@ -162,6 +170,45 @@ public class FusionSallesClePorteeService {
       }
     }
     return paires;
+  }
+
+  /**
+   * Fusionne deux salles que seul leur élément Wikidata rapproche, sauf paire
+   * déclarée distincte, salle et sous-salle, départements différents, salle
+   * signalée ou qualificatifs de sous-salle divergents.
+   * @param cible salle conservée
+   * @param source salle absorbée
+   * @return {@code true} si la fusion a eu lieu
+   */
+  public boolean fusionnerSiPermise(final UUID cible, final UUID source) {
+    Objects.requireNonNull(cible, "cible");
+    Objects.requireNonNull(source, "source");
+    final List<Boolean> permises =
+        jdbc.query(
+            """
+            SELECT sa.nom AS brut_a, sb.nom AS brut_b FROM salles sa, salles sb
+            WHERE sa.id = CAST(:a AS uuid) AND sb.id = CAST(:b AS uuid)
+              AND sa.dept IS NOT DISTINCT FROM sb.dept
+              AND sa.salle_parent_id IS DISTINCT FROM sb.id
+              AND sb.salle_parent_id IS DISTINCT FROM sa.id
+              AND NOT EXISTS (
+                SELECT 1 FROM salles_paires_distinctes d
+                WHERE d.salle_a = LEAST(sa.id, sb.id)
+                  AND d.salle_b = GREATEST(sa.id, sb.id))
+              AND\
+            """
+                + SalleFiable.condition("sa")
+                + " AND "
+                + SalleFiable.condition("sb"),
+            Map.of("a", cible.toString(), "b", source.toString()),
+            (rs, _) ->
+                !QualificatifSalle.qualificatifsDivergents(
+                    rs.getString("brut_a"), rs.getString("brut_b")));
+    if (!permises.contains(Boolean.TRUE)) {
+      return false;
+    }
+    fusionnerUnePaire(cible, source);
+    return true;
   }
 
   private static boolean memeLieu(final Map<String, Object> ligne) {
@@ -309,7 +356,12 @@ public class FusionSallesClePorteeService {
    * @param sourceId salle à absorber puis supprimer
    * @param motif raison de la fusion, journalisée
    */
+  // Une transaction par paire : l'auto-invocation ignore @Transactional.
   private void fusionnerUnePaire(final UUID cibleId, final UUID sourceId, final String motif) {
+    transaction.executeWithoutResult(statut -> absorber(cibleId, sourceId, motif));
+  }
+
+  private void absorber(final UUID cibleId, final UUID sourceId, final String motif) {
     final Map<String, Object> ids =
         Map.of(CLE_CIBLE, cibleId.toString(), CLE_SOURCE, sourceId.toString());
     // Lus avant la suppression : la salle absorbée n'est sinon plus identifiable.

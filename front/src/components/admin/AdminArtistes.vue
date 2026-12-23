@@ -144,7 +144,10 @@ async function ignorerIntervention(artiste, charger) {
       afficherToast("Impossible de mettre à jour la fiche.", "erreur");
     }
   } catch {
-    afficherToast("Impossible d'ignorer l'intervention. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible d'ignorer l'intervention. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
@@ -180,10 +183,16 @@ async function sauvegarderIdentifiantTm(charger) {
       await charger();
     } else {
       const data = await lireJson(rep);
-      afficherToast(data.erreur || "Impossible d'enregistrer l'identifiant Ticketmaster.", "erreur");
+      afficherToast(
+        data.erreur || "Impossible d'enregistrer l'identifiant Ticketmaster.",
+        "erreur",
+      );
     }
   } catch {
-    afficherToast("Impossible d'enregistrer l'identifiant Ticketmaster. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible d'enregistrer l'identifiant Ticketmaster. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   } finally {
     enCoursIdentifiantTm.value = false;
   }

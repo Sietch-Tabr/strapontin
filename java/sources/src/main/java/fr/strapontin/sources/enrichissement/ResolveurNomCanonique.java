@@ -101,42 +101,35 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
     this.cache = cache;
   }
 
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   private String rechercherDeezerArtiste(final String nom) {
     final String gabarit =
         ConstantesSources.DEEZER_BASE_URL
             + "/search/artist?q={nom}&limit="
             + LIMITE_CANDIDATS_DEEZER;
     compteurBilan.enregistrerAppel();
-    try {
-      final Map<String, Object> data =
-          restClient.get().uri(gabarit, nom).retrieve().body(TypesJson.TABLE);
-      if (data == null) {
-        return null;
-      }
-      final List<Map<String, Object>> dataList = JsonExterne.listeOuNull(data.get("data"));
-      if (dataList == null || dataList.isEmpty()) {
-        return null;
-      }
-
-      final Map<String, Object> meilleurCandidat = trouverMeilleurCandidatDeezer(dataList, nom);
-      if (meilleurCandidat == null) {
-        return null;
-      }
-
-      final String resultat = (String) meilleurCandidat.get("name");
-      if (homonymeAuxAccentsPres(resultat, nom)) {
-        return null;
-      }
-      if (!resultat.equals(nom)) {
-        LOG.info("Deezer résolution artiste='{}' → '{}'", nom, resultat);
-      }
-      return resultat;
-    } catch (Exception e) {
-      compteurBilan.enregistrerErreur();
-      LOG.warn("Deezer erreur artiste='{}' : {}", nom, e.getMessage());
+    final Map<String, Object> data =
+        restClient.get().uri(gabarit, nom).retrieve().body(TypesJson.TABLE);
+    if (data == null) {
       return null;
     }
+    final List<Map<String, Object>> dataList = JsonExterne.listeOuNull(data.get("data"));
+    if (dataList == null || dataList.isEmpty()) {
+      return null;
+    }
+
+    final Map<String, Object> meilleurCandidat = trouverMeilleurCandidatDeezer(dataList, nom);
+    if (meilleurCandidat == null) {
+      return null;
+    }
+
+    final String resultat = (String) meilleurCandidat.get("name");
+    if (homonymeAuxAccentsPres(resultat, nom)) {
+      return null;
+    }
+    if (!resultat.equals(nom)) {
+      LOG.info("Deezer résolution artiste='{}' → '{}'", nom, resultat);
+    }
+    return resultat;
   }
 
   // « Rose » n'est pas « ROSÉ » : un nom qui ne diffère que par les accents
@@ -233,6 +226,8 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
    * @param nom nom brut à résoudre
    * @return résultat contenant le nom canonique et la source utilisée
    */
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public ResultatResolution resoudreNomCanonique(final String type, final String nom) {
     final String cleCache = type + ":" + nom;
     final ResultatResolution cached = cache.getIfPresent(cleCache);
@@ -242,7 +237,15 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
 
     final ResultatResolution resultat;
     if (TYPE_ARTISTE.equals(type)) {
-      final String nomDeezer = rechercherDeezerArtiste(nom);
+      final String nomDeezer;
+      try {
+        nomDeezer = rechercherDeezerArtiste(nom);
+      } catch (RuntimeException e) {
+        // Une panne n'est pas mémorisée : le nom sera cherché de nouveau.
+        compteurBilan.enregistrerErreur();
+        LOG.warn("Deezer erreur artiste='{}' : {}", nom, e.getMessage());
+        return new ResultatResolution(nom, SourceResolution.INCHANGE);
+      }
       resultat =
           nomDeezer != null
               ? new ResultatResolution(nomDeezer, SourceResolution.DEEZER)

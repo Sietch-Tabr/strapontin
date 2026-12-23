@@ -59,6 +59,7 @@
         <span
           v-if="item.href === '/changelog' && changelogNonVu"
           class="nav-badge--point nav-badge--point-pulsation"
+          role="img"
           aria-label="Nouveautés non lues"
         ></span>
       </a>

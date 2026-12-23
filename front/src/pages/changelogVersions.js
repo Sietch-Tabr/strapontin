@@ -6,6 +6,39 @@
  */
 export const versionsChangelog = [
   {
+    entete: "v 3.2.7 — 23 décembre 2026",
+    categories: [
+      {
+        categorie: "Concerts et salles",
+        items: [
+          "Un concert annoncé annulé par une billetterie reste en vente tant qu'une autre le vend encore ; remis en vente après une annulation annoncée, il vous est signalé à nouveau.",
+          "Un concert reporté puis annulé est maintenant bien marqué annulé.",
+          "Le nom d'un artiste n'est plus remplacé par le titre de son spectacle quand deux billetteries publient la même séance.",
+          "Les concerts masqués ou déjà notifiés le restent quand deux fiches d'une même salle ou d'un même artiste sont regroupées.",
+          "Les concerts donnés dans une salle d'un complexe que vous suivez sont maintenant notifiés.",
+          "Une salle renommée par la billetterie est mieux retrouvée dans les quartiers très chargés, à Paris notamment.",
+          "Administration : une ville écrite en abrégé (« St Étienne ») n'est plus signalée comme différente de sa commune.",
+        ],
+      },
+      {
+        categorie: "Notifications",
+        items: [
+          "Quand un concert vous est signalé pour un artiste du plateau, le message le nomme (« avec … »).",
+          "Un e-mail bloqué par le quota d'envoi n'est plus annoncé comme envoyé ; les alertes sont retentées.",
+          "Un compte inactif ou une invitation n'est supprimé qu'après l'envoi effectif de la relance.",
+        ],
+      },
+      {
+        categorie: "Navigation et comptes",
+        items: [
+          "Changer d'identifiant déconnecte vos autres appareils.",
+          "Administration : modifier l'adresse publique de l'application ou les clés Resend demande de confirmer votre identité.",
+          "Demander « mot de passe oublié » pour un compte invité pas encore activé envoie une nouvelle invitation.",
+        ],
+      },
+    ],
+  },
+  {
     entete: "v 3.2.6 — 17 décembre 2026",
     categories: [
       {

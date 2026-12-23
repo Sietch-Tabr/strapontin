@@ -5,6 +5,7 @@
 package fr.strapontin.worker.persister;
 
 import fr.strapontin.core.CorrespondanceArtiste;
+import fr.strapontin.core.FusionEvenementsSql;
 import fr.strapontin.worker.LogsAdminWorker;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,7 +18,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Fusion nocturne d'événements persistés séparément : artiste_norm convergé
@@ -44,15 +47,20 @@ public class FusionEvenementsArtisteService {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final LogsAdminWorker logsAdminWorker;
+  private final TransactionTemplate transaction;
 
   private record PaireEvenements(UUID idA, UUID idB) {}
 
   /**
    * @param jdbc accès JDBC
    * @param logsAdminWorker journalisation de chaque fusion effectuée
+   * @param gestionnaire transaction propre à chaque paire fusionnée
    */
   public FusionEvenementsArtisteService(
-      final NamedParameterJdbcTemplate jdbc, final LogsAdminWorker logsAdminWorker) {
+      final NamedParameterJdbcTemplate jdbc,
+      final LogsAdminWorker logsAdminWorker,
+      final PlatformTransactionManager gestionnaire) {
+    this.transaction = new TransactionTemplate(gestionnaire);
     this.jdbc = jdbc;
     this.logsAdminWorker = logsAdminWorker;
   }
@@ -140,6 +148,7 @@ public class FusionEvenementsArtisteService {
              AND abs(extract(epoch FROM (v.heure - p.heure))) <= :ecartSecondes
             WHERE p.date >= CURRENT_DATE AND p.salle_id IS NOT NULL
               AND p.absences_consecutives >= :seuil AND v.absences_consecutives = 0
+              AND p.maintenu_le IS NULL
             GROUP BY p.id
             """,
             Map.of(
@@ -167,7 +176,7 @@ public class FusionEvenementsArtisteService {
                      bool_or(o.source = 'ticketmaster') AS tm, bool_or(o.source = 'eventim') AS evt
               FROM evenements e JOIN observations o ON o.evenement_id = e.id
               WHERE e.date >= CURRENT_DATE AND e.salle_id IS NOT NULL AND e.heure IS NOT NULL
-                AND e.absences_consecutives < :seuil
+                AND e.absences_consecutives < :seuil AND e.maintenu_le IS NULL
               GROUP BY e.id),
             proches AS (
               SELECT a.id AS evt_a, b.id AS evt_b, a.salle_id, a.tm AS a_tm, a.evt AS a_evt,
@@ -230,6 +239,7 @@ public class FusionEvenementsArtisteService {
              AND v.salle_id IS DISTINCT FROM p.salle_id
             WHERE p.date >= CURRENT_DATE
               AND p.absences_consecutives >= :seuil AND v.absences_consecutives = 0
+              AND p.maintenu_le IS NULL
               AND EXISTS (SELECT 1 FROM observations op JOIN observations ov
                             ON ov.source = op.source
                           WHERE op.evenement_id = p.id AND ov.evenement_id = v.id)
@@ -290,6 +300,7 @@ public class FusionEvenementsArtisteService {
              AND e1.heure IS NOT DISTINCT FROM e2.heure
              AND e1.artiste_norm <> e2.artiste_norm
              AND e1.id < e2.id
+             AND (e1.artiste_id IS NULL OR e2.artiste_id IS NULL OR e1.artiste_id = e2.artiste_id)
             WHERE e1.salle_id IS NOT NULL
               AND e1.date >= CURRENT_DATE
             """,
@@ -385,8 +396,7 @@ public class FusionEvenementsArtisteService {
     return cibleSource[0];
   }
 
-  // Observations et user_matches reportés sur la cible (doublons écartés),
-  // jamais laissés au CASCADE de la source, qui perdrait un match notifié.
+  // Observations, plateau et matches reportés avant le CASCADE de la source.
   private void reporterObservationsEtCorrespondances(final Map<String, Object> ids) {
     // 1. Observations en conflit supprimées, le reste réassigné à la
     // cible.
@@ -411,23 +421,17 @@ public class FusionEvenementsArtisteService {
         """,
         ids);
 
-    // 2. user_matches : conflits côté cible supprimés, le reste réassigné,
-    // jamais laissé au CASCADE de la source (perdrait un match déjà notifié).
-    jdbc.update(
-        """
-        DELETE FROM user_matches um1
-        USING user_matches um2
-        WHERE um1.concert_id = CAST(:source AS uuid) AND um2.concert_id = CAST(:cible AS uuid)
-          AND um1.user_id = um2.user_id
-        """,
-        ids);
-    jdbc.update(
-        "UPDATE user_matches SET concert_id = CAST(:cible AS uuid)"
-            + " WHERE concert_id = CAST(:source AS uuid)",
-        ids);
+    // Avant la suppression de la source, dont le CASCADE perdrait les matches.
+    FusionEvenementsSql.reporterCorrespondances(
+        jdbc, "e1.id = CAST(:source AS uuid) AND e2.id = CAST(:cible AS uuid)", ids);
   }
 
+  // Une transaction par paire : l'auto-invocation ignore @Transactional.
   private void fusionner(final UUID cibleId, final UUID sourceId, final String motif) {
+    transaction.executeWithoutResult(statut -> absorber(cibleId, sourceId, motif));
+  }
+
+  private void absorber(final UUID cibleId, final UUID sourceId, final String motif) {
     final Map<String, Object> ids =
         Map.of(CLE_CIBLE, cibleId.toString(), CLE_SOURCE, sourceId.toString());
 

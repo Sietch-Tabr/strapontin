@@ -5,6 +5,7 @@
 package fr.strapontin.web.securite;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -154,6 +155,16 @@ class PasswordResetControllerTest {
   }
 
   // --- motDePasseOublie (endpoint) ---
+
+  @Test
+  void motDePasseOublieEndpoint_quotaEpuise_leDitSansRienDeleguer() {
+    when(authService.envoiImpossible()).thenReturn(true);
+    final var demande = new ForgotPasswordRequest("a@test.fr");
+
+    assertThrows(ErreurMetier.class, () -> controller.motDePasseOublie(demande));
+
+    verify(authService, never()).motDePasseOublie(anyString(), anyString());
+  }
 
   @Test
   void motDePasseOublieEndpoint_emailBlanc_neDelegueRienEtRetourne200() {

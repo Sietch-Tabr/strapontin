@@ -86,7 +86,10 @@ class RegleIdentifiantParcoursTest {
                 new ResetPasswordRequest("token", "motdepasse12345", identifiant),
                 mock(HttpServletRequest.class)),
         identifiant ->
-            changement.majIdentifiant(new RequeteIdentifiant(identifiant, "mdp", null), auth));
+            changement.majIdentifiant(
+                new RequeteIdentifiant(identifiant, "mdp", null),
+                auth,
+                mock(HttpServletRequest.class)));
   }
 
   @ParameterizedTest

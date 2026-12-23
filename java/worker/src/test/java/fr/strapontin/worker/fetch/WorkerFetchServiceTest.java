@@ -172,7 +172,7 @@ class WorkerFetchServiceTest {
   void executerFetchArtistesBatch_lotEnEchec_remonteLogsAdminNiveauError() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
     final Map<String, Object> row = new HashMap<>();
-    row.put("artiste_id_str", "artiste-1");
+    row.put("artiste_id_str", "00000000-0000-0000-0000-00000000000b");
     row.put("artiste_affiche", "Artiste 1");
     row.put("attraction_id", "attractionId1");
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(row));
@@ -198,7 +198,7 @@ class WorkerFetchServiceTest {
   void executerFetchArtistesBatch_lotEnEchec_transmetLesIdsAuRetryLotsService() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
     final Map<String, Object> row = new HashMap<>();
-    row.put("artiste_id_str", "artiste-1");
+    row.put("artiste_id_str", "00000000-0000-0000-0000-00000000000b");
     row.put("artiste_affiche", "Artiste 1");
     row.put("attraction_id", "attractionId1");
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(row));
@@ -209,7 +209,8 @@ class WorkerFetchServiceTest {
 
     fetchService.executerFetchArtistesBatch();
 
-    verify(retryLotsService).gererResultat("fetch:artistes:batch", List.of("artiste-1"));
+    verify(retryLotsService)
+        .gererResultat("fetch:artistes:batch", List.of("00000000-0000-0000-0000-00000000000b"));
   }
 
   // La surcharge ciblée ne doit interroger que les artistes passés, pas tous les artistes suivis.
@@ -217,7 +218,7 @@ class WorkerFetchServiceTest {
   void executerFetchArtistesBatch_avecIdsCibles_neFetchQueCesArtistes() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
     final Map<String, Object> row = new HashMap<>();
-    row.put("artiste_id_str", "artiste-1");
+    row.put("artiste_id_str", "00000000-0000-0000-0000-00000000000b");
     row.put("artiste_affiche", "Artiste 1");
     row.put("attraction_id", "attractionId1");
     when(jdbc.queryForList(
@@ -240,7 +241,7 @@ class WorkerFetchServiceTest {
   void executerFetchArtistesBatch_cyclePropre_notifieRetryLotsServiceSansEchec() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
     final Map<String, Object> row = new HashMap<>();
-    row.put("artiste_id_str", "artiste-1");
+    row.put("artiste_id_str", "00000000-0000-0000-0000-00000000000b");
     row.put("artiste_affiche", "Artiste 1");
     row.put("attraction_id", "attractionId1");
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(row));
@@ -259,7 +260,7 @@ class WorkerFetchServiceTest {
   void executerFetchArtistesBatch_lotTraite_metAJourLesAbsencesConsecutives() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
     final Map<String, Object> row = new HashMap<>();
-    row.put("artiste_id_str", "artiste-123");
+    row.put("artiste_id_str", "00000000-0000-0000-0000-00000000000a");
     row.put("artiste_affiche", "Indila");
     row.put("attraction_id", "attractionId1");
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(row));
@@ -273,7 +274,8 @@ class WorkerFetchServiceTest {
         .update(
             org.mockito.ArgumentMatchers.contains("absences_consecutives"),
             org.mockito.ArgumentMatchers.argThat((Map<String, Object> params) ->
-                ((List<?>) params.get("ids")).contains("artiste-123")));
+                ((List<?>) params.get("ids"))
+                    .contains(UUID.fromString("00000000-0000-0000-0000-00000000000a"))));
   }
 
   /**
@@ -866,8 +868,10 @@ class WorkerFetchServiceTest {
   @Test
   void executerFetchSallesAll_panneReseauSurUneSalle_retenteEtNeCompteAucuneAbsenceSurElle() {
     when(gestionQuotaTM.cronAutorise()).thenReturn(true);
-    final Map<String, Object> salle1 = ligneSalle("s1", "ticketmaster", "venue-1");
-    final Map<String, Object> salle2 = ligneSalle("s2", "ticketmaster", "venue-2");
+    final Map<String, Object> salle1 =
+        ligneSalle("00000000-0000-0000-0000-000000000001", "ticketmaster", "venue-1");
+    final Map<String, Object> salle2 =
+        ligneSalle("00000000-0000-0000-0000-000000000002", "ticketmaster", "venue-2");
     when(jdbc.queryForList(contains("user_salles"), anyMap())).thenReturn(List.of(salle1, salle2));
     when(tm.accepteIdentifiantSalle(anyString())).thenReturn(true);
     when(tm.fetchSalle("tm:venue-1", null)).thenThrow(panneReseau());
@@ -876,13 +880,15 @@ class WorkerFetchServiceTest {
 
     fetchService.executerFetchSallesAll();
 
-    verify(retryLotsService).gererResultat("fetch:salles:all", List.of("s1"));
+    verify(retryLotsService)
+        .gererResultat("fetch:salles:all", List.of("00000000-0000-0000-0000-000000000001"));
     verify(suiviSanteSourcesService, never()).enregistrerResultatSalle(eq("tm:venue-1"), anyInt());
     verify(jdbc)
         .update(
             contains("absences_consecutives"),
-            org.mockito.ArgumentMatchers.<SqlParameterSource>argThat(
-                params -> List.of("s2").equals(params.getValue("ids"))));
+            org.mockito.ArgumentMatchers.<SqlParameterSource>argThat(params ->
+                List.of(UUID.fromString("00000000-0000-0000-0000-000000000002"))
+                    .equals(params.getValue("ids"))));
   }
 
   @Test
