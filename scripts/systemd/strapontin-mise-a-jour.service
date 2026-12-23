@@ -18,5 +18,6 @@ Restart=no
 ProtectSystem=strict
 ReadWritePaths=/opt/strapontin/application /opt/strapontin/exploitation /var/opt/strapontin /etc/systemd/system /etc/opt/strapontin -/etc/postgresql -/etc/aide -/var/lib/aide -/mnt/backup
 PrivateTmp=yes
-ProtectHome=yes
+# Lecture seule et non masqué : aide --init doit lire /root/.ssh.
+ProtectHome=read-only
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
