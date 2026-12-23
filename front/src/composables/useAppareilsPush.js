@@ -142,12 +142,13 @@ export function useAppareilsPush({ signal, apresRetrait }) {
     try {
       const abonnement = await swRegistration?.pushManager.getSubscription();
       if (abonnement) {
-        await appelApi("/api/push", {
+        const rep = await appelApi("/api/push", {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ endpoint: abonnement.endpoint }),
           signal: signal,
         });
+        if (!rep.ok) throw new Error();
         await abonnement.unsubscribe();
       }
       endpointNavigateur.value = null;

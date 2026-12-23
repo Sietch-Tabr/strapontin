@@ -279,6 +279,25 @@ class WorkerFetchServiceIntegrationTest extends AbstractWorkerIntegrationTest {
     assertEquals(1, absences);
   }
 
+  @Test
+  void executerFetchArtistesBatch_ficheDUnSeulSiteDeSalle_neCompteAucuneAbsence() {
+    insererUser("u1");
+    final UUID artisteId = insererArtisteSuivi("u1", "Indila");
+    insererConcertAncien(artisteId, "Indila");
+    jdbc.update("UPDATE observations SET source = 'site_salle'", Map.of());
+    when(ticketmasterSource.fetchArtistesLot(any())).thenReturn(List.<ConcertBrut>of());
+    when(eventimSource.fetchArtiste(anyString(), any(), any())).thenReturn(List.<ConcertBrut>of());
+
+    fetchService.executerFetchArtistesBatch();
+
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+            "SELECT absences_consecutives FROM concerts WHERE artiste_id = CAST(:id AS uuid)",
+            Map.of("id", artisteId.toString()),
+            Integer.class));
+  }
+
   // Concert renvoyé par la recherche par département, dans la salle déjà connue.
   private static ConcertBrut concertRegion(
       final String salle, final String classification, final String genre) {

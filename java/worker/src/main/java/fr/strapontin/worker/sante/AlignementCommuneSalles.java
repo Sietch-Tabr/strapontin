@@ -170,7 +170,7 @@ public class AlignementCommuneSalles {
             Map.of("id", salleId),
             String.class)
         .stream()
-        .map(Normalisation::normaliserTexte)
+        .map(Normalisation::normaliserVille)
         .collect(Collectors.toSet());
   }
 
@@ -208,8 +208,8 @@ public class AlignementCommuneSalles {
     if (commune.isEmpty() || !memeDepartement(resultat, dept)) {
       return false;
     }
-    final String communeNormalisee = Normalisation.normaliserTexte(commune.get());
-    if (communeNormalisee.equals(Normalisation.normaliserTexte(ville))) {
+    final String communeNormalisee = Normalisation.normaliserVille(commune.get());
+    if (communeNormalisee.equals(Normalisation.normaliserVille(ville))) {
       signalements.cloreEntite(TYPE_SIGNALEMENT, id);
       return false;
     }
@@ -217,7 +217,7 @@ public class AlignementCommuneSalles {
     // actuelle gardée si les concerts la nomment, sauf code postal contraire.
     final Set<String> villesDesConcerts = villesDesConcerts(id);
     if (!codePostalConfirme(salle, resultat)
-        && villesDesConcerts.contains(Normalisation.normaliserTexte(ville))
+        && villesDesConcerts.contains(Normalisation.normaliserVille(ville))
         && !villesDesConcerts.contains(communeNormalisee)) {
       signalements.signaler(
           TYPE_SIGNALEMENT,

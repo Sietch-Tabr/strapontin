@@ -213,15 +213,6 @@ class DedoublonnerPassesTest {
     assertEquals(1, concertsGardes(concerts).size());
   }
 
-  @Test
-  void dedoublonner_villeNull_neFusionnePasSallesDifferentes() {
-    final var concerts =
-        List.of(
-            concert("Portishead", "2025-05-20", "La Cigale", null, "bandsintown"),
-            concert("Portishead", "2025-05-21", "Olympia", null, "ticketmaster"));
-    assertEquals(2, concertsGardes(concerts).size());
-  }
-
   /**
    * deux concerts du même artiste, même date, même ville, mais aucune ville renseignée
    * (null) et deux salles réellement différentes ne doivent pas fusionner — avant le correctif,
@@ -234,6 +225,25 @@ class DedoublonnerPassesTest {
         List.of(
             concert("Portishead", "2025-05-20", "La Cigale", null, "bandsintown"),
             concert("Portishead", "2025-05-20", "Olympia", null, "ticketmaster"));
+    assertEquals(2, concertsGardes(concerts).size());
+  }
+
+  // Une fiche sans heure ne doit pas faire le pont entre une matinée et une soirée.
+  @Test
+  void dedoublonner_ficheSansHeure_neReunitPasMatineeEtSoiree() {
+    final ConcertBrut.Constructeur base =
+        ConcertBrut.nouveau()
+            .artiste("Radiohead")
+            .date("2025-06-15")
+            .salle("Zénith Paris")
+            .ville("Paris")
+            .dept("75");
+    final var concerts =
+        List.of(
+            base.heure(null).source("eventim").url("https://a").construire(),
+            base.heure("14:00").source("ticketmaster").url("https://b").construire(),
+            base.heure("20:00").source("ticketmaster").url("https://c").construire());
+
     assertEquals(2, concertsGardes(concerts).size());
   }
 }

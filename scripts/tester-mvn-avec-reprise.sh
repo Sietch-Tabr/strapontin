@@ -52,11 +52,14 @@ essayer "succès sans reprise" "0" 0 1
 essayer "refus 429 puis succès" "429 0" 0 2
 essayer "deux refus 429 puis succès" "429 429 0" 0 3
 essayer "refus 429 persistant : abandon après 3 exécutions" "429" 1 3
-essayer "erreur de construction : jamais rejouée, code conservé" "2" 2 1
-
 if grep -q "refuse toujours" "$dossier/sortie"; then
   echo "ok   : le refus persistant est nommé dans le journal"
+else
+  echo "ECHEC: le refus persistant n'est pas nommé dans le journal"
+  echecs=$((echecs + 1))
 fi
+essayer "erreur de construction : jamais rejouée, code conservé" "2" 2 1
+
 if [ "$echecs" -gt 0 ]; then
   echo "$echecs essai(s) en échec"
   exit 1

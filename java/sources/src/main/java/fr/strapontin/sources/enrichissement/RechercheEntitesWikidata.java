@@ -6,10 +6,12 @@ package fr.strapontin.sources.enrichissement;
 
 import fr.strapontin.core.CompteurBilanFetch;
 import fr.strapontin.core.JsonExterne;
+import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.sources.http.TypesJson;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestClient;
@@ -48,10 +50,34 @@ final class RechercheEntitesWikidata {
    * @param limite nombre maximal de candidats
    * @return identifiants Q des candidats, vide en cas de panne ou sans résultat
    */
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par ClientSparqlWikidata (même package). */
-  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   List<String> rechercher(final String nom, final int limite) {
+    return rechercher(nom, limite, _ -> true);
+  }
+
+  /**
+   * @return les seuls candidats dont le libellé ou l'alias trouvé est le nom cherché
+   */
+  /* package-private : appelé par ClientSparqlWikidata (même package). */
+  List<String> rechercherNommes(final String nom, final int limite) {
+    final String attendu = Normalisation.normaliserTexte(nom);
+    return rechercher(nom, limite, entite -> porteLeNom(entite, attendu));
+  }
+
+  // Une réponse sans libellé ni alias ne permet pas d'écarter le candidat.
+  private static boolean porteLeNom(final Map<String, Object> entite, final String attendu) {
+    final Object libelle = entite.get("label");
+    final Object alias =
+        entite.get("match") instanceof Map<?, ?> trouve ? trouve.get("text") : null;
+    return libelle == null && alias == null
+        || libelle instanceof String texte && attendu.equals(Normalisation.normaliserTexte(texte))
+        || alias instanceof String autre && attendu.equals(Normalisation.normaliserTexte(autre));
+  }
+
+  // Frontière d'une API externe : repli journalisé, cycle non interrompu.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  private List<String> rechercher(
+      final String nom, final int limite, final Predicate<Map<String, Object>> retenu) {
     try {
       final Map<String, Object> reponse =
           restClient
@@ -77,6 +103,7 @@ final class RechercheEntitesWikidata {
               : List.of();
       final List<String> qIds =
           trouves.stream()
+              .filter(retenu)
               .map(entite -> (String) entite.get("id"))
               .filter(ClientSparqlWikidata::estQIdValide)
               .toList();

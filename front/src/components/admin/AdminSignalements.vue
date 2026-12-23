@@ -242,13 +242,14 @@ async function poster(url, messageSucces) {
       afficherToast(messageSucces, "succes");
       await charger();
     } else {
-      afficherToast(
-        "Impossible d'enregistrer la décision.",
-        "erreur",
-      );
+      afficherToast("Impossible d'enregistrer la décision.", "erreur");
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Impossible d'enregistrer la décision. Vérifiez votre connexion et réessayez.", "erreur");
+    if (e.name !== "AbortError")
+      afficherToast(
+        "Impossible d'enregistrer la décision. Vérifiez votre connexion et réessayez.",
+        "erreur",
+      );
   }
 }
 

@@ -6,6 +6,7 @@ package fr.strapontin.web.spectacle;
 
 import static fr.strapontin.web.concert.FiltreConcertsBuilder.CONCERTS_PAR_PAGE;
 
+import fr.strapontin.web.Pagination;
 import fr.strapontin.web.concert.FiltreConcerts;
 import fr.strapontin.web.concert.FiltreConcertsBuilder;
 import fr.strapontin.web.utilisateur.SuivisUtilisateur;
@@ -66,7 +67,7 @@ public class SpectacleService {
     Objects.requireNonNull(filtre, "filtre");
     Objects.requireNonNull(userId);
     final LocalDate aujourd8 = LocalDate.now();
-    final int pageNum = Math.max(0, filtre.page());
+    final int pageNum = Pagination.numeroBorne(filtre.page());
     final boolean filtreDisponibles = userConfigService.lireFiltreDisponibles(userId);
     final boolean inclureIndisponibles =
         filtre.indisponibles() != null ? "1".equals(filtre.indisponibles()) : !filtreDisponibles;
@@ -151,7 +152,7 @@ public class SpectacleService {
 
     final String recherche = FiltreConcertsBuilder.tronquer(filtre.recherche(), 100);
     if (!recherche.isEmpty()) {
-      where.append(" AND c.artiste ILIKE :recherche");
+      where.append(" AND unaccent(c.artiste) ILIKE unaccent(:recherche)");
       params.put("recherche", "%" + recherche + "%");
     }
     FiltreConcertsBuilder.appliquerMois(where, params, filtre.mois());
@@ -194,7 +195,8 @@ public class SpectacleService {
           params,
           "SELECT salle_id FROM user_salles WHERE user_id = :u",
           userId,
-          "c.salle_id IN (:salleIds)",
+          "(c.salle_id IN (:salleIds) OR c.salle_id IN"
+              + " (SELECT id FROM salles WHERE salle_parent_id IN (:salleIds)))",
           "salleIds");
     }
   }

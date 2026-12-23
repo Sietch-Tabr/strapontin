@@ -17,6 +17,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Communication d'un incident de sécurité aux utilisateurs : bannière visible
@@ -32,22 +33,26 @@ public class IncidentService {
   private final EmailServiceSecurite emailService;
   private final NotificationPushService pushService;
   private final LogAdminService logAdminService;
+  private final TransactionOperations transaction;
 
   /**
    * @param jdbc accès JDBC
    * @param emailService envoi des emails de communication
    * @param pushService envoi des notifications push
    * @param logAdminService journalisation de la publication
+   * @param transaction écriture de la communication, hors des envois
    */
   public IncidentService(
       final NamedParameterJdbcTemplate jdbc,
       final EmailServiceSecurite emailService,
       final NotificationPushService pushService,
-      final LogAdminService logAdminService) {
+      final LogAdminService logAdminService,
+      final TransactionOperations transaction) {
     this.jdbc = jdbc;
     this.emailService = emailService;
     this.pushService = pushService;
     this.logAdminService = logAdminService;
+    this.transaction = transaction;
   }
 
   /**
@@ -104,7 +109,7 @@ public class IncidentService {
     Objects.requireNonNull(requete, "requete");
     Objects.requireNonNull(adminId, "adminId");
     final List<String> destinataires = destinatairesEmail(requete);
-    final long id = enregistrer(requete);
+    final long id = Objects.requireNonNull(transaction.execute(_ -> enregistrer(requete)));
     final int sessionsRevoquees =
         requete.changementMdpForce() ? revoquerSessions(sessionConservee) : 0;
     final int nbEmails =

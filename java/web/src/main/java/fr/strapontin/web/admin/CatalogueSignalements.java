@@ -109,6 +109,12 @@ public final class CatalogueSignalements {
             + " d'un festival où il ne joue pas) : vérifier le programme puis supprimer le"
             + " concert.");
     ajouter(
+        "date_origine_report",
+        "Date d'origine d'un report encore affichée",
+        "Ticketmaster a déplacé ce concert, une autre billetterie publie encore la date"
+            + " d'origine : vérifier le calendrier de la salle. Supprimer le concert si la date"
+            + " n'a plus lieu, marquer comme traité si les deux dates sont réelles.");
+    ajouter(
         "concert_double_salles_distinctes",
         "Concert en double sur deux salles distinctes",
         "Le même concert existe sur deux salles déclarées distinctes : un lieu de billetterie"

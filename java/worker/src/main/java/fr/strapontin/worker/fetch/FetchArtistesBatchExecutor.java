@@ -230,7 +230,10 @@ class FetchArtistesBatchExecutor {
     // n'est pas absent : le comptage par artiste ne distingue pas les sources.
     if (!echecs.reseau().get() && !echecs.incomplet().get() && ticketmasterAutorise) {
       final List<String> artisteIds =
-          lot.stream().map(row -> (String) row.get(CLE_ARTISTE_ID_STR)).toList();
+          lot.stream()
+              .filter(row -> !identifiantsMultiples(row))
+              .map(row -> (String) row.get(CLE_ARTISTE_ID_STR))
+              .toList();
       commun.mettreAJourAbsencesArtistes(artisteIds, debutLot);
     }
     return new ResultatLot(resultat, echecs.reseau().get());
@@ -316,13 +319,17 @@ class FetchArtistesBatchExecutor {
     return new ResolutionAttractionIds(attractionIds, nomsSansTmId);
   }
 
+  private static boolean identifiantsMultiples(final Map<String, Object> row) {
+    final Number nombre = (Number) row.get("nb_ids_distincts");
+    return nombre != null && nombre.intValue() > NB_IDS_DISTINCTS_NON_AMBIGU;
+  }
+
   private boolean attractionIdAmbigu(
       final Map<String, Object> row, final String nom, final String artisteIdStr) {
-    final Number nbIdsDistinctsNum = (Number) row.get("nb_ids_distincts");
-    final int nbIdsDistincts = nbIdsDistinctsNum != null ? nbIdsDistinctsNum.intValue() : 0;
-    if (nbIdsDistincts <= NB_IDS_DISTINCTS_NON_AMBIGU) {
+    if (!identifiantsMultiples(row)) {
       return false;
     }
+    final int nbIdsDistincts = ((Number) row.get("nb_ids_distincts")).intValue();
     LOG.warn(
         "artiste_sources ambigu — {} identifiant_externe ticketmaster distincts pour"
             + " artiste={} artisteId={}, fetch TM ignoré ce cycle",

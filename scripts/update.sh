@@ -120,13 +120,13 @@ chemins_modifies() {
         /^Changed entries:/ { section = "" ; next }
         /^Detailed information about changes:/ { section = "detail" ; next }
         /^The attributes of the/ { section = "" ; next }
-        section == "ajout" && match($0, /: (\/opt\/strapontin|\/etc\/opt\/strapontin|\/etc\/systemd)[^ ]*/) {
+        section == "ajout" && match($0, /: (\/opt\/strapontin|\/etc\/opt\/strapontin|\/etc\/systemd|\/etc\/cron|\/var\/spool\/cron|\/root\/\.ssh)[^ ]*/) {
             print substr($0, RSTART + 2, RLENGTH - 2) ; next
         }
         section == "detail" && /^(File|Directory|Link): / { chemin = $2 ; next }
         section == "detail" && chemin != "" && match($0, /^ [A-Za-z0-9\/_-]+ *:/) {
             attribut = substr($0, 2, RLENGTH - 2) ; gsub(/ /, "", attribut)
-            if (attribut !~ /^(Mtime|Ctime|Atime|Inode)$/ && chemin ~ /^(\/opt\/strapontin|\/etc\/opt\/strapontin|\/etc\/systemd)/) {
+            if (attribut !~ /^(Mtime|Ctime|Atime|Inode)$/ && chemin ~ /^(\/opt\/strapontin|\/etc\/opt\/strapontin|\/etc\/systemd|\/etc\/cron|\/var\/spool\/cron|\/root\/\.ssh)/) {
                 print chemin
             }
         }
@@ -180,11 +180,17 @@ echo "[update] Sauvegarde des JARs..."
 
 # Activation atomique : mv est atomique sur le même filesystem
 echo "[update] Activation des nouveaux JARs..."
-mv "$APP_JARS/web.jar.new" "$APP_JARS/web.jar"
-mv "$APP_JARS/worker.jar.new" "$APP_JARS/worker.jar"
-
-echo "[update] Redémarrage des services..."
-systemctl restart strapontin-web strapontin-worker
+activer_et_redemarrer() {
+    mv "$APP_JARS/web.jar.new" "$APP_JARS/web.jar" \
+        && mv "$APP_JARS/worker.jar.new" "$APP_JARS/worker.jar" \
+        && echo "[update] Redémarrage des services..." \
+        && systemctl restart strapontin-web strapontin-worker
+}
+if ! activer_et_redemarrer; then
+    echo "[update] ERREUR : activation ou redémarrage impossible" >&2
+    rollback
+    exit 1
+fi
 
 echo "[update] Attente démarrage web (max 60 s)..."
 HEALTH_OK=false
@@ -226,6 +232,13 @@ for outil in "${JARS_OUTILS[@]}"; do
         echo "[update] $outil.jar mis en place"
     fi
 done
+
+# Après la validation seulement : un retour arrière ne doit pas laisser des droits que l'ancien
+# outil de sauvegarde recopierait dans des dumps que la restauration refuse.
+if [ -f "$APP_EXPLOITATION/separer-roles.sh" ]; then
+    bash "$APP_EXPLOITATION/separer-roles.sh" \
+        || echo "[update] AVERTISSEMENT : séparation des rôles PostgreSQL non appliquée, reprise au prochain déploiement" >&2
+fi
 
 if [ "$AIDE_ACTIF" = true ] && [ -n "$CHANGEMENTS_EXTERNES" ]; then
     # Baseline conservée : les JARs du déploiement apparaîtront aussi dans l'alerte

@@ -25,12 +25,10 @@ tour_complet_le à la date du jour.
 import argparse
 import json
 import subprocess
+import tempfile
 import sys
 from datetime import date
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # lancement possible avec python3 -I
-from lot_rotation import COLONNE_CURSEUR  # noqa: E402
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROTATION_DIR = SCRIPT_DIR / "rotation"
@@ -73,8 +71,12 @@ def executer_lot(nom: str, curseur: str, lot: int) -> str:
     gabarit = sql_local.read_text()
     requete = gabarit.replace("__CURSEUR__", curseur).replace("__LOT__", str(lot))
 
-    fichier_tmp = Path(f"/tmp/rotation_{nom}_local.sql")
-    fichier_tmp.write_text(requete)
+    # Nom imprévisible : ce fichier est exécuté sur la production.
+    with tempfile.NamedTemporaryFile(
+        "w", prefix=f"rotation_{nom}_", suffix=".sql", delete=False
+    ) as temporaire:
+        temporaire.write(requete)
+    fichier_tmp = Path(temporaire.name)
     if not ACCES.is_file():
         raise SystemExit(f"accès non configuré : {ACCES} introuvable (voir acces.exemple.sh)")
     push_et_exec = run([str(ACCES), "prod", "sql-lecture", str(fichier_tmp)])
@@ -100,8 +102,8 @@ def compter_lignes_donnees(sortie_psql: str) -> int:
     return max(nb - 1, 0)
 
 
-def dernier_id(sortie_psql: str, colonne: int = 0) -> str | None:
-    """Extrait la valeur de la colonne du curseur (première par défaut) de la dernière ligne de données."""
+def dernier_id(sortie_psql: str) -> str | None:
+    """Extrait la valeur du curseur (première colonne) de la dernière ligne de données."""
     lignes = [l for l in sortie_psql.strip().splitlines() if l.strip()]
     lignes_donnees = [
         l
@@ -113,7 +115,7 @@ def dernier_id(sortie_psql: str, colonne: int = 0) -> str | None:
     if len(lignes_donnees) < 2:  # en-tête + au moins 1 ligne
         return None
     derniere = lignes_donnees[-1]
-    return derniere.split("|")[colonne].strip()
+    return derniere.split("|")[0].strip()
 
 
 def executer_rotation(nom: str, curseurs: dict) -> None:
@@ -155,7 +157,7 @@ def executer_rotation(nom: str, curseurs: dict) -> None:
         etat["tour_complet_le"] = date.today().isoformat()
         print(f"(tour complet — snapshot : {fichier})")
     else:
-        nouveau_curseur = dernier_id(sortie, COLONNE_CURSEUR.get(nom, 0))
+        nouveau_curseur = dernier_id(sortie)
         if nouveau_curseur:
             etat["curseur"] = nouveau_curseur
         print(f"(snapshot : {fichier})")

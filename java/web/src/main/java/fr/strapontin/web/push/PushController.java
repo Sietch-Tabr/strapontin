@@ -107,7 +107,12 @@ public class PushController {
   @DeleteMapping
   public ResponseEntity<Map<String, Object>> desabonner(
       @Valid @RequestBody final RequeteDesabonnement requete, final Authentication auth) {
-    pushService.desabonner(((UtilisateurDetails) auth.getPrincipal()).id(), requete.endpoint());
+    final String userId = ((UtilisateurDetails) auth.getPrincipal()).id();
+    if (Boolean.TRUE.equals(requete.deconnexion())) {
+      pushService.detacherAppareil(userId, requete.endpoint());
+    } else {
+      pushService.desabonner(userId, requete.endpoint());
+    }
     return ResponseEntity.ok(Map.of("ok", true));
   }
 

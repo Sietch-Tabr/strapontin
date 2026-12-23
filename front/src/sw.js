@@ -17,7 +17,8 @@ precacheAndRoute(self.__WB_MANIFEST);
 function reponseOffline(request) {
   const cookie = (request && request.headers.get("cookie")) || "";
   const m = cookie.match(/(?:^|; )theme=([^;]*)/);
-  const theme = m ? decodeURIComponent(m[1]) : "auto";
+  // Valeurs ASCII : rien à décoder, et un cookie mal formé ne lève plus.
+  const theme = m ? m[1] : "auto";
   const classeHtml =
     theme === "sombre"
       ? ' class="sombre"'
@@ -141,16 +142,16 @@ self.addEventListener("push", (event) => {
       actions: [{ action: "voir", title: "Voir les concerts" }],
     }),
   ];
-  if ("setAppBadge" in self.registration && count > 0) {
-    taches.push(self.registration.setAppBadge(count));
+  if ("setAppBadge" in self.navigator && count > 0) {
+    taches.push(self.navigator.setAppBadge(count));
   }
   event.waitUntil(Promise.all(taches));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  if ("clearAppBadge" in self.registration) {
-    self.registration.clearAppBadge();
+  if ("clearAppBadge" in self.navigator) {
+    self.navigator.clearAppBadge();
   }
   const url = adresseSure(
     event.action === "voir" ? "/spectacles" : event.notification.data?.url,

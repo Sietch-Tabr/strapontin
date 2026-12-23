@@ -39,7 +39,8 @@ class AdminControllerGenererVapidTest {
             mock(WorkerProxyService.class),
             mock(EmailServiceAdmin.class),
             vapidService,
-            mock(BuildProperties.class));
+            mock(BuildProperties.class),
+            mock(fr.strapontin.web.utilisateur.ReauthentificationCompte.class));
   }
 
   @Test

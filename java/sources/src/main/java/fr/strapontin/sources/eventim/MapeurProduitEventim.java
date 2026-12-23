@@ -10,6 +10,7 @@ import fr.strapontin.core.IdentifiantLieuEventim;
 import fr.strapontin.core.JsonExterne;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.PositionLieu;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -89,7 +90,7 @@ final class MapeurProduitEventim {
   /* package-private : appelé par EventimSource (même package). */
   static String[] parseDateEventim(final String dateStr) {
     Objects.requireNonNull(dateStr, "dateStr");
-    final String datePart = dateStr.substring(0, 10);
+    final String datePart = LocalDate.parse(dateStr.split("T", 2)[0]).toString();
     final int tIndex = dateStr.indexOf('T');
     if (tIndex == -1) {
       return new String[] {datePart, null};
@@ -263,13 +264,9 @@ final class MapeurProduitEventim {
         "Cancelled".equalsIgnoreCase((String) produit.get("status")) ? "cancelled" : null;
     // Eventim n'expose pas de venueId stable : identifiant interne tiré du nom
     // normalisé et du code postal (IdentifiantLieuEventim).
-    final String salleNorm = Normalisation.normaliserTexte(salle);
-    final boolean salleInconnue = "Salle inconnue".equals(salle);
     final PositionLieu position = extrairePosition(location);
     final String salleSourceId =
-        (salleNorm.isBlank() || salleInconnue)
-            ? null
-            : "eventim:" + IdentifiantLieuEventim.calculer(salleNorm, position.codePostal());
+        "Salle inconnue".equals(salle) ? null : identifiantLieu(salle, position.codePostal());
     return ConcertBrut.nouveau()
         .artiste(artiste)
         .date(date)
@@ -288,6 +285,12 @@ final class MapeurProduitEventim {
             InvitesEventim.depuis(
                 (String) produit.get(CLE_NOM), produit.get("attractions"), artiste))
         .construire();
+  }
+
+  /* package-private : même identifiant pour un produit et pour le nom d'un lieu. */
+  static String identifiantLieu(final String nom, final String codePostal) {
+    final String norme = Normalisation.normaliserTexte(Normalisation.normaliserCasse(nom));
+    return norme.isBlank() ? null : "eventim:" + IdentifiantLieuEventim.calculer(norme, codePostal);
   }
 
   private static PositionLieu extrairePosition(final Map<?, ?> location) {

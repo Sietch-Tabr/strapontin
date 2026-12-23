@@ -54,7 +54,7 @@ describe("lireContexteClient", () => {
 
   test("lireContexteClient_fenetreComplete_decritLaPageEtLesConditions", () => {
     expect(lireContexteClient(env)).toEqual({
-      page: "/decouverte?q=jazz#haut",
+      page: "/decouverte",
       modeAffichage: "pwa",
       enLigne: false,
       visibilite: "hidden",
@@ -72,7 +72,7 @@ describe("lireContexteClient", () => {
     );
 
     expect(corps).toMatchObject({
-      page: "/decouverte?q=jazz#haut",
+      page: "/decouverte",
       enLigne: false,
     });
   });
@@ -139,5 +139,16 @@ describe("pile d'appel", () => {
 
   test("construireCorpsErreurPromise_raisonNonErreur_neJointPasDePile", () => {
     expect(construireCorpsErreurPromise("échec", "/").pile).toBeUndefined();
+  });
+});
+
+describe("construireCorpsErreurPromise et jetons", () => {
+  test("retire la requête et le fragment de l'adresse de la page", () => {
+    const corps = construireCorpsErreurPromise(
+      "boum",
+      "https://strapontin.fr/reset-password?token=abc#x",
+    );
+
+    expect(corps.url).toBe("https://strapontin.fr/reset-password");
   });
 });

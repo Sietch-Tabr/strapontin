@@ -138,7 +138,9 @@ class UserControllerTest {
 
     assertThrows(
         ErreurMetier.class,
-        () -> controller.majIdentifiant(new RequeteIdentifiant("bob", "faux", null), auth));
+        () ->
+            controller.majIdentifiant(
+                new RequeteIdentifiant("bob", "faux", null), auth, httpRequest));
 
     verify(utilisateurRepository, never()).majIdentifiant(anyString(), anyString());
   }
@@ -201,7 +203,7 @@ class UserControllerTest {
     final RequeteIdentifiant requete = new RequeteIdentifiant("jean.dupont-2", "mdp", null);
 
     final ResponseEntity<Map<String, Object>> rep =
-        controller.majIdentifiant(requete, authPour("user-1", "user"));
+        controller.majIdentifiant(requete, authPour("user-1", "user"), httpRequest);
 
     assertEquals(HttpStatus.OK, rep.getStatusCode());
     verify(reauthentification).exiger(any(UtilisateurDetails.class), eq("mdp"), isNull());
@@ -214,7 +216,7 @@ class UserControllerTest {
 
     final ResponseEntity<Map<String, Object>> rep =
         controller.majIdentifiant(
-            new RequeteIdentifiant("bob", "mdp", null), authPour("user-1", "user"));
+            new RequeteIdentifiant("bob", "mdp", null), authPour("user-1", "user"), httpRequest);
 
     assertEquals(HttpStatus.BAD_REQUEST, rep.getStatusCode());
     verify(utilisateurRepository, never()).majIdentifiant(anyString(), anyString());

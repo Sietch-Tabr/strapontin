@@ -191,6 +191,16 @@ verifier bash "$RACINE/seed-e2e.sh" root@192.168.20.78
 FAUX_PROFIL_NON_DEV=1 refuser bash "$RACINE/seed-e2e.sh" root@alias-inconnu
 verifier test "$(wc -l < "$FAUX_APPELS_SSH" | tr -d ' ')" = 1
 
+# --- restore-test.sh : ni la prod ni un conteneur étranger ne sont détruits ------------------------
+printf '#!/bin/bash\necho "$*" >> "$FAUX_APPELS_PCT"\ncase "$1" in config) echo "hostname: autre" ;; esac\nexit 0\n' > "$FAUX/pct"
+printf '#!/bin/bash\nexit 1\n' > "$FAUX/vzdump"
+chmod +x "$FAUX/pct" "$FAUX/vzdump"
+export FAUX_APPELS_PCT="$TMP/appels-pct.txt"
+: > "$FAUX_APPELS_PCT"
+LXC_TEMP_ID=113 refuser bash "$RACINE/restore-test.sh"
+refuser bash "$RACINE/restore-test.sh"
+refuser grep -q '^destroy' "$FAUX_APPELS_PCT"
+
 # --- restore-test.sh : la copie de la prod démarre sans réseau --------------------------------------
 verifier grep -q 'ip=manual,link_down=1' "$RACINE/restore-test.sh"
 verifier grep -q "pct config .* | grep -q '^net0:.\*link_down=1'" "$RACINE/restore-test.sh"

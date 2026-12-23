@@ -100,7 +100,8 @@ final class LieuxEventim {
     if (codePostal == null) {
       return List.of();
     }
-    final List<ConcertBrut> trouves = fetcher.fetchLieuParCodePostal(codePostal, identifiant);
+    final List<ConcertBrut> trouves =
+        fetcher.fetchLieuParCodePostal(codePostal, identifiant, libelle);
     if (!trouves.isEmpty()) {
       LOG.warn(
           "Eventim lieu={} : libellé périmé, {} produit(s) publiés sous « {} » (code postal {})",

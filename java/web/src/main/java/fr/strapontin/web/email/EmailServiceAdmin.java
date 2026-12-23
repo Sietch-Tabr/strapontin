@@ -85,14 +85,16 @@ public class EmailServiceAdmin {
       return false;
     }
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           emailAdmin,
           ctx.get().expediteur(),
           "Strapontin : test de configuration de l'email",
           EmailTemplates.emailTest(ctx.get().baseUrl()),
           "Test de configuration email Strapontin. Si vous recevez cet email, la configuration"
-              + " Resend est correcte.");
+              + " Resend est correcte.")) {
+        return false;
+      }
       LOG.info("Email de test envoyé : emailHash={}", EmpreinteJournal.empreinteDe(emailAdmin));
       return true;
     } catch (Exception e) {

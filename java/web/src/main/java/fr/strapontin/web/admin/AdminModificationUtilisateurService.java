@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.admin;
 
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailServiceAdmin;
 import java.sql.Timestamp;
@@ -75,8 +76,33 @@ class AdminModificationUtilisateurService {
               + " préavis.");
     }
 
+    revoquerAccesSiAdresseChangee(userId, adminId, champs.email());
     appliquerModification(userId, champs);
     notifierModification(userId, adminId, champs);
+  }
+
+  // Les liens et sessions ouverts avec l'ancienne boîte ne doivent pas lui survivre.
+  private void revoquerAccesSiAdresseChangee(
+      final String userId, final String adminId, final String email) {
+    if (email.isEmpty()) {
+      return;
+    }
+    final Map<String, Object> params = Map.of(CLE_USER_ID, userId, CLE_EMAIL, email);
+    jdbc.update(
+        """
+        DELETE FROM verifications v USING users u
+        WHERE u.id = :userId AND lower(u.email) <> :email
+          AND v.identifier IN ('reset:' || u.email, 'invite:' || u.email, 'email-change:' || u.id)
+        """,
+        params);
+    if (!userId.equals(adminId)) {
+      jdbc.update(
+          """
+          DELETE FROM SPRING_SESSION s USING users u
+          WHERE u.id = :userId AND lower(u.email) <> :email AND s.PRINCIPAL_NAME = u.username
+          """,
+          params);
+    }
   }
 
   private ChampsModification validerEtNormaliser(
@@ -187,7 +213,8 @@ class AdminModificationUtilisateurService {
       final List<Map<String, Object>> cible =
           jdbc.queryForList("SELECT email FROM users WHERE id = :id", Map.of("id", userId));
       if (!cible.isEmpty()) {
-        emailServiceAdmin.envoyerPromotionAdmin((String) cible.get(0).get(CLE_EMAIL));
+        final String adresse = (String) cible.get(0).get(CLE_EMAIL);
+        ApresCommit.executer(() -> emailServiceAdmin.envoyerPromotionAdmin(adresse));
       }
     }
   }

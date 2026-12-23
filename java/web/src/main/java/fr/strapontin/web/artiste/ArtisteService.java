@@ -13,6 +13,7 @@ import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.sources.http.ConstantesSources;
 import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.sources.http.TypesJson;
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.BudgetRecherchesExternes;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.RessourceDejaExistante;
@@ -33,8 +34,6 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.ObjectMapper;
 
@@ -208,17 +207,7 @@ public class ArtisteService {
           }
           declencherWorkerArtiste(artisteId);
         };
-    if (TransactionSynchronizationManager.isSynchronizationActive()) {
-      TransactionSynchronizationManager.registerSynchronization(
-          new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-              action.run();
-            }
-          });
-    } else {
-      action.run();
-    }
+    ApresCommit.executer(action);
   }
 
   private void resoudreEtPersisterWikidata(

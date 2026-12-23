@@ -33,9 +33,6 @@ public final class Dedoublonner {
   private static final String SANS_HEURE = "SANS_HEURE";
 
   /**
-   * Tolérance sous laquelle deux heures distinctes restent compatibles pour la
-   * fusion, très en dessous de tout écart matinée/soirée réel (toujours de
-   * l'ordre de l'heure).
    * Taille d'un groupe ne contenant aucun doublon potentiel (rien à
    * rapprocher).
    */
@@ -148,7 +145,10 @@ public final class Dedoublonner {
         }
         final double sim =
             DistanceTexte.similarite(groupe.get(i).artisteNorm(), groupe.get(j).artisteNorm());
-        if (sim >= SEUIL_SIMILARITE && heuresCompatibles(groupe.get(i), groupe.get(j))) {
+        // Face à tout le sous-groupe : une fiche sans heure ne fait pas pont.
+        final ConcertEnrichi candidat = groupe.get(j);
+        if (sim >= SEUIL_SIMILARITE
+            && sousGroupe.stream().allMatch(membre -> heuresCompatibles(membre, candidat))) {
           sousGroupe.add(groupe.get(j));
           traites[j] = true;
         }

@@ -45,7 +45,7 @@ public class LimiteTailleCorpsFilter extends OncePerRequestFilter {
       final HttpServletResponse response,
       final FilterChain chaine)
       throws ServletException, IOException {
-    final long limite = limitePour(request.getRequestURI());
+    final long limite = limitePour(request.getServletPath());
     if (request.getContentLengthLong() > limite) {
       response.setStatus(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
       response.setContentType("application/json;charset=UTF-8");

@@ -99,8 +99,10 @@ echo ""
 
 if [ -z "$APP_CONFIG_SECRET" ]; then
     APP_CONFIG_SECRET=$(openssl rand -hex 32)
-    echo "APP_CONFIG_SECRET généré automatiquement : $APP_CONFIG_SECRET"
-    echo "  --> Conservez cette valeur pour restaurer les app_config chiffrées."
+    # Jamais affiché : un journal de terminal le conserverait.
+    echo "APP_CONFIG_SECRET généré automatiquement."
+    echo "  --> Relevez-le dans le fichier d'environnement du LXC (root) et conservez-le hors du"
+    echo "      serveur : il restaure les app_config chiffrées."
 fi
 
 # Secret partagé protégeant l'endpoint interne /api/interne/backup-statut.
@@ -268,10 +270,13 @@ pct exec "$VMID" -- bash -c "
 echo "[6] Création de la base $DB_NAME + extensions..."
 pct exec "$VMID" -- bash -c "systemctl start postgresql; sleep 2"
 # Le mot de passe passe par l'entrée standard, jamais en argument d'un processus.
-printf "CREATE USER %s WITH PASSWORD '%s';\n" "$APP_USER" "$DB_PASSWORD" \
-    | pct exec "$VMID" -- su - postgres -c "psql -q 2>/dev/null" || true
+# Rejouable : un rôle déjà là reçoit le mot de passe écrit ensuite dans le fichier d'environnement.
+printf "SELECT 'CREATE ROLE %s LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '%s') \\\\gexec\nALTER ROLE %s WITH PASSWORD '%s';\n" \
+    "$APP_USER" "$APP_USER" "$APP_USER" "$DB_PASSWORD" \
+    | pct exec "$VMID" -- su - postgres -c "psql -q -v ON_ERROR_STOP=1"
 pct exec "$VMID" -- bash -c "
-    su - postgres -c \"psql -c \\\"CREATE DATABASE $DB_NAME OWNER $APP_USER;\\\" 2>/dev/null || true\"
+    su - postgres -c \"psql -Atc \\\"SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'\\\"\" | grep -qx 1 \\
+        || su - postgres -c \"createdb -O $APP_USER $DB_NAME\"
     su - postgres -c \"psql -d $DB_NAME -c 'CREATE EXTENSION IF NOT EXISTS unaccent;'\"
     su - postgres -c \"psql -d $DB_NAME -c '\dx'\"
 "
@@ -331,6 +336,9 @@ printf '%s\n' \
     "INTEGRITY_INTERNAL_SECRET=$INTEGRITY_INTERNAL_SECRET" \
     "SPRING_PROFILES_ACTIVE=$PROFIL" \
     | pct exec "$VMID" -- bash -c "umask 077; cat > $ENV_FILE; chown root:root $ENV_FILE; chmod 600 $ENV_FILE"
+
+echo "[7] Rôles PostgreSQL (schéma aux migrations, données à l'application)..."
+pct exec "$VMID" -- bash "$APP_DIR/exploitation/separer-roles.sh"
 
 echo "[7] Mise à jour depuis l'administration (dossiers, secret, minuterie)..."
 pct exec "$VMID" -- bash "$APP_DIR/exploitation/preparer-mise-a-jour.sh"

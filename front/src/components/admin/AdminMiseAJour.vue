@@ -91,6 +91,7 @@
 </template>
 
 <script setup>
+import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 defineOptions({ name: "AdminMiseAJour" });
 
 import { computed, onMounted, onUnmounted, ref } from "vue";
@@ -219,6 +220,7 @@ function recharger() {
 }
 
 onMounted(charger);
+useRafraichirAuRetour(charger);
 onUnmounted(() => {
   arreter();
   controleur.abort();

@@ -20,18 +20,23 @@ public record RequeteAjouter(
     @NotBlank(message = "Le nom de la salle est obligatoire.")
         @Size(max = 200, message = "Nom trop long (200 caractères max).")
         String nom,
-    String tmVenueId,
-    String osmId,
+    @Pattern(regexp = "^[A-Za-z0-9_-]{0,64}$", message = "Identifiant de lieu invalide.")
+        String tmVenueId,
+    @Pattern(
+            regexp = "^((node|way|relation)/[0-9]{1,20})?$",
+            message = "Identifiant OpenStreetMap invalide.")
+        String osmId,
     @Pattern(regexp = "^(Q[0-9]+)?$", message = "Format de Q-ID Wikidata invalide.")
-        String wikidataId) {
+        String wikidataId,
+    @Pattern(regexp = "^([0-9]{2,3}|2[AB])?$", message = "Département invalide.") String dept) {
 
   /**
-   * Construit une requête sans métadonnées OSM/Wikidata.
+   * Construit une requête sans métadonnées OSM/Wikidata ni département.
    *
    * @param nom nom de la salle
    * @param tmVenueId identifiant Ticketmaster optionnel
    */
   public RequeteAjouter(final String nom, final String tmVenueId) {
-    this(nom, tmVenueId, null, null);
+    this(nom, tmVenueId, null, null, null);
   }
 }

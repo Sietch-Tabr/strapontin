@@ -83,13 +83,6 @@ class SourceConcertsTest {
   }
 
   @Test
-  void ticketmasterSource_implemente_sourceAvecFetchLot() {
-    final TicketmasterSource tm = new TicketmasterSource("fake-key");
-    assertTrue(tm instanceof SourceAvecFetchLot);
-    assertTrue(tm instanceof SourceConcerts);
-  }
-
-  @Test
   void eventimSource_nomEtPrefixe_corrects() {
     final EventimSource eventim = new EventimSource();
 
@@ -97,13 +90,6 @@ class SourceConcertsTest {
     assertFalse(eventim.accepteIdentifiantSalle("tm:venue-123"));
     assertTrue(eventim.accepteIdentifiantSalle("eventim:internal:accor arena"));
     assertFalse(eventim.accepteIdentifiantSalle(null));
-  }
-
-  @Test
-  void eventimSource_implemente_sourceConcerts() {
-    final EventimSource eventim = new EventimSource();
-    assertTrue(eventim instanceof SourceConcerts);
-    assertFalse(eventim instanceof SourceAvecFetchLot);
   }
 
   @Test

@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,6 +51,7 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
   @Autowired private RecalculerMatchesService recalcul;
 
   private Emails emails;
+  private ConfigServiceWorker config;
   private NotificationDigestService service;
 
   @BeforeEach
@@ -57,7 +59,7 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
     jdbc.update("DELETE FROM users", Map.of());
     jdbc.update("DELETE FROM artistes", Map.of());
     jdbc.update("DELETE FROM evenements", Map.of());
-    final ConfigServiceWorker config = mock(ConfigServiceWorker.class);
+    config = mock(ConfigServiceWorker.class);
     when(config.lireConfig("RESEND_API_KEY")).thenReturn(Optional.of("re_test"));
     when(config.lireConfig("CONTACT_EMAIL")).thenReturn(Optional.of("contact@strapontin.fr"));
     when(config.lireConfig("PUBLIC_BASE_URL")).thenReturn(Optional.of("https://strapontin.fr"));
@@ -142,6 +144,210 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
         jdbc.queryForObject("SELECT statut_notifie FROM user_matches", Map.of(), String.class));
 
     service.executerDigest("quotidien");
+
+    verify(emails, times(1)).send(any(CreateEmailOptions.class));
+  }
+
+  @Test
+  void executerDigest_concertDUneSousSalleDuComplexeSuivi_estNotifie() throws Exception {
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_salles)"
+            + " VALUES ('u1', CAST('quotidien' AS frequence_notif), true)",
+        Map.of());
+    final UUID complexe = creerSalle("complexe " + UUID.randomUUID(), null);
+    final UUID sousSalle = creerSalle("sous salle " + UUID.randomUUID(), complexe.toString());
+    jdbc.update(
+        "INSERT INTO user_salles (user_id, salle_id) VALUES ('u1', CAST(:id AS uuid))",
+        Map.of("id", complexe.toString()));
+    final UUID evenementId =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm, salle_id)"
+                + " VALUES ('julien lieb', CAST(:date AS date), 'x', CAST(:id AS uuid))"
+                + " RETURNING id",
+            Map.of("date", LocalDate.now().plusMonths(3).toString(), "id", sousSalle.toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), CAST('ticketmaster' AS source_concert),"
+            + " 'Julien Lieb', 'x')",
+        Map.of("id", evenementId.toString()));
+    recalcul.recalculerMatches(null);
+
+    service.executerDigest("quotidien");
+
+    verify(emails, times(1)).send(any(CreateEmailOptions.class));
+  }
+
+  @Test
+  void executerDigest_artisteSuiviSurLePlateau_estNommeDansLeMessage() throws Exception {
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_artistes)"
+            + " VALUES ('u1', CAST('quotidien' AS frequence_notif), true)",
+        Map.of());
+    final UUID tryo =
+        jdbc.queryForObject(
+            "INSERT INTO artistes (nom, nom_norm) VALUES ('Tryo', 'tryo') RETURNING id",
+            Map.of(),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)"
+            + " VALUES ('u1', 'Tryo', CAST(:id AS uuid))",
+        Map.of("id", tryo.toString()));
+    final UUID evenementId =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm)"
+                + " VALUES ('ensemble', CAST(:date AS date), 'kilowatt') RETURNING id",
+            Map.of("date", LocalDate.now().plusMonths(3).toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), CAST('ticketmaster' AS source_concert),"
+            + " 'Ensemble !!!', 'Kilowatt')",
+        Map.of("id", evenementId.toString()));
+    jdbc.update(
+        "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom, artiste_id)"
+            + " VALUES (CAST(:id AS uuid), 'tryo', 'Tryo', CAST(:artiste AS uuid))",
+        Map.of("id", evenementId.toString(), "artiste", tryo.toString()));
+    recalcul.recalculerMatches(null);
+
+    service.executerDigest("quotidien");
+
+    final ArgumentCaptor<CreateEmailOptions> options =
+        ArgumentCaptor.forClass(CreateEmailOptions.class);
+    verify(emails).send(options.capture());
+    assertTrue(options.getValue().getHtml().contains("Ensemble !!! (avec Tryo)"));
+    assertTrue(options.getValue().getText().contains("Ensemble !!! (avec Tryo)"));
+  }
+
+  @Test
+  void executerDigest_nombreuxArtistesSuivisSurLePlateau_enNommeTrois() throws Exception {
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_artistes)"
+            + " VALUES ('u1', CAST('quotidien' AS frequence_notif), true)",
+        Map.of());
+    final UUID evenementId =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm)"
+                + " VALUES ('festival', CAST(:date AS date), 'parc') RETURNING id",
+            Map.of("date", LocalDate.now().plusMonths(3).toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), CAST('ticketmaster' AS source_concert),"
+            + " 'Festival', 'Parc')",
+        Map.of("id", evenementId.toString()));
+    for (final String nom : java.util.List.of("Delta", "Alpha", "Charlie", "Bravo")) {
+      // Après une fusion d'artistes, le plateau porte deux libellés du même artiste.
+      final String variante = nom + " bis";
+      final String id =
+          jdbc.queryForObject(
+              "INSERT INTO artistes (nom, nom_norm) VALUES (:n, lower(:n)) RETURNING id",
+              Map.of("n", nom),
+              String.class);
+      jdbc.update(
+          "INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)"
+              + " VALUES ('u1', :n, CAST(:id AS uuid))",
+          Map.of("n", nom, "id", id));
+      jdbc.update(
+          "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom, artiste_id)"
+              + " VALUES (CAST(:e AS uuid), lower(:n), :n, CAST(:id AS uuid))",
+          Map.of("e", evenementId.toString(), "n", nom, "id", id));
+      jdbc.update(
+          "INSERT INTO evenement_artistes (evenement_id, artiste_norm, artiste_nom, artiste_id)"
+              + " VALUES (CAST(:e AS uuid), lower(:v), :v, CAST(:id AS uuid))",
+          Map.of("e", evenementId.toString(), "v", variante, "id", id));
+    }
+    recalcul.recalculerMatches(null);
+
+    service.executerDigest("quotidien");
+
+    final ArgumentCaptor<CreateEmailOptions> options =
+        ArgumentCaptor.forClass(CreateEmailOptions.class);
+    verify(emails).send(options.capture());
+    assertTrue(options.getValue().getText().contains("Festival (avec Alpha, Bravo, Charlie…)"));
+  }
+
+  private UUID creerSalle(final String cle, final String parentId) {
+    return jdbc.queryForObject(
+        "INSERT INTO salles (salle_cle, nom, nom_norm, salle_parent_id)"
+            + " VALUES (:cle, :cle, :cle, CAST(:parent AS uuid)) RETURNING id",
+        new org.springframework.jdbc.core.namedparam.MapSqlParameterSource()
+            .addValue("cle", cle)
+            .addValue("parent", parentId),
+        UUID.class);
+  }
+
+  private void seanceSuivie(final String date) {
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_artistes,"
+            + " notif_artistes_push)"
+            + " VALUES ('u1', CAST('quotidien' AS frequence_notif), true, true)",
+        Map.of());
+    final UUID tryo =
+        jdbc.queryForObject(
+            "INSERT INTO artistes (nom, nom_norm) VALUES ('Tryo', 'tryo') RETURNING id",
+            Map.of(),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)"
+            + " VALUES ('u1', 'Tryo', CAST(:id AS uuid))",
+        Map.of("id", tryo.toString()));
+    final UUID evenementId =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm, artiste_id)"
+                + " VALUES ('tryo', CAST(:date AS date), 'pleyel', CAST(:id AS uuid))"
+                + " RETURNING id",
+            Map.of("date", date, "id", tryo.toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), CAST('ticketmaster' AS source_concert),"
+            + " 'Tryo', 'pleyel')",
+        Map.of("id", evenementId.toString()));
+    jdbc.update(
+        "INSERT INTO user_matches (user_id, concert_id) VALUES ('u1', CAST(:id AS uuid))",
+        Map.of("id", evenementId.toString()));
+  }
+
+  @Test
+  void executerDigest_seancePassee_nEstPasNotifiee() throws Exception {
+    seanceSuivie(LocalDate.now().minusDays(2).toString());
+
+    service.executerDigest("quotidien");
+
+    verify(emails, never()).send(any(CreateEmailOptions.class));
+  }
+
+  @Test
+  void executerDigest_pushEnErreurApresLEmail_neRenvoiePasLEmail() throws Exception {
+    seanceSuivie(LocalDate.now().plusMonths(2).toString());
+    when(config.lireConfig("VAPID_PUBLIC_KEY"))
+        .thenThrow(new IllegalStateException("clé illisible"))
+        .thenReturn(Optional.empty());
+
+    service.executerDigest("quotidien");
+    service.executerDigest("quotidien");
+
+    verify(emails, times(1)).send(any(CreateEmailOptions.class));
+  }
+
+  @Test
+  void executerDigest_deuxAppelsSimultanes_unSeulEmail() throws Exception {
+    seanceSuivie(LocalDate.now().plusMonths(2).toString());
+    when(emails.send(any(CreateEmailOptions.class)))
+        .thenAnswer(_ -> {
+          Thread.sleep(500);
+          return null;
+        });
+    final Thread premier = Thread.ofVirtual().start(() -> service.executerDigest("quotidien"));
+    final Thread second = Thread.ofVirtual().start(() -> service.executerDigest("quotidien"));
+
+    premier.join();
+    second.join();
 
     verify(emails, times(1)).send(any(CreateEmailOptions.class));
   }

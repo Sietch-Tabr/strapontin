@@ -176,7 +176,7 @@ final class EmailDigestTemplate {
     String artistePrecedent = null;
     for (final NotificationDigestService.ConcertNotif concert : groupe) {
       lignes.append(construireLigneConcertEmail(concert, artistePrecedent));
-      artistePrecedent = concert.artiste();
+      artistePrecedent = concert.artisteNorm();
     }
   }
 
@@ -221,7 +221,7 @@ final class EmailDigestTemplate {
             : "";
     final String annulation = etiquetteAnnulation(concert.statut()) + dateAConfirmer;
     final String stylecel =
-        artistePrecedent != null && !artistePrecedent.equals(concert.artiste())
+        artistePrecedent != null && !artistePrecedent.equals(concert.artisteNorm())
             ? "padding:16px 0 10px;border-top:2px solid #ddd;vertical-align:top"
             : "padding:10px 0;border-bottom:1px solid #f0f0f0;vertical-align:top";
     return """

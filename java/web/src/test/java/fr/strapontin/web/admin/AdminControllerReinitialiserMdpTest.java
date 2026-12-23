@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import fr.strapontin.web.config.ConfigService;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.securite.UtilisateurDetails;
+import fr.strapontin.web.utilisateur.ReauthentificationCompte;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,7 +47,11 @@ class AdminControllerReinitialiserMdpTest {
         .thenReturn(Optional.of("https://strapontin.fr"));
     controller =
         new AdminController(
-            adminService, mock(AdminRevocationService.class), emailService, configService);
+            adminService,
+            mock(AdminRevocationService.class),
+            emailService,
+            configService,
+            mock(ReauthentificationCompte.class));
   }
 
   private static Authentication authPour(final String userId) {
@@ -62,10 +67,11 @@ class AdminControllerReinitialiserMdpTest {
     when(emailService.estDisponible()).thenReturn(false);
     when(adminService.reinitialiserMdp(eq("user-2"), eq("admin-1"), anyString()))
         .thenReturn(
-            Optional.of(new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset")));
+            Optional.of(new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset", true)));
 
     final ResponseEntity<Map<String, Object>> reponse =
-        controller.reinitialiserMdp("user-2", authPour("admin-1"));
+        controller.reinitialiserMdp(
+            "user-2", new RequeteReauthentification("mdp", null), authPour("admin-1"));
 
     assertEquals(200, reponse.getStatusCode().value());
     assertEquals("https://strapontin.fr/reset", reponse.getBody().get("lienReset"));
@@ -76,13 +82,29 @@ class AdminControllerReinitialiserMdpTest {
     when(emailService.estDisponible()).thenReturn(true);
     when(adminService.reinitialiserMdp(eq("user-2"), eq("admin-1"), anyString()))
         .thenReturn(
-            Optional.of(new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset")));
+            Optional.of(new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset", true)));
 
     final ResponseEntity<Map<String, Object>> reponse =
-        controller.reinitialiserMdp("user-2", authPour("admin-1"));
+        controller.reinitialiserMdp(
+            "user-2", new RequeteReauthentification("mdp", null), authPour("admin-1"));
 
     assertEquals(200, reponse.getStatusCode().value());
     assertFalse(reponse.getBody().containsKey("lienReset"));
+  }
+
+  @Test
+  void reinitialiserMdp_envoiBloque_exposeLienReset() {
+    when(emailService.estDisponible()).thenReturn(true);
+    when(adminService.reinitialiserMdp(eq("user-2"), eq("admin-1"), anyString()))
+        .thenReturn(
+            Optional.of(
+                new ResultatReset("user@exemple.fr", "https://strapontin.fr/reset", false)));
+
+    final ResponseEntity<Map<String, Object>> reponse =
+        controller.reinitialiserMdp(
+            "user-2", new RequeteReauthentification("mdp", null), authPour("admin-1"));
+
+    assertEquals("https://strapontin.fr/reset", reponse.getBody().get("lienReset"));
   }
 
   @Test
@@ -90,7 +112,8 @@ class AdminControllerReinitialiserMdpTest {
     when(configService.lireConfig("PUBLIC_BASE_URL")).thenReturn(Optional.empty());
 
     final ResponseEntity<Map<String, Object>> reponse =
-        controller.reinitialiserMdp("user-2", authPour("admin-1"));
+        controller.reinitialiserMdp(
+            "user-2", new RequeteReauthentification("mdp", null), authPour("admin-1"));
 
     assertEquals(503, reponse.getStatusCode().value());
     verifyNoInteractions(adminService);

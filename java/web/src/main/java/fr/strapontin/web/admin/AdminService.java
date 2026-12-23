@@ -5,11 +5,13 @@
 package fr.strapontin.web.admin;
 
 import fr.strapontin.core.GenerateurSecrets;
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.email.EmailServiceAdmin;
 import fr.strapontin.web.email.EmailServiceSecurite;
 import fr.strapontin.web.securite.VerificationRepository;
+import fr.strapontin.web.utilisateur.UtilisateurRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
@@ -150,11 +152,11 @@ public class AdminService {
         expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    emailService.envoyerInvitation(email, lienReset);
+    final boolean emailEnvoye = emailService.envoyerInvitation(email, lienReset);
     logAdminService.logAdmin(
         "info", SOURCE_ADMIN, "compte créé", Map.of(CLE_EMAIL, email, CLE_PAR_ADMIN, adminId));
 
-    return Optional.of(new ResultatCreation(email, usernameTemp, lienReset));
+    return Optional.of(new ResultatCreation(email, usernameTemp, lienReset, emailEnvoye));
   }
 
   /**
@@ -180,15 +182,26 @@ public class AdminService {
     Objects.requireNonNull(userId);
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
-            "SELECT email FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
-    jdbc.update("DELETE FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
+            "SELECT email, username FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
+    final int supprimes =
+        jdbc.update(
+            UtilisateurRepository.SUPPRIMER_SAUF_DERNIER_ADMIN, Map.of(CLE_USER_ID, userId));
+    if (supprimes == 0 && !cible.isEmpty()) {
+      // Un admin en cours de révocation n'emporte pas le dernier permanent.
+      throw new ErreurMetier("Impossible de supprimer le seul compte administrateur.", 409);
+    }
+    if (!cible.isEmpty()) {
+      // Les sessions ne référencent pas le compte par clé étrangère.
+      supprimerSessions(cible.get(0).get(CLE_USERNAME));
+    }
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,
         "compte supprimé",
         Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
     if (!cible.isEmpty()) {
-      emailServiceAdmin.envoyerSuppressionCompte((String) cible.get(0).get(CLE_EMAIL));
+      final String adresse = (String) cible.get(0).get(CLE_EMAIL);
+      ApresCommit.executer(() -> emailServiceAdmin.envoyerSuppressionCompte(adresse));
     }
   }
 
@@ -222,14 +235,14 @@ public class AdminService {
         UUID.randomUUID().toString(), prefixeReset, GenerateurSecrets.sha256Hex(token), expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    emailService.envoyerResetMotDePasse(email, lienReset);
+    final boolean emailEnvoye = emailService.envoyerResetMotDePasse(email, lienReset);
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,
         "mot de passe réinitialisé",
         Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
 
-    return Optional.of(new ResultatReset(email, lienReset));
+    return Optional.of(new ResultatReset(email, lienReset, emailEnvoye));
   }
 
   /**
@@ -254,7 +267,8 @@ public class AdminService {
         "UPDATE users SET two_factor_secret = NULL, two_factor_enabled = false,"
             + " totp_failure_count = 0 WHERE id = :id",
         Map.of("id", userId));
-    emailService.envoyer2faReinitialisee((String) cible.get(0).get(CLE_EMAIL));
+    final String adresse = (String) cible.get(0).get(CLE_EMAIL);
+    ApresCommit.executer(() -> emailService.envoyer2faReinitialisee(adresse));
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,
@@ -319,7 +333,8 @@ public class AdminService {
 
     jdbc.update("UPDATE users SET verrouille = true WHERE id = :id", Map.of("id", userId));
     final int supprimees = supprimerSessions(cible.get(0).get(CLE_USERNAME));
-    emailServiceSecurite.envoyerCompteVerrouille((String) cible.get(0).get(CLE_EMAIL));
+    final String adresse = (String) cible.get(0).get(CLE_EMAIL);
+    ApresCommit.executer(() -> emailServiceSecurite.envoyerCompteVerrouille(adresse));
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,

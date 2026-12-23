@@ -78,7 +78,8 @@ class SalleControllerTest {
     assertEquals(HttpStatus.CREATED, rep.getStatusCode());
     assertEquals(true, rep.getBody().get("succes"));
     verify(salleService)
-        .ajouter(new SalleService.DonneesAjoutSalle("user-1", "Olympia", "tm-123", null, null));
+        .ajouter(
+            new SalleService.DonneesAjoutSalle("user-1", "Olympia", "tm-123", null, null, null));
   }
 
   @Test
@@ -100,18 +101,21 @@ class SalleControllerTest {
 
   @Test
   void ajouterSalle_identifiantsExternesBlancs_convertisEnNull() {
-    controller.ajouterSalle(new RequeteAjouter("Olympia", "  ", "", "  "), auth);
+    controller.ajouterSalle(new RequeteAjouter("Olympia", "  ", "", "  ", null), auth);
 
     verify(salleService)
-        .ajouter(new SalleService.DonneesAjoutSalle("user-1", "Olympia", null, null, null));
+        .ajouter(new SalleService.DonneesAjoutSalle("user-1", "Olympia", null, null, null, null));
   }
 
   @Test
   void ajouterSalle_identifiantsExternesPresents_sontStrippes() {
-    controller.ajouterSalle(new RequeteAjouter("Olympia", " tm-123 ", " osm-1 ", "Q42"), auth);
+    controller.ajouterSalle(
+        new RequeteAjouter("Olympia", " tm-123 ", " osm-1 ", "Q42", null), auth);
 
     verify(salleService)
-        .ajouter(new SalleService.DonneesAjoutSalle("user-1", "Olympia", "tm-123", "osm-1", "Q42"));
+        .ajouter(
+            new SalleService.DonneesAjoutSalle(
+                "user-1", "Olympia", "tm-123", "osm-1", "Q42", null));
   }
 
   @Test

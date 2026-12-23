@@ -1,3 +1,4 @@
+import { PREUVE_ADMIN } from "./helpers/admin.js";
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import crypto from "node:crypto";
 import { FICHIER_AUTH_ADMIN } from "./global-setup";
@@ -127,6 +128,7 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
         if (u) {
           await adminCtx.request.post(
             `/api/admin/utilisateurs/${u.id}/reset-totp`,
+            { data: PREUVE_ADMIN },
           );
         }
       } catch {
@@ -215,6 +217,7 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       expect(u).toBeDefined();
       const resetRep = await adminCtx.request.post(
         `/api/admin/utilisateurs/${u!.id}/reset-totp`,
+        { data: PREUVE_ADMIN },
       );
       expect(resetRep.status()).toBe(200);
       await adminCtx.close();
@@ -239,6 +242,7 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
         if (u) {
           await adminCtx.request.post(
             `/api/admin/utilisateurs/${u.id}/reset-totp`,
+            { data: PREUVE_ADMIN },
           );
         }
       } catch {

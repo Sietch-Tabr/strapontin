@@ -21,6 +21,7 @@ import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,46 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
         .envoyerRelanceInvitation(eq("relance@test.fr"), contains("/reset-password?token="), any());
     verify(emailCompteService, never())
         .envoyerRelanceInvitation(eq("expire@test.fr"), anyString(), any());
+  }
+
+  @Test
+  void executerGererComptesInactifs_envoiEchoue_neProgrammePasLaPurge() {
+    creerCompte("inactif", ilYA(210), false);
+
+    service.executerGererComptesInactifs();
+
+    assertEquals(
+        List.of(),
+        jdbc.queryForList(
+            "SELECT id FROM users WHERE purge_le IS NOT NULL", Map.of(), String.class));
+  }
+
+  @Test
+  void executerGererInvitesExpires_envoiEchoue_relanceRetenteeEtCompteConserve() {
+    creerInvite("relance", ilYA(20), null);
+
+    service.executerGererInvitesExpires();
+
+    assertEquals(
+        List.of("relance"),
+        jdbc.queryForList(
+            "SELECT id FROM users WHERE relance_invitation_envoyee_le IS NULL",
+            Map.of(),
+            String.class));
+  }
+
+  @Test
+  void executerGererComptesInactifs_envoiEchoue_signaleUneErreurAuJournal() {
+    creerCompte("inactif", ilYA(210), false);
+
+    service.executerGererComptesInactifs();
+
+    assertEquals(
+        1,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM logs_admin WHERE niveau = 'error' AND source = 'purge-comptes'",
+            Map.of(),
+            Integer.class));
   }
 
   private void creerInvite(final String id, final Timestamp creeLe, final Timestamp relanceLe) {
@@ -217,5 +258,84 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
             "SELECT artiste_norm FROM evenements WHERE suppression_suggeree_le IS NOT NULL",
             Map.of(),
             String.class));
+  }
+
+  @Test
+  void executerGererComptesInactifs_administrateur_nEstNiRelanceNiSupprime() {
+    creerCompte("admin-inactif", ilYA(210), false);
+    creerCompte("admin-marque", ilYA(210), false);
+    jdbc.update("UPDATE users SET role = 'admin'", Map.of());
+    jdbc.update(
+        "UPDATE users SET purge_le = now() - interval '1 day' WHERE id = 'admin-marque'", Map.of());
+
+    service.executerGererComptesInactifs();
+
+    assertEquals(
+        List.of("admin-inactif", "admin-marque"),
+        jdbc.queryForList("SELECT id FROM users ORDER BY id", Map.of(), String.class));
+    verify(emailCompteService, never()).envoyerRelanceInactivite(anyString(), anyInt());
+  }
+
+  private void creerEvenement(
+      final String nom, final LocalDate date, final int absences, final boolean rattache) {
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm) VALUES ('purge', 'Purge', 'purge')"
+            + " ON CONFLICT DO NOTHING",
+        Map.of());
+    jdbc.update(
+        "INSERT INTO evenements (artiste_norm, date, absences_consecutives, salle_id, updated_at, salle_norm)"
+            + " VALUES (:nom, :date, :absences,"
+            + " CASE WHEN :rattache THEN (SELECT id FROM salles WHERE salle_cle = 'purge') END,"
+            + " now() - interval '400 days', 'purge')",
+        new MapSqlParameterSource()
+            .addValue("nom", nom)
+            .addValue("date", date)
+            .addValue("absences", absences)
+            .addValue("rattache", rattache));
+  }
+
+  private List<String> evenements(final String condition) {
+    return jdbc.queryForList(
+        "SELECT artiste_norm FROM evenements WHERE " + condition + " ORDER BY 1",
+        Map.of(),
+        String.class);
+  }
+
+  @Test
+  void executerPurgerConcerts_seulsLesPassesDepuisPlusDeSeptJoursSontSupprimes() {
+    creerEvenement("vieux", LocalDate.now().minusDays(9), 0, true);
+    creerEvenement("recent", LocalDate.now().minusDays(5), 0, true);
+    creerEvenement("futur", LocalDate.now().plusDays(30), 0, true);
+
+    service.executerPurgerConcerts();
+
+    assertEquals(List.of("futur", "recent"), evenements("true"));
+  }
+
+  @Test
+  void executerPurgerConcertsNonConfirmes_signaleSansSupprimerEtEpargneLesMaintenus() {
+    final LocalDate futur = LocalDate.now().plusDays(30);
+    creerEvenement("absent", futur, 1000, true);
+    creerEvenement("maintenu", futur, 1000, true);
+    creerEvenement("vu", futur, 0, true);
+    jdbc.update(
+        "UPDATE evenements SET maintenu_le = now() WHERE artiste_norm = 'maintenu'", Map.of());
+
+    service.executerPurgerConcertsNonConfirmes();
+
+    assertEquals(List.of("absent"), evenements("suppression_suggeree_le IS NOT NULL"));
+    assertEquals(3, evenements("true").size());
+  }
+
+  @Test
+  void executerPurgerConcertsHorsPortee_seulsLesEvenementsSansSalleNiArtisteSontSignales() {
+    final LocalDate futur = LocalDate.now().plusDays(30);
+    creerEvenement("orphelin", futur, 0, false);
+    creerEvenement("rattache", futur, 0, true);
+
+    service.executerPurgerConcertsHorsPortee();
+
+    assertEquals(List.of("orphelin"), evenements("suppression_suggeree_le IS NOT NULL"));
+    assertEquals(2, evenements("true").size());
   }
 }

@@ -127,6 +127,7 @@
 </template>
 
 <script setup>
+import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 import { appelApi, lireJson } from "../../utils/api.js";
 import { grouperJobsParTheme, THEME_A_CLASSER } from "../../utils/jobsAdmin.js";
 defineOptions({ name: "AdminJobs" });
@@ -235,7 +236,10 @@ async function relancerFetches() {
   } catch (e) {
     if (e.name === "AbortError") return;
     relancerEnCours.value = false;
-    afficherToast("Impossible de relancer la récupération. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible de relancer la récupération. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
@@ -257,7 +261,11 @@ async function relancerJob(typeJob) {
       );
     }
   } catch (e) {
-    if (e.name !== "AbortError") afficherToast("Impossible de relancer la tâche. Vérifiez votre connexion et réessayez.", "erreur");
+    if (e.name !== "AbortError")
+      afficherToast(
+        "Impossible de relancer la tâche. Vérifiez votre connexion et réessayez.",
+        "erreur",
+      );
   } finally {
     relanceJobEnCours[typeJob] = false;
   }
@@ -281,6 +289,7 @@ function demarrerPolling() {
     } catch (e) {
       if (e.name === "AbortError") return;
       arreterPolling();
+      relancerEnCours.value = false;
     }
   }, 3000);
 }
@@ -293,6 +302,7 @@ function arreterPolling() {
 }
 
 onMounted(charger);
+useRafraichirAuRetour(charger);
 onUnmounted(() => {
   arreterPolling();
   controleur.abort();

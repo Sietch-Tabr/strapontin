@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.admin;
 
+import fr.strapontin.core.FusionEvenementsSql;
 import java.sql.Types;
 import java.util.List;
 import java.util.Map;
@@ -144,17 +145,12 @@ class RepartitionSalleRepository {
             + doublons
             + ") d WHERE o.evenement_id = d.source_id",
         params);
-    jdbc.update(
-        "DELETE FROM user_matches um USING ("
-            + doublons
-            + ") d, user_matches um2 WHERE um.concert_id = d.source_id"
-            + " AND um2.concert_id = d.cible_id AND um2.user_id = um.user_id",
-        params);
-    jdbc.update(
-        "UPDATE user_matches um SET concert_id = d.cible_id FROM ("
-            + doublons
-            + ") d WHERE um.concert_id = d.source_id",
-        params);
+    // Avant la suppression des événements vidés, dont le CASCADE perdrait les matches.
+    FusionEvenementsSql.reporterCorrespondances(
+        jdbc,
+        "e1.id IN (:ids) AND e2.salle_id = CAST(:cible AS uuid) AND e2.artiste_norm ="
+            + " e1.artiste_norm AND e2.date = e1.date AND e2.heure IS NOT DISTINCT FROM e1.heure",
+        Map.of(CLE_IDS, evenements, CLE_CIBLE, cibleId.toString()));
     return jdbc.update(
         "DELETE FROM evenements e WHERE e.id IN (:ids)"
             + " AND NOT EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = e.id)",

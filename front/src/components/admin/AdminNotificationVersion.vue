@@ -100,7 +100,10 @@ async function confirmer() {
       );
     }
   } catch {
-    afficherToast("Impossible d'envoyer la notification de version. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible d'envoyer la notification de version. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   } finally {
     enCours.value = false;
   }

@@ -39,9 +39,9 @@
                 l'accueil.
               </li>
               <li>
-                Le badge <strong>Date à confirmer</strong> signale un pass valable
-                plusieurs jours : l'artiste joue l'un des jours et la date
-                affichée est celle du premier.
+                Le badge <strong>Date à confirmer</strong> signale un pass
+                valable plusieurs jours : l'artiste joue l'un des jours et la
+                date affichée est celle du premier.
               </li>
               <li>
                 <strong>Masquer</strong> retire de l'accueil un concert, ou tous
@@ -400,15 +400,17 @@ async function envoyerSignalement() {
     }
     if (!rep.ok) {
       const data = await lireJson(rep);
-      erreurSignalement.value = data.erreur || "Impossible d'envoyer votre signalement.";
+      erreurSignalement.value =
+        data.erreur || "Impossible d'envoyer votre signalement.";
       return;
     }
     succesSignalement.value = true;
     messageSignalement.value = "";
-    afficherToast("Votre signalement a été transmis.", "succes");
-    // Fermer aussitôt empêcherait Vue de peindre l'alerte de succès : le délai la laisse
-    // visible un instant.
-    setTimeout(() => dialogRef.value?.close(), 1500);
+    // L'alerte du dialogue reste lisible un instant ; le message ne prend le relais qu'après.
+    setTimeout(() => {
+      dialogRef.value?.close();
+      afficherToast("Votre signalement a été transmis.", "succes");
+    }, 1500);
   } catch {
     erreurSignalement.value = "Impossible de se connecter au serveur.";
   } finally {

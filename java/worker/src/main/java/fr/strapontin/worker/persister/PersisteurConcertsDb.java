@@ -217,11 +217,9 @@ public class PersisteurConcertsDb {
   }
 
   /**
-   * Met à jour les champs dénormalisés d'un événement déjà résolu (jamais
-   * {@code artiste_norm}/{@code heure}, identité stable) — priorité à la
-   * valeur entrante, {@code statut} ne recule jamais depuis un état terminal.
-   * {@code salle_norm} resynchronisé via {@link #meilleurSalleBrut}, appelé
-   * après {@link #upsertObservation}.
+   * Met à jour un événement résolu (identité stable), valeur entrante d'abord.
+   * {@code statut} ne recule pas d'un état terminal ; l'annulation cède à une
+   * vente par une autre source vue depuis moins de 8 jours.
    */
   private void mettreAJourChampsEvenement(final UUID evenementId, final ValeurConcert concert) {
     final String salleBrutReference = meilleurSalleBrut(evenementId);
@@ -239,7 +237,10 @@ public class PersisteurConcertsDb {
             genre          = COALESCE(:genre, genre),
             sous_genre     = COALESCE(:sousGenre, sous_genre),
             statut         = CASE
-                               WHEN statut IN ('cancelled', 'rescheduled', 'postponed') THEN statut
+                               WHEN statut = 'cancelled' AND vente.ailleurs THEN 'onsale'
+                               WHEN :statut = 'cancelled' AND NOT vente.ailleurs THEN 'cancelled'
+                               WHEN :statut = 'cancelled'
+                                 OR statut IN ('cancelled', 'rescheduled', 'postponed') THEN statut
                                ELSE COALESCE(:statut, statut) END,
             presale_debut  = COALESCE(CAST(:presaleDebut AS timestamptz), presale_debut),
             presale_nom    = COALESCE(:presaleNom, presale_nom),
@@ -250,6 +251,17 @@ public class PersisteurConcertsDb {
             absence_detectee_le   = NULL,
             suppression_suggeree_le = NULL,
             updated_at     = now()
+        FROM (SELECT EXISTS (
+                SELECT 1 FROM observations v
+                WHERE v.evenement_id = CAST(:id AS uuid)
+                  AND COALESCE(v.statut, 'onsale') IN ('onsale', 'presale')
+                  -- Ticketmaster ne repasse qu'une fois par semaine sur une salle.
+                  AND v.updated_at > now() - interval '8 days'
+                  AND EXISTS (SELECT 1 FROM observations a
+                              WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled')
+                  AND NOT EXISTS (SELECT 1 FROM observations a
+                                  WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled'
+                                    AND a.source = v.source)) AS ailleurs) vente
         WHERE id = CAST(:id AS uuid)
         """,
         paramsCreation(concert)

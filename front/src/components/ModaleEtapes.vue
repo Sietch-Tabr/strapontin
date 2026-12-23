@@ -25,7 +25,7 @@
       <svg class="etapes-icone" width="32" height="32" aria-hidden="true">
         <use :href="'/icons/lucide-sprite.svg#' + etapeCourante.icone" />
       </svg>
-      <p>{{ etapeCourante.texte }}</p>
+      <p aria-live="polite">{{ etapeCourante.texte }}</p>
       <slot v-if="etapeCourante.cle" :name="etapeCourante.cle" />
     </div>
 

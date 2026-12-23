@@ -5,8 +5,10 @@
 package fr.strapontin.web.securite;
 
 import fr.strapontin.core.EmpreinteJournal;
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
+import fr.strapontin.web.email.EmailService;
 import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -102,11 +104,16 @@ public class PasswordResetController {
    * Retourne toujours 200 pour éviter l'énumération de comptes ; au-delà de 3
    * demandes par heure pour une même adresse, la demande est ignorée.
    * @param req le corps contenant l'adresse email
-   * @return 200 dans tous les cas
+   * @return 200, adresse connue ou non
+   * @throws ErreurMetier 503, pour toute adresse, si le quota d'envoi est épuisé
    */
   @PostMapping("/api/auth/forgot-password")
   public ResponseEntity<Map<String, Object>> motDePasseOublie(
       @Valid @RequestBody final ForgotPasswordRequest req) {
+    // Même réponse pour toute adresse : elle ne révèle aucun compte.
+    if (authService.envoiImpossible()) {
+      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    }
     if (req.email() != null && !req.email().isBlank()) {
       resoudreBaseUrl()
           .ifPresentOrElse(

@@ -1,5 +1,6 @@
 <template>
   <AuthLayout>
+    <h1 class="lecteur-ecran">Configuration initiale</h1>
     <div class="auth-logo">
       <img src="/images/logo.webp" alt="Strapontin" />
     </div>

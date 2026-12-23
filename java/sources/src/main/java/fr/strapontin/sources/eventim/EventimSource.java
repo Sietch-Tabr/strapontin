@@ -57,6 +57,7 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   // une requête par fenêtre de dates, reprise au dernier jour reçu.
   /* package-private : partagé avec EventimLieuxFetcher (même package). */
   static final int TOP_MAX = 50;
+  private static final String FACETTE_LIEUX = "venues";
   private static final String PREFIXE_IDENTIFIANT = "eventim:";
 
   /**
@@ -316,7 +317,27 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
         entier(data, CLE_TOTAL_RESULTS),
         entier(data, CLE_TOTAL_PAGES),
         produits.size(),
-        true);
+        true,
+        nomsDesLieux(data));
+  }
+
+  // La facette « venues » liste tous les lieux, sans le plafond de la page.
+  private static List<String> nomsDesLieux(final Map<String, Object> data) {
+    final List<Map<String, Object>> facettes = JsonExterne.listeOuNull(data.get("facets"));
+    if (facettes == null) {
+      return List.of();
+    }
+    final List<String> noms = new ArrayList<>();
+    for (final Map<String, Object> facette : facettes) {
+      if (FACETTE_LIEUX.equals(facette.get("name"))) {
+        final List<Map<String, Object>> valeurs =
+            JsonExterne.listeOuNull(facette.get("facetItems"));
+        if (valeurs != null) {
+          valeurs.forEach(valeur -> noms.add(String.valueOf(valeur.get("value"))));
+        }
+      }
+    }
+    return noms;
   }
 
   /**

@@ -75,9 +75,10 @@ test.describe("Scénario: mise à jour depuis l'administration", () => {
 
       await page.reload({ waitUntil: "domcontentloaded" });
 
-      await expect(page.getByText("Serveur injoignable")).toBeVisible({
-        timeout: 10000,
-      });
+      // Avec une copie hors ligne, le bandeau annonce les données gardées à la place.
+      await expect(
+        page.getByText(/Serveur injoignable|Connexion absente ou trop lente/),
+      ).toBeVisible({ timeout: 10000 });
     });
 
     test("miseAJour_api_exposeLesVersionsEtLEtat", async ({ request }) => {
@@ -97,9 +98,7 @@ test.describe("Scénario: mise à jour depuis l'administration", () => {
         data: { version: "9.9.9", motDePasse: "x", codeTotp: "123456" },
       });
       expect(rep.status()).toBe(422);
-      expect((await rep.json()).erreur).toContain(
-        "double authentification",
-      );
+      expect((await rep.json()).erreur).toContain("double authentification");
     });
 
     test("miseAJour_corpsIncomplet_refuseEn400", async ({ request }) => {
@@ -112,6 +111,10 @@ test.describe("Scénario: mise à jour depuis l'administration", () => {
   // une session administrateur.
   test.describe("API interne de mise à jour du dev", () => {
     test.use({ storageState: FICHIER_AUTH_ADMIN });
+    // Les endpoints internes bloquent après 10 secrets faux : un seul navigateur les sollicite.
+    test.beforeEach(({}, testInfo) => {
+      test.skip(testInfo.project.name !== "chromium", "réponses HTTP seules");
+    });
 
     test("miseAJour_apiInterne_refuseSansJeton", async ({ request }) => {
       const etat = await request.get("/api/interne/mise-a-jour-etat");

@@ -62,12 +62,16 @@ public class WorkerFetchCommun {
           + " suppression_suggeree_le = CASE"
           + "   WHEN updated_at >= CAST(:debut AS timestamptz) THEN NULL"
           + "   ELSE suppression_suggeree_le END"
-          + " WHERE %s::text IN (:ids) AND date >= CURRENT_DATE";
+          + " WHERE %s IN (:ids) AND date >= CURRENT_DATE";
 
   // Valeur qu'aucune clé de classement ne peut prendre (elle contient « | »).
   private static final String CLASSEMENT_AUCUN = "-";
 
-  private static final String SQL_ABSENCES_ARTISTE = SQL_ABSENCES_BASE.formatted("artiste_id");
+  // Le fetch par artiste ne lit aucun site de salle : pas d'absence à y constater.
+  private static final String SQL_ABSENCES_ARTISTE =
+      SQL_ABSENCES_BASE.formatted("artiste_id")
+          + " AND EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = evenements.id"
+          + " AND o.source <> 'site_salle')";
 
   /**
    * Par salle, une absence n'est comptée que si l'événement est observé par une
@@ -212,7 +216,13 @@ public class WorkerFetchCommun {
     }
     jdbc.update(
         SQL_ABSENCES_ARTISTE,
-        Map.of("debut", debutCycle, "seuil", SEUIL_ABSENCES_CONSECUTIVES, "ids", ids));
+        Map.of(
+            "debut",
+            debutCycle,
+            "seuil",
+            SEUIL_ABSENCES_CONSECUTIVES,
+            "ids",
+            IdentifiantsSql.enUuid(ids)));
   }
 
   /**
@@ -251,7 +261,7 @@ public class WorkerFetchCommun {
         new MapSqlParameterSource()
             .addValue("debut", debutCycle)
             .addValue("seuil", SEUIL_ABSENCES_CONSECUTIVES)
-            .addValue("ids", ids)
+            .addValue("ids", IdentifiantsSql.enUuid(ids))
             .addValue("horizonTicketmaster", horizons.get("ticketmaster"), Types.DATE)
             .addValue("horizonEventim", horizons.get("eventim"), Types.DATE)
             .addValue("horizonSite", horizons.get("site_salle"), Types.DATE)

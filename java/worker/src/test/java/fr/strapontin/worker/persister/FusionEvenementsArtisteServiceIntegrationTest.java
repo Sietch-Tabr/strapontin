@@ -12,9 +12,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -742,7 +744,11 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
   void
       fusionnerMemeCreneauDeuxSources_serieDontLaFicheTicketmasterEstPerimee_fusionneChaqueSeance() {
     final UUID tardieu = creerSalle("Salle Jean Tardieu");
-    final String[] dates = {"2027-03-17", "2027-03-18", "2027-03-19", "2027-03-20", "2027-03-21"};
+    // Relatives : la fusion ne voit que les séances à venir.
+    final String[] dates =
+        IntStream.range(30, 35)
+            .mapToObj(jours -> LocalDate.now().plusDays(jours).toString())
+            .toArray(String[]::new);
     for (final String date : dates) {
       final UUID tm = evenementSource(tardieu, "jacques gamblin", "ticketmaster", date);
       jdbc.update(
@@ -1429,71 +1435,70 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
         Map.of("statut", statut, "date", date, "id", id.toString()));
   }
 
-  // Izia : Ticketmaster déplace la date d'un an, Eventim publie encore la date d'origine.
   @Test
-  void marquerFichesDOrigineDesReports_dateReporteeParTmEtOrigineChezEventim_marqueIndisponible() {
-    final UUID reportee =
-        ficheAvecObservations(
-            salle, "izia", "20:30", new String[] {"ticketmaster", "https://tm/idmanif/9", "1"});
-    statut(reportee, "rescheduled", LocalDate.now().plusMonths(12).toString());
-    final UUID origine =
-        ficheAvecObservations(
-            salle,
-            "izia",
-            "20:30",
-            new String[] {"eventim", "https://www.eventim.fr/event/izia-22000007", "1"});
+  void fusionnerFichesPerimees_erreurEnCoursDeFusion_neLaisseAucuneModification() {
+    final UUID perimee = creerFiche(creerSalle("Palais Vittel"), DATE_FUTURE, "20:00", 10, URL_TM);
+    creerFiche(salle, DATE_FUTURE, "20:00", 0, URL_TM);
+    interdireSuppression("evenements");
 
-    assertEquals(1, fusionProduitsEventim.marquerFichesDOrigineDesReports());
-    assertEquals(
-        "cancelled",
-        jdbc.queryForObject(
-            "SELECT statut::text FROM evenements WHERE id = CAST(:id AS uuid)",
-            Map.of("id", origine.toString()),
-            String.class));
-    assertEquals(
-        "rescheduled",
-        jdbc.queryForObject(
-            "SELECT statut::text FROM evenements WHERE id = CAST(:id AS uuid)",
-            Map.of("id", reportee.toString()),
-            String.class));
+    try {
+      assertThrows(
+          DataAccessException.class, () -> fusionEvenementsArtiste.fusionnerFichesPerimees());
+
+      assertEquals(
+          1,
+          jdbc.queryForObject(
+              "SELECT count(*) FROM observations WHERE evenement_id = CAST(:id AS uuid)",
+              Map.of("id", perimee.toString()),
+              Integer.class));
+    } finally {
+      jdbc.getJdbcOperations().execute("DROP TRIGGER refus ON evenements");
+    }
   }
 
-  @Test
-  void marquerFichesDOrigineDesReports_deuxFichesEventimPossibles_neMarqueRien() {
-    final UUID reportee =
-        ficheAvecObservations(
-            salle, "izia", "20:30", new String[] {"ticketmaster", "https://tm/idmanif/9", "1"});
-    statut(reportee, "rescheduled", LocalDate.now().plusMonths(12).toString());
-    ficheAvecObservations(
-        salle,
-        "izia",
-        "20:30",
-        new String[] {"eventim", "https://www.eventim.fr/event/izia-22000007", "1"});
-    final UUID autreDate =
-        ficheAvecObservations(
-            salle,
-            "izia",
-            "20:45",
-            new String[] {"eventim", "https://www.eventim.fr/event/izia-22000008", "1"});
+  private void interdireSuppression(final String table) {
+    jdbc.getJdbcOperations()
+        .execute(
+            "CREATE OR REPLACE FUNCTION refuser_suppression() RETURNS trigger LANGUAGE plpgsql"
+                + " AS $$ BEGIN RAISE EXCEPTION 'suppression refusée'; END $$");
+    jdbc.getJdbcOperations()
+        .execute(
+            "CREATE TRIGGER refus BEFORE DELETE ON "
+                + table
+                + " FOR EACH ROW EXECUTE FUNCTION refuser_suppression()");
+  }
+
+  private void maintenir(final UUID id) {
     jdbc.update(
-        "UPDATE evenements SET date = date + 7 WHERE id = CAST(:id AS uuid)",
-        Map.of("id", autreDate.toString()));
-
-    assertEquals(0, fusionProduitsEventim.marquerFichesDOrigineDesReports());
+        "UPDATE evenements SET maintenu_le = now() WHERE id = CAST(:id AS uuid)",
+        Map.of("id", id.toString()));
   }
 
   @Test
-  void marquerFichesDOrigineDesReports_heureEloignee_neMarquePas() {
-    final UUID reportee =
-        ficheAvecObservations(
-            salle, "izia", "20:30", new String[] {"ticketmaster", "https://tm/idmanif/9", "1"});
-    statut(reportee, "rescheduled", LocalDate.now().plusMonths(12).toString());
-    ficheAvecObservations(
-        salle,
-        "izia",
-        "15:00",
-        new String[] {"eventim", "https://www.eventim.fr/event/izia-22000009", "1"});
+  void fusionnerSeancesHeureChangee_ficheMaintenue_neFusionnePas() {
+    final UUID maintenue = creerFiche(salle, DATE_FUTURE, "20:00", 64, URL_TM);
+    maintenir(maintenue);
+    creerFiche(salle, DATE_FUTURE, "20:30", 0, URL_TM + "?b");
 
-    assertEquals(0, fusionProduitsEventim.marquerFichesDOrigineDesReports());
+    assertEquals(0, fusionEvenementsArtiste.fusionnerSeancesHeureChangee());
+    assertTrue(existe(maintenue));
+  }
+
+  @Test
+  void fusionnerConcertsDeplaces_ficheMaintenue_neFusionnePas() {
+    final UUID maintenue = creerEvenementDansSalle(salle, "indochine", 64, "https://tm/event/1");
+    maintenir(maintenue);
+    creerEvenementDansSalle(creerSalle("Autre Salle"), "indochine", 0, "https://tm/event/2");
+
+    assertEquals(0, fusionEvenementsArtiste.fusionnerConcertsDeplaces());
+    assertTrue(existe(maintenue));
+  }
+
+  @Test
+  void fusionner_nomsVoisinsMaisDeuxArtistesRattaches_conserveLesDeuxEvenements() {
+    creerEvenement("elias j tv band", creerArtiste("Elias J TV Band"));
+    creerEvenement("elias jtv band", creerArtiste("Elias JTV Band"));
+
+    assertEquals(0, fusionEvenementsArtiste.fusionner());
   }
 }

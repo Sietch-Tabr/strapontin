@@ -229,8 +229,11 @@ class ClientSparqlWikidataTest {
   }
 
   @Test
-  void motifCommune_motifSparql_suitUnSeulNiveauDAncetre() {
-    assertTrue(ClientSparqlWikidata.MOTIF_COMMUNE.contains("?parent wdt:P131 ?communeAncetre"));
-    assertTrue(!ClientSparqlWikidata.MOTIF_COMMUNE.contains("wdt:P131/wdt:P131?"));
+  void extraireRetryAfterMs_delaiDemesure_estBorne() {
+    final org.springframework.http.HttpHeaders entetes = new org.springframework.http.HttpHeaders();
+    entetes.add("Retry-After", "86400");
+
+    org.junit.jupiter.api.Assertions.assertEquals(
+        java.util.Optional.of(120_000L), ClientSparqlWikidata.extraireRetryAfterMs(entetes));
   }
 }

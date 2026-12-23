@@ -43,6 +43,8 @@ public class RateLimitingLoginFilter extends OncePerRequestFilter {
 
   private final LimiteurDebit limiteurLogin =
       new LimiteurDebit(MAX_TENTATIVES_LOGIN, FENETRE_LOGIN, FENETRE_RESET.plusMinutes(5), 10_000);
+  private final LimiteurDebit limiteurInterne =
+      new LimiteurDebit(10, Duration.ofMinutes(15), Duration.ofMinutes(20), 10_000);
   private final LimiteurDebit limiteurReset =
       new LimiteurDebit(MAX_TENTATIVES_RESET, FENETRE_RESET, FENETRE_RESET.plusMinutes(5), 10_000);
 
@@ -68,6 +70,10 @@ public class RateLimitingLoginFilter extends OncePerRequestFilter {
       final HttpServletRequest request, final HttpServletResponse response, final FilterChain chain)
       throws ServletException, IOException {
     final String chemin = request.getServletPath();
+    if (chemin.startsWith("/api/interne/")) {
+      filtrerInterne(request, response, chain);
+      return;
+    }
     if (!HttpMethod.POST.matches(request.getMethod())
         || (!URLS_LOGIN.contains(chemin) && !URL_RESET_PASSWORD.equals(chemin))) {
       chain.doFilter(request, response);
@@ -82,17 +88,34 @@ public class RateLimitingLoginFilter extends OncePerRequestFilter {
     if (limiteur.autoriser(cleBucket)) {
       chain.doFilter(request, response);
     } else {
-      logAdminService.logAdmin(
-          "warn",
-          "auth",
-          "Rate limit connexion atteint : " + ip + " sur " + chemin,
-          Map.of("ip", ip));
-      response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
-      response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-      response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-      response
-          .getWriter()
-          .write("{\"erreur\":\"Trop de tentatives. Réessayez dans quelques minutes.\"}");
+      // Message sans adresse : une seule ligne par chemin et par jour.
+      logAdminService.logAdminSansRepetition(
+          "warn", "auth", "Rate limit connexion atteint sur " + chemin, Map.of("ip", ip));
+      refuser(response);
     }
+  }
+
+  // Seuls les secrets refusés comptent : les appels légitimes ne s'épuisent pas.
+  private void filtrerInterne(
+      final HttpServletRequest request, final HttpServletResponse response, final FilterChain chain)
+      throws ServletException, IOException {
+    final String cle = AdresseClient.cle(request.getRemoteAddr());
+    if (limiteurInterne.estEpuise(cle)) {
+      refuser(response);
+      return;
+    }
+    chain.doFilter(request, response);
+    if (response.getStatus() == HttpStatus.FORBIDDEN.value()) {
+      limiteurInterne.autoriser(cle);
+    }
+  }
+
+  private static void refuser(final HttpServletResponse response) throws IOException {
+    response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+    response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+    response
+        .getWriter()
+        .write("{\"erreur\":\"Trop de tentatives. Réessayez dans quelques minutes.\"}");
   }
 }

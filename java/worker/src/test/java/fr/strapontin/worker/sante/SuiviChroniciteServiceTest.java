@@ -109,4 +109,30 @@ class SuiviChroniciteServiceTest {
 
     assertEquals("échec partiel — chronique depuis 3 cycles consécutifs", message);
   }
+
+  @Test
+  void enregistrerCycle_appelsSimultanes_neperdAucunCompteur() throws Exception {
+    when(jdbc.queryForList(
+            anyString(),
+            org.mockito.ArgumentMatchers.<Map<String, ?>>any(),
+            org.mockito.ArgumentMatchers.eq(String.class)))
+        .thenAnswer(_ -> {
+          final String lue = valeurAppConfig.get();
+          Thread.sleep(50);
+          return lue == null ? List.<String>of() : List.of(lue);
+        });
+    final List<Thread> appels =
+        java.util.stream.IntStream.range(0, 4)
+            .mapToObj(
+                i -> Thread.ofVirtual().start(() -> service.enregistrerCycle("job" + i, true)))
+            .toList();
+    for (final Thread appel : appels) {
+      appel.join();
+    }
+
+    for (int i = 0; i < 4; i++) {
+      org.junit.jupiter.api.Assertions.assertTrue(
+          valeurAppConfig.get().contains("job" + i), valeurAppConfig.get());
+    }
+  }
 }

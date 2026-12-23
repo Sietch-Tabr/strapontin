@@ -32,6 +32,10 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
  */
 class NotificationPushDigestService {
 
+  // Charge refusée au-delà de 4 Ko : le surplus est seulement compté.
+  private static final int LIGNES_PUSH_MAX = 10;
+  private static final int TAILLE_CORPS = 4096;
+
   private static final String SEP = " · ";
   private static final Logger LOG = LoggerFactory.getLogger(NotificationPushDigestService.class);
   private static final int NB_CONCERTS_SINGULIER = 1;
@@ -183,17 +187,25 @@ class NotificationPushDigestService {
         new LinkedHashMap<>();
     jdbc.query(
         """
-        SELECT pd.user_id, pd.source, CAST(c.id AS text) AS concert_id,
-               COALESCE(a.nom, c.artiste) AS artiste, CAST(c.date AS text) AS date,
-               c.salle, c.ville, c.url, c.artiste_norm, %s AS statut,
+        SELECT um.user_id, um.source, CAST(c.id AS text) AS concert_id,
+               COALESCE(a.nom, c.artiste) || %2$s AS artiste, CAST(c.date AS text) AS date,
+               c.salle, c.ville, c.url, c.artiste_norm, %1$s AS statut,
                c.date_a_confirmer
-        FROM push_differes pd
-        JOIN concerts c ON c.id = pd.concert_id
+        FROM push_differes um
+        JOIN concerts c ON c.id = um.concert_id
         JOIN evenements ev ON ev.id = c.id
         LEFT JOIN artistes a ON a.id = c.artiste_id
-        ORDER BY pd.user_id, c.date
+        JOIN user_config uc ON uc.user_id = um.user_id
+        LEFT JOIN user_matches m ON m.user_id = um.user_id AND m.concert_id = um.concert_id
+        WHERE uc.frequence_notifications <> CAST('jamais' AS frequence_notif)
+          AND m.masque_le IS NULL
+          AND ev.date >= CURRENT_DATE
+          AND (um.source = 'ARTISTE' AND uc.notif_artistes_push
+               OR um.source = 'SALLE' AND uc.notif_salles_push)
+        ORDER BY um.user_id, c.date
         """
-            .formatted(StatutNotification.SQL_STATUT_ANNONCE),
+            .formatted(
+                StatutNotification.SQL_STATUT_ANNONCE, SuiviArtisteSql.AVEC_ARTISTES_DU_PLATEAU),
         Map.of(),
         rs -> {
           parUtilisateur
@@ -316,10 +328,11 @@ class NotificationPushDigestService {
    */
   private static String construireLignesPreventePush(
       final List<NotificationDigestService.ConcertNotif> concerts) {
-    final StringBuilder corps = new StringBuilder();
+    final StringBuilder corps = new StringBuilder(TAILLE_CORPS);
     String artistePrecedent = null;
-    for (final NotificationDigestService.ConcertNotif c : concerts) {
-      if (artistePrecedent != null && !artistePrecedent.equals(c.artiste())) {
+    for (final NotificationDigestService.ConcertNotif c :
+        concerts.subList(0, Math.min(concerts.size(), LIGNES_PUSH_MAX))) {
+      if (artistePrecedent != null && !artistePrecedent.equals(c.artisteNorm())) {
         corps.append('\n');
       }
       if (!corps.isEmpty()) {
@@ -332,7 +345,10 @@ class NotificationPushDigestService {
           .append(SEP)
           .append(CompositionMessage.lieu(c, ", "))
           .append(avecSeparateur(CompositionMessage.etiquette(c), SEP, ""));
-      artistePrecedent = c.artiste();
+      artistePrecedent = c.artisteNorm();
+    }
+    if (concerts.size() > LIGNES_PUSH_MAX) {
+      corps.append("\n\net ").append(concerts.size() - LIGNES_PUSH_MAX).append(" autres");
     }
     return corps.toString();
   }

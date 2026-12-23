@@ -52,9 +52,7 @@ describe("messages d'erreur", () => {
   });
 
   it("une erreur réseau demande de vérifier la connexion et de réessayer", () => {
-    expect(
-      lignesDe(/Vérifiez votre connexion(?! et réessayez)/),
-    ).toEqual([]);
+    expect(lignesDe(/Vérifiez votre connexion(?! et réessayez)/)).toEqual([]);
   });
 });
 
@@ -70,7 +68,8 @@ describe("signalement et double authentification", () => {
   it("le sigle TOTP n'apparaît pas dans un texte vu par l'utilisateur", () => {
     const horsAdmin = (f) =>
       !f.nom.startsWith("components/admin/") && f.nom !== "pages/AdminPage.vue";
-    const dansUnTexte = /"[^"]*\bTOTP\b[^"]*"|>[^<>]*\bTOTP\b|^\s+[^<>"=]*\bTOTP\b/;
+    const dansUnTexte =
+      /"[^"]*\bTOTP\b[^"]*"|>[^<>]*\bTOTP\b|^\s+[^<>"=]*\bTOTP\b/;
     const ecarts = lignesDe(dansUnTexte, horsAdmin).filter(
       (l) => !/^\S+ (\/\/|\*|\/\*)/.test(l) && !/@param|codeTotp/.test(l),
     );

@@ -1,5 +1,21 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Route } from "@playwright/test";
 import { FICHIER_AUTH_ADMIN, FICHIER_AUTH_USER } from "./global-setup.js";
+
+// Le document de l'application répond 200 même quand son API échoue : on surveille les appels.
+const erreursApi: string[] = [];
+
+test.beforeEach(({ page }) => {
+  erreursApi.length = 0;
+  page.on("response", (reponse) => {
+    if (reponse.url().includes("/api/") && reponse.status() >= 500)
+      erreursApi.push(`${reponse.status()} ${reponse.url()}`);
+  });
+});
+
+test.afterEach(async ({ page }) => {
+  await page.waitForLoadState("networkidle");
+  expect(erreursApi).toEqual([]);
+});
 
 test.describe("Scénario: navigation et chargement des pages", () => {
   test("accueil_charge_sans_erreur_500", async ({ page }) => {
@@ -406,17 +422,21 @@ test.describe("Scénario: accueil — marquage « vu » suspendu", () => {
     await expect(page.locator(".chips")).toBeVisible({ timeout: 10000 });
     await naviguerEnInterne(page, "/spectacles", isMobile);
 
-    let marquageIntercepte: () => void = () => {};
-    const marquage = new Promise<void>((resolve) => {
+    let marquageIntercepte: (route: Route) => void = () => {};
+    const marquage = new Promise<Route>((resolve) => {
       marquageIntercepte = resolve;
     });
-    // Un POST qui ne répond jamais, comme sur un réseau dégradé.
-    await page.route("**/api/accueil/marquer-vus", () => marquageIntercepte());
+    // Un POST qui ne répond pas avant la vérification, comme sur un réseau dégradé.
+    await page.route("**/api/accueil/marquer-vus", (route) =>
+      marquageIntercepte(route),
+    );
 
     await naviguerEnInterne(page, "/", isMobile);
     await expect(page.locator(".chips")).toBeVisible({ timeout: 10000 });
-    await marquage;
+    const enAttente = await marquage;
     await expect(page.locator(".etat-chargement")).toHaveCount(0);
+    // Sans réponse, le réseau ne serait jamais au repos pour le contrôle de fin de test.
+    await enAttente.fulfill({ status: 204 });
   });
 });
 

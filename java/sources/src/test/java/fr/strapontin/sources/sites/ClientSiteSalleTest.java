@@ -17,6 +17,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -158,5 +160,78 @@ class ClientSiteSalleTest {
     assertEquals(
         List.of(Duration.ofSeconds(10), Duration.ofSeconds(10)),
         pausesApresDeuxLectures("5", Duration.ofSeconds(10)));
+  }
+
+  @Test
+  void lire_redirectionSurLeMemeHote_estSuivie() {
+    final ClientSiteSalle client = client();
+    serveur
+        .expect(requestTo("https://exemple.fr/robots.txt"))
+        .andRespond(withStatus(HttpStatus.NOT_FOUND));
+    serveur
+        .expect(requestTo("https://exemple.fr/agenda"))
+        .andRespond(
+            withStatus(HttpStatus.MOVED_PERMANENTLY).location(java.net.URI.create("/agenda/")));
+    serveur
+        .expect(requestTo("https://exemple.fr/agenda/"))
+        .andRespond(withSuccess("ok", MediaType.TEXT_HTML));
+
+    assertEquals("ok", client.lire("https://exemple.fr/agenda"));
+    serveur.verify();
+  }
+
+  @Test
+  void lire_redirectionVersUnAutreSite_estRefusee() {
+    final ClientSiteSalle client = client();
+    serveur
+        .expect(requestTo("https://exemple.fr/robots.txt"))
+        .andRespond(withStatus(HttpStatus.NOT_FOUND));
+    serveur
+        .expect(requestTo("https://exemple.fr/agenda"))
+        .andRespond(
+            withStatus(HttpStatus.FOUND)
+                .location(java.net.URI.create("https://ailleurs.fr/agenda")));
+
+    assertThrows(IllegalStateException.class, () -> client.lire("https://exemple.fr/agenda"));
+    serveur.verify();
+  }
+
+  @Test
+  void lire_robotsTxtDeLaVeille_estRelu() {
+    final RestClient.Builder builder = RestClient.builder();
+    serveur = MockRestServiceServer.bindTo(builder).build();
+    final java.time.Instant[] instant = {java.time.Instant.parse("2026-12-22T14:00:00Z")};
+    final ClientSiteSalle client =
+        new ClientSiteSalle(builder.build(), Duration.ZERO, _ -> {}, () -> instant[0]);
+    serveur
+        .expect(requestTo("https://exemple.fr/robots.txt"))
+        .andRespond(withSuccess("", MediaType.TEXT_PLAIN));
+    serveur
+        .expect(requestTo("https://exemple.fr/a"))
+        .andRespond(withSuccess("A", MediaType.TEXT_HTML));
+    serveur
+        .expect(requestTo("https://exemple.fr/robots.txt"))
+        .andRespond(withSuccess("User-agent: *\nDisallow: /a\n", MediaType.TEXT_PLAIN));
+    client.lire("https://exemple.fr/a");
+
+    instant[0] = instant[0].plus(Duration.ofHours(24));
+
+    assertThrows(IllegalStateException.class, () -> client.lire("https://exemple.fr/a"));
+    serveur.verify();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"http://exemple.fr/agenda", "https://exemple.fr:8443/agenda"})
+  void lire_redirectionVersUnAutreSchemaOuPort_estRefusee(final String cible) {
+    final ClientSiteSalle client = client();
+    serveur
+        .expect(requestTo("https://exemple.fr/robots.txt"))
+        .andRespond(withStatus(HttpStatus.NOT_FOUND));
+    serveur
+        .expect(requestTo("https://exemple.fr/agenda"))
+        .andRespond(withStatus(HttpStatus.FOUND).location(java.net.URI.create(cible)));
+
+    assertThrows(IllegalStateException.class, () -> client.lire("https://exemple.fr/agenda"));
+    serveur.verify();
   }
 }

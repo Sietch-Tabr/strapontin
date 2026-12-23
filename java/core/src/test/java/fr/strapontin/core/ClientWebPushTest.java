@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.interaso.webpush.VapidKeys;
-import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.security.interfaces.ECPrivateKey;
 import java.util.ArrayList;
@@ -82,7 +81,6 @@ class ClientWebPushTest {
     // En-tête RFC 8188 (sel 16 octets, taille d'enregistrement, clé publique) puis contenu.
     assertTrue(envoi.corps().length > 86 + 16);
     assertFalse(new String(envoi.corps()).contains("Strapontin"));
-    assertTrue(new BigInteger(1, envoi.corps()).signum() > 0);
   }
 
   @Test

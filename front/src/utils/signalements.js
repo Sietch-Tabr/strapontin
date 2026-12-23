@@ -12,6 +12,7 @@ const LIBELLES_ENTITE = {
 // Signalements dont l'action attendue est la suppression du concert désigné.
 const TYPES_CONCERT_A_SUPPRIMER = new Set([
   "date_festival_ecartee",
+  "date_origine_report",
   "concert_double_salles_distinctes",
   "plateau_identique_jours_voisins",
 ]);

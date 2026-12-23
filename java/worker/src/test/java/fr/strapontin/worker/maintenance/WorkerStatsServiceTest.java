@@ -385,4 +385,20 @@ class WorkerStatsServiceTest {
         .update(
             contains("INSERT INTO fetch_jobs (type_job"), org.mockito.ArgumentMatchers.anyMap());
   }
+
+  @Test
+  void executerAvecStats_exceptionSansMessage_enregistreUnEchec() {
+    service.executerAvecStats(
+        org.slf4j.LoggerFactory.getLogger(getClass()),
+        "purger:salles",
+        () -> {
+          throw new IllegalStateException();
+        });
+
+    verify(jdbc, org.mockito.Mockito.atLeastOnce())
+        .update(
+            org.mockito.ArgumentMatchers.contains("fetch_jobs"),
+            org.mockito.ArgumentMatchers.<Map<String, Object>>argThat(
+                params -> "IllegalStateException".equals(params.get("erreur"))));
+  }
 }

@@ -46,7 +46,8 @@ class AdminModificationUtilisateurServiceTest {
 
   @Test
   void modifierUtilisateur_aucunChamp_leveErreurMetier() {
-    final RequeteModifierUtilisateur requete = new RequeteModifierUtilisateur(null, "", "");
+    final RequeteModifierUtilisateur requete =
+        new RequeteModifierUtilisateur(null, "", "", null, null);
     assertThrows(
         ErreurMetier.class, () -> service.modifierUtilisateur("user-1", requete, "admin-1"));
   }
@@ -54,7 +55,7 @@ class AdminModificationUtilisateurServiceTest {
   @Test
   void modifierUtilisateur_emailInvalide_leveErreurMetier() {
     final RequeteModifierUtilisateur requete =
-        new RequeteModifierUtilisateur(null, "pas-un-email", "");
+        new RequeteModifierUtilisateur(null, "pas-un-email", "", null, null);
     assertThrows(
         ErreurMetier.class, () -> service.modifierUtilisateur("user-1", requete, "admin-1"));
   }
@@ -62,7 +63,7 @@ class AdminModificationUtilisateurServiceTest {
   @Test
   void modifierUtilisateur_roleInvalide_leveErreurMetier() {
     final RequeteModifierUtilisateur requete =
-        new RequeteModifierUtilisateur(null, "", "superadmin");
+        new RequeteModifierUtilisateur(null, "", "superadmin", null, null);
     assertThrows(
         ErreurMetier.class, () -> service.modifierUtilisateur("user-1", requete, "admin-1"));
   }
@@ -71,7 +72,7 @@ class AdminModificationUtilisateurServiceTest {
   void modifierUtilisateur_emailDejaPris_leveErreurMetier() {
     when(jdbc.queryForList(anyString(), anyMap(), eq(Integer.class))).thenReturn(List.of(1));
     final RequeteModifierUtilisateur requete =
-        new RequeteModifierUtilisateur(null, "pris@exemple.fr", "");
+        new RequeteModifierUtilisateur(null, "pris@exemple.fr", "", null, null);
     assertThrows(
         ErreurMetier.class, () -> service.modifierUtilisateur("user-1", requete, "admin-1"));
   }
@@ -79,7 +80,8 @@ class AdminModificationUtilisateurServiceTest {
   @Test
   void modifierUtilisateur_nomSeul_miseAJour() {
     when(jdbc.update(anyString(), anyMap())).thenReturn(1);
-    final RequeteModifierUtilisateur requete = new RequeteModifierUtilisateur("Alice", null, null);
+    final RequeteModifierUtilisateur requete =
+        new RequeteModifierUtilisateur("Alice", null, null, null, null);
 
     service.modifierUtilisateur("user-1", requete, "admin-1");
 
@@ -96,7 +98,8 @@ class AdminModificationUtilisateurServiceTest {
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(ligne));
     when(jdbc.update(anyString(), anyMap())).thenReturn(1);
 
-    final RequeteModifierUtilisateur requete = new RequeteModifierUtilisateur(null, null, "admin");
+    final RequeteModifierUtilisateur requete =
+        new RequeteModifierUtilisateur(null, null, "admin", null, null);
     service.modifierUtilisateur("user-1", requete, "admin-1");
 
     verify(emailServiceAdmin).envoyerPromotionAdmin("promo@exemple.fr");
@@ -109,7 +112,8 @@ class AdminModificationUtilisateurServiceTest {
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(Map.of("role", "user")));
     when(jdbc.update(anyString(), anyMap())).thenReturn(1);
 
-    final RequeteModifierUtilisateur requete = new RequeteModifierUtilisateur(null, null, "user");
+    final RequeteModifierUtilisateur requete =
+        new RequeteModifierUtilisateur(null, null, "user", null, null);
     service.modifierUtilisateur("user-1", requete, "admin-1");
 
     verify(emailServiceAdmin, never()).envoyerPromotionAdmin(anyString());
@@ -125,7 +129,8 @@ class AdminModificationUtilisateurServiceTest {
     when(jdbc.queryForList(anyString(), anyMap(), eq(Integer.class))).thenReturn(List.of());
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(ligneAdminCible));
 
-    final RequeteModifierUtilisateur requete = new RequeteModifierUtilisateur(null, null, "user");
+    final RequeteModifierUtilisateur requete =
+        new RequeteModifierUtilisateur(null, null, "user", null, null);
     final ErreurMetier ex =
         assertThrows(
             ErreurMetier.class,
@@ -142,7 +147,7 @@ class AdminModificationUtilisateurServiceTest {
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(ligneAdminCible));
 
     final RequeteModifierUtilisateur requete =
-        new RequeteModifierUtilisateur("Nouveau Nom", null, "user");
+        new RequeteModifierUtilisateur("Nouveau Nom", null, "user", null, null);
     final ErreurMetier ex =
         assertThrows(
             ErreurMetier.class,

@@ -5,6 +5,7 @@
 package fr.strapontin.web.utilisateur;
 
 import fr.strapontin.core.GenerateurSecrets;
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import java.sql.Timestamp;
@@ -27,6 +28,11 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class ParametresService {
+
+  private static final String CLE_ID = "id";
+  private static final String CLE_EMAIL = "email";
+  private static final String PREFIXE_LIEN_EMAIL = "email-change:";
+  private static final String SQL_RETIRER_LIENS = "DELETE FROM verifications WHERE identifier = :p";
 
   private final NamedParameterJdbcTemplate jdbc;
   private final EmailService emailService;
@@ -90,7 +96,7 @@ public class ParametresService {
     Objects.requireNonNull(userId, "userId");
     return !jdbc.queryForList(
             "SELECT 1 FROM users WHERE email = :email AND id != :id",
-            Map.of("email", email, "id", userId),
+            Map.of(CLE_EMAIL, email, CLE_ID, userId),
             Integer.class)
         .isEmpty();
   }
@@ -102,6 +108,30 @@ public class ParametresService {
    */
   public boolean emailDisponible() {
     return emailService.estDisponible();
+  }
+
+  /**
+   * @return {@code true} si le quota d'envoi empêche tout e-mail
+   */
+  public boolean envoiImpossible() {
+    return emailService.quotaEpuise();
+  }
+
+  /**
+   * Adresse déjà prise : le profil montre la même attente que pour une adresse
+   * libre, sans lien ni e-mail. Les liens précédents sont retirés.
+   *
+   * @param userId utilisateur demandeur
+   * @param emailNorm adresse demandée, normalisée
+   */
+  @Transactional
+  public void noterDemandeSansSuite(final String userId, final String emailNorm) {
+    Objects.requireNonNull(userId, "userId");
+    Objects.requireNonNull(emailNorm, "emailNorm");
+    jdbc.update(SQL_RETIRER_LIENS, Map.of("p", PREFIXE_LIEN_EMAIL + userId));
+    jdbc.update(
+        "UPDATE users SET pending_email = :email WHERE id = :id",
+        Map.of(CLE_EMAIL, emailNorm, CLE_ID, userId));
   }
 
   /**
@@ -117,8 +147,8 @@ public class ParametresService {
     Objects.requireNonNull(details, "details");
     Objects.requireNonNull(emailNorm, "emailNorm");
     final String token = GenerateurSecrets.genererHex(32);
-    final String prefixe = "email-change:" + details.id();
-    jdbc.update("DELETE FROM verifications WHERE identifier = :p", Map.of("p", prefixe));
+    final String prefixe = PREFIXE_LIEN_EMAIL + details.id();
+    jdbc.update(SQL_RETIRER_LIENS, Map.of("p", prefixe));
     jdbc.update(
         """
         INSERT INTO verifications (id, identifier, value, expires_at, created_at, updated_at)
@@ -131,9 +161,12 @@ public class ParametresService {
             "expiresAt", Timestamp.from(Instant.now().plus(24, ChronoUnit.HOURS))));
     jdbc.update(
         "UPDATE users SET pending_email = :email WHERE id = :id",
-        Map.of("email", emailNorm, "id", details.id()));
+        Map.of(CLE_EMAIL, emailNorm, CLE_ID, details.id()));
     final String lien = baseUrl + "/api/parametres/confirmer-email?token=" + token;
-    emailService.envoyerConfirmationEmail(emailNorm, lien);
+    // Levée dans la transaction : l'adresse en attente n'est pas conservée.
+    if (!emailService.envoyerConfirmationEmail(emailNorm, lien)) {
+      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    }
   }
 
   /**
@@ -212,7 +245,7 @@ public class ParametresService {
 
     final List<String> pendingEmails =
         jdbc.queryForList(
-            "SELECT pending_email FROM users WHERE id = :id", Map.of("id", userId), String.class);
+            "SELECT pending_email FROM users WHERE id = :id", Map.of(CLE_ID, userId), String.class);
 
     if (pendingEmails.isEmpty() || pendingEmails.get(0) == null) {
       return new ResultatConfirmation(ResultatConfirmation.Statut.AUCUN_CHANGEMENT, userId);
@@ -220,17 +253,15 @@ public class ParametresService {
     final String nouvelEmail = pendingEmails.get(0);
 
     if (emailDejaUtilise(nouvelEmail, userId)) {
-      jdbc.update("UPDATE users SET pending_email = NULL WHERE id = :id", Map.of("id", userId));
-      jdbc.update(
-          "DELETE FROM verifications WHERE identifier = :p", Map.of("p", "email-change:" + userId));
+      jdbc.update("UPDATE users SET pending_email = NULL WHERE id = :id", Map.of(CLE_ID, userId));
+      jdbc.update(SQL_RETIRER_LIENS, Map.of("p", PREFIXE_LIEN_EMAIL + userId));
       return new ResultatConfirmation(ResultatConfirmation.Statut.EMAIL_DEJA_UTILISE, userId);
     }
 
     jdbc.update(
         "UPDATE users SET email = :email, pending_email = NULL, updated_at = now() WHERE id = :id",
-        Map.of("email", nouvelEmail, "id", userId));
-    jdbc.update(
-        "DELETE FROM verifications WHERE identifier = :p", Map.of("p", "email-change:" + userId));
+        Map.of(CLE_EMAIL, nouvelEmail, CLE_ID, userId));
+    jdbc.update(SQL_RETIRER_LIENS, Map.of("p", PREFIXE_LIEN_EMAIL + userId));
 
     return new ResultatConfirmation(ResultatConfirmation.Statut.OK, userId);
   }

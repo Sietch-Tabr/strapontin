@@ -147,10 +147,16 @@ async function sauvegarderDepartements() {
       }
       chargerDepartementsSansConcert();
     } else {
-      afficherToast(corps.erreur || "Impossible d'enregistrer vos départements.", "erreur");
+      afficherToast(
+        corps.erreur || "Impossible d'enregistrer vos départements.",
+        "erreur",
+      );
     }
   } catch {
-    afficherToast("Impossible d'enregistrer vos départements. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible d'enregistrer vos départements. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
@@ -161,10 +167,12 @@ async function sauvegarderFiltres() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ filtreDisponibles: filtreDisponibles.value }),
     });
-    if (!rep.ok)
-      afficherToast("Impossible d'enregistrer le filtre.", "erreur");
+    if (!rep.ok) afficherToast("Impossible d'enregistrer le filtre.", "erreur");
   } catch {
-    afficherToast("Impossible d'enregistrer vos filtres. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible d'enregistrer vos filtres. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
@@ -177,10 +185,12 @@ async function changerTheme(valeur) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ valeur }),
     });
-    if (!rep.ok)
-      afficherToast("Impossible d'enregistrer le thème.", "erreur");
+    if (!rep.ok) afficherToast("Impossible d'enregistrer le thème.", "erreur");
   } catch {
-    afficherToast("Impossible d'enregistrer le thème. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible d'enregistrer le thème. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 
@@ -233,6 +243,11 @@ onMounted(charger);
   background: var(--curseur-bascule);
   border-radius: 50%;
   transition: transform 0.2s;
+}
+
+.bascule input:focus-visible + .bascule-curseur {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .bascule input:checked + .bascule-curseur {

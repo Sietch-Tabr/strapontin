@@ -78,8 +78,9 @@ public class WatchdogWorkerService {
         .obtenirDestinataireAlerte()
         .ifPresentOrElse(
             email -> {
-              emailAlerteService.envoyerAlerteWorkerInactif(email, detailIso, SEUIL_HEURES);
-              derniereAlerte = Instant.now();
+              if (emailAlerteService.envoyerAlerteWorkerInactif(email, detailIso, SEUIL_HEURES)) {
+                derniereAlerte = Instant.now();
+              }
             },
             () ->
                 LOG.warn("watchdog: aucun destinataire d'alerte disponible — alerte non envoyée"));

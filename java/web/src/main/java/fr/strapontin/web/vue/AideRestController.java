@@ -99,6 +99,9 @@ public class AideRestController {
         requete.type() != null && Set.of("bug", "suggestion", "question").contains(requete.type())
             ? requete.type()
             : "question";
+    if (emailService.quotaEpuise()) {
+      return erreur(503, EmailService.MESSAGE_ENVOI_INDISPONIBLE);
+    }
     emailService.envoyerSignalement(typeValide, msg, utilisateur.email());
     return ResponseEntity.noContent().build();
   }

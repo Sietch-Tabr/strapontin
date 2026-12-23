@@ -1494,4 +1494,18 @@ class TicketmasterSourceTest {
 
     assertNull(source.fetchRegionCouverte(List.of("zz"), null).horizon());
   }
+
+  @Test
+  void fetchArtiste_plusDEvenementsQuUnePage_lectureIncomplete() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("/events.json")))
+        .andRespond(withSuccess(reponsePageTMJson(500, true), MediaType.APPLICATION_JSON));
+    final TicketmasterSource source = new TicketmasterSource("fake-key", builder.build());
+
+    org.junit.jupiter.api.Assertions.assertThrows(
+        fr.strapontin.sources.ReponseIncompleteException.class,
+        () -> source.fetchArtiste("Julien Clerc"));
+  }
 }

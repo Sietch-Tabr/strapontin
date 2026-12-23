@@ -35,13 +35,6 @@ public class FusionsNocturnes {
   }
 
   /**
-   * @return nombre de fiches d'origine d'un report passées indisponibles
-   */
-  public int marquerFichesDOrigineDesReports() {
-    return parProduit.marquerFichesDOrigineDesReports();
-  }
-
-  /**
    * Fusions de fiches périmées, de séances déplacées, republiées ou sans heure.
    * @return nombre de fusions effectuées
    */

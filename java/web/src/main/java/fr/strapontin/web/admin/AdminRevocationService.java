@@ -5,6 +5,7 @@
 package fr.strapontin.web.admin;
 
 import fr.strapontin.core.RetrySerialisable;
+import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailServiceAdmin;
 import java.sql.Timestamp;
@@ -131,8 +132,10 @@ public class AdminRevocationService {
             .withLocale(Locale.FRANCE)
             .format(LocalDate.ofInstant(dateEffective, ZoneId.of("Europe/Paris")));
 
-    emailServiceAdmin.envoyerPreavisRevocationAdmin(
-        (String) cible.get(0).get("email"), dateFormatee);
+    // Après validation : un rejeu de la transaction n'envoie pas deux préavis.
+    final String adresse = (String) cible.get(0).get("email");
+    ApresCommit.executer(
+        () -> emailServiceAdmin.envoyerPreavisRevocationAdmin(adresse, dateFormatee));
     logAdminService.logAdmin(
         "warn",
         "admin",

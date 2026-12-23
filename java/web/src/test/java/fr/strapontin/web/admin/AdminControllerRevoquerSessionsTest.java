@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import fr.strapontin.web.config.ConfigService;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.securite.UtilisateurDetails;
+import fr.strapontin.web.utilisateur.ReauthentificationCompte;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,8 @@ class AdminControllerRevoquerSessionsTest {
             adminService,
             mock(AdminRevocationService.class),
             mock(EmailService.class),
-            mock(ConfigService.class));
+            mock(ConfigService.class),
+            mock(ReauthentificationCompte.class));
   }
 
   private static Authentication authPour(final String userId) {

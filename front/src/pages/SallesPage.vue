@@ -81,7 +81,9 @@
               type="button"
               class="bouton bouton-petit bouton-secondaire"
               :aria-label="'Suivre ' + r.salle"
-              @click="ajouter(r.salle, r.tmVenueId, r.osmId, r.wikidataId)"
+              @click="
+                ajouter(r.salle, r.tmVenueId, r.osmId, r.wikidataId, r.dept)
+              "
             >
               Suivre
             </button>
@@ -232,15 +234,13 @@
 </template>
 
 <script setup>
+import { useRechercheSuivis } from "../composables/useRechercheSuivis.js";
 import { appelApi, lireJson } from "../utils/api.js";
 import { notificationsJoignables } from "../composables/useEtatNotifications.js";
 defineOptions({ name: "SallesPage" });
 
-import { computed, ref, shallowRef, onMounted, onUnmounted } from "vue";
-import {
-  CONSIGNE_RECHERCHE,
-  etatRecherche,
-} from "../utils/consigneRecherche.js";
+import { ref, onMounted } from "vue";
+import { CONSIGNE_RECHERCHE } from "../utils/consigneRecherche.js";
 import { useDialog } from "../composables/useDialog.js";
 import { useToasts } from "../composables/useToasts.js";
 import EtatChargement from "../components/EtatChargement.vue";
@@ -248,43 +248,24 @@ import DialogueSuppressionSuivi from "../components/DialogueSuppressionSuivi.vue
 import { MESSAGE_SALLE_NON_COUVERTE } from "../utils/couverture.js";
 
 const { afficherToast } = useToasts();
+const { donnees, q, qSoumis, erreur, etat, controleur, charger, rechercher } =
+  useRechercheSuivis("/api/salles");
 
 const chargement = ref(true);
-const donnees = shallowRef(null);
-const q = ref("");
-const qSoumis = ref("");
-const erreur = ref("");
 const salleASupprimer = ref(null);
 const signalement = ref({ nom: "", ville: "", urlSite: "", commentaire: "" });
 const signalementEnCours = ref(false);
 const dialogueSuppression = ref(null);
 const { dialogRef: dialogSignalementRef, ouvrir: ouvrirDialogSignalement } =
   useDialog();
-const etat = computed(() => etatRecherche(q.value));
-const controleur = new AbortController();
 
-async function charger(recherche = "") {
-  const params =
-    recherche.trim().length >= 2 ? "?q=" + encodeURIComponent(recherche) : "";
-  const rep = await appelApi("/api/salles" + params, {
-    signal: controleur.signal,
-  });
-  if (!rep.ok) throw new Error();
-  return lireJson(rep);
-}
-
-async function rechercher() {
-  erreur.value = "";
-  try {
-    qSoumis.value = q.value;
-    donnees.value = await charger(q.value);
-  } catch (e) {
-    if (e.name === "AbortError") return;
-    afficherToast("Impossible de rechercher.", "erreur");
-  }
-}
-
-async function ajouter(nom, tmVenueId, osmId = null, wikidataId = null) {
+async function ajouter(
+  nom,
+  tmVenueId,
+  osmId = null,
+  wikidataId = null,
+  dept = null,
+) {
   erreur.value = "";
   // le nudge doit se baser sur l'état AVANT l'ajout — un seul ajout ne doit pas se compter
   // lui-même comme preuve d'un compte déjà actif.
@@ -308,6 +289,7 @@ async function ajouter(nom, tmVenueId, osmId = null, wikidataId = null) {
         tmVenueId: tmVenueId || null,
         osmId,
         wikidataId,
+        dept,
       }),
       signal: controleur.signal,
     });
@@ -317,7 +299,10 @@ async function ajouter(nom, tmVenueId, osmId = null, wikidataId = null) {
     }
     if (!rep.ok) {
       const data = await lireJson(rep);
-      afficherToast(data.erreur || "Impossible d'ajouter cette salle.", "erreur");
+      afficherToast(
+        data.erreur || "Impossible d'ajouter cette salle.",
+        "erreur",
+      );
       return;
     }
     afficherToast(
@@ -391,7 +376,10 @@ async function envoyerSignalement() {
     }
     if (!rep.ok) {
       const data = await lireJson(rep);
-      afficherToast(data.erreur || "Impossible d'envoyer le signalement.", "erreur");
+      afficherToast(
+        data.erreur || "Impossible d'envoyer le signalement.",
+        "erreur",
+      );
       return;
     }
     dialogSignalementRef.value.close();
@@ -414,6 +402,4 @@ onMounted(async () => {
     chargement.value = false;
   }
 });
-
-onUnmounted(() => controleur.abort());
 </script>

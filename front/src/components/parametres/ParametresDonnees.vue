@@ -259,10 +259,16 @@ async function importerPreferences() {
       fichierEl.value = "";
       nomFichier.value = "Aucun fichier sélectionné";
     } else {
-      afficherToast(corps.erreur || "Impossible d'importer vos préférences.", "erreur");
+      afficherToast(
+        corps.erreur || "Impossible d'importer vos préférences.",
+        "erreur",
+      );
     }
   } catch (_) {
-    afficherToast("Impossible d'importer vos préférences. Vérifiez votre connexion et réessayez.", "erreur");
+    afficherToast(
+      "Impossible d'importer vos préférences. Vérifiez votre connexion et réessayez.",
+      "erreur",
+    );
   }
 }
 

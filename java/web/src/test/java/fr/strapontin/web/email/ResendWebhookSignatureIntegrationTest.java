@@ -202,4 +202,17 @@ class ResendWebhookSignatureIntegrationTest extends AbstractWebIntegrationTest {
         Map.of("id", svixId),
         String.class);
   }
+
+  // Une capture rejouée plus tard reste correctement signée : seul son âge la trahit.
+  @Test
+  void recevoirEvenement_signatureValideMaisAncienne_retourne401() throws Exception {
+    final String horodatage = String.valueOf(Instant.now().getEpochSecond() - 3600);
+
+    final var reponse =
+        controller.recevoirEvenement(
+            "msg_vieux", horodatage, signer("msg_vieux", horodatage, CORPS), CORPS);
+
+    assertEquals(HttpStatus.UNAUTHORIZED, reponse.getStatusCode());
+    verify(alertes, never()).envoyerNotificationBounce("destinataire@test.fr");
+  }
 }

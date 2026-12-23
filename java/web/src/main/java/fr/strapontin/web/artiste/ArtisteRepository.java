@@ -160,7 +160,7 @@ class ArtisteRepository {
         """
         INSERT INTO artistes (nom, nom_norm)
         VALUES (:nom, :nomNorm)
-        ON CONFLICT (nom_norm) DO UPDATE SET nom = EXCLUDED.nom
+        ON CONFLICT (nom_norm) DO UPDATE SET nom = artistes.nom
         RETURNING id
         """,
         Map.of("nom", nom, "nomNorm", nomNorm),

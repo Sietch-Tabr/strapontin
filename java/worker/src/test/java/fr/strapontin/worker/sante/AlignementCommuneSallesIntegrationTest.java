@@ -198,6 +198,18 @@ class AlignementCommuneSallesIntegrationTest extends AbstractWorkerIntegrationTe
   }
 
   @Test
+  void aligner_communeEnFormeAbregee_neSignaleRienEtGardeLaVille() {
+    final UUID salle = salle("Zénith", "St Etienne", null);
+    villeDesConcerts(salle, "St Etienne");
+    when(nominatim.communeDe(any())).thenReturn(commune("Saint-Étienne", "51100"));
+
+    assertEquals(0, alignement.aligner());
+
+    assertEquals("St Etienne", ville(salle));
+    assertEquals(0L, signalementsActifs(salle));
+  }
+
+  @Test
   void aligner_communeDUnAutreDepartement_neChangeRien() {
     final UUID salle = salle("Salle Y", "Reims", null);
     when(nominatim.communeDe(any())).thenReturn(commune("Charleville", "08000"));

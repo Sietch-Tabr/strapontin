@@ -71,6 +71,19 @@ class ClientControllerTest {
 
   @Test
   @SuppressWarnings("unchecked")
+  void signalerErreur_pageAvecJeton_journaliseeSansRequete() {
+    controller.signalerErreur(
+        Map.of("message", "erreur JS", "page", "/reset-password?token=abc#x"),
+        utilisateur(),
+        request);
+
+    final ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
+    verify(logAdminService).logAdmin(anyString(), anyString(), anyString(), meta.capture());
+    assertEquals("/reset-password", meta.getValue().get("page"));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
   void signalerErreur_messageEtAgentAvecRetourALaLigne_sontNeutralises() {
     when(request.getHeader("User-Agent")).thenReturn("agent\r\nINFO faux");
     final Map<String, Object> corps = new HashMap<>();

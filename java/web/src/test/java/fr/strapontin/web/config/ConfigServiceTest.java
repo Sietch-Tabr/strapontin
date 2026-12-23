@@ -91,4 +91,22 @@ class ConfigServiceTest {
     // Un seul appel DB malgré deux lectures — la seconde est servie par le cache Caffeine.
     verify(jdbc, times(1)).queryForList(anyString(), anyMap(), eq(String.class));
   }
+
+  // Une lecture pendant l'écriture ne doit pas laisser l'ancienne valeur en cache.
+  @Test
+  void sauvegarderConfig_lectureSimultanee_neFigePasLAncienneValeur() {
+    final ConfigService service = creerService();
+    when(jdbc.queryForList(anyString(), anyMap(), eq(String.class))).thenReturn(List.of());
+    when(jdbc.update(anyString(), anyMap()))
+        .thenAnswer(_ -> {
+          service.lireConfig("MA_CLE");
+          return 1;
+        });
+
+    service.sauvegarderConfig("MA_CLE", "nouvelle");
+    service.lireConfig("MA_CLE");
+
+    verify(jdbc, org.mockito.Mockito.times(2))
+        .queryForList(anyString(), anyMap(), eq(String.class));
+  }
 }

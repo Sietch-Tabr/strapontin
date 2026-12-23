@@ -32,6 +32,8 @@ public class BudgetRecherchesExternes {
     NOMINATIM("Nominatim", 20),
     /** API de recherche Wikidata. */
     WIKIDATA("Wikidata", 60),
+    /** Recherche de lieux Ticketmaster (quota quotidien partagé avec le worker). */
+    TICKETMASTER("Ticketmaster", 20),
     /** API de recherche Deezer (50 requêtes par 5 secondes autorisées). */
     DEEZER("Deezer", 60);
 

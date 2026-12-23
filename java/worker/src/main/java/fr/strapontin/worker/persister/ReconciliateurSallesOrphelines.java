@@ -6,6 +6,7 @@ package fr.strapontin.worker.persister;
 
 import fr.strapontin.core.CorrespondanceSalle;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.core.QualificatifSalle;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -123,7 +124,7 @@ class ReconciliateurSallesOrphelines {
    * {@code deptEffectif} incluant déjà le repli sur le département d'un concert
    * déjà rattaché ({@code salles.dept} n'étant écrit qu'à la création).
    */
-  private record CandidatSalleMatching(UUID id, String nomNorm, String deptEffectif) {}
+  private record CandidatSalleMatching(UUID id, String nom, String nomNorm, String deptEffectif) {}
 
   /**
    * Charge en une seule requête l'ensemble des salles utilisables comme
@@ -133,7 +134,7 @@ class ReconciliateurSallesOrphelines {
    */
   private List<CandidatSalleMatching> chargerCandidatsMatching() {
     return jdbc.query(
-        "SELECT s.id AS id, s.nom_norm AS nom_norm,"
+        "SELECT s.id AS id, s.nom AS nom, s.nom_norm AS nom_norm,"
             + " COALESCE(s.dept, (SELECT c.dept FROM concerts c"
             + "                   WHERE c.salle_id = s.id AND c.dept IS NOT NULL LIMIT 1))"
             + "   AS dept_effectif"
@@ -142,6 +143,7 @@ class ReconciliateurSallesOrphelines {
         (rs, _) ->
             new CandidatSalleMatching(
                 rs.getObject("id", UUID.class),
+                rs.getString("nom"),
                 rs.getString("nom_norm"),
                 rs.getString("dept_effectif")));
   }
@@ -165,7 +167,8 @@ class ReconciliateurSallesOrphelines {
           && !candidat.deptEffectif().equals(dept)) {
         continue;
       }
-      if (!CorrespondanceSalle.estDoublonSalle(nomNorm, candidat.nomNorm())) {
+      if (!CorrespondanceSalle.estDoublonSalle(nomNorm, candidat.nomNorm())
+          || QualificatifSalle.qualificatifsDivergents(nom, candidat.nom())) {
         continue;
       }
       final double score = CorrespondanceSalle.jaccardTokens(nomNorm, candidat.nomNorm());

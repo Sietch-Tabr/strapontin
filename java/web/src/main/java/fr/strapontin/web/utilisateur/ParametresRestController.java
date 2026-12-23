@@ -94,9 +94,6 @@ public class ParametresRestController {
     if (emailNorm.equalsIgnoreCase(details.email())) {
       return erreur(400, "Cette adresse est déjà votre adresse email actuelle.");
     }
-    if (parametresService.emailDejaUtilise(emailNorm, details.id())) {
-      return erreur(400, "Cette adresse email est déjà utilisée.");
-    }
     if (!parametresService.emailDisponible()) {
       return erreur(
           503, "L'envoi d'email n'est pas configuré. Impossible de confirmer le changement.");
@@ -110,6 +107,14 @@ public class ParametresRestController {
     if (!changementsParCompte.autoriser(details.id())
         || !confirmationsParDestinataire.autoriser(emailNorm)) {
       return erreur(429, "Trop de demandes de changement d'adresse. Réessayez plus tard.");
+    }
+    if (parametresService.envoiImpossible()) {
+      return erreur(503, "L'envoi d'email est momentanément impossible. Réessayez plus tard.");
+    }
+    // Même réponse que pour une adresse libre : aucun compte n'est révélé.
+    if (parametresService.emailDejaUtilise(emailNorm, details.id())) {
+      parametresService.noterDemandeSansSuite(details.id(), emailNorm);
+      return ResponseEntity.ok(Map.of("succes", true));
     }
 
     parametresService.demanderChangementEmail(details, emailNorm, baseUrl.get());

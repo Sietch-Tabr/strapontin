@@ -34,20 +34,22 @@
     <div v-if="donnees" class="decouverte-depts">
       <span class="section-libelle">Départements :</span>
       <div class="chips">
-        <a
+        <button
           v-for="dept in donnees.deptsUtilisateur"
           :key="dept"
-          href="#"
+          type="button"
+          class="bouton bouton-bascule bouton-petit"
           :class="{ actif: deptsActifs.includes(dept) }"
-          :aria-current="deptsActifs.includes(dept) ? 'true' : undefined"
+          :aria-pressed="deptsActifs.includes(dept)"
           :title="
             syncDepts[dept]
               ? 'Dernière synchro : ' + syncDepts[dept]
               : 'Jamais synchronisé'
           "
-          @click.prevent="toggleDept(dept)"
-          >{{ dept }}</a
+          @click="toggleDept(dept)"
         >
+          {{ dept }}
+        </button>
       </div>
       <p v-if="donnees.deptsUtilisateur.length === 0" class="form-aide">
         Configurez vos départements dans

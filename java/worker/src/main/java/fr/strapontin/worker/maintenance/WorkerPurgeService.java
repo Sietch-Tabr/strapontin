@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionOperations;
 
 /**
  * Jobs de purge (concerts, salles, artistes orphelins, logs admin) —
@@ -72,26 +73,43 @@ public class WorkerPurgeService {
   private final EmailCompteService emailCompteService;
   private final ConfigServiceWorker configService;
   private final LogsAdminWorker logsAdminWorker;
+  private final TransactionOperations transaction;
 
   /**
    * @param jdbc accès JDBC
    * @param workerStatsService journalisation du bilan de purge
    * @param emailCompteService envoi des relances avant purge de compte
    * @param configService lecture de PUBLIC_BASE_URL (lien d'activation)
-   * @param logsAdminWorker signalement admin des relances, des suppressions
-   *     de comptes et des lieux supprimés avec leur salle
+   * @param logsAdminWorker signalement admin des comptes et lieux supprimés
+   * @param transaction suppression d'une salle sous verrou
    */
   public WorkerPurgeService(
       final NamedParameterJdbcTemplate jdbc,
       final WorkerStatsService workerStatsService,
       final EmailCompteService emailCompteService,
       final ConfigServiceWorker configService,
-      final LogsAdminWorker logsAdminWorker) {
+      final LogsAdminWorker logsAdminWorker,
+      final TransactionOperations transaction) {
+    this.transaction = transaction;
     this.jdbc = jdbc;
     this.workerStatsService = workerStatsService;
     this.emailCompteService = emailCompteService;
     this.configService = configService;
     this.logsAdminWorker = logsAdminWorker;
+  }
+
+  // Verrou puis relecture : un suivi posé depuis la sélection est vu.
+  private boolean supprimerSalleDelaissee(final UUID id) {
+    return Boolean.TRUE.equals(
+        transaction.execute(_ -> {
+          jdbc.queryForList(
+              "SELECT id FROM salles WHERE id = CAST(:id AS uuid) FOR UPDATE", Map.of("id", id));
+          return jdbc.update(
+                  "DELETE FROM salles WHERE id = CAST(:id AS uuid)"
+                      + " AND NOT EXISTS (SELECT 1 FROM user_salles WHERE salle_id = salles.id)",
+                  Map.of("id", id))
+              > 0;
+        }));
   }
 
   /** Supprime les concerts passés depuis plus de 7 jours. */
@@ -184,57 +202,57 @@ public class WorkerPurgeService {
    */
   public void executerPurgerSalles() {
     LOG.info("purger:salles démarré");
-    workerStatsService.executerAvecStats(
-        LOG,
-        "purger:salles",
-        () -> {
-          final List<UUID> candidats =
-              jdbc.query(
-                  """
-                  SELECT id FROM salles
-                  WHERE NOT EXISTS (
-                      SELECT 1 FROM concerts WHERE salle_id = salles.id AND date >= CURRENT_DATE)
-                    AND NOT EXISTS (
-                      SELECT 1 FROM user_salles WHERE salle_id = salles.id)
-                    AND NOT EXISTS (
-                      SELECT 1 FROM salles sous_salle WHERE sous_salle.salle_parent_id = salles.id)
-                  """,
-                  Map.of(),
-                  (rs, _) -> rs.getObject("id", UUID.class));
+    workerStatsService.executerAvecStats(LOG, "purger:salles", this::purgerSallesOrphelines);
+  }
 
-          int supprimes = 0;
-          final List<String> lieuxSupprimes = new ArrayList<>();
-          for (final UUID id : candidats) {
-            try {
-              final List<String> lieux =
-                  jdbc.queryForList(
-                      "SELECT source || ':' || identifiant_externe FROM salle_sources"
-                          + " WHERE salle_id = CAST(:id AS uuid)",
-                      Map.of("id", id),
-                      String.class);
-              jdbc.update("DELETE FROM salles WHERE id = CAST(:id AS uuid)", Map.of("id", id));
-              lieuxSupprimes.addAll(lieux);
-              supprimes++;
-            } catch (DataIntegrityViolationException e) {
-              // Une salle bloquée ne doit pas empêcher la purge des candidates suivantes.
-              LOG.warn(
-                  "purger:salles suppression bloquée salleId={} — doublon TM/Eventim jamais"
-                      + " fusionné ou contrainte de clé étrangère",
-                  id);
-            }
-          }
+  private ResultatPersistance purgerSallesOrphelines() {
+    final List<UUID> candidats =
+        jdbc.query(
+            """
+            SELECT id FROM salles
+            WHERE NOT EXISTS (
+                SELECT 1 FROM concerts WHERE salle_id = salles.id AND date >= CURRENT_DATE)
+              AND NOT EXISTS (
+                SELECT 1 FROM user_salles WHERE salle_id = salles.id)
+              AND NOT EXISTS (
+                SELECT 1 FROM salles sous_salle WHERE sous_salle.salle_parent_id = salles.id)
+            """,
+            Map.of(),
+            (rs, _) -> rs.getObject("id", UUID.class));
 
-          // Un lieu peut avoir été saisi par un admin : sa disparition reste traçable.
-          if (!lieuxSupprimes.isEmpty()) {
-            logsAdminWorker.inserer(
-                "info",
-                "purger-salles",
-                "lieux supprimés avec leurs salles orphelines : " + lieuxSupprimes.size(),
-                Map.of("salles", supprimes, "lieux", lieuxSupprimes));
-          }
-          LOG.info("purger:salles terminé supprimes={}", supprimes);
-          return new ResultatPersistance(0, supprimes);
-        });
+    int supprimes = 0;
+    final List<String> lieuxSupprimes = new ArrayList<>();
+    for (final UUID id : candidats) {
+      try {
+        final List<String> lieux =
+            jdbc.queryForList(
+                "SELECT source || ':' || identifiant_externe FROM salle_sources"
+                    + " WHERE salle_id = CAST(:id AS uuid)",
+                Map.of("id", id),
+                String.class);
+        if (supprimerSalleDelaissee(id)) {
+          lieuxSupprimes.addAll(lieux);
+          supprimes++;
+        }
+      } catch (DataIntegrityViolationException e) {
+        // Une salle bloquée ne doit pas empêcher la purge des candidates suivantes.
+        LOG.warn(
+            "purger:salles suppression bloquée salleId={} — doublon TM/Eventim jamais"
+                + " fusionné ou contrainte de clé étrangère",
+            id);
+      }
+    }
+
+    // Un lieu peut avoir été saisi par un admin : sa disparition reste traçable.
+    if (!lieuxSupprimes.isEmpty()) {
+      logsAdminWorker.inserer(
+          "info",
+          "purger-salles",
+          "lieux supprimés avec leurs salles orphelines : " + lieuxSupprimes.size(),
+          Map.of("salles", supprimes, "lieux", lieuxSupprimes));
+    }
+    LOG.info("purger:salles terminé supprimes={}", supprimes);
+    return new ResultatPersistance(0, supprimes);
   }
 
   /**
@@ -316,15 +334,19 @@ public class WorkerPurgeService {
           final List<Map<String, Object>> aRelancer =
               jdbc.queryForList(
                   "SELECT id, email FROM users WHERE purge_le IS NULL"
-                      + " AND must_change_credentials = false"
+                      + " AND must_change_credentials = false AND role <> 'admin'"
                       + " AND derniere_connexion_le < now() - make_interval(months => :seuilMois)",
                   Map.of("seuilMois", SEUIL_MOIS_INACTIVITE));
           int relances = 0;
+          final List<Object> enEchec = new ArrayList<>();
           for (final Map<String, Object> ligne : aRelancer) {
             final String email = (String) ligne.get(CLE_EMAIL);
-            if (emailCompteService.envoyerRelanceInactivite(email, DELAI_GRACE_JOURS)) {
-              relances++;
+            // Pas de délai de grâce sans préavis parti : la relance sera retentée.
+            if (!emailCompteService.envoyerRelanceInactivite(email, DELAI_GRACE_JOURS)) {
+              enEchec.add(ligne.get(CLE_ID));
+              continue;
             }
+            relances++;
             jdbc.update(
                 "UPDATE users SET purge_le = now() + make_interval(days => :delai)"
                     + " WHERE id = :id",
@@ -332,9 +354,12 @@ public class WorkerPurgeService {
           }
           final int supprimes =
               jdbc.update(
-                  "DELETE FROM users WHERE purge_le IS NOT NULL AND purge_le < now()", Map.of());
+                  "DELETE FROM users WHERE purge_le IS NOT NULL AND purge_le < now()"
+                      + " AND role <> 'admin'",
+                  Map.of());
           LOG.info("gerer:comptes-inactifs terminé relances={} supprimes={}", relances, supprimes);
-          signalerComptesTouches(aRelancer.size(), supprimes);
+          signalerComptesTouches(relances, supprimes);
+          signalerRelancesNonParties(enEchec);
           return new ResultatPersistance(0, relances + supprimes);
         });
   }
@@ -357,13 +382,17 @@ public class WorkerPurgeService {
                       + " AND created_at < now() - make_interval(days => :seuil)",
                   Map.of(CLE_SEUIL, SEUIL_JOURS_RELANCE_INVITATION));
           int relances = 0;
+          final List<Object> enEchec = new ArrayList<>();
           for (final Map<String, Object> ligne : aRelancer) {
             final String email = (String) ligne.get(CLE_EMAIL);
             final String lien = baseUrl + "/reset-password?token=" + creerJetonInvitation(email);
-            if (emailCompteService.envoyerRelanceInvitation(
+            // Le lien, même non parti, retient la suppression jusqu'à la prochaine tentative.
+            if (!emailCompteService.envoyerRelanceInvitation(
                 email, lien, LocalDate.now().plusDays(DUREE_LIEN_RELANCE_JOURS))) {
-              relances++;
+              enEchec.add(ligne.get(CLE_ID));
+              continue;
             }
+            relances++;
             jdbc.update(
                 "UPDATE users SET relance_invitation_envoyee_le = now() WHERE id = :id",
                 Map.of(CLE_ID, ligne.get(CLE_ID)));
@@ -379,6 +408,7 @@ public class WorkerPurgeService {
                   """,
                   Map.of(CLE_SEUIL, SEUIL_JOURS_EXPIRATION_INVITATION));
           LOG.info("gerer:invites-expires terminé relances={} supprimes={}", relances, supprimes);
+          signalerRelancesNonParties(enEchec);
           return new ResultatPersistance(0, relances + supprimes);
         });
   }
@@ -400,6 +430,17 @@ public class WorkerPurgeService {
             "duree",
             DUREE_LIEN_RELANCE_JOURS));
     return token;
+  }
+
+  // Compte conservé : l'erreur part par e-mail à l'administrateur.
+  private void signalerRelancesNonParties(final List<Object> comptes) {
+    if (!comptes.isEmpty()) {
+      logsAdminWorker.inserer(
+          "error",
+          "purge-comptes",
+          "relance non partie, compte conservé sans suppression : " + comptes.size(),
+          Map.of("comptes", comptes));
+    }
   }
 
   private void signalerComptesTouches(final int relances, final int supprimes) {

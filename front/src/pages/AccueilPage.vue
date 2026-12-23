@@ -8,27 +8,33 @@
 
     <template v-else-if="donnees">
       <div class="chips">
-        <a
-          href="#"
+        <button
+          type="button"
+          class="bouton bouton-bascule bouton-petit"
           :class="{ actif: filtreNouveau }"
-          :aria-current="filtreNouveau ? 'true' : undefined"
-          @click.prevent="basculerFiltre('nouveau')"
-          >Nouveau</a
+          :aria-pressed="filtreNouveau"
+          @click="basculerFiltre('nouveau')"
         >
-        <a
-          href="#"
+          Nouveau
+        </button>
+        <button
+          type="button"
+          class="bouton bouton-bascule bouton-petit"
           :class="{ actif: filtreIndisponibles }"
-          :aria-current="filtreIndisponibles ? 'true' : undefined"
-          @click.prevent="basculerFiltre('indisponibles')"
-          >Indisponibles</a
+          :aria-pressed="filtreIndisponibles"
+          @click="basculerFiltre('indisponibles')"
         >
-        <a
-          href="#"
+          Indisponibles
+        </button>
+        <button
+          type="button"
+          class="bouton bouton-bascule bouton-petit"
           :class="{ actif: filtreMasques }"
-          :aria-current="filtreMasques ? 'true' : undefined"
-          @click.prevent="basculerFiltre('masques')"
-          >Masqués</a
+          :aria-pressed="filtreMasques"
+          @click="basculerFiltre('masques')"
         >
+          Masqués
+        </button>
       </div>
 
       <div v-if="donnees.artistesGroupes.length === 0" class="etat-vide">
@@ -195,11 +201,8 @@
 </template>
 
 <script setup>
-import {
-  appelApi,
-  ENTETE_DONNEES_EN_CACHE,
-  lireJson,
-} from "../utils/api.js";
+import { sansConcert, sansGroupe } from "../utils/retraitConcerts.js";
+import { appelApi, ENTETE_DONNEES_EN_CACHE, lireJson } from "../utils/api.js";
 defineOptions({ name: "AccueilPage" });
 
 import {
@@ -293,6 +296,15 @@ function basculerFiltre(filtre) {
   router.push({ query: q });
 }
 
+// Le groupe reçu peut dater d'avant un premier retrait, qui l'a remplacé par une copie.
+function groupeActuel(groupe) {
+  return (
+    donnees.value.artistesGroupes.find(
+      (g) => g.artisteId === groupe.artisteId && g.artiste === groupe.artiste,
+    ) ?? groupe
+  );
+}
+
 async function masquerConcert(concert, groupe) {
   const confirme = await dialogueConfirmation.value?.demander({
     titre: "Masquer ce concert ?",
@@ -308,13 +320,7 @@ async function masquerConcert(concert, groupe) {
       signal: controleurComposant.signal,
     });
     if (!rep.ok) throw new Error();
-    groupe.concerts.splice(groupe.concerts.indexOf(concert), 1);
-    if (groupe.concerts.length === 0) {
-      donnees.value.artistesGroupes.splice(
-        donnees.value.artistesGroupes.indexOf(groupe),
-        1,
-      );
-    }
+    donnees.value = sansConcert(donnees.value, groupeActuel(groupe), concert);
   } catch (e) {
     if (e.name === "AbortError") return;
     afficherToast("Impossible de masquer ce concert.", "erreur");
@@ -330,13 +336,7 @@ async function demasquerConcert(concert, groupe) {
       signal: controleurComposant.signal,
     });
     if (!rep.ok) throw new Error();
-    groupe.concerts.splice(groupe.concerts.indexOf(concert), 1);
-    if (groupe.concerts.length === 0) {
-      donnees.value.artistesGroupes.splice(
-        donnees.value.artistesGroupes.indexOf(groupe),
-        1,
-      );
-    }
+    donnees.value = sansConcert(donnees.value, groupeActuel(groupe), concert);
   } catch (e) {
     if (e.name === "AbortError") return;
     afficherToast("Impossible de réafficher ce concert.", "erreur");
@@ -361,10 +361,7 @@ async function masquerGroupe(groupe) {
       signal: controleurComposant.signal,
     });
     if (!rep.ok) throw new Error();
-    donnees.value.artistesGroupes.splice(
-      donnees.value.artistesGroupes.indexOf(groupe),
-      1,
-    );
+    donnees.value = sansGroupe(donnees.value, groupeActuel(groupe));
   } catch (e) {
     if (e.name === "AbortError") return;
     afficherToast("Impossible de masquer cet artiste.", "erreur");
@@ -380,10 +377,7 @@ async function demasquerGroupe(groupe) {
       signal: controleurComposant.signal,
     });
     if (!rep.ok) throw new Error();
-    donnees.value.artistesGroupes.splice(
-      donnees.value.artistesGroupes.indexOf(groupe),
-      1,
-    );
+    donnees.value = sansGroupe(donnees.value, groupeActuel(groupe));
   } catch (e) {
     if (e.name === "AbortError") return;
     afficherToast("Impossible de réafficher cet artiste.", "erreur");

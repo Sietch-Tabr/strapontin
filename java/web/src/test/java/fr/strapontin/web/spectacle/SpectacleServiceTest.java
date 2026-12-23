@@ -259,7 +259,10 @@ class SpectacleServiceTest {
         "u1", filtre("radiohead", "", "", "", false, "date", false, null, null, 0));
 
     verify(jdbc)
-        .query(contains("c.artiste ILIKE :recherche"), captor.capture(), any(RowMapper.class));
+        .query(
+            contains("unaccent(c.artiste) ILIKE unaccent(:recherche)"),
+            captor.capture(),
+            any(RowMapper.class));
     assertEquals("%radiohead%", captor.getValue().get("recherche"));
   }
 

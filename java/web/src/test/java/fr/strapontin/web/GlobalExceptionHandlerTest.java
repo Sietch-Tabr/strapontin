@@ -9,6 +9,8 @@ import static org.mockito.Mockito.*;
 
 import fr.strapontin.web.admin.LogAdminService;
 import jakarta.servlet.http.HttpServletRequest;
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.apache.catalina.connector.ClientAbortException;
@@ -19,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.http.MockHttpInputMessage;
@@ -27,6 +30,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -176,5 +180,36 @@ class GlobalExceptionHandlerTest {
         handler.gererErreurInattendue(new RuntimeException("panne"), request);
 
     assertEquals("Une erreur inattendue s'est produite.", rep.get("erreur"));
+  }
+
+  // Le statut n'est porté que par l'annotation : les tests de message ne la voient pas.
+  @Test
+  void gestionnaires_chacunGardeSonStatut() {
+    final Map<String, HttpStatus> attendus =
+        Map.of(
+            "gererRessourceDejaExistante", HttpStatus.CONFLICT,
+            "gererValidation", HttpStatus.BAD_REQUEST,
+            "gererCorpsIllisible", HttpStatus.BAD_REQUEST,
+            "gererParametreInvalide", HttpStatus.BAD_REQUEST,
+            "gererTypeDeContenu", HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+            "gererDoublon", HttpStatus.CONFLICT,
+            "gererRessourceIntrouvable", HttpStatus.NOT_FOUND,
+            "gererMethodeNonSupportee", HttpStatus.METHOD_NOT_ALLOWED,
+            "gererErreurAuthentification", HttpStatus.UNAUTHORIZED,
+            "gererErreurBd", HttpStatus.INTERNAL_SERVER_ERROR);
+
+    for (final Method methode : GlobalExceptionHandler.class.getDeclaredMethods()) {
+      final HttpStatus attendu = attendus.get(methode.getName());
+      if (attendu != null) {
+        assertEquals(
+            attendu, methode.getAnnotation(ResponseStatus.class).value(), methode.getName());
+      }
+    }
+    assertEquals(
+        attendus.size(),
+        Arrays.stream(GlobalExceptionHandler.class.getDeclaredMethods())
+            .map(Method::getName)
+            .filter(attendus::containsKey)
+            .count());
   }
 }
