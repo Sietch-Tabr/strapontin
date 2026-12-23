@@ -62,6 +62,8 @@ Piège : un second `trap ... EXIT` dans un script écrase la libération (`resto
 
 **Rotation d'`APP_CONFIG_SECRET`** : l'ancien secret passe dans `APP_CONFIG_SECRET_PRECEDENT` ; `ConfigCipher` s'y replie au déchiffrement et `RechiffrementSecretConfig` (web, au démarrage) rechiffre `app_config` **et** `users.two_factor_secret` avec le nouveau, puis le script retire la variable.
 
+**Rôles de la base (3.2.7)** : `separer-roles.sh` (liste d'exploitation ; appelé par `provision.sh`, `update.sh`, la restauration et la rotation `--db`) donne la base et le schéma `public` à `strapontin_migration`, que seul Flyway utilise (`SPRING_FLYWAY_USER`/`SPRING_FLYWAY_PASSWORD`, lus par Spring Boot) ; le rôle de l'application ne garde que la lecture et l'écriture des données, droits par défaut compris. Il ajoute la ligne `pg_hba` du rôle, pose les variables en dernier et ne change rien s'il a déjà été appliqué.
+
 ## Secrets internes des scripts d'exploitation
 
 `BACKUP_INTERNAL_SECRET` : la commande `backup-local` (classe `Sauvegarde`, lancée par `backup-local.sh`) le lit dans `/etc/opt/strapontin/strapontin.env` et l'envoie via `Authorization: Bearer`. Absent, l'endpoint répond 403 (notifications de backup perdues, le dump continue). `INTEGRITY_INTERNAL_SECRET` : même mécanisme pour la commande `aide-check` (classe `ControleIntegrite`, lancée par `aide-check.sh`) et pour `controle-systeme.sh`, vers `IntegriteAlerteController`. `update.sh` vérifie aussi, avant de régénérer la baseline AIDE, qu'aucun fichier hors livraison n'a été modifié, sinon la baseline est conservée et l'alerte `modifie` émise.

@@ -69,6 +69,8 @@ APP_CONFIG_SECRET=<clé AES-256-GCM de chiffrement de app_config>
 BACKUP_INTERNAL_SECRET=<secret Bearer protégeant POST /api/interne/backup-statut>
 INTEGRITY_INTERNAL_SECRET=<secret Bearer protégeant POST /api/interne/integrite-statut>
 UPDATE_INTERNAL_SECRET=<secret Bearer protégeant POST /api/interne/mise-a-jour-statut>
+SPRING_FLYWAY_USER=strapontin_migration
+SPRING_FLYWAY_PASSWORD=<mot de passe du rôle des migrations, posé par separer-roles.sh>
 SPRING_PROFILES_ACTIVE=dev|prod
 ```
 
