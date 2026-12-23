@@ -42,7 +42,7 @@ CI en échec ou anomalie dans le journal : **s'arrêter**. Ni déploiement, ni t
 
 ## 4. Déploiement et prod
 
-La CI ne déploie rien. Appliquer les étapes de `/deploiement-prod` pour la prod (JARs attestés du run vert de ce commit, sauvegardes, livraison, `update.sh`), puis contrôler :
+La CI ne déploie rien. Lire `.claude/skills/deploiement-prod/SKILL.md` (ce skill n'est lançable que par l'utilisateur) et en appliquer les étapes pour la prod (JARs attestés du run vert de ce commit, sauvegardes, livraison, `update.sh`), puis contrôler :
 
 - Journaux web **et** worker complets depuis le redémarrage, pas les 30 premières lignes :
   ```bash

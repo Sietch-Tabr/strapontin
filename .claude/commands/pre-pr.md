@@ -19,7 +19,7 @@ Home.md, Manuel-utilisateur.md, Préférences-export-import.md, Administration.m
 Spécifications.md, Limitations.md, Glossaire.md, ADR.md, Architecture.md,
 Sources-de-données.md, Schéma-de-base-de-données.md, Routes.md, Design-et-navigation.md,
 Authentification.md, Sécurité.md, Notifications-email.md, Notifications-push.md,
-Déploiement.md, Exploitation.md, Développement-local.md. Roadmap.md : seulement les
+Déploiement.md, Exploitation.md, Développement-local.md, Contribuer.md. Roadmap.md : seulement les
 tickets du jalon à venir (l'historique est dans `front/src/pages/changelogVersions.js`).
 
 Pour chaque page concernée : comparer avec l'implémentation réelle, proposer les mises à jour, attendre validation, éditer.

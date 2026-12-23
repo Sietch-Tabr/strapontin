@@ -129,7 +129,7 @@ Seul l'outillage partagé de `.claude/` est versionné (liste blanche dans `.git
 
 - `/deploy-dev` : Build Maven (avec tests) + scp JARs + restart LXC dev + tail logs
 - `/deploiement-prod` : lancé par l'utilisateur, déploie dev ou prod depuis les JARs attestés d'un run vert de `main` (sauvegardes, `update.sh`, contrôles)
-- `/test` : Tests Java (4 modules) + Vitest + analyse statique + E2E Playwright, résumé chiffré par suite
+- `/test` : Tests Java (7 modules) + Vitest + analyse statique + E2E Playwright, résumé chiffré par suite
 - `/pre-pr` : registre des constats vide, wiki + CLAUDE.md + changelog + README, OSV, `verifier-doc.sh`, commit docs, `gh pr create`
 - `/suivi-fiabilite` : Check delta 360° du suivi de fiabilité prod — santé/jobs/données/tickets, état dans la mémoire personnelle (prérequis locaux listés dans le skill)
 - `/jalon` : Jalon de bout en bout (déclenché par `"Tickets du jalon X.Y.Z à implémenter :"` ou `/jalon X.Y.Z`) : tickets, check-deps, analyse validée, code par groupes commités, revue et registre des constats (`scripts/verifier-registre.sh`), gel du code, tests, dev, 13 jobs, console, doc, PR
