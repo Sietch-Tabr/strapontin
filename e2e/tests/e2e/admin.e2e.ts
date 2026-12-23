@@ -519,7 +519,7 @@ test.describe("Scénario: admin — onglet Sources", () => {
       await expect(
         dialogue.getByRole("button", { name: "Lancer un fetch" }),
       ).toBeVisible();
-      await dialogue.getByRole("button", { name: "Fermer" }).click();
+      await dialogue.locator("button", { hasText: "Fermer" }).click();
       await expect(ligne).toContainText(`Lieu Eventim : ${libelle}`);
 
       const retrait = await ctx.put(`/api/admin/salles/${salle}/lieu-eventim`, {

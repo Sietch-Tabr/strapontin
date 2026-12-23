@@ -208,7 +208,7 @@ test.describe("Scénario: données gardées — effacement", () => {
     }, PREFIXE_CACHE);
 
     await page.goto("/login");
-    await expect(page.locator("main, #app")).toBeVisible();
+    await expect(page.locator("#contenu-principal")).toBeVisible();
 
     await expect.poll(() => nbEntreesGardees(page)).toBe(0);
     // Seules les données gardées sont effacées, pas les préférences de l'appareil.

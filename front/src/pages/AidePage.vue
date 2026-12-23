@@ -406,10 +406,11 @@ async function envoyerSignalement() {
     }
     succesSignalement.value = true;
     messageSignalement.value = "";
-    afficherToast("Votre signalement a été transmis.", "succes");
-    // Fermer aussitôt empêcherait Vue de peindre l'alerte de succès : le délai la laisse
-    // visible un instant.
-    setTimeout(() => dialogRef.value?.close(), 1500);
+    // L'alerte du dialogue reste lisible un instant ; le message ne prend le relais qu'après.
+    setTimeout(() => {
+      dialogRef.value?.close();
+      afficherToast("Votre signalement a été transmis.", "succes");
+    }, 1500);
   } catch {
     erreurSignalement.value = "Impossible de se connecter au serveur.";
   } finally {

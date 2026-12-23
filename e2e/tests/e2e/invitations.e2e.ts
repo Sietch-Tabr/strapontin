@@ -151,10 +151,17 @@ test.describe("Scénario: invitations par un utilisateur", () => {
         })
         .click();
 
+      // Sans clé Resend, le renvoi est refusé et l'invitation reste en attente.
+      const reponse = await page.request.get("/api/aide/config");
+      const { resendDisponible } = await reponse.json();
       await expect(
-        page
-          .locator(".alerte-succes")
-          .filter({ hasText: "Invitation renvoyée" }),
+        resendDisponible
+          ? page
+              .locator(".alerte-succes")
+              .filter({ hasText: "Invitation renvoyée" })
+          : page
+              .getByRole("alert")
+              .filter({ hasText: "momentanément indisponible" }),
       ).toBeVisible();
       await expect(section).toContainText("En attente");
       await expect(

@@ -127,7 +127,8 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
         const u = await trouverUtilisateurParUsername(adminCtx.request, USER);
         if (u) {
           await adminCtx.request.post(
-            `/api/admin/utilisateurs/${u.id}/reset-totp`, { data: PREUVE_ADMIN },
+            `/api/admin/utilisateurs/${u.id}/reset-totp`,
+            { data: PREUVE_ADMIN },
           );
         }
       } catch {
@@ -215,7 +216,8 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
       const u = await trouverUtilisateurParUsername(adminCtx.request, USER);
       expect(u).toBeDefined();
       const resetRep = await adminCtx.request.post(
-        `/api/admin/utilisateurs/${u!.id}/reset-totp`, { data: PREUVE_ADMIN },
+        `/api/admin/utilisateurs/${u!.id}/reset-totp`,
+        { data: PREUVE_ADMIN },
       );
       expect(resetRep.status()).toBe(200);
       await adminCtx.close();
@@ -239,7 +241,8 @@ test.describe("Scénario: flux TOTP complet (enrollment + challenge)", () => {
         const u = await trouverUtilisateurParUsername(adminCtx.request, USER);
         if (u) {
           await adminCtx.request.post(
-            `/api/admin/utilisateurs/${u.id}/reset-totp`, { data: PREUVE_ADMIN },
+            `/api/admin/utilisateurs/${u.id}/reset-totp`,
+            { data: PREUVE_ADMIN },
           );
         }
       } catch {
