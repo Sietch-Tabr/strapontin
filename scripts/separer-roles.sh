@@ -25,6 +25,15 @@ fi
 # Le SQL passe par l'entrée standard : le mot de passe ne figure pas dans les arguments.
 administrer() { su - postgres -c "psql -v ON_ERROR_STOP=1 -qAt -d $BASE"; }
 
+HBA="$(echo 'SHOW hba_file;' | administrer)"
+# Vérifié avant de toucher la base : sous un bac à sable systemd, ces fichiers sont en lecture seule.
+for fichier in "$ENV_FICHIER" "$HBA"; do
+    if [ ! -w "$fichier" ]; then
+        echo "[rôles] ERREUR : $fichier non inscriptible, rien n'est modifié" >&2
+        exit 1
+    fi
+done
+
 administrer <<SQL
 SELECT 'CREATE ROLE $ROLE_MIGRATION LOGIN'
     WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$ROLE_MIGRATION') \\gexec
@@ -42,7 +51,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE $ROLE_MIGRATION IN SCHEMA public
 COMMIT;
 SQL
 
-HBA="$(echo 'SHOW hba_file;' | administrer)"
 LIGNE="host  $BASE  $ROLE_MIGRATION  127.0.0.1/32  scram-sha-256"
 if ! grep -qF "$LIGNE" "$HBA"; then
     echo "$LIGNE" >> "$HBA"

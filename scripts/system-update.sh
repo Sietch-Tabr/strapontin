@@ -19,7 +19,8 @@ DOSSIER_SAUVEGARDE="${DOSSIER_SAUVEGARDE:-/var/lib/vz/dump}"
 echo "=== Mise à jour système LXC $VMID ==="
 
 # Une mise à jour, une restauration ou une rotation en cours tient le verrou du conteneur.
-if pct exec "$VMID" -- test -d /var/opt/strapontin/verrou; then
+if pct exec "$VMID" -- bash -c '. /opt/strapontin/exploitation/chemins.sh && . /opt/strapontin/exploitation/verrou.sh \
+    && [ -d "$VERROU_DIR" ] && proprietaire_vivant "$VERROU_DIR"'; then
     echo "ERREUR : une opération d'exploitation est en cours sur le LXC $VMID" >&2
     exit 1
 fi
