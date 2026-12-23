@@ -31,6 +31,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -95,7 +97,8 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
         emailService,
         logAdminService,
         jdbc,
-        new BCryptPasswordEncoder(4));
+        new BCryptPasswordEncoder(4),
+        new TransactionTemplate(transactions));
   }
 
   private String creerUtilisateur(final String email, final String identifiant) {
@@ -367,6 +370,23 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
 
     assertEquals(503, erreur.getStatus());
     assertTrue(service.estLienInvitation(ancien));
+  }
+
+  // L'envoi attend un service tiers : ni transaction ni verrou commun pendant ce temps.
+  @Test
+  void renvoyer_envoie_horsDeTouteTransaction() {
+    service.inviter(parrain, "ami@exemple.fr", BASE);
+    final UUID id = service.etat(parrain).invitations().get(0).id();
+    final AtomicBoolean enTransaction = new AtomicBoolean(true);
+    when(emailService.envoyerInvitation(any(), any()))
+        .thenAnswer(_ -> {
+          enTransaction.set(TransactionSynchronizationManager.isActualTransactionActive());
+          return true;
+        });
+
+    service.renvoyer(parrain, id, BASE);
+
+    assertFalse(enTransaction.get());
   }
 
   // Deux parrains au même instant ne dépassent pas ensemble la limite de la journée.

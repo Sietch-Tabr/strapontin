@@ -17,6 +17,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -215,6 +217,21 @@ class ClientSiteSalleTest {
     instant[0] = instant[0].plus(Duration.ofHours(24));
 
     assertThrows(IllegalStateException.class, () -> client.lire("https://exemple.fr/a"));
+    serveur.verify();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"http://exemple.fr/agenda", "https://exemple.fr:8443/agenda"})
+  void lire_redirectionVersUnAutreSchemaOuPort_estRefusee(final String cible) {
+    final ClientSiteSalle client = client();
+    serveur
+        .expect(requestTo("https://exemple.fr/robots.txt"))
+        .andRespond(withStatus(HttpStatus.NOT_FOUND));
+    serveur
+        .expect(requestTo("https://exemple.fr/agenda"))
+        .andRespond(withStatus(HttpStatus.FOUND).location(java.net.URI.create(cible)));
+
+    assertThrows(IllegalStateException.class, () -> client.lire("https://exemple.fr/agenda"));
     serveur.verify();
   }
 }

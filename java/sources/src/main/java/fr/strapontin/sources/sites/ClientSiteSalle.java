@@ -119,7 +119,11 @@ public class ClientSiteSalle {
 
   private static URI memeSite(final URI origine, final URI redirection) {
     final URI cible = origine.resolve(redirection);
-    if (!origine.getHost().equalsIgnoreCase(cible.getHost())) {
+    final boolean memeAcces =
+        origine.getPort() == cible.getPort()
+            && (origine.getScheme().equalsIgnoreCase(cible.getScheme())
+                || "https".equalsIgnoreCase(cible.getScheme()));
+    if (!origine.getHost().equalsIgnoreCase(cible.getHost()) || !memeAcces) {
       throw new IllegalStateException("redirection hors du site " + origine);
     }
     return cible;

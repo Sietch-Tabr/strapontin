@@ -63,9 +63,12 @@ final class RechercheEvenementExistant {
             "SELECT id FROM evenements WHERE artiste_norm = :artisteNorm AND date = :date"
                 + " AND heure IS NOT DISTINCT FROM :heure"
                 + " AND salle_id IS NOT DISTINCT FROM CAST(:salleId AS uuid)"
-                // Même clé que uq_evenements : sans salle, la ville distingue.
+                // Sans salle, la ville distingue ; absente ou réécrite, c'est la même fiche.
                 + " AND (salle_id IS NOT NULL"
-                + "   OR lower(ville) IS NOT DISTINCT FROM lower(NULLIF(:ville, '')))",
+                + "   OR NULLIF(ville, '') IS NULL OR NULLIF(:ville, '') IS NULL"
+                + "   OR regexp_replace(unaccent(lower(ville)), '[^a-z0-9]+', ' ', 'g')"
+                + "    = regexp_replace(unaccent(lower(:ville)), '[^a-z0-9]+', ' ', 'g'))"
+                + " ORDER BY (lower(ville) IS NOT DISTINCT FROM lower(:ville)) DESC, id",
             paramsExact,
             (rs, _) -> rs.getObject("id", UUID.class));
     return exact.isEmpty() ? null : exact.get(0);

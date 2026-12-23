@@ -113,6 +113,7 @@ public class ParametresRestController {
     }
     // Même réponse que pour une adresse libre : aucun compte n'est révélé.
     if (parametresService.emailDejaUtilise(emailNorm, details.id())) {
+      parametresService.noterDemandeSansSuite(details.id(), emailNorm);
       return ResponseEntity.ok(Map.of("succes", true));
     }
 

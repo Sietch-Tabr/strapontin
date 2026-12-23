@@ -207,4 +207,13 @@ class ParametresServiceTest {
 
     assertEquals(7, service.compterNouveauxMatchesArtistes("u1"));
   }
+
+  // Sans retrait de l'ancien lien, il appliquerait l'adresse prise sans la vérifier.
+  @Test
+  void noterDemandeSansSuite_adressePrise_retireLesLiensEtGardeLAttente() {
+    service.noterDemandeSansSuite("u1", "pris@example.com");
+
+    verify(jdbc).update(contains("DELETE FROM verifications"), anyMap());
+    verify(jdbc).update(contains("SET pending_email"), anyMap());
+  }
 }

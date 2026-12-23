@@ -113,6 +113,24 @@ public class ParametresService {
   }
 
   /**
+   * Adresse déjà prise : le profil montre la même attente que pour une adresse
+   * libre, sans lien ni e-mail. Les liens précédents sont retirés.
+   *
+   * @param userId utilisateur demandeur
+   * @param emailNorm adresse demandée, normalisée
+   */
+  @Transactional
+  public void noterDemandeSansSuite(final String userId, final String emailNorm) {
+    Objects.requireNonNull(userId, "userId");
+    Objects.requireNonNull(emailNorm, "emailNorm");
+    jdbc.update(
+        "DELETE FROM verifications WHERE identifier = :p", Map.of("p", "email-change:" + userId));
+    jdbc.update(
+        "UPDATE users SET pending_email = :email WHERE id = :id",
+        Map.of("email", emailNorm, "id", userId));
+  }
+
+  /**
    * Déclenche le flux de confirmation de changement d'email
    * (token sécurisé, {@code pending_email}, lien envoyé).
    * @param details utilisateur courant

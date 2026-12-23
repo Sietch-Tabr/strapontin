@@ -25,6 +25,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -2979,5 +2981,29 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         List.of("14:00:00", "20:00:00"),
         jdbc.queryForList(
             "SELECT heure::text FROM evenements ORDER BY heure", Map.of(), String.class));
+  }
+
+  private static ConcertBrut sansSalle(final String ville, final String source) {
+    return ConcertBrut.nouveau()
+        .artiste("Sans Salle")
+        .date("2098-11-12")
+        .heure("20:00")
+        .salle("")
+        .ville(ville)
+        .url("https://" + source + ".example/sans-salle")
+        .source(source)
+        .statut("onsale")
+        .construire();
+  }
+
+  // Sans salle, la ville distingue : son écriture ou son absence ne crée pas de seconde fiche.
+  @ParameterizedTest
+  @CsvSource({"Saint Denis,Saint-Denis", "'',Saint-Denis", "Saint-Denis,''"})
+  void persisterConcerts_villeSansSalleReecrite_gardeLaMemeFiche(
+      final String avant, final String apres) {
+    persisterConcerts.persisterConcerts(seuls(List.of(sansSalle(avant, "ticketmaster"))));
+    persisterConcerts.persisterConcerts(seuls(List.of(sansSalle(apres, "eventim"))));
+
+    assertEquals(1L, nombreEvenements());
   }
 }

@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -190,6 +191,17 @@ class SalleRepository {
         """,
         params,
         (rs, _) -> rs.getObject("id", UUID.class));
+  }
+
+  /* package-private : appelé par SalleService (même package). */
+  Optional<String> deptParCle(final String salleCle) {
+    return jdbc
+        .query(
+            "SELECT dept FROM salles WHERE salle_cle = :salleCle AND dept IS NOT NULL",
+            Map.of("salleCle", salleCle),
+            (rs, _) -> rs.getString("dept"))
+        .stream()
+        .findFirst();
   }
 
   /**

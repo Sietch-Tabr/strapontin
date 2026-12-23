@@ -68,6 +68,7 @@ class ParametresRestControllerTest {
 
     assertEquals(200, reponse.getStatusCode().value());
     verify(parametresService, never()).demanderChangementEmail(any(), anyString(), anyString());
+    verify(parametresService).noterDemandeSansSuite("u1", "bob@test.fr");
   }
 
   @Test

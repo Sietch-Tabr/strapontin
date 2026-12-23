@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -382,5 +383,16 @@ class SalleServiceTest {
         new SalleService.DonneesAjoutSalle("u1", "Olympia", "xyz", null, null, null));
 
     verify(salleRepository, never()).enregistrerSalleSource(any(), anyString(), anyString());
+  }
+
+  // L'homonyme d'ailleurs peut manquer des candidats : sa clé est relue avant écriture.
+  @Test
+  void resoudreSalleId_cleDUnAutreDepartementHorsDesCandidats_recoitUneCleDistincte() {
+    final UUID nouvelle = UUID.randomUUID();
+    when(salleRepository.chercherCandidatsParCle(any())).thenReturn(List.of());
+    when(salleRepository.deptParCle("mj")).thenReturn(Optional.of("13"));
+    when(salleRepository.upsertSalle("mj 75", "MJ")).thenReturn(nouvelle);
+
+    assertEquals(nouvelle, salleService.resoudreSalleId("MJ", "mj", "75"));
   }
 }
