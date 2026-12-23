@@ -6,40 +6,40 @@
 # dépôt et n'entre pas dans l'application. postcss-html 2.0.1 impose encore htmlparser2 9.
 [[IgnoredVulns]]
 id = "GHSA-42h4-gpjh-8xhf"
-ignoreUntil = 2027-01-23
+effectiveUntil = 2027-01-23
 reason = "outil de développement, entrée de confiance ; attend postcss-html sur htmlparser2 à jour"
 
 # domutils 3.x, corrigé en 4.1.0 : tiré par postcss-html (lint CSS), qui lit les seules sources du
 # dépôt et n'entre pas dans l'application. postcss-html 2.0.1 impose encore htmlparser2 9.
 [[IgnoredVulns]]
 id = "GHSA-5pwf-qwq7-cwxj"
-ignoreUntil = 2027-01-23
+effectiveUntil = 2027-01-23
 reason = "outil de développement, entrée de confiance ; attend postcss-html sur htmlparser2 à jour"
 
 # domutils 3.x, corrigé en 4.1.0 : tiré par postcss-html (lint CSS), qui lit les seules sources du
 # dépôt et n'entre pas dans l'application. postcss-html 2.0.1 impose encore htmlparser2 9.
 [[IgnoredVulns]]
 id = "GHSA-67qx-9g9r-35qr"
-ignoreUntil = 2027-01-23
+effectiveUntil = 2027-01-23
 reason = "outil de développement, entrée de confiance ; attend postcss-html sur htmlparser2 à jour"
 
 # domutils 3.x, corrigé en 4.1.0 : tiré par postcss-html (lint CSS), qui lit les seules sources du
 # dépôt et n'entre pas dans l'application. postcss-html 2.0.1 impose encore htmlparser2 9.
 [[IgnoredVulns]]
 id = "GHSA-f3vc-4w2g-4762"
-ignoreUntil = 2027-01-23
+effectiveUntil = 2027-01-23
 reason = "outil de développement, entrée de confiance ; attend postcss-html sur htmlparser2 à jour"
 
 # domutils 3.x, corrigé en 4.1.0 : tiré par postcss-html (lint CSS), qui lit les seules sources du
 # dépôt et n'entre pas dans l'application. postcss-html 2.0.1 impose encore htmlparser2 9.
 [[IgnoredVulns]]
 id = "GHSA-pvqx-4ghw-x6gp"
-ignoreUntil = 2027-01-23
+effectiveUntil = 2027-01-23
 reason = "outil de développement, entrée de confiance ; attend postcss-html sur htmlparser2 à jour"
 
 # domutils 3.x, corrigé en 4.1.0 : tiré par postcss-html (lint CSS), qui lit les seules sources du
 # dépôt et n'entre pas dans l'application. postcss-html 2.0.1 impose encore htmlparser2 9.
 [[IgnoredVulns]]
 id = "GHSA-qx47-vpjg-465w"
-ignoreUntil = 2027-01-23
+effectiveUntil = 2027-01-23
 reason = "outil de développement, entrée de confiance ; attend postcss-html sur htmlparser2 à jour"
