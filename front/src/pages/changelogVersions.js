@@ -6,7 +6,7 @@
  */
 export const versionsChangelog = [
   {
-    entete: "v 3.2.7 — 22 décembre 2026",
+    entete: "v 3.2.7 — 23 décembre 2026",
     categories: [
       {
         categorie: "Concerts et salles",
@@ -31,6 +31,7 @@ export const versionsChangelog = [
         categorie: "Navigation et comptes",
         items: [
           "Changer d'identifiant déconnecte vos autres appareils.",
+          "Administration : modifier l'adresse publique de l'application ou les clés Resend demande de confirmer votre identité.",
           "Demander « mot de passe oublié » pour un compte invité pas encore activé envoie une nouvelle invitation.",
         ],
       },

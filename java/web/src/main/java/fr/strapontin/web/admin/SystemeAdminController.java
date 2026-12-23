@@ -9,6 +9,7 @@ import static fr.strapontin.web.ControllerUtils.utilisateur;
 
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailServiceAdmin;
+import fr.strapontin.web.utilisateur.ReauthentificationCompte;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +43,12 @@ public class SystemeAdminController {
   private static final String CLE_SUCCES = "succes";
   private static final String CLE_ACTION = "action";
 
+  // Changer l'une d'elles détourne les liens de réinitialisation envoyés par e-mail.
+  private static final Set<String> CLES_DONNANT_LA_MAIN =
+      Set.of("PUBLIC_BASE_URL", "RESEND_API_KEY", "RESEND_WEBHOOK_SECRET");
+
   private final AdminService adminService;
+  private final ReauthentificationCompte reauthentification;
   private final ConfigAdminService configAdminService;
   private final JobsAdminService jobsAdminService;
   private final BanniereService banniereService;
@@ -54,7 +60,7 @@ public class SystemeAdminController {
   /**
    * Injection Spring : services admin (comptes, config, jobs, bannière, proxy
    * worker, emails, VAPID) et métadonnées de build, paramètres homonymes des
-   * champs. Les 8 collaborateurs ont chacun leur responsabilité : le contrôleur
+   * champs. Les 9 collaborateurs ont chacun leur responsabilité : le contrôleur
    * est déjà extrait pour rester sous le seuil de couplage.
    */
   @SuppressWarnings("PMD.ExcessiveParameterList")
@@ -66,7 +72,8 @@ public class SystemeAdminController {
       final WorkerProxyService workerProxyService,
       final EmailServiceAdmin emailServiceAdmin,
       final VapidService vapidService,
-      final BuildProperties buildProperties) {
+      final BuildProperties buildProperties,
+      final ReauthentificationCompte reauthentification) {
     this.adminService = adminService;
     this.configAdminService = configAdminService;
     this.jobsAdminService = jobsAdminService;
@@ -75,6 +82,7 @@ public class SystemeAdminController {
     this.emailServiceAdmin = emailServiceAdmin;
     this.vapidService = vapidService;
     this.buildProperties = buildProperties;
+    this.reauthentification = reauthentification;
   }
 
   /**
@@ -90,7 +98,7 @@ public class SystemeAdminController {
   /**
    * Sauvegarde une valeur de configuration applicative.
    *
-   * @param requete corps JSON avec {@code cle} et {@code valeur}
+   * @param requete clé, valeur et preuve d'identité éventuelle
    * @param auth contexte d'authentification admin
    * @return 200 si sauvegardé — 400 si invalide (via
    *     {@link GlobalExceptionHandler} )
@@ -102,6 +110,9 @@ public class SystemeAdminController {
     final String cle = requete.cle() == null ? "" : requete.cle().strip();
     final String valeur = requete.valeur() == null ? "" : requete.valeur().strip();
 
+    if (CLES_DONNANT_LA_MAIN.contains(cle)) {
+      reauthentification.exiger(utilisateur(auth), requete.motDePasse(), requete.codeTotp());
+    }
     configAdminService.sauvegarderConfig(cle, valeur, adminId);
     return ResponseEntity.ok(Map.of(CLE_SUCCES, true, CLE_ACTION, "sauvegarderConfig", "cle", cle));
   }

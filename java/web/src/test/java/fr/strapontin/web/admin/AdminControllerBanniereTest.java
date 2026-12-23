@@ -39,7 +39,8 @@ class AdminControllerBanniereTest {
             mock(WorkerProxyService.class),
             mock(EmailServiceAdmin.class),
             mock(VapidService.class),
-            mock(BuildProperties.class));
+            mock(BuildProperties.class),
+            mock(fr.strapontin.web.utilisateur.ReauthentificationCompte.class));
   }
 
   @Test

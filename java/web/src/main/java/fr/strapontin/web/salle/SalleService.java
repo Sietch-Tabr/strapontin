@@ -321,13 +321,16 @@ public class SalleService {
         return (UUID) candidat.get("id");
       }
     }
-    // Les candidats sont plafonnés et les noms courts n'en donnent aucun : la clé est relue.
-    if (dept != null
-        && cle.equals(salleCle)
-        && salleRepository.deptParCle(salleCle).filter(d -> !d.equals(dept)).isPresent()) {
-      cle = salleCle + " " + dept;
-    }
-    return salleRepository.upsertSalle(cle, nom);
+    return salleRepository.upsertSalle(verifierCle(salleCle, cle, dept), nom);
+  }
+
+  // Candidats plafonnés, noms courts sans candidat : la clé est relue.
+  private String verifierCle(final String salleCle, final String cle, final String dept) {
+    final boolean prise =
+        dept != null
+            && cle.equals(salleCle)
+            && salleRepository.deptParCle(salleCle).filter(d -> !d.equals(dept)).isPresent();
+    return prise ? salleCle + " " + dept : cle;
   }
 
   /**

@@ -52,13 +52,8 @@ public class InvitationUtilisateurService {
   private final TransactionOperations transaction;
 
   /**
-   * @param depot accès SQL
-   * @param reglages plafond et cadence réglables
-   * @param emailService envoi de l'invitation
-   * @param logAdminService trace des dépassements
-   * @param jdbc accès JDBC (création du compte à l'activation)
-   * @param encodeur hachage du mot de passe choisi
-   * @param transaction transaction courte de réservation d\'un renvoi
+   * Injection Spring, paramètres homonymes des champs ; {@code transaction}
+   * porte la réservation courte d'un renvoi.
    */
   public InvitationUtilisateurService(
       final InvitationUtilisateurRepository depot,

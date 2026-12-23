@@ -899,6 +899,29 @@ test.describe("Scénario: admin — onglet Communication", () => {
   });
 });
 
+test.describe("Scénario: admin — configuration protégée", () => {
+  // Refusé sans mot de passe : la configuration du dev reste inchangée.
+  test("admin_urlPublique_sansMotDePasse_dialogueDemandeEtAbandonSansEffet", async ({
+    page,
+  }) => {
+    await page.goto("/admin#configuration");
+    const groupe = page
+      .locator("section#configuration .config-groupe-item")
+      .filter({ hasText: "PUBLIC_BASE_URL" });
+    const avant = await groupe.innerText();
+
+    await groupe.locator("[name=valeur]").fill("https://ailleurs.example");
+    await groupe.getByRole("button").click();
+    const dialogue = page.locator("dialog#dialog-identite-admin");
+    await expect(dialogue).toBeVisible();
+    await dialogue.getByRole("button", { name: "Annuler" }).click();
+
+    await expect(dialogue).toBeHidden();
+    await page.reload();
+    await expect(groupe).toHaveText(avant, { useInnerText: true });
+  });
+});
+
 test.describe("Scénario: admin — renouvellement des clés VAPID", () => {
   // Le test ne confirme jamais : régénérer les clés retire les appareils push réels.
   test("admin_vapid_dialogue_confirmationBloqueeSansMotif", async ({
