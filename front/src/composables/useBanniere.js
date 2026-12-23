@@ -11,6 +11,7 @@ let minuterie = null;
 const suspensions = new Set();
 let reste = 0;
 let departMinuterie = 0;
+let idMinutee = null;
 /**
  * id de la bannière dont la minuterie (10 s info / 20 s warning) a déjà expiré.
  * Drapeau en mémoire (pas sessionStorage) : un rechargement complet ré-affiche une fois.
@@ -50,10 +51,11 @@ function arreterMinuterie() {
 
 // Relire la même bannière pendant une suspension ne lui rend pas son délai entier.
 function lancerMinuterie(val) {
-  if (suspensions.size > 0) return;
+  if (suspensions.size > 0 && val.id === idMinutee) return;
   arreterMinuterie();
+  idMinutee = val.id;
   reste = DELAIS[val.type] ?? 0;
-  if (reste) armerMinuterie();
+  if (reste && suspensions.size === 0) armerMinuterie();
 }
 
 export function suspendreFermeture(motif) {

@@ -212,12 +212,23 @@ const modif = reactive({
 // Chaque rechargement remplace l'objet du compte : le plafond saisi revient alors à la valeur
 // du serveur.
 const plafondSaisi = ref(undefined);
+// Un champ n'est réaligné que si sa valeur a changé côté serveur : un rechargement
+// n'efface pas une saisie en cours.
+watch(
+  () => props.user.displayUsername,
+  (nom) => (modif.nom = nom ?? ""),
+);
+watch(
+  () => props.user.email,
+  (email) => (modif.email = email ?? ""),
+);
+watch(
+  () => props.user.role,
+  (role) => (modif.role = role ?? "user"),
+);
 watch(
   () => props.user,
   (user) => {
-    modif.nom = user.displayUsername ?? "";
-    modif.email = user.email ?? "";
-    modif.role = user.role ?? "user";
     plafondSaisi.value = user.plafondInvitations ?? undefined;
   },
   { immediate: true },

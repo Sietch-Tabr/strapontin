@@ -30,6 +30,7 @@
 defineOptions({ name: "ToastContainer" });
 
 import { nextTick, onMounted, onUnmounted, shallowRef, watch } from "vue";
+import { useRoute } from "vue-router";
 import { useToasts } from "../../composables/useToasts.js";
 
 const { toasts, fermerToast } = useToasts();
@@ -41,6 +42,9 @@ function suivreModale() {
 
 watch(() => toasts.value.length, suivreModale);
 const apresFermeture = () => nextTick(suivreModale);
+// Une modale démontée par une navigation n'émet pas "close".
+const route = useRoute();
+watch(() => route.path, apresFermeture);
 onMounted(() => document.addEventListener("close", apresFermeture, true));
 onUnmounted(() => document.removeEventListener("close", apresFermeture, true));
 </script>

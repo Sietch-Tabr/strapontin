@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { focaliserContenu } from "../utils/focusContenu.js";
 import {
   sessionRef,
   sessionInitialisee,
@@ -126,11 +127,7 @@ router.beforeEach((to) => {
 router.afterEach((to, from) => {
   // Au changement de page, le lecteur d'écran et le clavier repartent du contenu.
   if (from.matched.length && to.path !== from.path) {
-    requestAnimationFrame(() =>
-      document
-        .getElementById("contenu-principal")
-        ?.focus({ preventScroll: true }),
-    );
+    requestAnimationFrame(() => focaliserContenu(document));
   }
   document.title = titreOnglet(to.meta.titre);
 });

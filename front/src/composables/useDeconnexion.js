@@ -3,10 +3,12 @@ import { useToasts } from "./useToasts.js";
 
 // Sans quoi les alertes du compte continueraient d'arriver sur un appareil déconnecté.
 async function detacherAppareilPush() {
+  let detache = false;
   try {
     const enregistrement = await navigator.serviceWorker?.getRegistration();
     const abonnement = await enregistrement?.pushManager?.getSubscription();
-    if (!abonnement) return;
+    if (!abonnement) return false;
+    detache = true;
     await appelApi("/api/push", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -20,6 +22,7 @@ async function detacherAppareilPush() {
   } catch {
     // La déconnexion reste prioritaire : le serveur retire un abonnement mort au premier envoi.
   }
+  return detache;
 }
 
 /**
@@ -31,8 +34,9 @@ export function useDeconnexion() {
   const { afficherToast } = useToasts();
 
   async function deconnecter() {
+    let pushDetache = false;
     try {
-      await detacherAppareilPush();
+      pushDetache = await detacherAppareilPush();
       // /api/auth/logout, pas /logout : effacement explicite du cookie SESSION plutôt que le filtre
       // de logout par défaut de Spring Security, non testé.
       const rep = await appelApi("/api/auth/logout", { method: "POST" });
@@ -43,7 +47,10 @@ export function useDeconnexion() {
       window.location.href = "/login";
     } catch (_) {
       afficherToast(
-        "Impossible de vous déconnecter. Vérifiez votre connexion et réessayez.",
+        "Impossible de vous déconnecter. Vérifiez votre connexion et réessayez." +
+          (pushDetache
+            ? " Les notifications de cet appareil sont désactivées : réactivez-les dans les paramètres."
+            : ""),
         "erreur",
       );
     }

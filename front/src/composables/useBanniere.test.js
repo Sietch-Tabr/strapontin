@@ -138,4 +138,23 @@ describe("useBanniere", () => {
     vi.advanceTimersByTime(1);
     expect(visible.value).toBe(false);
   });
+
+  it("suspendreFermeture_bannièreRemplacéeParUneErreur_neSeFermePasAvecLeReliquat", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(reponse({ id: "b7", message: "Info", type: "info" }));
+    await chargerBanniere();
+    suspendreFermeture("survol");
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(
+        reponse({ id: "b8", message: "Panne", type: "error" }),
+      );
+    await chargerBanniere();
+
+    reprendreFermeture("survol");
+    vi.advanceTimersByTime(60000);
+
+    expect(visible.value).toBe(true);
+  });
 });
