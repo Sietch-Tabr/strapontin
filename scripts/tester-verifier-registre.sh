@@ -31,14 +31,19 @@ cat > "$dossier/sans-preuve.md" <<'FIN'
 | id | source | statut | preuve |
 | A1 | lot01 | corrigé | |
 FIN
+cat > "$dossier/statut-inconnu.md" <<'FIN'
+| id | source | statut | preuve |
+| A1 | lot01 | en cours | début de correction |
+FIN
 printf 'rien\n' > "$dossier/vide.md"
 
 attendre "registre propre" 0 "$dossier/propre.md"
 attendre "constat ouvert" 1 "$dossier/ouvert.md"
 attendre "ligne sans preuve" 1 "$dossier/sans-preuve.md"
+attendre "statut hors liste" 1 "$dossier/statut-inconnu.md"
 attendre "registre vide" 1 "$dossier/vide.md"
 attendre "fichier absent" 2 "$dossier/absent.md"
 attendre "sans argument" 2
 
-[ "$echec" -eq 0 ] && echo "tester-verifier-registre : 6 essais passés"
+[ "$echec" -eq 0 ] && echo "tester-verifier-registre : 7 essais passés"
 exit "$echec"

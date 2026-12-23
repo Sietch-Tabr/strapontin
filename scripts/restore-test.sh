@@ -68,6 +68,16 @@ pct set "${LXC_TEMP_ID}" --net0 name=eth0,bridge=vmbr0,tag=20,ip=manual,link_dow
 pct config "${LXC_TEMP_ID}" | grep -q '^net0:.*link_down=1' \
     || { echo "[restore-test] ERREUR : interface non débranchée, démarrage refusé" >&2; exit 1; }
 
+# La copie reprend les montages de la prod, partage des sauvegardes compris : le réseau coupé
+# n'isole pas un montage fait par l'hôte.
+for montage in $(pct config "${LXC_TEMP_ID}" | grep -o '^mp[0-9]*' || true); do
+    pct set "${LXC_TEMP_ID}" --delete "$montage"
+done
+if pct config "${LXC_TEMP_ID}" | grep -q '^mp[0-9]'; then
+    echo "[restore-test] ERREUR : point de montage non retiré, démarrage refusé" >&2
+    exit 1
+fi
+
 echo "[restore-test] Démarrage LXC ${LXC_TEMP_ID}..."
 pct start "${LXC_TEMP_ID}"
 

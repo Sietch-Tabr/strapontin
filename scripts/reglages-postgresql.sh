@@ -121,6 +121,12 @@ appliquer() {
     # shared_preload_libraries ne se prend en compte qu'au redémarrage.
     if [ "$($PSQL_ADMIN -c 'SHOW shared_preload_libraries')" = "pg_stat_statements" ]; then
         systemctl reload postgresql
+        # Le rechargement est asynchrone : pending_restart se lit après sa prise en compte.
+        sleep 1
+        if [ "$($PSQL_ADMIN -c 'SELECT count(*) FROM pg_settings WHERE pending_restart')" != "0" ]; then
+            echo "[reglages] redémarrage de PostgreSQL (réglage en attente)"
+            systemctl restart postgresql
+        fi
     else
         echo "[reglages] redémarrage de PostgreSQL (shared_preload_libraries)"
         systemctl restart postgresql

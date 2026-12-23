@@ -24,6 +24,7 @@ FIN
 cat > "$FAUX/curl" <<'FIN'
 #!/usr/bin/env bash
 case "$*" in
+    *:9091/actuator/health*) [ "${SANTE_WORKER:-up}" = up ] && echo '{"status":"UP"}' || echo '{"status":"DOWN"}' ;;
     *actuator/health*) [ "${SANTE:-up}" = up ] && echo '{"status":"UP"}' || echo '{"status":"DOWN"}' ;;
 esac
 exit 0
@@ -129,6 +130,19 @@ for intrus in /root/.ssh/authorized_keys /etc/cron.d/intrus /var/spool/cron/cron
     verifier test "$(nombre_init)" = 0
     verifier grep -qF "$intrus" "$TMP/sortie"
 done
+
+# 3 ter. Pré-contrôle AIDE en erreur (base illisible, configuration) : la baseline est gardée.
+preparer
+AIDE_CODE=17 AIDE_RAPPORT="configuration error" lancer
+verifier test "$(nombre_init)" = 0
+verifier test "$(cat "$AIDE_BASE/aide.db")" = base-initiale
+verifier grep -q "pré-contrôle AIDE non effectué (code 17)" "$TMP/sortie"
+
+# 3 quater. Worker actif pour systemd mais qui ne répond pas : retour aux JARs précédents.
+preparer
+SANTE_WORKER=down lancer
+verifier test "$CODE" = 1
+verifier test "$(cat "$APP_JARS/web.jar")" = v1
 
 # 4. Livraison dérivée du dépôt (fichier modifié après le dépôt du manifeste) : le déploiement
 # s'arrête avant tout remplacement, les JARs restent ceux d'avant.

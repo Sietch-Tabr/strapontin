@@ -31,8 +31,14 @@ controler() {
 
 # Paquets en attente (apt-get -s ne modifie rien) et ancienneté de la première constatation.
 controler_retard() {
-    local en_attente maintenant depuis jours
-    en_attente="$(apt-get -s upgrade 2> /dev/null | grep -c '^Inst' || true)"
+    local en_attente maintenant depuis jours simulation
+    # Un apt en échec ne vaut pas « rien en attente » : l'ancienneté du retard est gardée.
+    if ! simulation="$(apt-get -s upgrade 2>&1)"; then
+        ajouter_ecarts "mises à jour du système : apt-get en échec"
+        ajouter_ecarts "$(printf '%s\n' "$simulation" | tail -n 3)"
+        return 0
+    fi
+    en_attente="$(printf '%s\n' "$simulation" | grep -c '^Inst' || true)"
     mkdir -p "$(dirname "$ETAT_RETARD")"
     if [ "$en_attente" -eq 0 ]; then
         rm -f "$ETAT_RETARD"

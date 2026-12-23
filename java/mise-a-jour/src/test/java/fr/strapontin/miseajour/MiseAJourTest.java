@@ -6,6 +6,7 @@ package fr.strapontin.miseajour;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.strapontin.exploitation.Chemins;
@@ -122,5 +123,28 @@ class MiseAJourTest {
       assertEquals(1, rapports.size());
     }
     assertFalse(Files.exists(demande));
+  }
+
+  @Test
+  void executer_entreeJsonNonOrdinaire_estRetiree() throws IOException {
+    final Path cible = Files.writeString(dossier.resolve("cible"), "intacte");
+    final Path repertoire = Files.createDirectories(chemins.demandesDir().resolve("a.json/sous"));
+    final Path lien = Files.createSymbolicLink(chemins.demandesDir().resolve("b.json"), cible);
+
+    assertEquals(0, MiseAJour.executer(chemins, installateur, etat, rapporteur));
+
+    assertFalse(Files.exists(repertoire.getParent()));
+    assertFalse(Files.isSymbolicLink(lien));
+    assertTrue(Files.exists(cible));
+  }
+
+  @Test
+  void differe_fabriqueEnEchec_nEchouePasALaConstruction() {
+    final VerificateurProvenance provenance =
+        VerificateurProvenance.differe(() -> {
+          throw new ProvenanceException("TUF injoignable");
+        });
+
+    assertThrows(ProvenanceException.class, () -> provenance.verifier(dossier, null));
   }
 }
