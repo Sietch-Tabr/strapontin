@@ -17,6 +17,7 @@ export const versionsChangelog = [
           "Les concerts masqués ou déjà notifiés le restent quand deux fiches d'une même salle ou d'un même artiste sont regroupées.",
           "Les concerts donnés dans une salle d'un complexe que vous suivez sont maintenant notifiés.",
           "Une salle renommée par la billetterie est mieux retrouvée dans les quartiers très chargés, à Paris notamment.",
+          "Administration : une ville écrite en abrégé (« St Étienne ») n'est plus signalée comme différente de sa commune.",
         ],
       },
       {
