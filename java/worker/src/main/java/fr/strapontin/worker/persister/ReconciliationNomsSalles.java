@@ -11,7 +11,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,7 +33,6 @@ import org.springframework.stereotype.Service;
 class ReconciliationNomsSalles {
 
   private static final Logger LOG = LoggerFactory.getLogger(ReconciliationNomsSalles.class);
-  private static final int NB_NOMS_SANS_DOUBLON = 1;
 
   private final NamedParameterJdbcTemplate jdbc;
   private final AbsorptionRenommagesSalles absorption;
@@ -70,7 +68,8 @@ class ReconciliationNomsSalles {
   /* package-private : appelé par PersisterConcerts (même package). */
   List<ValeurConcert> reconcilierSalles(final List<ValeurConcert> lot) {
     final Map<String, Map<String, String>> remplacementsIntraLot =
-        construireRemplacementsIntraLot(lot);
+        ChainesRemplacement.parGroupe(
+            lot, this::cleGroupe, ValeurConcert::salleNorm, this::ajouterDoublonsSalle);
     final List<ValeurConcert> lotApresIntraLot =
         remplacementsIntraLot.isEmpty()
             ? lot
@@ -122,29 +121,6 @@ class ReconciliationNomsSalles {
    */
   private static String formaterHeure(final LocalTime heure) {
     return heure == null ? null : heure.format(DateTimeFormatter.ofPattern("HH:mm"));
-  }
-
-  private Map<String, Map<String, String>> construireRemplacementsIntraLot(
-      final List<ValeurConcert> lot) {
-    final Map<String, Map<String, String>> remplacements = new HashMap<>();
-    final Map<String, List<String>> parGroupe = new LinkedHashMap<>();
-    for (final ValeurConcert concert : lot) {
-      final String cle = cleGroupe(concert);
-      parGroupe.computeIfAbsent(cle, _ -> new ArrayList<>());
-      final List<String> groupe = parGroupe.get(cle);
-      if (!groupe.contains(concert.salleNorm())) {
-        groupe.add(concert.salleNorm());
-      }
-    }
-    parGroupe.forEach((cle, noms) -> {
-      if (noms.size() > NB_NOMS_SANS_DOUBLON) {
-        final Map<String, String> duGroupe = new HashMap<>();
-        ajouterDoublonsSalle(noms, duGroupe);
-        ChainesRemplacement.resoudre(duGroupe);
-        remplacements.put(cle, duGroupe);
-      }
-    });
-    return remplacements;
   }
 
   private String cleGroupe(final ValeurConcert concert) {

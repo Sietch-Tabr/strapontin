@@ -8,7 +8,6 @@ import fr.strapontin.core.CorrespondanceArtiste;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -31,7 +30,6 @@ import org.springframework.stereotype.Service;
 public class ReconciliateurArtistes {
 
   private static final Logger LOG = LoggerFactory.getLogger(ReconciliateurArtistes.class);
-  private static final int NB_NOMS_SANS_DOUBLON = 1;
 
   private final NamedParameterJdbcTemplate jdbc;
   private final CorrecteurArtisteParUrl correcteurArtisteParUrl;
@@ -73,7 +71,11 @@ public class ReconciliateurArtistes {
   /* package-private : appelé par PersisterConcerts (même package). */
   List<ValeurConcert> reconcilierArtistes(final List<ValeurConcert> lot) {
     final Map<String, Map<String, String>> remplacementsIntraLot =
-        construireRemplacementsArtisteIntraLot(lot);
+        ChainesRemplacement.parGroupe(
+            lot,
+            ReconciliateurArtistes::cleGroupe,
+            ValeurConcert::artisteNorm,
+            this::ajouterDoublonsArtiste);
     final List<ValeurConcert> lotApresIntraLot =
         remplacementsIntraLot.isEmpty()
             ? lot
@@ -116,29 +118,6 @@ public class ReconciliateurArtistes {
   /* package-private : appelé par PersisterConcerts (même package). */
   void corrigerParUrl(final List<ValeurConcert> lot) {
     correcteurArtisteParUrl.corrigerParUrl(lot);
-  }
-
-  private Map<String, Map<String, String>> construireRemplacementsArtisteIntraLot(
-      final List<ValeurConcert> lot) {
-    final Map<String, Map<String, String>> remplacements = new HashMap<>();
-    final Map<String, List<String>> parGroupe = new LinkedHashMap<>();
-    for (final ValeurConcert concert : lot) {
-      final String cle = cleGroupe(concert);
-      parGroupe.computeIfAbsent(cle, _ -> new ArrayList<>());
-      final List<String> groupe = parGroupe.get(cle);
-      if (!groupe.contains(concert.artisteNorm())) {
-        groupe.add(concert.artisteNorm());
-      }
-    }
-    parGroupe.forEach((cle, noms) -> {
-      if (noms.size() > NB_NOMS_SANS_DOUBLON) {
-        final Map<String, String> duGroupe = new HashMap<>();
-        ajouterDoublonsArtiste(noms, duGroupe);
-        ChainesRemplacement.resoudre(duGroupe);
-        remplacements.put(cle, duGroupe);
-      }
-    });
-    return remplacements;
   }
 
   private static String cleGroupe(final ValeurConcert concert) {
