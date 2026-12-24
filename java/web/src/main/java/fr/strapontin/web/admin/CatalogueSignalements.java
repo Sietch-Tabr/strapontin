@@ -172,7 +172,7 @@ public final class CatalogueSignalements {
             + " est interrogé mais ne les renvoie plus (catégorie écartée, produit retiré de la"
             + " billetterie). Vérifier auprès de la source, puis rafraîchir, maintenir ou"
             + " supprimer les fiches ; le signalement se referme seul. Si plus aucune fiche de la"
-            + " salle n'est renvoyée, elle vend sans doute sur sa propre billetterie : ses fiches ne"
+            + " salle (trois au moins à venir) n'est renvoyée, elle vend sans doute sur sa propre billetterie : ses fiches ne"
             + " sont pas proposées à la suppression.");
     ajouter(
         "departement_sans_concert",

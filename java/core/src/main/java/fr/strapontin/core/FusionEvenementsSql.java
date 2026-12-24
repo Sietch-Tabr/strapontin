@@ -109,9 +109,10 @@ public final class FusionEvenementsSql {
     Objects.requireNonNull(ids, "ids");
     jdbc.update(
         "INSERT INTO user_matches AS um (user_id, concert_id, notification_envoyee_le, masque_le,"
-            + " statut_notifie, annonce_envoyee, vu_le, cree_le)"
+            + " statut_notifie, annonce_envoyee, vu_le, cree_le, canal_a_reprendre)"
             + " SELECT m.user_id, e2.id, min(m.notification_envoyee_le), min(m.masque_le),"
-            + " max(m.statut_notifie), bool_or(m.annonce_envoyee), min(m.vu_le), min(m.cree_le)"
+            + " max(m.statut_notifie), bool_or(m.annonce_envoyee), min(m.vu_le), min(m.cree_le),"
+            + " max(m.canal_a_reprendre)"
             + " FROM user_matches m, evenements e1, evenements e2"
             + " WHERE m.concert_id = e1.id AND "
             + appariement
@@ -126,7 +127,8 @@ public final class FusionEvenementsSql {
             + " statut_notifie = COALESCE(um.statut_notifie, EXCLUDED.statut_notifie),"
             + " annonce_envoyee = um.annonce_envoyee OR EXCLUDED.annonce_envoyee,"
             + " vu_le = COALESCE(um.vu_le, EXCLUDED.vu_le),"
-            + " cree_le = LEAST(um.cree_le, EXCLUDED.cree_le)",
+            + " cree_le = LEAST(um.cree_le, EXCLUDED.cree_le),"
+            + " canal_a_reprendre = COALESCE(um.canal_a_reprendre, EXCLUDED.canal_a_reprendre)",
         ids);
   }
 }

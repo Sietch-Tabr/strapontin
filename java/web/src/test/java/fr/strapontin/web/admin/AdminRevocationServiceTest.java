@@ -73,7 +73,7 @@ class AdminRevocationServiceTest {
     ligne.put("email", "admin@exemple.fr");
     ligne.put("role", "admin");
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(ligne));
-    when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(1);
+    when(jdbc.queryForObject(anyString(), anyMap(), eq(Integer.class))).thenReturn(0);
 
     final ErreurMetier ex =
         assertThrows(

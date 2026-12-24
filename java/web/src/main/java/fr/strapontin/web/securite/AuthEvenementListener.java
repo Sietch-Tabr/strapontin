@@ -120,7 +120,7 @@ public class AuthEvenementListener {
     if (!forme.equalsIgnoreCase(saisi) || alerteActiviteUtilisateurService.compteExiste(forme)) {
       return forme;
     }
-    return "saisie inconnue " + EmpreinteJournal.empreinteDe(forme);
+    return "saisie inconnue " + EmpreinteJournal.empreinteSecreteDe(forme);
   }
 
   // Un identifiant mal formé est souvent un mot de passe saisi par erreur :
@@ -129,7 +129,7 @@ public class AuthEvenementListener {
   static String identifiantJournal(final String saisi) {
     return saisi != null && FORME_IDENTIFIANT.matcher(saisi).matches()
         ? saisi.toLowerCase(Locale.ROOT)
-        : "saisie invalide " + EmpreinteJournal.empreinteDe(saisi);
+        : "saisie invalide " + EmpreinteJournal.empreinteSecreteDe(saisi);
   }
 
   private String obtenirIp(final Authentication auth) {

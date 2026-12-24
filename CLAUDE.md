@@ -83,7 +83,7 @@ Mécanisme des secrets `*_INTERNAL_SECRET` (403 si absent, baseline AIDE) : [`sc
 Chiffrement AES-256-GCM (`core.ConfigCipher`, détail : [`core…/core/CLAUDE.md`](java/core/src/main/java/fr/strapontin/core/CLAUDE.md)).
 ⚠️ Changer `APP_CONFIG_SECRET` sans `scripts/rotation-secrets.sh --app-config` → toutes les valeurs `app_config` et secrets TOTP illisibles.
 ⚠️ Changer les clés VAPID → supprimer `push_abonnements` d'abord.
-Clés applicatives (`TICKETMASTER_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CONTACT_EMAIL`, `PUBLIC_BASE_URL`, `VAPID_*`) configurables depuis `/admin`.
+Clés applicatives (`TICKETMASTER_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CONTACT_EMAIL`, `PUBLIC_BASE_URL`) configurables depuis `/admin` ; la paire `VAPID_*` s'y régénère et ne se saisit pas.
 `RESEND_WEBHOOK_SECRET` : clé de signature Svix pour l'endpoint `POST /api/webhooks/resend` (bounces email). À copier depuis le dashboard Resend → Webhooks.
 `ResendWebhooksAdminService` (rejeu des webhooks Resend en échec) : [`web/CLAUDE.md`](java/web/src/main/java/fr/strapontin/web/CLAUDE.md).
 

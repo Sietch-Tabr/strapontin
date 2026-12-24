@@ -41,7 +41,8 @@ public class WikidataArtisteSource
   private final Set<UUID> ambiguites = new HashSet<>();
 
   private static final int TAILLE_LOT_MAX = 50;
-  private static final int TAILLE_CANDIDATS_DECOUVERTE = 5;
+  // En lignes (une par couple d'identifiants) : trop court, un homonyme manquerait.
+  private static final int LIGNES_MAX_DECOUVERTE = 100;
   private static final int NB_CANDIDATS_RECHERCHE = 20;
   // Au-delà d'un seul type distinct parmi les candidats, l'ambiguïté ne peut
   // plus être tranchée.
@@ -261,7 +262,7 @@ public class WikidataArtisteSource
         .formatted(
             RechercheEntitesWikidata.valeursCandidats(candidats),
             ClientSparqlWikidata.LIBELLE_FR_EN,
-            TAILLE_CANDIDATS_DECOUVERTE);
+            LIGNES_MAX_DECOUVERTE);
   }
 
   // --- Commun ---

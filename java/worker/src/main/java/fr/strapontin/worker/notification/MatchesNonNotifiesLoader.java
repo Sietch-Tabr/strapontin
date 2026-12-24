@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
+import org.springframework.jdbc.core.namedparam.EmptySqlParameterSource;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
@@ -102,9 +103,25 @@ class MatchesNonNotifiesLoader {
    */
   /* package-private : appelé par NotificationDigestService (même package). */
   MatchesGroupes charger(final String frequence) {
+    abandonnerCanauxCoupes();
     final List<Map<String, Object>> lignes =
         jdbc.queryForList(SQL_MATCHES_NON_NOTIFIES, Map.of("frequence", frequence));
     return regrouperLignesParUtilisateur(lignes);
+  }
+
+  // Un canal que l'utilisateur a coupé ne sera jamais rattrapé.
+  private void abandonnerCanauxCoupes() {
+    jdbc.update(
+        """
+        UPDATE user_matches um SET canal_a_reprendre = NULL
+        FROM user_config uc
+        WHERE uc.user_id = um.user_id AND um.canal_a_reprendre IS NOT NULL
+          AND ((um.canal_a_reprendre = 'EMAIL' AND NOT (uc.notif_artistes OR uc.notif_salles))
+            OR (um.canal_a_reprendre = 'PUSH'
+              AND (NOT (uc.notif_artistes_push OR uc.notif_salles_push)
+                OR NOT EXISTS (SELECT 1 FROM push_abonnements p WHERE p.user_id = um.user_id))))
+        """,
+        EmptySqlParameterSource.INSTANCE);
   }
 
   private MatchesGroupes regrouperLignesParUtilisateur(final List<Map<String, Object>> lignes) {

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 
 import ch.qos.logback.classic.Level;
@@ -101,7 +102,7 @@ class NotificationDigestServiceTest {
     when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.empty());
     when(configService.lireConfig("VAPID_PUBLIC_KEY")).thenReturn(Optional.empty());
     when(configService.lireConfig("VAPID_PRIVATE_KEY")).thenReturn(Optional.empty());
-    when(jdbc.update(anyString(), anyMap())).thenReturn(1);
+    lenient().when(jdbc.update(anyString(), anyMap())).thenReturn(1);
 
     assertDoesNotThrow(() -> service.executerDigest("quotidien"));
 
@@ -116,7 +117,7 @@ class NotificationDigestServiceTest {
     when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.empty());
     when(configService.lireConfig("VAPID_PUBLIC_KEY")).thenReturn(Optional.empty());
     when(configService.lireConfig("VAPID_PRIVATE_KEY")).thenReturn(Optional.empty());
-    when(jdbc.update(anyString(), anyMap())).thenReturn(1);
+    lenient().when(jdbc.update(anyString(), anyMap())).thenReturn(1);
 
     assertDoesNotThrow(() -> service.executerDigest("quotidien"));
 

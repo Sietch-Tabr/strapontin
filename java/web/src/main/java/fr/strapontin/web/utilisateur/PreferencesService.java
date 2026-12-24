@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -40,7 +39,6 @@ public class PreferencesService {
   private static final Logger LOG = LoggerFactory.getLogger(PreferencesService.class);
   private static final String CLE_USER_ID = "userId";
   private static final String WORKER_URL = "http://localhost:8081/trigger";
-  private static final Pattern VENUE_ID_PATTERN = Pattern.compile("[a-zA-Z0-9\\-]{1,64}");
 
   private final NamedParameterJdbcTemplate jdbc;
   private final ObjectMapper objectMapper;

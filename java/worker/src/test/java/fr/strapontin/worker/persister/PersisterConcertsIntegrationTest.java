@@ -441,6 +441,19 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
+  void persisterConcerts_nouvelleAnnulationApresRetourEnVente_annule() {
+    passer("ticketmaster", null);
+    passer("eventim", "cancelled");
+    passer("ticketmaster", null);
+    passer("eventim", null);
+    jdbc.update("UPDATE observations SET updated_at = now() - interval '1 day'", Map.of());
+    jdbc.update("UPDATE evenements SET annule_le = now() - interval '2 days'", Map.of());
+    passer("eventim", "cancelled");
+
+    assertEquals("cancelled", statutFiche());
+  }
+
+  @Test
   void persisterConcerts_ficheAnnuleePuisVendueAilleurs_revientEnVente() {
     passer("ticketmaster", "cancelled");
     passer("eventim", null);

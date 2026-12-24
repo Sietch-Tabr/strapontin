@@ -206,6 +206,8 @@ public class AuthService {
     verificationRepository.supprimerParIdentifiant(PREFIXE_INVITATION + email);
     verificationRepository.supprimerParTokenHash(tokenHash);
     revoquerSessionsUtilisateur(email);
+    // Un appareil retenu avant la réinitialisation peut être celui d'un intrus.
+    verificationRepository.oublierAppareils(email);
   }
 
   private void exigerCompteEnAttente(final String email) {

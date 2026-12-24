@@ -39,11 +39,17 @@ public class SalleController {
 
   private static final int MAX_SIGNALEMENTS_PAR_HEURE = 3;
   private static final int LONGUEUR_MIN_RECHERCHE = 2;
+  private static final int MAX_AJOUTS_PAR_HEURE = 100;
 
   private final SalleService salleService;
   private final ConfirmationLieu confirmationLieu;
   private final EmailService emailService;
   private final BudgetRecherchesExternes budgetRecherches;
+
+  // Chaque ajout déclenche une collecte auprès des billetteries.
+  private final LimiteurDebit limiteurAjouts =
+      new LimiteurDebit(
+          MAX_AJOUTS_PAR_HEURE, Duration.ofHours(1), Duration.ofHours(1).plusMinutes(1), 10_000);
 
   private final LimiteurDebit limiteurSignalement =
       new LimiteurDebit(
@@ -86,7 +92,9 @@ public class SalleController {
         && !budgetRecherches.autoriserUtilisateur(userId)) {
       throw new ErreurMetier("Trop de recherches. Patientez quelques secondes.", 429);
     }
-    return ResponseEntity.ok(salleService.lister(userId, recherche));
+    final ReponseSalles reponse = salleService.lister(userId, recherche);
+    confirmationLieu.retenir(reponse.resultats());
+    return ResponseEntity.ok(reponse);
   }
 
   /**
@@ -105,10 +113,12 @@ public class SalleController {
     if (nom.isEmpty() || nom.length() > 200) {
       return ResponseEntity.badRequest().body(Map.of("erreur", "Identifiant de salle invalide."));
     }
-    // Hors transaction : la confirmation appelle Ticketmaster.
-    final String tmVenueId = confirmationLieu.lieuConfirme(nom, videVersNull(requete.tmVenueId()));
-    final String osmId = videVersNull(requete.osmId());
-    final String wikidataId = videVersNull(requete.wikidataId());
+    if (!limiteurAjouts.autoriser(userId)) {
+      throw new ErreurMetier("Trop d'ajouts en peu de temps. Réessayez plus tard.", 429);
+    }
+    final String tmVenueId = confirmationLieu.lieuTicketmaster(videVersNull(requete.tmVenueId()));
+    final String osmId = confirmationLieu.lieuOsm(videVersNull(requete.osmId()));
+    final String wikidataId = confirmationLieu.lieuWikidata(videVersNull(requete.wikidataId()));
 
     salleService.ajouter(
         new SalleService.DonneesAjoutSalle(

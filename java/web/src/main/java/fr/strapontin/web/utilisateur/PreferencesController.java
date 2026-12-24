@@ -7,7 +7,9 @@ package fr.strapontin.web.utilisateur;
 import static fr.strapontin.web.ControllerUtils.erreur;
 import static fr.strapontin.web.ControllerUtils.utilisateur;
 
+import fr.strapontin.web.securite.LimiteurDebit;
 import fr.strapontin.web.securite.UtilisateurDetails;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -38,7 +40,14 @@ public class PreferencesController {
   private static final Logger LOG = LoggerFactory.getLogger(PreferencesController.class);
   private static final int VERSION_EXPORT_SUPPORTEE = 1;
 
+  private static final int MAX_IMPORTS_PAR_HEURE = 30;
+
   private final PreferencesService preferencesService;
+
+  // Chaque import déclenche des collectes : répétés, ils les multiplient.
+  private final LimiteurDebit limiteurImports =
+      new LimiteurDebit(
+          MAX_IMPORTS_PAR_HEURE, Duration.ofHours(1), Duration.ofHours(1).plusMinutes(1), 10_000);
 
   /**
    * @param preferencesService service d'import/export des préférences
@@ -68,6 +77,10 @@ public class PreferencesController {
     final String contentType = fichier.getContentType();
     if (contentType == null || !MediaType.APPLICATION_JSON_VALUE.equals(contentType)) {
       return erreur(400, "Le fichier doit être au format JSON.");
+    }
+
+    if (!limiteurImports.autoriser(ud.id())) {
+      return erreur(429, "Trop d'imports en peu de temps. Réessayez plus tard.");
     }
 
     final ExportComplet export;

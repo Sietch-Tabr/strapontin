@@ -92,6 +92,11 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
     creerInvite("relance", ilYA(8), null);
     creerInvite("expire", ilYA(20), ilYA(14));
     lienInvitation("expire@test.fr", ilYA(7));
+    jdbc.update(
+        "INSERT INTO invitations_utilisateurs (parrain_id, email, token_hash, expire_le)"
+            + " VALUES ('relance', 'Expire@test.fr', 'h1', now()),"
+            + " ('relance', 'autre@test.fr', 'h2', now())",
+        Map.of());
     when(emailCompteService.envoyerRelanceInvitation(anyString(), anyString(), any()))
         .thenReturn(true);
 
@@ -100,6 +105,9 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
     assertEquals(
         List.of("relance"),
         jdbc.queryForList("SELECT id FROM users ORDER BY id", Map.of(), String.class));
+    assertEquals(
+        List.of("autre@test.fr"),
+        jdbc.queryForList("SELECT email FROM invitations_utilisateurs", Map.of(), String.class));
     // Le lien est créé avant l'envoi : seul l'envoi prouve la relance.
     verify(emailCompteService)
         .envoyerRelanceInvitation(eq("relance@test.fr"), contains("/reset-password?token="), any());

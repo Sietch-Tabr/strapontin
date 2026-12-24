@@ -58,7 +58,7 @@ public class PersisteurConcertsDb {
                              WHEN :statut = 'cancelled'
                                OR statut IN ('cancelled', 'rescheduled', 'postponed') THEN statut
                              ELSE COALESCE(:statut, statut) END,
-          -- Date de la première annulation : ses répétitions ne la repoussent pas.
+          -- Les répétitions d'une annulation ne repoussent pas sa date.
           annule_le      = CASE WHEN :statut = 'cancelled' THEN COALESCE(annule_le, now())
                              ELSE annule_le END,
           presale_debut  = COALESCE(CAST(:presaleDebut AS timestamptz), presale_debut),
@@ -91,6 +91,7 @@ public class PersisteurConcertsDb {
   private static final String CLE_SALLE = "salle";
   private static final String CLE_DATE = "date";
   private static final String CLE_HEURE = "heure";
+  private static final String CLE_SOURCE = "source";
 
   private final NamedParameterJdbcTemplate jdbc;
   private final ResolveurArtisteParUrl resolveurArtisteParUrl;
@@ -176,7 +177,7 @@ public class PersisteurConcertsDb {
       final String source = entry.getKey();
       final List<String> ids = entry.getValue().stream().distinct().toList();
       final List<Map<String, Object>> lignes =
-          jdbc.queryForList(sql, Map.of("source", source, "ids", ids));
+          jdbc.queryForList(sql, Map.of(CLE_SOURCE, source, "ids", ids));
       for (final Map<String, Object> ligne : lignes) {
         final String cle = source + ":" + ligne.get("identifiant_externe");
         cache.put(cle, (UUID) ligne.get(colUuid));
@@ -358,10 +359,27 @@ public class PersisteurConcertsDb {
             .addValue("id", evenementId.toString())
             .addValue(CLE_DATE, concert.date(), Types.DATE)
             .addValue(CLE_HEURE, concert.heure(), Types.TIME)
-            .addValue("source", concert.source())
+            .addValue(CLE_SOURCE, concert.source())
             .addValue("artisteNorm", concert.artisteNorm())
             .addValue(
                 "artisteId", concert.artisteId() != null ? concert.artisteId().toString() : null));
+  }
+
+  // Une source qui annonce à nouveau l'annulation périme les ventes observées
+  // avant elle. Appelé avant d'écrire l'observation, qui garde le statut précédent.
+  private void redaterAnnulation(final UUID evenementId, final ValeurConcert concert) {
+    if (!"cancelled".equals(concert.statut())) {
+      return;
+    }
+    jdbc.update(
+        "UPDATE evenements SET annule_le = now() WHERE id = CAST(:id AS uuid)"
+            + " AND NOT EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = evenements.id"
+            + " AND o.source = CAST(:source AS source_concert) AND o.url = :url"
+            + " AND o.statut = 'cancelled')",
+        new MapSqlParameterSource()
+            .addValue("id", evenementId.toString())
+            .addValue(CLE_SOURCE, concert.source())
+            .addValue("url", concert.url()));
   }
 
   private void upsertObservation(final UUID evenementId, final ValeurConcert concert) {
@@ -380,7 +398,7 @@ public class PersisteurConcertsDb {
         """,
         new MapSqlParameterSource()
             .addValue("evenementId", evenementId.toString())
-            .addValue("source", concert.source())
+            .addValue(CLE_SOURCE, concert.source())
             .addValue("url", concert.url())
             .addValue("artiste", concert.artiste())
             .addValue(CLE_SALLE, concert.salle())
@@ -457,6 +475,7 @@ public class PersisteurConcertsDb {
         continue;
       }
       final ResolutionEvenement resolution = resoudreOuCreerEvenement(concert, valeurs);
+      redaterAnnulation(resolution.id(), concert);
       upsertObservation(resolution.id(), concert);
       enregistrerPlateau(resolution.id(), concert);
       if (resolution.nouveau()) {

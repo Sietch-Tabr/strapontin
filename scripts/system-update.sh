@@ -25,10 +25,11 @@ CHARGER_VERROU='. /opt/strapontin/exploitation/chemins.sh && . /opt/strapontin/e
 liberer() {
     pct exec "$VMID" -- systemctl stop "$UNITE_VERROU" > /dev/null 2>&1 || true
 }
-trap liberer EXIT
 pct exec "$VMID" -- systemd-run --quiet --collect --unit="$UNITE_VERROU" bash -c \
     "$CHARGER_VERROU"' && prendre_verrou system-update && trap liberer_verrou EXIT \
     && trap "exit 0" TERM && while :; do sleep 5; done'
+# Posé après le lancement : un second appel ne doit pas libérer le verrou du premier.
+trap liberer EXIT
 VERROU_PRIS_PAR_NOUS=0
 for _ in 1 2 3 4 5; do
     if pct exec "$VMID" -- bash -c "$CHARGER_VERROU"' && proprietaire_vivant "$VERROU_DIR" \

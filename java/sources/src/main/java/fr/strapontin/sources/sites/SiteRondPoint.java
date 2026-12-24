@@ -37,6 +37,8 @@ public class SiteRondPoint extends SourceSiteSalle {
   /* package-private : utilisée par les tests. */
   static final String PLAN_DU_SITE = "https://www.theatredurondpoint.fr/__sitemap__/fr.xml";
 
+  private static final String RACINE = "https://www.theatredurondpoint.fr/";
+
   // Noms des deux salles déjà connues des billetteries, pour s'y rattacher.
   /* package-private : utilisée par les tests. */
   static final LieuSite JEAN_TARDIEU =
@@ -104,7 +106,9 @@ public class SiteRondPoint extends SourceSiteSalle {
     final List<String> adresses = new ArrayList<>();
     for (final Element adresse : Jsoup.parse(plan).select("loc")) {
       final Matcher fiche = FICHE.matcher(adresse.text().strip());
-      if (fiche.find()
+      // Le plan ne choisit jamais l'hôte que le worker interroge.
+      if (adresse.text().strip().startsWith(RACINE)
+          && fiche.find()
           && Integer.parseInt(fiche.group(1)) >= annee
           && !CATEGORIES_SANS_SPECTACLE.contains(fiche.group(2))) {
         adresses.add(adresse.text().strip());
@@ -163,11 +167,16 @@ public class SiteRondPoint extends SourceSiteSalle {
             titre,
             debut.toLocalDate(),
             debut.toLocalTime(),
-            offre.path("url").asString(adresse));
+            lien(offre, adresse));
     return base.copier()
         .classification(classement)
         .statut(statut(noeud.path("eventStatus").asString(""), offre))
         .construire();
+  }
+
+  private static String lien(final JsonNode offre, final String adresse) {
+    final String billetterie = offre.path("url").asString(adresse);
+    return billetterie.startsWith("https://") ? billetterie : adresse;
   }
 
   private static String statut(final String evenement, final JsonNode offre) {

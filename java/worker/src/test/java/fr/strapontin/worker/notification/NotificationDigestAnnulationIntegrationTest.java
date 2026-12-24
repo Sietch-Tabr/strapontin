@@ -229,6 +229,23 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
   }
 
   @Test
+  void executerDigest_canalAReprendreCoupeDepuis_estAbandonne() throws Exception {
+    concertSuiviDeuxFois(true, false);
+    jdbc.update(
+        "UPDATE user_matches SET notification_envoyee_le = now(), canal_a_reprendre = 'PUSH'",
+        Map.of());
+
+    service.executerDigest("quotidien");
+
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM user_matches WHERE canal_a_reprendre IS NOT NULL",
+            Map.of(),
+            Integer.class));
+  }
+
+  @Test
   void executerDigest_concertDUneSousSalleDuComplexeSuivi_estNotifie() throws Exception {
     jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
     jdbc.update(

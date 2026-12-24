@@ -121,7 +121,7 @@ public class AdminRevocationService {
                 Map.of("id", userId),
                 Integer.class),
             0);
-    if (nbAdmins <= NB_MIN_ADMINS_APRES_REVOCATION) {
+    if (nbAdmins < NB_MIN_ADMINS_APRES_REVOCATION) {
       throw new ErreurMetier("Impossible de révoquer le seul administrateur restant.", 409);
     }
 

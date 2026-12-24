@@ -34,6 +34,11 @@ RESEAU_PRIVE_IPV6="fc00::/7 fe80::/10"
 reseaux_ipv6() {
     local site
     site="$(lire_env RESEAU_IPV6)"
+    # Une valeur trop large ouvrirait les ports à Internet.
+    if [ -n "$site" ] && ! [[ "$site" =~ ^[0-9a-f:]+/(4[89]|5[0-9]|6[0-4])$ ]]; then
+        echo "[acces] RESEAU_IPV6 attendu en préfixe /48 à /64" >&2
+        return 1
+    fi
     echo "$RESEAU_PRIVE_IPV6${site:+ $site}"
 }
 
@@ -61,11 +66,13 @@ CONF
 }
 
 fail2ban_attendu() {
+    local liste_ipv6
+    liste_ipv6="$(reseaux_ipv6)" || return 1
     cat <<CONF
 [DEFAULT]
 backend = systemd
 banaction = nftables
-ignoreip = 127.0.0.1/8 ::1 $RESEAU_PRIVE $(reseaux_ipv6)
+ignoreip = 127.0.0.1/8 ::1 $RESEAU_PRIVE $liste_ipv6
 
 [sshd]
 enabled = true
@@ -79,7 +86,7 @@ CONF
 # production. Les ports 8081 (API interne du worker) et 5432 ne sont jamais ouverts.
 nft_attendu() {
     local ouverture_web="ip saddr $RESEAU_PRIVE" liste_ipv6 prive_ipv6 proxy regle_web_ipv6
-    liste_ipv6="$(reseaux_ipv6)"
+    liste_ipv6="$(reseaux_ipv6)" || return 1
     prive_ipv6="ip6 saddr { ${liste_ipv6// /, } }"
     proxy="$(proxy_ipv6)" || return 1
     regle_web_ipv6="tcp dport 8080 $prive_ipv6 accept"

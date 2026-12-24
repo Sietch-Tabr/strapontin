@@ -119,6 +119,8 @@ verifier regles
 refuser grep -q 'dport 8080 ip6' "$FAUX_NFT_COPIE"
 printf 'PROXY_INVERSE_IPV6=2001:db8::98\n' >> "$TMP/acces.env"
 refuser regles
+printf 'SPRING_PROFILES_ACTIVE=prod\nRESEAU_IPV6=::/0\n' > "$TMP/acces.env"
+refuser regles
 
 # --- controle-systeme.sh -----------------------------------------------------------------------
 LIVRAISON="$TMP/exploitation"

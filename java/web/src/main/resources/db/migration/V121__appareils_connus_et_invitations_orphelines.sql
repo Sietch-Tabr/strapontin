@@ -9,7 +9,7 @@ CREATE TABLE appareils_connus (
 );
 
 INSERT INTO appareils_connus (user_id, user_agent, mode_affichage, vu_le)
-SELECT user_id, COALESCE(user_agent, ''), COALESCE(mode_affichage, 'INCONNU'), max(cree_le)
+SELECT user_id, left(COALESCE(user_agent, ''), 512), COALESCE(mode_affichage, 'INCONNU'), max(cree_le)
 FROM session_appareils
 GROUP BY 1, 2, 3;
 

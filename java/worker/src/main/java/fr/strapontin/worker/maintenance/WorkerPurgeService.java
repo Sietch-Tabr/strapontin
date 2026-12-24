@@ -379,10 +379,8 @@ public class WorkerPurgeService {
                 Map.of("delai", DELAI_GRACE_JOURS, CLE_ID, ligne.get(CLE_ID)));
           }
           final int supprimes =
-              jdbc.update(
-                  "DELETE FROM users WHERE purge_le IS NOT NULL AND purge_le < now()"
-                      + " AND role <> 'admin'",
-                  Map.of());
+              SuppressionComptes.supprimer(
+                  jdbc, "purge_le IS NOT NULL AND purge_le < now() AND role <> 'admin'", Map.of());
           LOG.info("gerer:comptes-inactifs terminé relances={} supprimes={}", relances, supprimes);
           signalerComptesTouches(relances, supprimes);
           signalerRelancesNonParties(enEchec);
@@ -424,12 +422,13 @@ public class WorkerPurgeService {
                 Map.of(CLE_ID, ligne.get(CLE_ID)));
           }
           final int supprimes =
-              jdbc.update(
+              SuppressionComptes.supprimer(
+                  jdbc,
                   """
-                  DELETE FROM users u WHERE u.must_change_credentials = true
-                    AND u.created_at < now() - make_interval(days => :seuil)
+                  must_change_credentials = true
+                    AND created_at < now() - make_interval(days => :seuil)
                     AND NOT EXISTS (SELECT 1 FROM verifications v
-                                    WHERE v.identifier = 'invite:' || u.email
+                                    WHERE v.identifier = 'invite:' || users.email
                                       AND v.expires_at > now())
                   """,
                   Map.of(CLE_SEUIL, SEUIL_JOURS_EXPIRATION_INVITATION));

@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class AppareilsService {
 
+  private static final int LONGUEUR_MAX_AGENT = 512;
   private static final Logger LOG = LoggerFactory.getLogger(AppareilsService.class);
   private static final String CLE_USER_ID = "userId";
 
@@ -47,7 +48,7 @@ public class AppareilsService {
   public boolean estNouvelAppareil(
       final String userId, final String userAgent, final String modeAffichage) {
     Objects.requireNonNull(userId);
-    final String ua = userAgent == null ? "" : userAgent;
+    final String ua = borner(userAgent);
     try {
       final List<Map<String, Object>> connus =
           jdbc.queryForList(
@@ -83,6 +84,16 @@ public class AppareilsService {
     return courant.memeAppareil(NomAppareil.depuis(uaConnu, modeConnu));
   }
 
+  // Fourni par le client et indexé : borné, comme à la reprise en base.
+  private static String borner(final String userAgent) {
+    if (userAgent == null) {
+      return "";
+    }
+    return userAgent.length() > LONGUEUR_MAX_AGENT
+        ? userAgent.substring(0, LONGUEUR_MAX_AGENT)
+        : userAgent;
+  }
+
   // Vingt appareils suffisent à reconnaître les siens sans grossir sans borne.
   private void retenirAppareil(
       final String userId, final String userAgent, final String modeAffichage) {
@@ -91,7 +102,7 @@ public class AppareilsService {
             CLE_USER_ID,
             userId,
             "userAgent",
-            userAgent == null ? "" : userAgent,
+            borner(userAgent),
             "modeAffichage",
             NomAppareil.depuis(userAgent, modeAffichage).mode().name());
     jdbc.update(
@@ -135,7 +146,7 @@ public class AppareilsService {
               CLE_USER_ID,
               userId,
               "userAgent",
-              userAgent == null ? "" : userAgent,
+              borner(userAgent),
               "modeAffichage",
               NomAppareil.depuis(userAgent, modeAffichage).mode().name()));
       retenirAppareil(userId, userAgent, modeAffichage);
