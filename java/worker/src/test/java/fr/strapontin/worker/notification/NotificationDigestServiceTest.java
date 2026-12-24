@@ -726,6 +726,54 @@ class NotificationDigestServiceTest {
   }
 
   @Test
+  void executerDigest_emailEnEchecPushLivre_retientLEmailAReprendre() throws Exception {
+    when(jdbc.queryForList(contains("FROM user_matches"), anyMap()))
+        .thenReturn(List.of(ligneTest("u2")));
+    final Map<String, Object> abonnement = new HashMap<>();
+    abonnement.put("id", 1);
+    abonnement.put("endpoint", "https://fcm.googleapis.com/fcm/send/abonnement-xyz");
+    // Vraie clé publique EC P-256 (non compressée, base64url) : Notification
+    // parse p256dh, une valeur arbitraire lève avant send().
+    abonnement.put(
+        "p256dh",
+        "BPKi4XnOYaPYQWcKZsUfMxTQZV0JyJA-zx65BGYqeHJ8KDlO2AL5lhoFUCXC1iFMUlTzt_sgos9GiYMxFEgCDQE");
+    abonnement.put("auth", "RZIK8q0lRcIbLO9VyII_4Q");
+    when(jdbc.queryForList(contains("SELECT id, endpoint"), anyMap()))
+        .thenReturn(List.of(abonnement));
+    when(configService.lireConfig("RESEND_API_KEY")).thenReturn(Optional.of("re_test123"));
+    when(configService.lireConfig("VAPID_PUBLIC_KEY")).thenReturn(Optional.of("cle-publique"));
+    when(configService.lireConfig("VAPID_PRIVATE_KEY")).thenReturn(Optional.of("cle-privee"));
+    when(configService.lireConfig("PUBLIC_BASE_URL"))
+        .thenReturn(Optional.of("https://strapontin.fr"));
+    when(configService.lireConfig("CONTACT_EMAIL"))
+        .thenReturn(Optional.of("contact@strapontin.fr"));
+    when(jdbc.update(anyString(), any(SqlParameterSource.class))).thenReturn(1);
+    when(jdbc.update(contains("echecs_consecutifs = 0"), anyMap())).thenReturn(1);
+
+    final ClientWebPush pushServiceMock = mock(ClientWebPush.class);
+    when(pushServiceMock.envoyer(any(), any(), any(), any()))
+        .thenReturn(new ClientWebPush.Reponse(201, ""));
+
+    final NotificationDigestService serviceAvecFabriques =
+        new NotificationDigestService(
+            configService,
+            jdbc,
+            new ObjectMapper(),
+            logsAdminWorker,
+            gestionQuotaResendWorker,
+            new NotificationDigestService.Fabriques(
+                _ -> {
+                  throw new IllegalStateException("panne Resend");
+                },
+                (_, _, _) -> pushServiceMock,
+                HORLOGE_JOURNEE));
+
+    serviceAvecFabriques.executerDigest("quotidien");
+
+    verify(jdbc).update(contains("SET canal_a_reprendre = :canal"), any(SqlParameterSource.class));
+  }
+
+  @Test
   void executerDigest_pushEnvoyeAvecSucces_marqueLeConcertNotifie() throws Exception {
     when(jdbc.queryForList(contains("FROM user_matches"), anyMap()))
         .thenReturn(List.of(ligneTest("u2")));

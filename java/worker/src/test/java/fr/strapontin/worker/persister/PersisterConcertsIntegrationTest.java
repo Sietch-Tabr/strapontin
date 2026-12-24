@@ -2710,6 +2710,45 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
    * devient un enfant du complexe plutôt que d'être fusionnée ou de rester ambiguë.
    */
   @Test
+  void persisterConcerts_sallesHomonymesDeDeuxDepartements_restentDistinctes() {
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm, dept) VALUES"
+            + " ('tm75', 'Theatre Municipal', 'theatre municipal', '75'),"
+            + " ('tm69', 'Theatre Municipal', 'theatre municipal', '69')",
+        Map.of());
+
+    persisterConcerts.persisterConcerts(
+        seuls(
+            List.of(
+                seanceHomonyme("Artiste Un", "75", "Paris"),
+                seanceHomonyme("Artiste Deux", "69", "Lyon"))));
+
+    assertEquals(
+        List.of("69", "75"),
+        jdbc.queryForList(
+            "SELECT s.dept FROM evenements e JOIN salles s ON s.id = e.salle_id ORDER BY s.dept",
+            Map.of(),
+            String.class));
+  }
+
+  private static ConcertBrut seanceHomonyme(
+      final String artiste, final String dept, final String ville) {
+    return ConcertBrut.nouveau()
+        .artiste(artiste)
+        .date(DATE_RECENTE)
+        .heure("20:30")
+        .salle("Theatre Municipal")
+        .ville(ville)
+        .dept(dept)
+        .url("https://tm.example/" + dept)
+        .source("ticketmaster")
+        .classification("music")
+        .genre("Pop")
+        .statut("onsale")
+        .construire();
+  }
+
+  @Test
   void persisterConcerts_complexeMultiSalles_creeUneSousSalleDistincteEnEnfant() {
     final ConcertBrut grandeSeine =
         ConcertBrut.nouveau()

@@ -238,4 +238,15 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
         assertThrows(ErreurMetier.class, () -> revocation.initierRevocationAdmin("a1", "a2"))
             .getStatus());
   }
+
+  @Test
+  void verrouillerCompte_seulAutreAdministrateurDejaVerrouille_refuse() {
+    insererAdmin("a1");
+    insererAdmin("a2");
+    service.verrouillerCompte("a2", "a1");
+
+    assertEquals(
+        409,
+        assertThrows(ErreurMetier.class, () -> service.verrouillerCompte("a1", "a2")).getStatus());
+  }
 }
