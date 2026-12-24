@@ -43,6 +43,7 @@ import org.springframework.security.core.Authentication;
 class SalleControllerTest {
 
   @Mock private SalleService salleService;
+  @Mock private ConfirmationLieu confirmationLieu;
   @Mock private EmailService emailService;
 
   private SalleController controller;
@@ -52,7 +53,10 @@ class SalleControllerTest {
   void setUp() {
     controller =
         new SalleController(
-            salleService, emailService, new BudgetRecherchesExternes(mock(LogAdminService.class)));
+            salleService,
+            emailService,
+            new BudgetRecherchesExternes(mock(LogAdminService.class)),
+            confirmationLieu);
     final UtilisateurDetails ud =
         new UtilisateurDetails("user-1", "kwaite", "k@test.fr", "", "user", false, false, false);
     auth = mock(Authentication.class);
@@ -72,6 +76,7 @@ class SalleControllerTest {
 
   @Test
   void ajouterSalle_nomValide_retourne201EtDelegueAuService() {
+    when(confirmationLieu.lieuConfirme("Olympia", "tm-123")).thenReturn("tm-123");
     final ResponseEntity<Map<String, Object>> rep =
         controller.ajouterSalle(new RequeteAjouter("Olympia", "tm-123"), auth);
 
@@ -109,6 +114,7 @@ class SalleControllerTest {
 
   @Test
   void ajouterSalle_identifiantsExternesPresents_sontStrippes() {
+    when(confirmationLieu.lieuConfirme("Olympia", "tm-123")).thenReturn("tm-123");
     controller.ajouterSalle(
         new RequeteAjouter("Olympia", " tm-123 ", " osm-1 ", "Q42", null), auth);
 

@@ -91,7 +91,7 @@ public class AuthEvenementListener {
   @EventListener
   public void surEchecAuthentification(final AbstractAuthenticationFailureEvent event) {
     Objects.requireNonNull(event, "event");
-    final String identifiant = identifiantJournal(event.getAuthentication().getName());
+    final String identifiant = identifiantConsigne(event.getAuthentication().getName());
     final String ip = obtenirIp(event.getAuthentication());
     final String raison =
         event
@@ -114,12 +114,21 @@ public class AuthEvenementListener {
     }
   }
 
+  // Une saisie qui n'est le nom d'aucun compte peut être un mot de passe.
+  private String identifiantConsigne(final String saisi) {
+    final String forme = identifiantJournal(saisi);
+    if (!forme.equalsIgnoreCase(saisi) || alerteActiviteUtilisateurService.compteExiste(forme)) {
+      return forme;
+    }
+    return "saisie inconnue " + EmpreinteJournal.empreinteDe(forme);
+  }
+
   // Un identifiant mal formé est souvent un mot de passe saisi par erreur :
-  // seule son empreinte est consignée.
+  // seule son empreinte est consignée. La casse est ignorée, comme à la connexion.
   /* package-private : appelé par les tests (même package). */
   static String identifiantJournal(final String saisi) {
     return saisi != null && FORME_IDENTIFIANT.matcher(saisi).matches()
-        ? saisi
+        ? saisi.toLowerCase(Locale.ROOT)
         : "saisie invalide " + EmpreinteJournal.empreinteDe(saisi);
   }
 

@@ -41,6 +41,7 @@ public class SalleController {
   private static final int LONGUEUR_MIN_RECHERCHE = 2;
 
   private final SalleService salleService;
+  private final ConfirmationLieu confirmationLieu;
   private final EmailService emailService;
   private final BudgetRecherchesExternes budgetRecherches;
 
@@ -56,11 +57,14 @@ public class SalleController {
    * @param emailService service d'envoi d'emails
    * @param budgetRecherches plafonds des recherches qui interrogent un service
    *     externe
+   * @param confirmationLieu contrôle des identifiants de lieu reçus
    */
   public SalleController(
       final SalleService salleService,
       final EmailService emailService,
-      final BudgetRecherchesExternes budgetRecherches) {
+      final BudgetRecherchesExternes budgetRecherches,
+      final ConfirmationLieu confirmationLieu) {
+    this.confirmationLieu = confirmationLieu;
     this.salleService = salleService;
     this.emailService = emailService;
     this.budgetRecherches = budgetRecherches;
@@ -101,7 +105,8 @@ public class SalleController {
     if (nom.isEmpty() || nom.length() > 200) {
       return ResponseEntity.badRequest().body(Map.of("erreur", "Identifiant de salle invalide."));
     }
-    final String tmVenueId = videVersNull(requete.tmVenueId());
+    // Hors transaction : la confirmation appelle Ticketmaster.
+    final String tmVenueId = confirmationLieu.lieuConfirme(nom, videVersNull(requete.tmVenueId()));
     final String osmId = videVersNull(requete.osmId());
     final String wikidataId = videVersNull(requete.wikidataId());
 

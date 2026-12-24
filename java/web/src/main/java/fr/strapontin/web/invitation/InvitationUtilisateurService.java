@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -51,6 +52,9 @@ public class InvitationUtilisateurService {
   private final PasswordEncoder encodeur;
   private final TransactionOperations transaction;
 
+  // Envois hors requête : leur durée révélerait l'existence d'un compte.
+  private Executor expediteur = tache -> Thread.ofVirtual().start(tache);
+
   /**
    * Injection Spring, paramètres homonymes des champs ; {@code transaction}
    * porte la réservation courte d'un renvoi.
@@ -70,6 +74,11 @@ public class InvitationUtilisateurService {
     this.jdbc = jdbc;
     this.encodeur = encodeur;
     this.transaction = Objects.requireNonNull(transaction, "transaction");
+  }
+
+  /* package-private : les tests envoient dans leur propre thread. */
+  void remplacerExpediteur(final Executor expediteur) {
+    this.expediteur = Objects.requireNonNull(expediteur, "expediteur");
   }
 
   /**
@@ -138,12 +147,12 @@ public class InvitationUtilisateurService {
     depot.creer(parrainId, email, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
     if (aEnvoyer) {
       final String lien = baseUrl + "/reset-password?token=" + token;
-      ApresCommit.executer(() -> emailService.envoyerInvitation(email, lien));
+      ApresCommit.executer(() -> expediteur.execute(() -> envoyer(email, lien)));
     }
   }
 
   /**
-   * Renvoie le lien d'une invitation en attente (nouveau lien, sept jours).
+   * Renvoie après la réponse le lien d'une invitation en attente (sept jours).
    * @param parrainId utilisateur connecté
    * @param id invitation à renvoyer
    * @param baseUrl URL publique de l'application
@@ -155,14 +164,23 @@ public class InvitationUtilisateurService {
       throw reservation.refus();
     }
     final String token = GenerateurSecrets.genererToken(32);
-    // Envoi hors transaction : le verrou de cadence est commun à tous les parrains.
-    if (!depot.compteExiste(reservation.email())
-        && !emailService.envoyerInvitation(
-            reservation.email(), baseUrl + "/reset-password?token=" + token)) {
-      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    // Envoi hors transaction : le verrou de cadence
+    // est commun à tous les parrains.
+    expediteur.execute(() -> {
+      // Le nouveau lien n'annule l'ancien que s'il est parti.
+      if (depot.compteExiste(reservation.email())
+          || envoyer(reservation.email(), baseUrl + "/reset-password?token=" + token)) {
+        depot.renouveler(id, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
+      }
+    });
+  }
+
+  private boolean envoyer(final String email, final String lien) {
+    final boolean parti = emailService.envoyerInvitation(email, lien);
+    if (!parti) {
+      logAdminService.logAdmin("warn", SOURCE_LOG, "envoi d'une invitation échoué");
     }
-    // Le nouveau lien n'annule l'ancien que s'il est parti.
-    depot.renouveler(id, GenerateurSecrets.sha256Hex(token), Instant.now().plus(VALIDITE));
+    return parti;
   }
 
   // Le refus est rendu et non levé : la trace d'un dépassement doit être conservée.

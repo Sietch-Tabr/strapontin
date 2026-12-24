@@ -202,12 +202,46 @@ public class ArtisteService {
       final UUID artisteId, final String nom, final String wikidataId) {
     final Runnable action =
         () -> {
-          if (wikidataId != null && !wikidataId.isBlank()) {
+          // Identifiant du client, fiche partagée.
+          if (wikidataId != null && !wikidataId.isBlank() && porteLeNom(wikidataId, nom)) {
             resoudreEtPersisterWikidata(artisteId, nom, wikidataId);
           }
           declencherWorkerArtiste(artisteId);
         };
     ApresCommit.executer(action);
+  }
+
+  /**
+   * @param wikidataId Q-ID fourni à l'ajout
+   * @param nom nom suivi
+   * @return vrai si un libellé ou un alias (fr, en) de l'élément est ce nom
+   */
+  /* package-private : substituable par mock partiel en test (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  boolean porteLeNom(final String wikidataId, final String nom) {
+    Objects.requireNonNull(wikidataId, "wikidataId");
+    if (!budgetRecherches.consommer(BudgetRecherchesExternes.Service.WIKIDATA)) {
+      return false;
+    }
+    try {
+      final String gabarit =
+          WIKIDATA_API_URL
+              + "?action=wbgetentities&ids={wikidataId}&props=labels%7Caliases"
+              + "&languages=fr%7Cen%7Cmul&format=json";
+      final WorkerTriggerUtils.ReponseHttp reponse =
+          restClient
+              .get()
+              .uri(gabarit, wikidataId)
+              .header("User-Agent", identite.userAgent())
+              .exchange((_, resp) -> WorkerTriggerUtils.lireBornee(resp));
+      return reponse.statut() == HttpStatus.OK.value()
+          && ArtisteServiceParsing.elementPorteLeNom(
+              objectMapper, reponse.corps(), wikidataId, nom);
+    } catch (Exception e) {
+      LOG.warn("Wikidata : vérification du nom échouée pour '{}'", wikidataId, e);
+      return false;
+    }
   }
 
   private void resoudreEtPersisterWikidata(

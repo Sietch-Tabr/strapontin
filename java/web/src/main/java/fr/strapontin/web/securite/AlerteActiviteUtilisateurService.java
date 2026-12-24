@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class AlerteActiviteUtilisateurService {
 
+  private static final String CLE_IDENTIFIANT = "identifiant";
   private static final Logger LOG = LoggerFactory.getLogger(AlerteActiviteUtilisateurService.class);
 
   private final NamedParameterJdbcTemplate jdbc;
@@ -67,6 +68,18 @@ public class AlerteActiviteUtilisateurService {
   }
 
   /**
+   * @param identifiant identifiant saisi, casse indifférente
+   * @return vrai si un compte porte cet identifiant
+   */
+  public boolean compteExiste(final String identifiant) {
+    Objects.requireNonNull(identifiant, "identifiant");
+    return !jdbc.queryForList(
+            "SELECT 1 FROM users WHERE lower(username) = lower(:identifiant)",
+            Map.of(CLE_IDENTIFIANT, identifiant))
+        .isEmpty();
+  }
+
+  /**
    * Notifie l'utilisateur d'une rafale d'échecs de connexion, au plus une fois
    * par compte et par 24 heures.
    *
@@ -76,12 +89,12 @@ public class AlerteActiviteUtilisateurService {
    */
   public void notifierEchecsConnexionRepetes(
       final String identifiant, final int tentatives, final int minutes) {
-    Objects.requireNonNull(identifiant, "identifiant");
+    Objects.requireNonNull(identifiant, CLE_IDENTIFIANT);
     final String cle = identifiant.strip().toLowerCase(Locale.ROOT);
     final List<Map<String, Object>> cible =
         jdbc.queryForList(
             "SELECT email FROM users WHERE lower(username) = lower(:identifiant)",
-            Map.of("identifiant", identifiant));
+            Map.of(CLE_IDENTIFIANT, identifiant));
     // Un identifiant inconnu ne crée pas de clé : un flot d'identifiants forgés
     // n'évince pas les clés des vrais comptes.
     if (cible.isEmpty() || !limiteurAlertes.autoriser(cle)) {

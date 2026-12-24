@@ -199,7 +199,7 @@ class AdminModificationUtilisateurService {
           NIVEAU_WARN,
           SOURCE_ADMIN,
           "email modifié",
-          Map.of(CLE_USER_ID, userId, "nouvelEmail", champs.email(), CLE_PAR_ADMIN, adminId));
+          Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
     }
     if (champs.role().isEmpty()) {
       return;

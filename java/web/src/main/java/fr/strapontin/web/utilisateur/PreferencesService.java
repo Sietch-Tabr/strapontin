@@ -10,10 +10,12 @@ import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.artiste.ArtisteService;
 import fr.strapontin.web.salle.SalleService;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +47,7 @@ public class PreferencesService {
   private final RestClient restClient;
   private final LogAdminService logAdminService;
   private final PreferencesImportSuivis suivis;
+  private final SalleService salleService;
   private final PreferencesExportService preferencesExportService;
 
   /**
@@ -67,6 +70,7 @@ public class PreferencesService {
     this.restClient = restClient;
     this.logAdminService = logAdminService;
     this.suivis = new PreferencesImportSuivis(jdbc, artisteService, salleService);
+    this.salleService = salleService;
     this.preferencesExportService = new PreferencesExportService(jdbc);
   }
 
@@ -106,6 +110,7 @@ public class PreferencesService {
       final boolean ecraser,
       final boolean importerConfig) {
     Objects.requireNonNull(export, "export");
+    PreferencesImportSuivis.verifierVolume(export.artistes(), export.salles());
     if (export.config() != null) {
       UserConfigService.verifierConfigImportee(export.config());
     }
@@ -117,8 +122,9 @@ public class PreferencesService {
     if (export.artistes() != null) {
       artistes = suivis.importerArtistes(userId, export.artistes());
     }
+    final List<UUID> sallesAjoutees = new ArrayList<>();
     if (export.salles() != null) {
-      salles = suivis.importerSalles(userId, export.salles());
+      salles = suivis.importerSalles(userId, export.salles(), sallesAjoutees);
     }
 
     if (importerConfig && export.config() != null) {
@@ -127,7 +133,7 @@ public class PreferencesService {
       fusionnerDepartements(userId, export.config().departements().toArray(String[]::new));
     }
 
-    declencherWorkerApresImport(export.salles());
+    declencherWorkerApresImport(sallesAjoutees);
     final ResultatImportComplet resultat =
         new ResultatImportComplet(artistes[0], salles[0], artistes[1] + salles[1]);
     journaliserImport(userId, resultat, ecraser, suppression);
@@ -211,7 +217,11 @@ public class PreferencesService {
              notif_artistes, notif_salles, notif_artistes_push, notif_salles_push,
              theme, updated_at)
         VALUES (:userId, :depts, :filtreDisponibles, CAST(:frequence AS frequence_notif),
-                :notifArtistes, :notifSalles, :notifArtistesPush, :notifSallesPush,
+                :notifArtistes, :notifSalles,
+                :notifArtistesPush AND EXISTS (
+                  SELECT 1 FROM push_abonnements WHERE user_id = :userId),
+                :notifSallesPush AND EXISTS (
+                  SELECT 1 FROM push_abonnements WHERE user_id = :userId),
                 CAST(:theme AS theme_interface), now())
         ON CONFLICT (user_id) DO UPDATE SET
             departements            = EXCLUDED.departements,
@@ -222,27 +232,20 @@ public class PreferencesService {
             notif_artistes_push     = EXCLUDED.notif_artistes_push,
             notif_salles_push       = EXCLUDED.notif_salles_push,
             theme                   = EXCLUDED.theme,
+            notif_nouvelle_version  = user_config.notif_nouvelle_version AND :pushPermis,
             updated_at              = now()
         """,
-        Map.of(
-            CLE_USER_ID,
-            userId,
-            "depts",
-            depts,
-            "filtreDisponibles",
-            config.filtreDisponibles(),
-            "frequence",
-            frequence,
-            "notifArtistes",
-            pushPermis && config.notifArtistes(),
-            "notifSalles",
-            pushPermis && config.notifSalles(),
-            "notifArtistesPush",
-            pushPermis && config.notifArtistesPush(),
-            "notifSallesPush",
-            pushPermis && config.notifSallesPush(),
-            "theme",
-            config.theme() != null ? config.theme() : "auto"));
+        Map.ofEntries(
+            Map.entry(CLE_USER_ID, userId),
+            Map.entry("depts", depts),
+            Map.entry("filtreDisponibles", config.filtreDisponibles()),
+            Map.entry("frequence", frequence),
+            Map.entry("notifArtistes", pushPermis && config.notifArtistes()),
+            Map.entry("notifSalles", pushPermis && config.notifSalles()),
+            Map.entry("notifArtistesPush", pushPermis && config.notifArtistesPush()),
+            Map.entry("notifSallesPush", pushPermis && config.notifSallesPush()),
+            Map.entry("theme", config.theme() != null ? config.theme() : "auto"),
+            Map.entry("pushPermis", pushPermis)));
   }
 
   private void fusionnerDepartements(final String userId, final String... nouveauxDepts) {
@@ -262,27 +265,16 @@ public class PreferencesService {
   }
 
   /**
-   * Diffère le déclenchement du worker jusqu'après le commit
-   * de la transaction d'import — sans cela, le worker pouvait
-   * être sollicité avant que l'import ne soit visible en base
-   * (READ COMMITTED), manquant son propre cycle de fetch.
-   * @param salles salles de l'export (ciblage par salle)
+   * Diffère le déclenchement du worker jusqu'après le commit de la transaction
+   * d'import : sinon il serait sollicité avant que l'import soit visible.
+   * @param sallesAjoutees salles nouvellement suivies, interrogées par leurs seules
+   *     sources déjà connues en base
    */
-  private void declencherWorkerApresImport(final List<SalleExport> salles) {
+  private void declencherWorkerApresImport(final List<UUID> sallesAjoutees) {
     final Runnable action =
         () -> {
           envoyerPostWorker(WORKER_URL + "/artiste");
-          if (salles == null) {
-            return;
-          }
-          salles.stream()
-              .filter(s -> s != null && s.tmVenueId() != null && !s.tmVenueId().isBlank())
-              .map(SalleExport::tmVenueId)
-              .filter(venueId -> VENUE_ID_PATTERN.matcher(venueId).matches())
-              .distinct()
-              .forEach(venueId ->
-                  envoyerPostWorker(
-                      WORKER_URL + "/salle?identifiants={identifiants}", "tm:" + venueId));
+          sallesAjoutees.forEach(salleService::declencherWorkerParSources);
         };
     ApresCommit.executer(action);
   }

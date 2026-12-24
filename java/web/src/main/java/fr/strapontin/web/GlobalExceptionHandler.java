@@ -23,11 +23,13 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -124,6 +126,23 @@ public class GlobalExceptionHandler {
     Objects.requireNonNull(ex, "ex");
     LOG.debug("Paramètre mal formé : {}", ex.getName());
     return Map.of(CLE_ERREUR, "Requête invalide.");
+  }
+
+  /**
+   * Retourne 400 pour un paramètre, un en-tête ou une partie obligatoire absents.
+   *
+   * @param ex l'exception de liaison de la requête
+   * @return {@code {"erreur": "Requête incomplète."}}
+   */
+  @ExceptionHandler({
+    ServletRequestBindingException.class,
+    MissingServletRequestPartException.class
+  })
+  @ResponseStatus(HttpStatus.BAD_REQUEST)
+  public Map<String, Object> gererRequeteIncomplete(final Exception ex) {
+    Objects.requireNonNull(ex, "ex");
+    LOG.info("Requête incomplète : {}", ex.getClass().getSimpleName());
+    return Map.of(CLE_ERREUR, "Requête incomplète.");
   }
 
   /**

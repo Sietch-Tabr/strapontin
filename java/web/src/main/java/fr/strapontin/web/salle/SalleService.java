@@ -6,6 +6,7 @@ package fr.strapontin.web.salle;
 
 import fr.strapontin.core.CorrespondanceSalle;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.RessourceDejaExistante;
@@ -253,7 +254,7 @@ public class SalleService {
       } catch (DuplicateKeyException e) {
         LOG.warn(
             "wikidataId déjà attribué à une autre salle — conflit ignoré salle={} wikidataId={}",
-            nom,
+            SaisieJournal.neutraliser(nom, 100),
             wikidataId);
       }
     }

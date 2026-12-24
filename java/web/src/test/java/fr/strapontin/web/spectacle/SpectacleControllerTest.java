@@ -73,9 +73,10 @@ class SpectacleControllerTest {
   @Test
   void modifierMatch_appelNominal_delegueAuService() {
     stubPrincipal();
-    controller.modifierMatch("concert-1", new RequeteMasque(true), auth);
+    final String concertId = "0f8b6c1e-3b0a-4c55-9a1e-2d7c4b8a9f10";
+    controller.modifierMatch(concertId, new RequeteMasque(true), auth);
 
-    verify(spectacleService).modifierMatch("user-1", "concert-1", true);
+    verify(spectacleService).modifierMatch("user-1", concertId, true);
   }
 
   @Test

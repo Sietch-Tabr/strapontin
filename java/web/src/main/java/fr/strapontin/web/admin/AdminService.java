@@ -154,7 +154,7 @@ public class AdminService {
     final String lienReset = baseUrl + "/reset-password?token=" + token;
     final boolean emailEnvoye = emailService.envoyerInvitation(email, lienReset);
     logAdminService.logAdmin(
-        "info", SOURCE_ADMIN, "compte créé", Map.of(CLE_EMAIL, email, CLE_PAR_ADMIN, adminId));
+        "info", SOURCE_ADMIN, "compte créé", Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
 
     return Optional.of(new ResultatCreation(email, usernameTemp, lienReset, emailEnvoye));
   }
@@ -184,8 +184,12 @@ public class AdminService {
         jdbc.queryForList(
             "SELECT email, username FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
     final int supprimes =
-        jdbc.update(
-            UtilisateurRepository.SUPPRIMER_SAUF_DERNIER_ADMIN, Map.of(CLE_USER_ID, userId));
+        Objects.requireNonNullElse(
+            jdbc.queryForObject(
+                UtilisateurRepository.SUPPRIMER_SAUF_DERNIER_ADMIN,
+                Map.of(CLE_USER_ID, userId),
+                Integer.class),
+            0);
     if (supprimes == 0 && !cible.isEmpty()) {
       // Un admin en cours de révocation n'emporte pas le dernier permanent.
       throw new ErreurMetier("Impossible de supprimer le seul compte administrateur.", 409);
@@ -331,7 +335,22 @@ public class AdminService {
       return false;
     }
 
-    jdbc.update("UPDATE users SET verrouille = true WHERE id = :id", Map.of("id", userId));
+    final int verrouilles =
+        jdbc.update(
+            """
+            WITH admins AS (
+              SELECT id, revocation_admin_le, verrouille FROM users
+              WHERE role = 'admin' ORDER BY id FOR UPDATE)
+            UPDATE users SET verrouille = true
+            WHERE id = :id
+              AND (role <> 'admin' OR revocation_admin_le IS NOT NULL OR EXISTS (
+                SELECT 1 FROM admins
+                WHERE id <> :id AND revocation_admin_le IS NULL AND NOT verrouille))
+            """,
+            Map.of("id", userId));
+    if (verrouilles == 0) {
+      throw new ErreurMetier("Impossible de verrouiller le seul compte administrateur.", 409);
+    }
     final int supprimees = supprimerSessions(cible.get(0).get(CLE_USERNAME));
     final String adresse = (String) cible.get(0).get(CLE_EMAIL);
     ApresCommit.executer(() -> emailServiceSecurite.envoyerCompteVerrouille(adresse));

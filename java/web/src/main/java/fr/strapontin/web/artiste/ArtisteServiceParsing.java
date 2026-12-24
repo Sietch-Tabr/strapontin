@@ -12,10 +12,12 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.ObjectMapper;
@@ -131,5 +133,42 @@ final class ArtisteServiceParsing {
         nomsDejaPresents.add(norm);
       }
     }
+  }
+
+  /* package-private : appelé par ArtisteService (même package). */
+  static boolean elementPorteLeNom(
+      final ObjectMapper objectMapper,
+      final String json,
+      final String wikidataId,
+      final String nom) {
+    final Map<String, Object> entities =
+        JsonExterne.tableOuNull(
+            objectMapper.readValue(json, TypesJson.TABLE_JACKSON).get("entities"));
+    final Map<String, Object> entite =
+        entities == null ? null : JsonExterne.tableOuNull(entities.get(wikidataId));
+    if (entite == null) {
+      return false;
+    }
+    final String attendu = Normalisation.normaliserTexte(nom);
+    return libelles(entite)
+        .map(Normalisation::normaliserTexte)
+        .anyMatch(libelle -> !libelle.isEmpty() && libelle.equals(attendu));
+  }
+
+  private static Stream<String> libelles(final Map<String, Object> entite) {
+    final Map<String, Object> labels = JsonExterne.tableOuNull(entite.get("labels"));
+    final Map<String, Object> alias = JsonExterne.tableOuNull(entite.get("aliases"));
+    final Stream<Object> principaux = labels == null ? Stream.empty() : labels.values().stream();
+    final Stream<Object> secondaires =
+        alias == null
+            ? Stream.empty()
+            : alias.values().stream()
+                .flatMap(
+                    valeurs -> Objects.requireNonNull(JsonExterne.listeOuNull(valeurs)).stream());
+    return Stream.concat(principaux, secondaires)
+        .map(JsonExterne::tableOuNull)
+        .filter(Objects::nonNull)
+        .map(valeur -> (String) valeur.get("value"))
+        .filter(Objects::nonNull);
   }
 }

@@ -114,8 +114,9 @@ public class AdminRevocationService {
     final int nbAdmins =
         Objects.requireNonNullElse(
             jdbc.queryForObject(
-                "SELECT COUNT(*) FROM users WHERE role = 'admin' AND revocation_admin_le IS NULL",
-                Map.of(),
+                "SELECT COUNT(*) FROM users WHERE role = 'admin' AND revocation_admin_le IS NULL"
+                    + " AND NOT verrouille AND id <> :id",
+                Map.of("id", userId),
                 Integer.class),
             0);
     if (nbAdmins <= NB_MIN_ADMINS_APRES_REVOCATION) {

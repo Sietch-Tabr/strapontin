@@ -23,15 +23,26 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class UtilisateurRepository {
 
-  /** Supprime {@code :userId}, sauf dernier administrateur permanent. */
+  /**
+   * Supprime {@code :userId} et les invitations à son adresse, sauf dernier
+   * administrateur permanent ; rend le nombre de comptes supprimés.
+   */
   public static final String SUPPRIMER_SAUF_DERNIER_ADMIN =
       """
       WITH admins AS (
-        SELECT id, revocation_admin_le FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE)
-      DELETE FROM users
-      WHERE id = :userId
-        AND (role <> 'admin' OR EXISTS (
-          SELECT 1 FROM admins WHERE id <> :userId AND revocation_admin_le IS NULL))
+        SELECT id, revocation_admin_le, verrouille FROM users
+        WHERE role = 'admin' ORDER BY id FOR UPDATE),
+      supprime AS (
+        DELETE FROM users
+        WHERE id = :userId
+          AND (role <> 'admin' OR EXISTS (
+            SELECT 1 FROM admins
+            WHERE id <> :userId AND revocation_admin_le IS NULL AND NOT verrouille))
+        RETURNING email),
+      invitations AS (
+        DELETE FROM invitations_utilisateurs i USING supprime s
+        WHERE lower(i.email) = lower(s.email))
+      SELECT count(*) FROM supprime
       """;
 
   private static final Logger LOG = LoggerFactory.getLogger(UtilisateurRepository.class);
@@ -245,7 +256,10 @@ public class UtilisateurRepository {
   /* package-private : accès SQL réservé à ParametresService/UserController
    * (même package). */
   boolean supprimerSaufDernierAdmin(final String userId) {
-    return jdbc.update(SUPPRIMER_SAUF_DERNIER_ADMIN, Map.of(CLE_USER_ID, userId)) > 0;
+    final Integer supprimes =
+        jdbc.queryForObject(
+            SUPPRIMER_SAUF_DERNIER_ADMIN, Map.of(CLE_USER_ID, userId), Integer.class);
+    return supprimes != null && supprimes > 0;
   }
 
   /**

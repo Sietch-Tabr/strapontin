@@ -18,8 +18,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import fr.strapontin.web.admin.LogAdminService;
+import java.util.Locale;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -85,6 +88,7 @@ class AuthEvenementListenerTest {
 
   @Test
   void surEchecAuthentification_atteintLeSeuil_declencheLAlerteUneSeuleFois() {
+    when(alerteActiviteUtilisateurService.compteExiste("alice")).thenReturn(true);
     when(logAdminService.compterEchecsConnexionRecents(eq("alice"), anyLong())).thenReturn(5L);
 
     listener.surEchecAuthentification(evenementEchec("alice"));
@@ -116,5 +120,23 @@ class AuthEvenementListenerTest {
     assertTrue(journal.startsWith("saisie invalide "));
     assertFalse(journal.contains("secret"));
     assertFalse(journal.contains("\n"));
+  }
+
+  @Test
+  void surEchecAuthentification_casseVariee_compteSousLeMemeIdentifiant() {
+    when(alerteActiviteUtilisateurService.compteExiste("alice")).thenReturn(true);
+
+    listener.surEchecAuthentification(evenementEchec("ALICE"));
+
+    verify(logAdminService).compterEchecsConnexionRecents(eq("alice"), anyLong());
+  }
+
+  @Test
+  void surEchecAuthentification_saisieSansCompte_neLaConsignePas() {
+    listener.surEchecAuthentification(evenementEchec("MotDePasse2026"));
+
+    final ArgumentCaptor<Map<String, Object>> meta = ArgumentCaptor.forClass(Map.class);
+    verify(logAdminService).logAdmin(eq("warn"), eq("auth"), anyString(), meta.capture());
+    assertFalse(meta.getValue().toString().toLowerCase(Locale.ROOT).contains("motdepasse2026"));
   }
 }
