@@ -16,6 +16,7 @@ import fr.strapontin.sources.sites.SiteAllmol;
 import fr.strapontin.sources.sites.SiteEmbSannois;
 import fr.strapontin.sources.sites.SiteLeTriton;
 import fr.strapontin.sources.sites.SitePlaceminute;
+import fr.strapontin.sources.sites.SiteRondPoint;
 import fr.strapontin.sources.sites.SiteUsineAChapeaux;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.interne.FiltreJetonInterne;
@@ -204,6 +205,17 @@ public class WorkerConfiguration {
   @Bean
   SiteAllmol siteAllmol(final ClientSiteSalle client) {
     return new SiteAllmol(client);
+  }
+
+  /**
+   * @param client lecteur de pages partagé
+   * @return billetterie propre du Théâtre du Rond-Point (Paris)
+   */
+  /* package-private : Bean Spring, jamais appelé directement hors du
+   * conteneur. */
+  @Bean
+  SiteRondPoint siteRondPoint(final ClientSiteSalle client) {
+    return new SiteRondPoint(client);
   }
 
   /**

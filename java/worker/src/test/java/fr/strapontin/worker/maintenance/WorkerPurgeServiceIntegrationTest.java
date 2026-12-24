@@ -328,6 +328,21 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
+  void executerPurgerConcertsNonConfirmes_salleDontPlusRienNEstRenvoye_neProposeRien() {
+    final LocalDate futur = LocalDate.now().plusDays(30);
+    creerEvenement("premiere", futur, 60, true);
+    creerEvenement("deuxieme", futur.plusDays(1), 60, true);
+    creerEvenement("troisieme", futur.plusDays(2), 6, true);
+    jdbc.update(
+        "UPDATE evenements SET suppression_suggeree_le = now() WHERE artiste_norm = 'premiere'",
+        Map.of());
+
+    service.executerPurgerConcertsNonConfirmes();
+
+    assertEquals(List.of(), evenements("suppression_suggeree_le IS NOT NULL"));
+  }
+
+  @Test
   void executerPurgerConcertsHorsPortee_seulsLesEvenementsSansSalleNiArtisteSontSignales() {
     final LocalDate futur = LocalDate.now().plusDays(30);
     creerEvenement("orphelin", futur, 0, false);

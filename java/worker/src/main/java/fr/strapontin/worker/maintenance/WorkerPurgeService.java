@@ -37,6 +37,15 @@ import org.springframework.transaction.support.TransactionOperations;
 @Service
 public class WorkerPurgeService {
 
+  private static final String CLE_SEUIL_MUETTE = "seuilMuette";
+
+  // Salle dont plus aucune fiche n'est renvoyée : billetterie déplacée plutôt
+  // que séances annulées ; signalée dans « À traiter », jamais à supprimer.
+  private static final String SQL_SALLES_MUETTES =
+      "SELECT salle_id FROM evenements WHERE date >= CURRENT_DATE AND salle_id IS NOT NULL"
+          + " AND maintenu_le IS NULL GROUP BY salle_id HAVING count(*) >= 3"
+          + " AND min(absences_consecutives) >= :seuilMuette";
+
   private static final Logger LOG = LoggerFactory.getLogger(WorkerPurgeService.class);
   private static final String CLE_SEUIL = "seuil";
 
@@ -151,16 +160,30 @@ public class WorkerPurgeService {
               jdbc.update(
                   "UPDATE evenements SET suppression_suggeree_le = NULL"
                       + " WHERE suppression_suggeree_le IS NOT NULL"
-                      + " AND absences_consecutives < :seuil"
-                      + " AND NOT (salle_id IS NULL AND artiste_id IS NULL"
+                      + " AND (absences_consecutives < :seuil OR salle_id IN ("
+                      + SQL_SALLES_MUETTES
+                      + ")) AND NOT (salle_id IS NULL AND artiste_id IS NULL"
                       + " AND updated_at < now() - make_interval(days => :seuilJours))",
-                  Map.of(CLE_SEUIL, SEUIL_PURGE_ABSENCES, "seuilJours", SEUIL_JOURS_HORS_PORTEE));
+                  Map.of(
+                      CLE_SEUIL,
+                      SEUIL_PURGE_ABSENCES,
+                      "seuilJours",
+                      SEUIL_JOURS_HORS_PORTEE,
+                      CLE_SEUIL_MUETTE,
+                      WorkerFetchCommun.SEUIL_ABSENCES_CONSECUTIVES));
           final int signales =
               jdbc.update(
                   "UPDATE evenements SET suppression_suggeree_le = now()"
                       + " WHERE absences_consecutives >= :seuil AND date >= CURRENT_DATE"
-                      + " AND suppression_suggeree_le IS NULL AND maintenu_le IS NULL",
-                  Map.of(CLE_SEUIL, SEUIL_PURGE_ABSENCES));
+                      + " AND suppression_suggeree_le IS NULL AND maintenu_le IS NULL"
+                      + " AND (salle_id IS NULL OR salle_id NOT IN ("
+                      + SQL_SALLES_MUETTES
+                      + "))",
+                  Map.of(
+                      CLE_SEUIL,
+                      SEUIL_PURGE_ABSENCES,
+                      CLE_SEUIL_MUETTE,
+                      WorkerFetchCommun.SEUIL_ABSENCES_CONSECUTIVES));
           LOG.info(
               "purger:concerts-non-confirmes terminé signales={} levesObsoletes={}",
               signales,
