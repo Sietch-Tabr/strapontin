@@ -32,6 +32,7 @@ import org.springframework.stereotype.Service;
 public final class HealthCheckSallesTM {
 
   private static final String CLE_SALLE_ID = "salleId";
+  private static final String CLE_IDENTIFIANT_EXTERNE = "identifiant_externe";
   private static final Logger LOG = LoggerFactory.getLogger(HealthCheckSallesTM.class);
   private static final String NIVEAU_WARN = "warn";
   private static final String SOURCE_RECONCILIATION_NOCTURNE = "reconciliation-nocturne";
@@ -80,7 +81,7 @@ public final class HealthCheckSallesTM {
         break;
       }
       final UUID salleId = (UUID) ligne.get("salle_id");
-      final String ancienVenueId = (String) ligne.get("identifiant_externe");
+      final String ancienVenueId = (String) ligne.get(CLE_IDENTIFIANT_EXTERNE);
       final String nom = (String) ligne.get("nom");
       verifiees++;
       final StatutIdTM statut = tm.verifierVenue(ancienVenueId);
@@ -235,6 +236,14 @@ public final class HealthCheckSallesTM {
         Map.of("nbSuspectes", suspectes.size()));
   }
 
+  // Un lieu sans position ne doit pas rester en tête de file.
+  private void daterTentative(final Map<String, Object> lieu) {
+    jdbc.update(
+        "UPDATE salle_sources SET position_cherchee_le = now()"
+            + " WHERE source = 'ticketmaster' AND identifiant_externe = :identifiant",
+        Map.of("identifiant", lieu.get(CLE_IDENTIFIANT_EXTERNE)));
+  }
+
   /**
    * Rattrape la position des lieux Ticketmaster qui n'en ont pas : un lieu
    * programmé la reçoit à l'ingestion de ses concerts, un lieu sans concert
@@ -250,7 +259,7 @@ public final class HealthCheckSallesTM {
             SELECT salle_id::text AS salle_id, identifiant_externe
             FROM salle_sources
             WHERE source = 'ticketmaster' AND latitude IS NULL
-            ORDER BY identifiant_externe
+            ORDER BY position_cherchee_le NULLS FIRST, identifiant_externe
             LIMIT :limite
             """,
             Map.of("limite", LIMITE_POSITIONS_PAR_NUIT));
@@ -259,13 +268,15 @@ public final class HealthCheckSallesTM {
       if (quotaEpuise("lecture des positions")) {
         break;
       }
-      final PositionLieu position = tm.lirePositionVenue((String) lieu.get("identifiant_externe"));
+      final PositionLieu position =
+          tm.lirePositionVenue((String) lieu.get(CLE_IDENTIFIANT_EXTERNE));
+      daterTentative(lieu);
       if (!position.estGeolocalisee()) {
         continue;
       }
       final MapSqlParameterSource params =
           new MapSqlParameterSource()
-              .addValue("identifiant", lieu.get("identifiant_externe"))
+              .addValue("identifiant", lieu.get(CLE_IDENTIFIANT_EXTERNE))
               .addValue(CLE_SALLE_ID, lieu.get("salle_id"))
               .addValue("latitude", position.latitude(), Types.DOUBLE)
               .addValue("longitude", position.longitude(), Types.DOUBLE)

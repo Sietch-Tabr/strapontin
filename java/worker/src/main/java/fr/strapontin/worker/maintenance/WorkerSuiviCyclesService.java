@@ -49,6 +49,8 @@ public class WorkerSuiviCyclesService {
           Map.entry("notifier:digest", Duration.ofHours(48)),
           Map.entry("notifier:version", Duration.ofHours(48)),
           Map.entry("revoquer:admins", Duration.ofHours(4)),
+          Map.entry("gerer:comptes-inactifs", Duration.ofHours(48)),
+          Map.entry("gerer:invites-expires", Duration.ofHours(48)),
           Map.entry("reconciliation:nocturne", Duration.ofHours(48)));
 
   private final NamedParameterJdbcTemplate jdbc;

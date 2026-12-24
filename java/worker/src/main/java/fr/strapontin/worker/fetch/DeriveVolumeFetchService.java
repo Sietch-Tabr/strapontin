@@ -39,8 +39,9 @@ public class DeriveVolumeFetchService {
    * Profondeur de l'historique relu. La référence est la médiane de toute cette
    * période : un cycle exceptionnel ne la relève pas, et une baisse reste signalée
    * tant que les cycles d'avant la baisse font plus de la moitié de la période.
+   * La purge de l'historique la conserve.
    */
-  private static final int JOURS_HISTORIQUE = 14;
+  public static final int JOURS_HISTORIQUE = 14;
 
   private static final int LIMITE_HISTORIQUE = 400;
 

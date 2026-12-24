@@ -142,10 +142,11 @@ final class DetectionDoublonsSalles {
     if (!estPaireCandidate(salleA, salleB, distinctes)) {
       return false;
     }
-    final UUID idB = (UUID) salleB.get("id");
-    if (idB.equals(salleA.get(CLE_DOUBLON))) {
+    // Un partenaire en attente garde sa place, le suivant attendra.
+    if (salleA.get(CLE_DOUBLON) != null) {
       return false;
     }
+    final UUID idB = (UUID) salleB.get("id");
     final UUID idA = (UUID) salleA.get("id");
 
     memoriserDoublonSignale(idA, idB);

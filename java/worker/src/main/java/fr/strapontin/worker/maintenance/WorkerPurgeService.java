@@ -7,12 +7,14 @@ package fr.strapontin.worker.maintenance;
 import fr.strapontin.core.GenerateurSecrets;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.LogsAdminWorker;
+import fr.strapontin.worker.fetch.DeriveVolumeFetchService;
 import fr.strapontin.worker.fetch.WorkerFetchCommun;
 import fr.strapontin.worker.notification.EmailCompteService;
 import fr.strapontin.worker.persister.PersisterConcerts.ResultatPersistance;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -289,7 +291,8 @@ public class WorkerPurgeService {
    */
   public void executerPurgerLogsAdmin() {
     final Instant seuilLogs = Instant.now().minusSeconds(30L * 24 * 60 * 60);
-    final Instant seuilHistorique = Instant.now().minusSeconds(7L * 24 * 60 * 60);
+    final Instant seuilHistorique =
+        Instant.now().minus(DeriveVolumeFetchService.JOURS_HISTORIQUE, ChronoUnit.DAYS);
     final Instant seuilVerifications = Instant.now().minusSeconds(7L * 24 * 60 * 60);
     LOG.info("purger:logs-admin seuilLogs={} seuilHistorique={}", seuilLogs, seuilHistorique);
     workerStatsService.executerAvecStats(
