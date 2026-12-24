@@ -39,6 +39,7 @@
               v-if="jobsEnCours.includes(stat.typeJob)"
               class="job-en-cours"
               aria-busy="true"
+              role="img"
               aria-label="En cours"
             >
               <svg

@@ -21,29 +21,13 @@
     transform: scale(0.99);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-  html {
-    scroll-behavior: auto;
-  }
-  .admin-section,
-  .parametres-section,
-  #dialog-nav-plus,
-  .nav-badge--point-pulsation {
-    animation: none;
-    transition: none;
-  }
-}
 /* ── Variables ─────────────────────────────────────────── */
 :root {
   --bg: #ffffff;
   --bg-card: #f9fafb;
   --bg-muted: #f3f4f6;
   --fg: #111827;
-  --fg-muted: #6b7280;
+  --fg-muted: #5f6673;
   --fg-subtle: #9ca3af;
   --border: #e5e7eb;
   --primary: #111827;
@@ -66,6 +50,8 @@
   --info-border: #bfdbfe;
   --info-text: #1e40af;
   --warning: #ca8a04;
+  --warning-text: #a16207;
+  --danger-texte: #dc2626;
   /* Teintes de statut (badges) */
   --teinte-bleu-bg: #eff6ff;
   --teinte-bleu-fg: #1d4ed8;
@@ -171,6 +157,9 @@
   --avertissement-bg: #1c1400;
   --avertissement-border: #78350f;
   --avertissement-text: #fcd34d;
+  --avertissement: #fbbf24;
+  --warning-text: #facc15;
+  --danger-texte: #f87171;
   --teinte-bleu-bg: #1e3a8a;
   --teinte-bleu-fg: #93c5fd;
   --teinte-rouge-bg: #7f1d1d;

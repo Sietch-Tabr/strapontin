@@ -1317,7 +1317,7 @@ export const versionsChangelog = [
         items: [
           "La page de connexion indique désormais son titre aux lecteurs d'écran (h1 invisible à l'affichage, lisible pour les technologies d'assistance).",
           "Les messages d'erreur et de succès sur la page de connexion sont automatiquement lus par les lecteurs d'écran dès leur apparition.",
-          'Les liens de navigation (sidebar, barre mobile, menu « Plus ») indiquent aux technologies d\'assistance quel est le lien correspondant à la page active (<code>aria-current="page"</code>).',
+          'Les liens de navigation (sidebar, barre mobile, menu « Plus ») indiquent aux technologies d\'assistance quel est le lien correspondant à la page active (aria-current="page").',
           "Le menu « Plus » sur mobile est maintenant déclaré comme un dialogue modal, empêchant les lecteurs d'écran de parcourir le contenu situé derrière.",
           "Le lien « Aller au contenu principal » (navigation clavier) s'affiche avec un contour visible au focus — le ratio de contraste est passé de 1,09:1 à plus de 12:1.",
           "L'indicateur de focus sur les champs de saisie est désormais un contour solide (2 px, couleur primaire) au lieu d'un halo semi-transparent peu visible.",
@@ -1718,7 +1718,7 @@ export const versionsChangelog = [
       {
         categorie: "Administration",
         items: [
-          "Les bounces email (adresses invalides ou inexistantes) sont désormais détectés via les webhooks Resend. L'administrateur reçoit une notification email avec l'adresse concernée. Nécessite la configuration de la clé <code>RESEND_WEBHOOK_SECRET</code> depuis l'administration.",
+          "Les bounces email (adresses invalides ou inexistantes) sont désormais détectés via les webhooks Resend. L'administrateur reçoit une notification email avec l'adresse concernée. Nécessite la configuration de la clé RESEND_WEBHOOK_SECRET depuis l'administration.",
           "La page Configuration regroupe désormais les clés par catégorie : Ticketmaster, Email (Resend), Général et Notifications push (VAPID).",
         ],
       },

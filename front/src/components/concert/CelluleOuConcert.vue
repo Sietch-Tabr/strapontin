@@ -1,8 +1,11 @@
 <template>
   <td data-label="Où" :class="{ 'cel-vide': !salle && !ville }">
-    <span v-if="salle">{{ salle }}</span>
-    <span v-if="salle && ville" class="concert-separateur"> · </span>
-    <span v-if="ville" class="concert-ville">{{ ville }}</span>
+    <!-- Un seul bloc : la cellule en cartes écarte chacun de ses enfants. -->
+    <span>
+      <span v-if="salle">{{ salle }}</span>
+      <span v-if="salle && ville" class="concert-separateur"> · </span>
+      <span v-if="ville" class="concert-ville">{{ ville }}</span>
+    </span>
   </td>
 </template>
 

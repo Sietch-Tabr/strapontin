@@ -102,6 +102,11 @@ export function creerCacheHorsLigne({
         : null;
     },
 
+    /// @return `true` si aucune donnée n'est gardée
+    vide() {
+      return !stockage || cles().length === 0;
+    },
+
     /// Efface toutes les données gardées (déconnexion, session expirée, autre compte).
     purger() {
       if (!stockage) return;

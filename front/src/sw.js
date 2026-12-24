@@ -13,21 +13,10 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
 // Page offline inlinée (iOS PWA) : ni CSP serveur, ni CSS externe, ni course au chargement.
-// Le thème vient du cookie de la requête de navigation.
-function reponseOffline(request) {
-  const cookie = (request && request.headers.get("cookie")) || "";
-  const m = cookie.match(/(?:^|; )theme=([^;]*)/);
-  // Valeurs ASCII : rien à décoder, et un cookie mal formé ne lève plus.
-  const theme = m ? m[1] : "auto";
-  const classeHtml =
-    theme === "sombre"
-      ? ' class="sombre"'
-      : theme === "clair"
-        ? ' class="clair"'
-        : "";
-
+// Le thème est lu par la page : l'en-tête Cookie n'atteint pas le worker.
+function reponseOffline() {
   const html = `<!doctype html>
-<html lang="fr"${classeHtml}>
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -66,6 +55,8 @@ function reponseOffline(request) {
       <button id="btn-reessayer" class="btn">Réessayer</button>
     </div>
     <script>
+      var theme=(document.cookie.match(/(?:^|; )theme=([^;]*)/)||[])[1];
+      if(theme==="sombre"||theme==="clair")document.documentElement.classList.add(theme);
       function afficherMsg(t){var e=document.getElementById("msg-reconnexion");if(!e)return;e.textContent=t;e.style.display=""}
       function reessayer(){
         var btn=document.getElementById("btn-reessayer");
@@ -116,7 +107,7 @@ self.addEventListener("fetch", (event) => {
         setTimeout(() => reject(new Error("timeout")), 6000),
       );
       return Promise.race([fetch(event.request), minuterie]).catch(() =>
-        reponseOffline(event.request),
+        reponseOffline(),
       );
     })(),
   );

@@ -408,10 +408,10 @@ tr:hover td {
   color: var(--danger-text);
 }
 .badge-quota-critique {
-  color: var(--danger);
+  color: var(--danger-texte);
 }
 .badge-quota-attention {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 /* ── Utilitaires ─────────────────────────────────────────── */
 .lecteur-ecran {
@@ -599,7 +599,7 @@ tr:hover td {
   width: 1.25rem;
   height: 1.25rem;
   min-width: 1.25rem;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--fg-muted);
   border-radius: var(--radius-s);
   background: var(--bg);
   cursor: pointer;
@@ -691,6 +691,7 @@ tr:hover td {
   max-width: 24rem;
 }
 .filtres-recherche input {
+  min-width: 0;
   max-width: none;
 }
 /* ── Pagination ──────────────────────────────────────────── */

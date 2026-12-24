@@ -69,7 +69,7 @@
 
       <div class="param-bloc">
         <h3 class="param-libelle">Thème de l'interface</h3>
-        <div class="theme-choix" aria-label="Choisir le thème">
+        <div class="theme-choix" role="group" aria-label="Choisir le thème">
           <button
             v-for="opt in optionsTheme"
             :key="opt.valeur"

@@ -61,9 +61,15 @@ if ("serviceWorker" in navigator) {
   // donc cible.hash était toujours vide). Ne garder qu'un seul listener message, dans App.vue.
   navigator.serviceWorker.addEventListener("message", (e) => {
     if (e.data?.type === "sw-error") {
-      window.afficherToast?.(
-        "Erreur service worker : " + e.data.message,
-        "erreur",
+      signalerErreurClient(
+        construireCorpsErreurJs(
+          "Service worker : " + e.data.message,
+          "/sw.js",
+          0,
+          0,
+          null,
+          lireContexteClient(),
+        ),
       );
     }
   });

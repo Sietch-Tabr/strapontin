@@ -5,6 +5,7 @@ import { ecouterMiseAJourServiceWorker } from "./useMiseAJourServiceWorker.js";
 function creerFauxConteneurServiceWorker() {
   const ecouteurs = {};
   return {
+    controller: {},
     addEventListener: (type, callback) => {
       ecouteurs[type] = callback;
     },
@@ -13,6 +14,18 @@ function creerFauxConteneurServiceWorker() {
 }
 
 describe("ecouterMiseAJourServiceWorker", () => {
+  it("ne recharge pas à la première prise de contrôle", () => {
+    const miseAJourEnCours = ref(false);
+    const recharger = vi.fn();
+    const conteneur = creerFauxConteneurServiceWorker();
+    conteneur.controller = null;
+
+    ecouterMiseAJourServiceWorker(miseAJourEnCours, conteneur, { recharger });
+    conteneur.declencher("controllerchange");
+
+    expect(recharger).not.toHaveBeenCalled();
+  });
+
   it("positionne miseAJourEnCours et declenche le rechargement au controllerchange", () => {
     const miseAJourEnCours = ref(false);
     const recharger = vi.fn();

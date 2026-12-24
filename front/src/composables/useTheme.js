@@ -1,4 +1,5 @@
-import { onMounted, onUnmounted } from "vue";
+import { onMounted } from "vue";
+import { appelApi, lireJson } from "../utils/api.js";
 import { attributSecure } from "../utils/liens.js";
 
 /**
@@ -39,9 +40,24 @@ function enregistrerTheme(valeur) {
   appliquerTheme(valeur);
 }
 
-export function useTheme() {
-  let ecouteurAuto = null;
+// Un seul écouteur, qui relit le choix à chaque bascule du système.
+prefSombre?.addEventListener("change", () => {
+  if (lireThemeCookie() === "auto") appliquerTheme("auto");
+});
 
+/** Applique sur cet appareil le thème enregistré sur le compte. */
+export async function synchroniserTheme() {
+  try {
+    const rep = await appelApi("/api/user/config", { arrierePlan: true });
+    if (!rep.ok) return;
+    const { theme } = await lireJson(rep);
+    if (theme && theme !== lireThemeCookie()) enregistrerTheme(theme);
+  } catch {
+    // Hors ligne : le choix gardé sur l'appareil reste appliqué.
+  }
+}
+
+export function useTheme() {
   onMounted(() => {
     const theme = lireThemeCookie();
     try {
@@ -50,17 +66,6 @@ export function useTheme() {
       console.error("Échec écriture localStorage theme", e);
     }
     appliquerTheme(theme);
-
-    if (theme === "auto") {
-      ecouteurAuto = () => appliquerTheme("auto");
-      prefSombre.addEventListener("change", ecouteurAuto);
-    }
-  });
-
-  onUnmounted(() => {
-    if (ecouteurAuto) {
-      prefSombre.removeEventListener("change", ecouteurAuto);
-    }
   });
 
   return { enregistrerTheme, lireThemeCookie };
