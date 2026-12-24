@@ -83,7 +83,11 @@ async function soumettre() {
       return;
     }
     if (rep.status === 401) {
-      router.push("/login?totp=trop_tentatives");
+      const refus = await lireJson(rep);
+      const motif = refus.erreur?.includes("verrouillé")
+        ? "verrouille"
+        : "trop_tentatives";
+      router.push(`/login?totp=${motif}`);
       return;
     }
     if (rep.status === 409) {

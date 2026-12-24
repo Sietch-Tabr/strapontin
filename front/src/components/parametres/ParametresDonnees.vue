@@ -170,6 +170,7 @@ defineOptions({ name: "ParametresDonnees" });
 
 import { ref, shallowRef, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import { sessionRef } from "../../composables/useSession.js";
 import { useDialog } from "../../composables/useDialog.js";
 import DialogueIdentite from "./DialogueIdentite.vue";
 import { useToasts } from "../../composables/useToasts.js";
@@ -299,6 +300,7 @@ async function confirmerSuppression(motDePasse, codeTotp) {
     });
     if (rep.ok || rep.status === 204) {
       afficherToast("Compte supprimé.", "succes");
+      sessionRef.value = null;
       router.push("/login");
       return "";
     }

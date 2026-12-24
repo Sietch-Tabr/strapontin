@@ -6,6 +6,7 @@ package fr.strapontin.web.securite;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -59,14 +60,16 @@ class AuthServiceTest {
   }
 
   @Test
-  void reinitialiserMotDePasse_tokenInvite_conserveMustChangeCredentials() {
+  void reinitialiserMotDePasse_tokenInviteSansIdentifiant_refuseSansConsommerLeLien() {
     when(verificationRepository.lireIdentifiantParTokenHash(any()))
         .thenReturn(Optional.of("invite:alice@exemple.fr"));
 
-    authService.reinitialiserMotDePasse("token", "nouveauMotDePasse12");
+    assertThrows(
+        ErreurMetier.class,
+        () -> authService.reinitialiserMotDePasse("token", "nouveauMotDePasse12"));
 
-    verify(verificationRepository, never()).majMustChangeFalseParEmail(any());
-    verify(verificationRepository).majMotDePasseParEmail(eq("alice@exemple.fr"), any());
+    verify(verificationRepository, never()).majMotDePasseParEmail(any(), any());
+    verify(verificationRepository, never()).supprimerParTokenHash(any());
   }
 
   @Test

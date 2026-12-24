@@ -23,6 +23,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
  */
 final class ReponsesAccesApi {
 
+  private static final String CHEMIN_CONFIRMATION = "/api/parametres/confirmer-email";
   private static final Logger LOG = LoggerFactory.getLogger(ReponsesAccesApi.class);
 
   private ReponsesAccesApi() {}
@@ -35,7 +36,10 @@ final class ReponsesAccesApi {
       final HttpServletResponse response,
       final LogAdminService logAdminService)
       throws IOException {
-    if (request.getServletPath().startsWith("/api/")) {
+    // Lien suivi depuis un e-mail : une page plutôt qu'un corps JSON.
+    if (CHEMIN_CONFIRMATION.equals(request.getServletPath())) {
+      response.sendRedirect("/login?confirmation=email");
+    } else if (request.getServletPath().startsWith("/api/")) {
       try {
         final Map<String, Object> meta = new HashMap<>();
         meta.put("chemin", request.getServletPath());

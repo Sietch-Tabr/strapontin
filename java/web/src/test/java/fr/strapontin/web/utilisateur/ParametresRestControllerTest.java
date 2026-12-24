@@ -16,11 +16,13 @@ import static org.mockito.Mockito.when;
 
 import fr.strapontin.web.config.ConfigService;
 import fr.strapontin.web.securite.UtilisateurDetails;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.Authentication;
+import org.springframework.session.FindByIndexNameSessionRepository;
 
 /**
  * Tests unitaires de {@link ParametresRestController}.
@@ -41,7 +43,10 @@ class ParametresRestControllerTest {
     configService = mock(ConfigService.class);
     controller =
         new ParametresRestController(
-            parametresService, configService, mock(ReauthentificationCompte.class));
+            parametresService,
+            configService,
+            mock(ReauthentificationCompte.class),
+            mock(FindByIndexNameSessionRepository.class));
 
     final UtilisateurDetails details =
         new UtilisateurDetails("u1", "alice", "alice@test.fr", "hash", "user", false, false, false);
@@ -185,7 +190,8 @@ class ParametresRestControllerTest {
             new ParametresService.ResultatConfirmation(
                 ParametresService.ResultatConfirmation.Statut.OK, "u1"));
 
-    final var reponse = controller.confirmerEmail("token-abc", auth);
+    final var reponse =
+        controller.confirmerEmail("token-abc", auth, mock(HttpServletRequest.class));
 
     assertEquals(302, reponse.getStatusCode().value());
     assertEquals(
@@ -199,7 +205,8 @@ class ParametresRestControllerTest {
             new ParametresService.ResultatConfirmation(
                 ParametresService.ResultatConfirmation.Statut.LIEN_EXPIRE, "u1"));
 
-    final var reponse = controller.confirmerEmail("token-abc", auth);
+    final var reponse =
+        controller.confirmerEmail("token-abc", auth, mock(HttpServletRequest.class));
 
     assertEquals(302, reponse.getStatusCode().value());
     assertEquals(

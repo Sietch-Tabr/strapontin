@@ -14,6 +14,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -264,5 +265,23 @@ public class ParametresService {
     jdbc.update(SQL_RETIRER_LIENS, Map.of("p", PREFIXE_LIEN_EMAIL + userId));
 
     return new ResultatConfirmation(ResultatConfirmation.Statut.OK, userId);
+  }
+
+  /** Identifiant et adresse enregistrés d'un compte. */
+  public record CompteActuel(String identifiant, String email) {}
+
+  /**
+   * @param userId identifiant du compte
+   * @return ses valeurs enregistrées, vide s'il n'existe plus
+   */
+  public Optional<CompteActuel> compteActuel(final String userId) {
+    Objects.requireNonNull(userId);
+    return jdbc
+        .query(
+            "SELECT username, email FROM users WHERE id = :id",
+            Map.of(CLE_ID, userId),
+            (rs, _) -> new CompteActuel(rs.getString("username"), rs.getString(CLE_EMAIL)))
+        .stream()
+        .findFirst();
   }
 }

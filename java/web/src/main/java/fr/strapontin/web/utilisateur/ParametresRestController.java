@@ -8,7 +8,10 @@ import static fr.strapontin.web.ControllerUtils.erreur;
 
 import fr.strapontin.web.config.ConfigService;
 import fr.strapontin.web.securite.LimiteurDebit;
+import fr.strapontin.web.securite.ReportPrincipal;
 import fr.strapontin.web.securite.UtilisateurDetails;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Duration;
@@ -17,6 +20,8 @@ import java.util.Map;
 import java.util.Optional;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,6 +38,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/parametres")
 public class ParametresRestController {
+
+  private final FindByIndexNameSessionRepository<? extends Session> sessions;
 
   private static final int MAX_CHANGEMENTS_PAR_COMPTE_PAR_HEURE = 3;
   private static final int MAX_CONFIRMATIONS_PAR_DESTINATAIRE_PAR_JOUR = 2;
@@ -60,7 +67,9 @@ public class ParametresRestController {
   public ParametresRestController(
       final ParametresService parametresService,
       final ConfigService configService,
-      final ReauthentificationCompte reauthentification) {
+      final ReauthentificationCompte reauthentification,
+      final FindByIndexNameSessionRepository<? extends Session> sessions) {
+    this.sessions = sessions;
     this.reauthentification = reauthentification;
     this.parametresService = parametresService;
     this.configService = configService;
@@ -130,10 +139,16 @@ public class ParametresRestController {
    */
   @GetMapping("/confirmer-email")
   public ResponseEntity<Void> confirmerEmail(
-      @RequestParam(required = false) final String token, final Authentication auth) {
-    final String userIdAuthentifie = utilisateur(auth).id();
+      @RequestParam(required = false) final String token,
+      final Authentication auth,
+      final HttpServletRequest requete) {
+    final UtilisateurDetails details = utilisateur(auth);
+    final String userIdAuthentifie = details.id();
     final ParametresService.ResultatConfirmation resultat =
         parametresService.confirmerEmail(token, userIdAuthentifie);
+    if (resultat.statut() == ParametresService.ResultatConfirmation.Statut.OK) {
+      reporterAdresse(details, requete.getSession(false));
+    }
     final String redirection =
         switch (resultat.statut()) {
           case OK -> "/parametres?succes=email-confirme#compte";
@@ -144,6 +159,24 @@ public class ParametresRestController {
           case EMAIL_DEJA_UTILISE -> "/parametres?erreur=email-deja-utilise#compte";
         };
     return ResponseEntity.status(302).location(URI.create(redirection)).build();
+  }
+
+  private void reporterAdresse(final UtilisateurDetails details, final HttpSession session) {
+    parametresService
+        .compteActuel(details.id())
+        .ifPresent(compte ->
+            ReportPrincipal.reporter(
+                sessions,
+                new UtilisateurDetails(
+                    details.id(),
+                    compte.identifiant(),
+                    compte.email(),
+                    details.motDePasse(),
+                    details.role(),
+                    details.twoFactorActif(),
+                    details.doitChangerCredentials(),
+                    details.verrouille()),
+                session));
   }
 
   private static UtilisateurDetails utilisateur(final Authentication auth) {
