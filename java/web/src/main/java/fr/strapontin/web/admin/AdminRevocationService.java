@@ -39,6 +39,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AdminRevocationService {
 
+  private static final String CLE_USER_ID = "userId";
+  private static final String SOURCE_ADMIN = "admin";
   private static final Logger LOG = LoggerFactory.getLogger(AdminRevocationService.class);
   private static final int MAX_TENTATIVES_REVOCATION = 3;
   private static final int NB_MIN_ADMINS_APRES_REVOCATION = 1;
@@ -107,7 +109,7 @@ public class AdminRevocationService {
     if (cible.isEmpty()) {
       throw new ErreurMetier("Utilisateur introuvable.", 404);
     }
-    if (!"admin".equals(cible.get(0).get("role"))) {
+    if (!SOURCE_ADMIN.equals(cible.get(0).get("role"))) {
       throw new ErreurMetier("Cet utilisateur n'est pas administrateur.");
     }
 
@@ -135,13 +137,17 @@ public class AdminRevocationService {
 
     // Après validation : un rejeu de la transaction n'envoie pas deux préavis.
     final String adresse = (String) cible.get(0).get("email");
-    ApresCommit.executer(
-        () -> emailServiceAdmin.envoyerPreavisRevocationAdmin(adresse, dateFormatee));
+    ApresCommit.executer(() -> {
+      if (!emailServiceAdmin.envoyerPreavisRevocationAdmin(adresse, dateFormatee)) {
+        logAdminService.logAdmin(
+            "warn", SOURCE_ADMIN, "préavis de révocation non envoyé", Map.of(CLE_USER_ID, userId));
+      }
+    });
     logAdminService.logAdmin(
         "warn",
-        "admin",
+        SOURCE_ADMIN,
         "révocation admin initiée",
-        Map.of("userId", userId, "dateEffective", dateFormatee, "parAdmin", adminId));
+        Map.of(CLE_USER_ID, userId, "dateEffective", dateFormatee, "parAdmin", adminId));
   }
 
   /**
@@ -154,7 +160,7 @@ public class AdminRevocationService {
    */
   public void annulerRevocationAdmin(final String userId, final String adminId) {
     Objects.requireNonNull(adminId, "adminId");
-    Objects.requireNonNull(userId, "userId");
+    Objects.requireNonNull(userId, CLE_USER_ID);
     final int miseAJour =
         jdbc.update(
             "UPDATE users SET revocation_admin_le = NULL WHERE id = :id"
@@ -164,6 +170,9 @@ public class AdminRevocationService {
       throw new ErreurMetier("Aucune révocation en cours pour cet utilisateur.");
     }
     logAdminService.logAdmin(
-        "info", "admin", "révocation admin annulée", Map.of("userId", userId, "parAdmin", adminId));
+        "info",
+        SOURCE_ADMIN,
+        "révocation admin annulée",
+        Map.of(CLE_USER_ID, userId, "parAdmin", adminId));
   }
 }

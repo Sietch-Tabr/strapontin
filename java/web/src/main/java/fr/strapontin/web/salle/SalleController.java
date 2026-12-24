@@ -160,9 +160,13 @@ public class SalleController {
     if (emailService.quotaEpuise()) {
       return erreur(503, EmailService.MESSAGE_ENVOI_INDISPONIBLE);
     }
-    emailService.envoyerSignalementSalleManquante(
-        new EmailService.SignalementSalleManquante(
-            nom, ville, urlSite, commentaire, utilisateur.email()));
+    final boolean envoye =
+        emailService.envoyerSignalementSalleManquante(
+            new EmailService.SignalementSalleManquante(
+                nom, ville, urlSite, commentaire, utilisateur.email()));
+    if (!envoye) {
+      return erreur(503, EmailService.MESSAGE_ENVOI_INDISPONIBLE);
+    }
     return ResponseEntity.noContent().build();
   }
 

@@ -189,6 +189,9 @@ public class ConfigAdminService {
   private static String validerFormatUrlPublique(final String valeur) {
     try {
       final URI uri = URI.create(valeur);
+      if (uri.getHost() == null) {
+        return "Format d'URL invalide.";
+      }
       final boolean estIp = estAdresseIpOuLocalhost(uri.getHost());
       if (!estIp && !"https".equals(uri.getScheme())) {
         return "L'URL doit commencer par https:// pour un domaine public.";

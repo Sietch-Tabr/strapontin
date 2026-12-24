@@ -70,6 +70,7 @@ class AdminServiceTest {
             mock(AdminModificationUtilisateurService.class),
             logAdminService,
             verificationRepository);
+    adminService.setSelf(adminService);
   }
 
   @Test
@@ -114,6 +115,7 @@ class AdminServiceTest {
             modificationService,
             logAdminService,
             verificationRepository);
+    adminService.setSelf(adminService);
     final RequeteModifierUtilisateur requete =
         new RequeteModifierUtilisateur("Alice", null, null, null, null);
 

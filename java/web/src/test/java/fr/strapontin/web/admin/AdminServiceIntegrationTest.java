@@ -68,6 +68,7 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
             modificationService,
             mock(LogAdminService.class),
             mock(VerificationRepository.class));
+    service.setSelf(service);
   }
 
   private void insererAdmin(final String id) {

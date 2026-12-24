@@ -60,8 +60,10 @@ public class EmailServiceAdmin {
         """;
 
     try {
-      emailSender.envoyer(
-          ctx.get(), email, ctx.get().expediteur(), "Votre compte a été supprimé", corps, texte);
+      if (!emailSender.envoyer(
+          ctx.get(), email, ctx.get().expediteur(), "Votre compte a été supprimé", corps, texte)) {
+        return;
+      }
       LOG.info(
           "Email suppression compte envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
@@ -130,13 +132,15 @@ public class EmailServiceAdmin {
             .formatted(ctx.get().baseUrl());
 
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           email,
           ctx.get().expediteur(),
           "Vous êtes maintenant administrateur",
           corps,
-          texte);
+          texte)) {
+        return;
+      }
       LOG.info("Email promotion admin envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
       LOG.error(
@@ -152,14 +156,15 @@ public class EmailServiceAdmin {
    * @param email l'adresse de l'administrateur concerné
    * @param dateEffective la date effective de révocation formatée (ex. "22 juin
    *     2026")
+   * @return {@code false} si le préavis n'est pas parti
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerPreavisRevocationAdmin(final String email, final String dateEffective) {
+  public boolean envoyerPreavisRevocationAdmin(final String email, final String dateEffective) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — email préavis révocation admin non envoyé");
-      return;
+      return false;
     }
 
     final String corps = EmailTemplates.preavisRevocationAdmin(dateEffective, ctx.get().baseUrl());
@@ -174,21 +179,25 @@ public class EmailServiceAdmin {
             .formatted(dateEffective, dateEffective);
 
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           email,
           ctx.get().expediteur(),
           "Votre accès administrateur sera supprimé le " + dateEffective,
           corps,
-          texte);
+          texte)) {
+        return false;
+      }
       LOG.info(
           "Email préavis révocation admin envoyé : emailHash={}",
           EmpreinteJournal.empreinteDe(email));
+      return true;
     } catch (Exception e) {
       LOG.error(
           "Échec envoi préavis révocation admin : emailHash={}",
           EmpreinteJournal.empreinteDe(email),
           e);
+      return false;
     }
   }
 }

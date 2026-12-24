@@ -20,6 +20,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -50,6 +52,7 @@ public class AdminService {
   private final AdminModificationUtilisateurService adminModificationUtilisateurService;
   private final LogAdminService logAdminService;
   private final VerificationRepository verificationRepository;
+  private AdminService self;
   private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
 
   /**
@@ -80,6 +83,14 @@ public class AdminService {
   }
 
   /**
+   * @param self le service vu à travers son mandataire transactionnel
+   */
+  @Autowired
+  public void setSelf(@Lazy final AdminService self) {
+    this.self = Objects.requireNonNull(self);
+  }
+
+  /**
    * Retourne une page d'utilisateurs avec leur dernière activité et compteurs
    * de suivi.
    *
@@ -98,8 +109,21 @@ public class AdminService {
    * @param baseUrl URL de base pour construire le lien d'invitation
    * @return résultat de la création, vide si l'email est déjà pris
    */
-  @Transactional
   public Optional<ResultatCreation> creerUtilisateur(
+      final String email, final String adminId, final String baseUrl) {
+    // Envoi après validation : sinon un lien mort peut partir.
+    return self.enregistrerCompte(email, adminId, baseUrl)
+        .map(r ->
+            new ResultatCreation(
+                r.email(),
+                r.identifiant(),
+                r.lienReset(),
+                emailService.envoyerInvitation(r.email(), r.lienReset())));
+  }
+
+  /* package-private : écritures de creerUtilisateur, dans leur transaction. */
+  @Transactional
+  Optional<ResultatCreation> enregistrerCompte(
       final String email, final String adminId, final String baseUrl) {
     Objects.requireNonNull(adminId);
     Objects.requireNonNull(email, "email");
@@ -152,11 +176,10 @@ public class AdminService {
         expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    final boolean emailEnvoye = emailService.envoyerInvitation(email, lienReset);
     logAdminService.logAdmin(
         "info", SOURCE_ADMIN, "compte créé", Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
 
-    return Optional.of(new ResultatCreation(email, usernameTemp, lienReset, emailEnvoye));
+    return Optional.of(new ResultatCreation(email, usernameTemp, lienReset, false));
   }
 
   /**
@@ -217,8 +240,19 @@ public class AdminService {
    * @param baseUrl URL de base pour construire le lien
    * @return le résultat (email + lien) si l'utilisateur existe, vide sinon
    */
-  @Transactional
   public Optional<ResultatReset> reinitialiserMdp(
+      final String userId, final String adminId, final String baseUrl) {
+    return self.enregistrerReinitialisation(userId, adminId, baseUrl)
+        .map(r ->
+            new ResultatReset(
+                r.email(),
+                r.lienReset(),
+                emailService.envoyerResetMotDePasse(r.email(), r.lienReset())));
+  }
+
+  /* package-private : écritures de reinitialiserMdp, dans leur transaction. */
+  @Transactional
+  Optional<ResultatReset> enregistrerReinitialisation(
       final String userId, final String adminId, final String baseUrl) {
     Objects.requireNonNull(adminId);
     Objects.requireNonNull(userId);
@@ -239,14 +273,13 @@ public class AdminService {
         UUID.randomUUID().toString(), prefixeReset, GenerateurSecrets.sha256Hex(token), expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    final boolean emailEnvoye = emailService.envoyerResetMotDePasse(email, lienReset);
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,
         "mot de passe réinitialisé",
         Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
 
-    return Optional.of(new ResultatReset(email, lienReset, emailEnvoye));
+    return Optional.of(new ResultatReset(email, lienReset, false));
   }
 
   /**

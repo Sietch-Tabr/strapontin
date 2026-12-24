@@ -7,6 +7,7 @@ package fr.strapontin.web.salle;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 
 import fr.strapontin.web.BudgetRecherchesExternes;
@@ -49,6 +50,17 @@ class SalleSignalementControllerTest {
     final UtilisateurDetails utilisateur =
         new UtilisateurDetails("user-1", "kwaite", "k@test.fr", "", "user", false, false, false);
     when(auth.getPrincipal()).thenReturn(utilisateur);
+    lenient().when(emailService.envoyerSignalementSalleManquante(any())).thenReturn(true);
+  }
+
+  @Test
+  void signalerManquante_envoiEchoue_repond503() {
+    when(emailService.envoyerSignalementSalleManquante(any())).thenReturn(false);
+
+    final var rep =
+        controller.signalerManquante(new RequeteSignalementSalle("Salle", "", "", ""), auth);
+
+    assertEquals(HttpStatus.SERVICE_UNAVAILABLE, rep.getStatusCode());
   }
 
   @Test

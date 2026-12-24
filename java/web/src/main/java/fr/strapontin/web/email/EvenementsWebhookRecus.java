@@ -63,7 +63,7 @@ public class EvenementsWebhookRecus {
             WHERE webhooks_resend_recus.etat = 'echec_alerte'
                OR (webhooks_resend_recus.etat = 'en_cours'
                    AND webhooks_resend_recus.recu_le < now() - interval '5 minutes')
-            RETURNING (xmax = 0) AS premiere
+            RETURNING old.etat IS DISTINCT FROM 'echec_alerte' AS premiere
             """,
             Map.of(PARAM_ID, svixId),
             Boolean.class);

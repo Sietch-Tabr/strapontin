@@ -61,8 +61,15 @@ public class EmailServiceSecurite {
         """;
 
     try {
-      emailSender.envoyer(
-          ctx.get(), email, ctx.get().expediteur(), "Votre compte a été verrouillé", corps, texte);
+      if (!emailSender.envoyer(
+          ctx.get(),
+          email,
+          ctx.get().expediteur(),
+          "Votre compte a été verrouillé",
+          corps,
+          texte)) {
+        return;
+      }
       LOG.info(
           "Email verrouillage compte envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
@@ -110,8 +117,15 @@ public class EmailServiceSecurite {
             .formatted(identifiant, ctx.get().baseUrl());
 
     try {
-      emailSender.envoyer(
-          ctx.get(), email, ctx.get().expediteur(), "Votre identifiant de connexion", corps, texte);
+      if (!emailSender.envoyer(
+          ctx.get(),
+          email,
+          ctx.get().expediteur(),
+          "Votre identifiant de connexion",
+          corps,
+          texte)) {
+        return;
+      }
       LOG.info(
           "Email identifiant oublié envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
@@ -159,13 +173,15 @@ public class EmailServiceSecurite {
             .formatted(nomAppareil, quand, agent.isBlank() ? "User-Agent absent" : agent);
 
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           email,
           ctx.get().expediteur(),
           "Nouvelle connexion sur votre compte",
           corps,
-          texte);
+          texte)) {
+        return;
+      }
       LOG.info(
           "Alerte nouvel appareil envoyée : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {

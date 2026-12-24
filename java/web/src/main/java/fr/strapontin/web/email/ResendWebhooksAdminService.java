@@ -29,6 +29,8 @@ import org.springframework.stereotype.Service;
  * @author Kwaite
  */
 @Service
+// Le SDK enveloppe un délai dépassé en RuntimeException.
+@SuppressWarnings("PMD.AvoidCatchingGenericException")
 public class ResendWebhooksAdminService {
 
   private static final Logger LOG = LoggerFactory.getLogger(ResendWebhooksAdminService.class);
@@ -98,7 +100,7 @@ public class ResendWebhooksAdminService {
                       e.getCreatedAt()))
               .toList()
           : List.of();
-    } catch (ResendException e) {
+    } catch (ResendException | RuntimeException e) {
       LOG.warn("Erreur listing événements webhook Resend : {}", e.getMessage());
       return List.of();
     }
@@ -127,7 +129,7 @@ public class ResendWebhooksAdminService {
       client.webhooks().replayEvent(webhookId, eventId);
       LOG.info("rejeu événement webhook Resend id={}", eventId);
       return true;
-    } catch (ResendException e) {
+    } catch (ResendException | RuntimeException e) {
       LOG.warn("Erreur rejeu événement webhook Resend id={} : {}", eventId, e.getMessage());
       return false;
     }
@@ -182,7 +184,7 @@ public class ResendWebhooksAdminService {
       configService.sauvegarderConfig("RESEND_WEBHOOK_SECRET", nouveauSecret);
       LOG.info("Secret de signature webhook Resend renouvelé");
       return Optional.of(nouveauSecret);
-    } catch (ResendException e) {
+    } catch (ResendException | RuntimeException e) {
       LOG.warn("Erreur rotation secret webhook Resend : {}", e.getMessage());
       return Optional.empty();
     }
@@ -213,7 +215,7 @@ public class ResendWebhooksAdminService {
       return reponse.getData() != null
           ? reponse.getData().stream().map(this::versTentative).toList()
           : List.of();
-    } catch (ResendException e) {
+    } catch (ResendException | RuntimeException e) {
       LOG.warn("Erreur listing tentatives webhook Resend eventId={} : {}", eventId, e.getMessage());
       return List.of();
     }
@@ -245,7 +247,7 @@ public class ResendWebhooksAdminService {
                   new EntreeSuppression(s.getId(), s.getEmail(), s.getOrigin(), s.getCreatedAt()))
               .toList()
           : List.of();
-    } catch (ResendException e) {
+    } catch (ResendException | RuntimeException e) {
       LOG.warn("Erreur listing suppressions Resend : {}", e.getMessage());
       return List.of();
     }
@@ -268,7 +270,7 @@ public class ResendWebhooksAdminService {
           .map(WebhookDTO::getId)
           .findFirst()
           .orElse(null);
-    } catch (ResendException e) {
+    } catch (ResendException | RuntimeException e) {
       LOG.warn("Erreur résolution du webhookId Resend : {}", e.getMessage());
       return null;
     }
