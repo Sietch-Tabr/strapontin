@@ -229,13 +229,13 @@ public class PushService {
         (rs, _) -> {
           final OffsetDateTime dernierEchec =
               rs.getObject("dernier_echec_le", OffsetDateTime.class);
-          final int statut = rs.getInt("dernier_echec_statut");
+          final Integer statut = rs.getObject("dernier_echec_statut", Integer.class);
           return new AbonnementDto(
               rs.getString("endpoint"),
               rs.getObject("cree_le", OffsetDateTime.class).toInstant(),
               rs.getString("appareil"),
               dernierEchec != null ? dernierEchec.toInstant() : null,
-              dernierEchec == null ? null : EchecPush.causeLisible(rs.wasNull() ? null : statut));
+              dernierEchec == null ? null : EchecPush.causeLisible(statut));
         });
   }
 

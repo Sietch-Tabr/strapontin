@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +19,8 @@ import fr.strapontin.web.config.ConfigService;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.match.MockRestRequestMatchers;
 import org.springframework.test.web.client.response.MockRestResponseCreators;
@@ -93,18 +96,13 @@ class ConfigAdminServiceTest {
         () -> service.sauvegarderConfig("VAPID_PRIVATE_KEY", "n'importe-quoi", "admin-1"));
   }
 
-  @Test
-  void sauvegarderConfig_formatVapidPublicValide_sauvegarde() {
-    final String clePublique = "A".repeat(87);
-    service.sauvegarderConfig("VAPID_PUBLIC_KEY", clePublique, "admin-1");
-    verify(configService).sauvegarderConfig("VAPID_PUBLIC_KEY", clePublique);
-  }
-
-  @Test
-  void sauvegarderConfig_formatVapidPrivateValide_sauvegarde() {
-    final String clePrivee = "A".repeat(43);
-    service.sauvegarderConfig("VAPID_PRIVATE_KEY", clePrivee, "admin-1");
-    verify(configService).sauvegarderConfig("VAPID_PRIVATE_KEY", clePrivee);
+  // La régénération seule tient la paire cohérente et prévient les abonnés.
+  @ParameterizedTest
+  @ValueSource(strings = {"VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"})
+  void sauvegarderConfig_cleVapid_refuse(final String cle) {
+    assertThrows(
+        ErreurMetier.class, () -> service.sauvegarderConfig(cle, "A".repeat(87), "admin-1"));
+    verify(configService, never()).sauvegarderConfig(anyString(), anyString());
   }
 
   /**

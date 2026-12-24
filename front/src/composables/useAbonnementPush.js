@@ -1,3 +1,4 @@
+import { memeCle } from "../utils/cleServeur.js";
 import { enBase64 } from "../utils/base64.js";
 import { appelApi, lireJson } from "../utils/api.js";
 import { attributSecure } from "../utils/liens.js";
@@ -47,9 +48,15 @@ export async function abonnerAppareil(cleVapidPublique, signal) {
   if (permission !== "granted") return { statut: "refuse", permission };
 
   const enregistrement = await navigator.serviceWorker.ready;
+  const cle = urlBase64VersUint8Array(cleVapidPublique);
+  // Après une régénération des clés, le navigateur refuse de réabonner par-dessus l'ancien.
+  const ancien = await enregistrement.pushManager.getSubscription();
+  if (ancien && !memeCle(ancien.options.applicationServerKey, cle)) {
+    await ancien.unsubscribe();
+  }
   const abonnement = await enregistrement.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64VersUint8Array(cleVapidPublique),
+    applicationServerKey: cle,
   });
   const rep = await appelApi("/api/push", {
     method: "POST",

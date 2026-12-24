@@ -29,6 +29,18 @@ import org.springframework.stereotype.Service;
 @Service
 public class PersisteurConcertsDb {
 
+  private static final String SQL_RETIRER_CORRESPONDANCES_DE_L_IMITE =
+      """
+      DELETE FROM user_matches um
+      WHERE um.concert_id = CAST(:id AS uuid)
+        AND NOT EXISTS (
+          SELECT 1 FROM user_salles us
+          JOIN evenements e ON e.id = um.concert_id
+          LEFT JOIN salles s ON s.id = e.salle_id
+          WHERE us.user_id = um.user_id
+            AND us.salle_id IN (e.salle_id, s.salle_parent_id))
+      """;
+
   private static final String SQL_METTRE_A_JOUR_EVENEMENT =
       """
       UPDATE evenements SET
@@ -286,11 +298,15 @@ public class PersisteurConcertsDb {
       return;
     }
     final Map<String, Object> id = Map.of("id", evenementId.toString());
-    jdbc.update(
-        "UPDATE evenements SET artiste_id = NULL WHERE id = CAST(:id AS uuid)"
-            + " AND artiste_id IS NOT NULL",
-        id);
-    jdbc.update("DELETE FROM user_matches WHERE concert_id = CAST(:id AS uuid)", id);
+    final int detaches =
+        jdbc.update(
+            "UPDATE evenements SET artiste_id = NULL WHERE id = CAST(:id AS uuid)"
+                + " AND artiste_id IS NOT NULL",
+            id);
+    // Sans détachement, rien à retirer : la fiche serait renotifiée à chaque collecte.
+    if (detaches > 0) {
+      jdbc.update(SQL_RETIRER_CORRESPONDANCES_DE_L_IMITE, id);
+    }
     // Une fiche à deux sources garde son identité au rafraîchissement : sans ce
     // réalignement, l'artiste imité lui serait rattaché de nouveau par le nom.
     jdbc.update(

@@ -1041,6 +1041,45 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
+  void persisterConcerts_hommageDejaDetache_gardeSesCorrespondances() {
+    final UUID evenementId =
+        seedEvenementAvecObservation(
+            "AC/DC - Live Tribute - By Smack",
+            "ac dc live tribute by smack",
+            "2098-11-04",
+            "20:00",
+            "Le Balajo",
+            "le balajo",
+            "75",
+            null,
+            null,
+            "eventim",
+            "https://www.eventim.fr/event/ac-dc-tribute-22026718");
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_matches (user_id, concert_id) VALUES ('u1', CAST(:id AS uuid))",
+        Map.of("id", evenementId.toString()));
+
+    persisterConcerts.persisterConcerts(
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("AC/DC - Live Tribute - By Smack")
+                    .date("2098-11-04")
+                    .heure("20:00")
+                    .salle("Le Balajo")
+                    .ville("Paris")
+                    .dept("75")
+                    .url("https://www.eventim.fr/event/ac-dc-tribute-22026718")
+                    .source("eventim")
+                    .construire())));
+
+    assertEquals(
+        1L, jdbc.queryForObject("SELECT COUNT(*) FROM user_matches", Map.of(), Long.class));
+    jdbc.update("DELETE FROM users WHERE id = 'u1'", Map.of());
+  }
+
+  @Test
   void persisterConcerts_memeProduitEventimAUneAutreDate_creeUneAutreFiche() {
     persisterConcerts.persisterConcerts(
         seuls(List.of(produitEventim("Bolero", "20:30", "2098-03-05", "bolero-22173044"))));

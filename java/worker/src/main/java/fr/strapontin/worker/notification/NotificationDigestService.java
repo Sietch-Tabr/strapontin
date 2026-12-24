@@ -214,13 +214,9 @@ public class NotificationDigestService {
     boolean pushOk = false;
     boolean erreur = false;
     boolean sansCanal = false;
+    ResultatDigest resultat = null;
     try {
-      final ResultatDigest res =
-          envoyerDigest(
-              userId,
-              groupes.emailsUtilisateurs().get(userId),
-              concerts,
-              groupes.configsUtilisateurs().get(userId));
+      final ResultatDigest res = envoyerDigest(userId, concerts, groupes);
       emailOk = res.emailOk();
       pushOk = res.pushOk();
       sansCanal =
@@ -230,6 +226,7 @@ public class NotificationDigestService {
       // Seuls les concerts du canal en succès sont marqués notifiés : ne pas
       // marquer à tort ceux du canal en échec d'un digest mixte.
       concertIdsNotifies = res.concertIdsNotifies();
+      resultat = res;
     } catch (Exception e) {
       erreur = true;
       LOG.error("notifier:digest erreur envoi pour user={} : {}", userId, e.getMessage());
@@ -246,24 +243,49 @@ public class NotificationDigestService {
       matchesNotifies = 0;
     } else {
       matchesNotifies = matchesLoader.marquerNotifies(userId, concertIdsNotifies);
+      retenirCanalEnEchec(userId, resultat);
     }
     return new BilanDigestUtilisateur(emailOk, pushOk, erreur, matchesNotifies);
   }
 
+  // Un canal en échec alors que l'autre a livré reste dû, et lui seul.
+  private void retenirCanalEnEchec(final String userId, final ResultatDigest res) {
+    if (!res.emailOk() && !res.concertsEmail().isEmpty()) {
+      matchesLoader.retenirCanalEnEchec(userId, ids(res.concertsEmail()), CanauxDigest.Canal.EMAIL);
+    }
+    if (!res.pushOk()
+        && !res.concertsPush().isEmpty()
+        && pushDigestService.serviceDisponible()
+        && pushDigestService.aUnAbonnement(userId)) {
+      matchesLoader.retenirCanalEnEchec(userId, ids(res.concertsPush()), CanauxDigest.Canal.PUSH);
+    }
+  }
+
+  private static List<String> ids(final List<ConcertNotif> concerts) {
+    return concerts.stream().map(ConcertNotif::concertId).toList();
+  }
+
   private ResultatDigest envoyerDigest(
       final String userId,
-      final String email,
       final List<ConcertNotif> concerts,
-      final ConfigNotifUser config) {
+      final MatchesNonNotifiesLoader.MatchesGroupes groupes) {
+    final String email = groupes.emailsUtilisateurs().get(userId);
+    final ConfigNotifUser config = groupes.configsUtilisateurs().get(userId);
     // « Jamais » coupe emails et push.
     final boolean notificationsActives = !"jamais".equals(config.frequenceNotifications());
     final List<ConcertNotif> concertsEmail =
         notificationsActives
-            ? concertsDuCanal(concerts, config.notifArtistes(), config.notifSalles())
+            ? CanauxDigest.concertsDuCanal(
+                CanauxDigest.restantDus(userId, concerts, groupes, CanauxDigest.Canal.EMAIL),
+                config.notifArtistes(),
+                config.notifSalles())
             : List.of();
     final List<ConcertNotif> concertsPush =
         notificationsActives
-            ? concertsDuCanal(concerts, config.notifArtistesPush(), config.notifSallesPush())
+            ? CanauxDigest.concertsDuCanal(
+                CanauxDigest.restantDus(userId, concerts, groupes, CanauxDigest.Canal.PUSH),
+                config.notifArtistesPush(),
+                config.notifSallesPush())
             : List.of();
     final boolean emailOk = emailDigestService.envoyerEmail(userId, email, concertsEmail, config);
     final boolean pushOk = envoyerPushSansEchec(userId, concertsPush);
@@ -279,15 +301,6 @@ public class NotificationDigestService {
       LOG.error("notifier:digest push en échec pour user={} : {}", userId, e.getMessage());
       return false;
     }
-  }
-
-  private static List<ConcertNotif> concertsDuCanal(
-      final List<ConcertNotif> concerts, final boolean artistes, final boolean salles) {
-    return concerts.stream()
-        .filter(c ->
-            ("ARTISTE".equals(c.source()) && artistes)
-                || (CompositionMessage.SOURCE_SALLE.equals(c.source()) && salles))
-        .toList();
   }
 
   private void logAdminDigest(final int nbEmails, final int nbPush, final int nbErreurs) {

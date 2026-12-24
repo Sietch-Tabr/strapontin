@@ -8,6 +8,7 @@ import fr.strapontin.core.ClientWebPush;
 import fr.strapontin.core.UtilitairesChaine;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.LogsAdminWorker;
+import java.time.Clock;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,7 @@ public class NotificationVersionPushService {
   private final LogsAdminWorker logsAdminWorker;
   private final FabriquePushService fabriquePushService;
   private final EnvoiPushAbonnement envoi;
+  private final Clock horloge;
 
   /**
    * Constructeur Spring — {@code FabriquePushService} n'est jamais un bean
@@ -53,7 +55,7 @@ public class NotificationVersionPushService {
       final ConfigServiceWorker configService,
       final NamedParameterJdbcTemplate jdbc,
       final LogsAdminWorker logsAdminWorker) {
-    this(configService, jdbc, logsAdminWorker, ClientWebPush::new);
+    this(configService, jdbc, logsAdminWorker, ClientWebPush::new, Clock.systemUTC());
   }
 
   /**
@@ -62,6 +64,7 @@ public class NotificationVersionPushService {
    * @param jdbc accès JDBC
    * @param logsAdminWorker journalisation du bilan d'envoi
    * @param fabriquePushService fabrique du client push VAPID
+   * @param horloge heure courante, pour la plage silencieuse
    */
   /* package-private : instancié uniquement par Spring et les tests du même
    * package. */
@@ -69,7 +72,9 @@ public class NotificationVersionPushService {
       final ConfigServiceWorker configService,
       final NamedParameterJdbcTemplate jdbc,
       final LogsAdminWorker logsAdminWorker,
-      final FabriquePushService fabriquePushService) {
+      final FabriquePushService fabriquePushService,
+      final Clock horloge) {
+    this.horloge = horloge;
     this.configService = configService;
     this.jdbc = jdbc;
     this.logsAdminWorker = logsAdminWorker;
@@ -90,6 +95,11 @@ public class NotificationVersionPushService {
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   public int notifierVersion(final String version) {
     Objects.requireNonNull(version);
+    // Rien n'est consigné : le passage de 11 h enverra l'annonce.
+    if (PlageSilencieusePush.estActive(horloge.instant())) {
+      LOG.info("Plage silencieuse : annonce push de la version reportée");
+      return 0;
+    }
     final Optional<String> clePublique = configService.lireConfig("VAPID_PUBLIC_KEY");
     final Optional<String> clePrivee = configService.lireConfig("VAPID_PRIVATE_KEY");
     if (clePublique.isEmpty() || clePrivee.isEmpty()) {

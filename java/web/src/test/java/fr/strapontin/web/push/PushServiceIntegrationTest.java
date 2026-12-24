@@ -109,6 +109,17 @@ class PushServiceIntegrationTest extends AbstractWebIntegrationTest {
     assertTrue(service.listerAbonnements("u-push").get(0).cause().contains("injoignable"));
   }
 
+  @Test
+  void listerAbonnements_appareilNommeSansReponse_exposeLaCauseInjoignable() {
+    service.abonner("u-push", requete("a"), "Chrome sur Windows");
+    jdbc.update(
+        "UPDATE push_abonnements SET echecs_consecutifs = 1, dernier_echec_le = now(),"
+            + " dernier_echec_statut = NULL",
+        Map.of());
+
+    assertTrue(service.listerAbonnements("u-push").get(0).cause().contains("injoignable"));
+  }
+
   private void configurer(final boolean retire) {
     jdbc.update(
         "INSERT INTO user_config (user_id, notif_artistes, notif_salles, notif_artistes_push,"
