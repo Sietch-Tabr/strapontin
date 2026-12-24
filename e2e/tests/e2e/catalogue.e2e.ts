@@ -373,7 +373,7 @@ test.describe("Scénario: catalogue — masquage concerts", () => {
       .locator('button[aria-label="Masquer ce concert"]')
       .first()
       .click();
-    const confirmation = page.locator("#dialogue-confirmation");
+    const confirmation = page.locator("dialog.dialogue-confirmation[open]");
     await expect(confirmation).toBeVisible();
     await confirmation.getByRole("button", { name: "Annuler" }).click();
 
@@ -445,7 +445,7 @@ test.describe("Scénario: catalogue — masquage concerts", () => {
       .first();
     await expect(btnMasquer).toBeVisible({ timeout: 3000 });
     await btnMasquer.click();
-    const confirmation = page.locator("#dialogue-confirmation");
+    const confirmation = page.locator("dialog.dialogue-confirmation[open]");
     await expect(confirmation).toContainText("Masqués");
     await Promise.all([
       page.waitForResponse(

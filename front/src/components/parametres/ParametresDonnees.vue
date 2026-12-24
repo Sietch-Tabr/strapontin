@@ -160,8 +160,9 @@
         Annuler
       </button>
     </div>
-    <DialogueConfirmation ref="dialogueConfirmation" />
   </dialog>
+
+  <DialogueConfirmation ref="dialogueConfirmation" />
 </template>
 
 <script setup>

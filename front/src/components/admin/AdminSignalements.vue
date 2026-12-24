@@ -213,6 +213,7 @@ const echec = ref(false);
 async function charger() {
   chargement.value = true;
   echec.value = false;
+  let relire = false;
   try {
     const rep = await appelApi(`/api/admin/signalements?page=${page.value}`, {
       signal: controleur.signal,
@@ -231,7 +232,8 @@ async function charger() {
       );
       if (precedente !== null) {
         page.value = precedente;
-        return charger();
+        relire = true;
+        return;
       }
       emit("total", total.value);
     } else {
@@ -241,6 +243,8 @@ async function charger() {
     if (e.name !== "AbortError") echec.value = true;
   } finally {
     chargement.value = false;
+    // Après le « finally », qui effacerait sinon l'attente de la relecture.
+    if (relire) charger();
   }
 }
 

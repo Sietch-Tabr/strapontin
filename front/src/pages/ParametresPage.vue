@@ -91,9 +91,13 @@ function retenirNotifications(panneau) {
 // Le dialogue ne s'ouvre que depuis un onglet affiché : y revenir avant de demander.
 onBeforeRouteLeave(async () => {
   if (!panneauNotifications?.modifie) return true;
+  const ongletDeDepart = ongletActif.value;
   ongletActif.value = "#notifications";
   await nextTick();
-  return panneauNotifications.confirmerDepart();
+  const quitte = await panneauNotifications.confirmerDepart();
+  // Départ annulé : l'onglet doit rester celui que désigne l'adresse.
+  if (!quitte) ongletActif.value = ongletDeDepart;
+  return quitte;
 });
 
 function naviguerVers(ancre) {

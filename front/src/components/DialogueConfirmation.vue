@@ -1,12 +1,12 @@
 <template>
   <dialog
-    id="dialogue-confirmation"
     ref="dialogRef"
-    aria-labelledby="dialogue-confirmation-titre"
+    class="dialogue-confirmation"
+    :aria-labelledby="idTitre"
     aria-modal="true"
     @close="conclure('annuler')"
   >
-    <h2 id="dialogue-confirmation-titre" class="dialog-titre">
+    <h2 :id="idTitre" class="dialog-titre">
       {{ contenu.titre }}
     </h2>
     <p class="dialog-corps">{{ contenu.message }}</p>
@@ -50,9 +50,10 @@
 <script setup>
 defineOptions({ name: "DialogueConfirmation" });
 
-import { nextTick, ref, shallowRef } from "vue";
+import { nextTick, ref, shallowRef, useId } from "vue";
 
-// Une seule instance par page : identifiants fixes.
+// Une page peut en porter plusieurs : un identifiant par instance.
+const idTitre = useId();
 const dialogRef = ref(null);
 const boutonAnnuler = ref(null);
 const contenu = shallowRef({

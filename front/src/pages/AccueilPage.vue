@@ -4,6 +4,37 @@
       <h1>Accueil</h1>
     </div>
 
+    <!-- Hors de la chaîne d'états : un filtre en échec doit pouvoir être retiré. -->
+    <div v-if="donnees || echec" class="chips">
+      <button
+        type="button"
+        class="bouton bouton-bascule bouton-petit"
+        :class="{ actif: filtreNouveau }"
+        :aria-pressed="filtreNouveau"
+        @click="basculerFiltre('nouveau')"
+      >
+        Nouveau
+      </button>
+      <button
+        type="button"
+        class="bouton bouton-bascule bouton-petit"
+        :class="{ actif: filtreIndisponibles }"
+        :aria-pressed="filtreIndisponibles"
+        @click="basculerFiltre('indisponibles')"
+      >
+        Indisponibles
+      </button>
+      <button
+        type="button"
+        class="bouton bouton-bascule bouton-petit"
+        :class="{ actif: filtreMasques }"
+        :aria-pressed="filtreMasques"
+        @click="basculerFiltre('masques')"
+      >
+        Masqués
+      </button>
+    </div>
+
     <EtatChargement v-if="chargement" />
 
     <EchecChargement
@@ -13,36 +44,6 @@
     />
 
     <template v-else-if="donnees">
-      <div class="chips">
-        <button
-          type="button"
-          class="bouton bouton-bascule bouton-petit"
-          :class="{ actif: filtreNouveau }"
-          :aria-pressed="filtreNouveau"
-          @click="basculerFiltre('nouveau')"
-        >
-          Nouveau
-        </button>
-        <button
-          type="button"
-          class="bouton bouton-bascule bouton-petit"
-          :class="{ actif: filtreIndisponibles }"
-          :aria-pressed="filtreIndisponibles"
-          @click="basculerFiltre('indisponibles')"
-        >
-          Indisponibles
-        </button>
-        <button
-          type="button"
-          class="bouton bouton-bascule bouton-petit"
-          :class="{ actif: filtreMasques }"
-          :aria-pressed="filtreMasques"
-          @click="basculerFiltre('masques')"
-        >
-          Masqués
-        </button>
-      </div>
-
       <div v-if="donnees.artistesGroupes.length === 0" class="etat-vide">
         <template v-if="donnees.nbArtistes === 0 && donnees.nbSalles === 0">
           <p class="etat-vide-titre">Bienvenue sur Strapontin !</p>

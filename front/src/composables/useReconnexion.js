@@ -21,7 +21,10 @@ export function saisieEnCours(page) {
   if (!page) return false;
   if (page.querySelector("dialog[open]")) return true;
   return [
-    ...page.querySelectorAll("textarea, input[type=text], input:not([type])"),
+    ...page.querySelectorAll(
+      "textarea, input:not([type]), input[type=text], input[type=search]," +
+        " input[type=email], input[type=password], input[type=number]",
+    ),
   ].some((champ) => champ.value !== champ.defaultValue);
 }
 

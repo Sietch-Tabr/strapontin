@@ -80,6 +80,9 @@ describe("dialogues nommés", () => {
       balisesOuvrantes(html, "dialog")
         .filter(({ balise }) => {
           if (/\saria-label=/.test(balise)) return false;
+          // Identifiant engendré : le titre porte la même liaison.
+          const liaison = balise.match(/\s:aria-labelledby="([^"]+)"/)?.[1];
+          if (liaison) return !html.includes(`:id="${liaison}"`);
           const reference = balise.match(/\saria-labelledby="([^"]+)"/)?.[1];
           return !reference || !html.includes(`id="${reference}"`);
         })

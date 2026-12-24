@@ -34,6 +34,7 @@ export function useRechercheSuivis(adresse) {
       const refus = await lireJson(rep).catch(() => ({}));
       throw new Error(refus.erreur ?? "");
     }
+    echec.value = false;
     return lireJson(rep);
   }
 

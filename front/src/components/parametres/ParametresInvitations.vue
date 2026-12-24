@@ -189,7 +189,7 @@ function renvoyer(invitation) {
   return appeler(
     `/api/invitations/${invitation.id}/renvoyer`,
     { method: "POST" },
-    "Invitation renvoyée.",
+    "Envoi de l'invitation demandé.",
     "Impossible de renvoyer l'invitation. Vérifiez votre connexion et réessayez.",
   );
 }

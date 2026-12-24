@@ -219,7 +219,7 @@ test.describe("Bannière système overlay", () => {
     );
     await page.getByRole("button", { name: "Effacer" }).click();
     await page
-      .locator("#dialogue-confirmation")
+      .locator("dialog.dialogue-confirmation[open]")
       .getByRole("button", { name: "Effacer" })
       .click();
     await expect(page.locator("section#communication")).toContainText(
