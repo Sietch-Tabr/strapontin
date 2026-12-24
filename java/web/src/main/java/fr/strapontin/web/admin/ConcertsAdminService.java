@@ -51,7 +51,7 @@ public class ConcertsAdminService {
                ELSE 'introuvable' END AS situation
       FROM concerts c JOIN evenements ev ON ev.id = c.id
       WHERE c.suppression_suggeree_le IS NOT NULL
-      ORDER BY c.suppression_suggeree_le DESC
+      ORDER BY c.suppression_suggeree_le DESC, c.id
       LIMIT :taille OFFSET :offset
       """
           .formatted(ProduitEventim.expressionSql("o"), ProduitEventim.expressionSql("n"));

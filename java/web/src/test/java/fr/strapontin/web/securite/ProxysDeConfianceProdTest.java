@@ -14,10 +14,12 @@ import java.util.Properties;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.env.MockEnvironment;
 
 /** Vérifie que la prod ne fait confiance à X-Forwarded-For que du proxy inverse. */
 class ProxysDeConfianceProdTest {
 
+  private static String motif;
   private static Pattern proxys;
 
   @BeforeAll
@@ -28,7 +30,24 @@ class ProxysDeConfianceProdTest {
       assertNotNull(flux);
       proprietes.load(flux);
     }
-    proxys = Pattern.compile(proprietes.getProperty("server.tomcat.remoteip.internal-proxies"));
+    motif = proprietes.getProperty("server.tomcat.remoteip.internal-proxies");
+    proxys = compiler(new MockEnvironment());
+  }
+
+  private static Pattern compiler(final MockEnvironment environnement) {
+    return Pattern.compile(environnement.resolveRequiredPlaceholders(motif));
+  }
+
+  @Test
+  void proxysDeConfiance_adresseIpv6Renseignee_accepteeSeule() {
+    final Pattern avecIpv6 =
+        compiler(
+            new MockEnvironment().withProperty("PROXY_INVERSE_IPV6", "2001:db8:0:20:0:0:0:98"));
+
+    assertTrue(avecIpv6.matcher("2001:db8:0:20:0:0:0:98").matches());
+    assertTrue(avecIpv6.matcher("192.168.20.98").matches());
+    assertFalse(avecIpv6.matcher("2001:db8:0:20:0:0:0:99").matches());
+    assertFalse(proxys.matcher("2001:db8:0:20:0:0:0:98").matches());
   }
 
   @Test

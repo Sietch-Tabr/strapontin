@@ -7,6 +7,7 @@ package fr.strapontin.web.decouverte;
 import static fr.strapontin.web.concert.FiltreConcertsBuilder.CONCERTS_PAR_PAGE;
 
 import fr.strapontin.web.ErreurMetier;
+import fr.strapontin.web.LecturesParalleles;
 import fr.strapontin.web.admin.WorkerProxyService;
 import fr.strapontin.web.concert.FiltreConcerts;
 import fr.strapontin.web.concert.FiltreConcertsBuilder;
@@ -30,7 +31,7 @@ import org.springframework.web.client.RestClientResponseException;
 /**
  * Service de découverte de concerts par département — les requêtes
  * indépendantes (COUNT, filtres disponibles, sync) sont parallélisées via
- * {@link CompletableFuture} sur les threads virtuels Spring.
+ * {@link CompletableFuture} sur des threads virtuels.
  * @since 2.1.0
  * @author Kwaite
  */
@@ -140,10 +141,10 @@ public class DecouverteService {
     }
 
     return new RequetesParalleles(
-        CompletableFuture.supplyAsync(() -> compterTotal(where, countParams)),
-        CompletableFuture.supplyAsync(() -> chargerFiltresDisponibles(whereBase, baseParams)),
-        CompletableFuture.supplyAsync(this::lireDerniereSync),
-        CompletableFuture.supplyAsync(() -> lireSyncParDept(deptsActifs)));
+        LecturesParalleles.lancer(() -> compterTotal(where, countParams)),
+        LecturesParalleles.lancer(() -> chargerFiltresDisponibles(whereBase, baseParams)),
+        LecturesParalleles.lancer(this::lireDerniereSync),
+        LecturesParalleles.lancer(() -> lireSyncParDept(deptsActifs)));
   }
 
   private List<ConcertDecouverte> chargerConcerts(

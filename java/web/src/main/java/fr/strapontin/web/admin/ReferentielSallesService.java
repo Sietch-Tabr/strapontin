@@ -197,7 +197,7 @@ public class ReferentielSallesService {
                 + " statut, nom_parent, lieu_eventim, plusieurs_scenes, COUNT(*) OVER() AS total_filtre"
                 + " FROM salles_agr"
                 + where
-                + " ORDER BY nb_concerts DESC, nom ASC LIMIT :taille OFFSET :offset",
+                + " ORDER BY nb_concerts DESC, nom ASC, id LIMIT :taille OFFSET :offset",
             paramsPage,
             (rs, _) -> {
               total[0] = rs.getLong("total_filtre");

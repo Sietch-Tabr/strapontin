@@ -16,6 +16,7 @@ import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.BudgetRecherchesExternes;
 import fr.strapontin.web.ErreurMetier;
+import fr.strapontin.web.LecturesParalleles;
 import fr.strapontin.web.RessourceDejaExistante;
 import fr.strapontin.web.WorkerTriggerUtils;
 import fr.strapontin.web.admin.LogAdminService;
@@ -133,9 +134,9 @@ public class ArtisteService {
       // près de 20 s, au-delà du timeout E2E webkit ; borné par le plus lent.
       if (resultatsSuggestions.size() < NB_MIN_SUGGESTIONS_BASE_AVANT_EXTERNE) {
         final CompletableFuture<List<SuggestionArtiste>> futureWikidata =
-            CompletableFuture.supplyAsync(() -> rechercherWikidata(recherche));
+            LecturesParalleles.lancer(() -> rechercherWikidata(recherche));
         final CompletableFuture<List<SuggestionArtiste>> futureDeezer =
-            CompletableFuture.supplyAsync(() -> rechercherDeezer(recherche));
+            LecturesParalleles.lancer(() -> rechercherDeezer(recherche));
         ArtisteServiceParsing.ajouterSuggestionsInedites(
             resultatsSuggestions, nomsDejaPresents, futureWikidata.join());
         ArtisteServiceParsing.ajouterSuggestionsInedites(

@@ -73,18 +73,6 @@ public class SourcesService {
   }
 
   /**
-   * Retourne le quota TM et l'état du quota pour réutilisation dans d'autres
-   * endpoints.
-   *
-   * @return map {@code {quotaTM, etatQuota}} — valeurs null si quota absent
-   */
-  public Map<String, Object> lireQuotaTM() {
-    final QuotaTM quota = lireQuotaTMDepuisBase();
-    final String etat = calculerEtatQuota(quota);
-    return Map.of("quotaTM", quota != null ? quota : "null", "etatQuota", etat);
-  }
-
-  /**
    * Construit la chaîne d'identifiants préfixés pour une salle (ex.
    * {@code "tm:rZFSnyZdFvA"} ).
    *

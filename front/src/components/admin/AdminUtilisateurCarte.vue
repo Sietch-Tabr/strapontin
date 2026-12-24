@@ -342,16 +342,6 @@ function joursAvantRevocation(revocationAdminLe) {
   width: auto;
 }
 
-.form-modif-utilisateur input[name="nom"] {
-  width: 9rem;
-  max-width: 100%;
-}
-
-.form-modif-utilisateur input[name="email"] {
-  width: 12rem;
-  max-width: 100%;
-}
-
 .erreur-modif {
   font-size: var(--texte-xs);
   color: var(--danger);

@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
-import com.github.benmanes.caffeine.cache.Caffeine;
 import fr.strapontin.sources.http.IdentiteHttp;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +25,7 @@ class WikidataArtisteSourceTest {
       new IdentiteHttp("test", "https://exemple.test/projet", () -> "");
 
   private static WikidataArtisteSource source(final RestClient restClient) {
-    return new WikidataArtisteSource(restClient, Caffeine.newBuilder().build(), IDENTITE);
+    return new WikidataArtisteSource(restClient, IDENTITE);
   }
 
   // La découverte cherche d'abord les candidats par l'API de recherche d'entités, puis lit

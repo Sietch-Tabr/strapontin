@@ -374,26 +374,8 @@ final class ClientSparqlWikidata {
   }
 
   /**
-   * Échappe une chaîne pour un littéral SPARQL entre guillemets doubles —
-   * l'antislash est échappé avant le guillemet, sinon le {@code \"}
-   * produit serait lui-même ré-échappé.
-   * @param texte la chaîne à insérer dans le littéral
-   * @return la chaîne échappée
-   */
-  /* package-private : appelé par WikidataSalleSource/WikidataArtisteSource
-   * (même package). */
-  static String echapperLitteral(final String texte) {
-    return texte
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r");
-  }
-
-  /**
    * Vérifie qu'une chaîne est un Q-ID Wikidata valide, avant concaténation
-   * nue dans une clause {@code VALUES} — contrairement à {@link
-   * #echapperLitteral}, qui ne protège que les littéraux entre guillemets.
+   * nue dans une clause {@code VALUES} .
    * @param qId identifiant à vérifier
    * @return {@code true} si le format est un Q-ID valide
    */
