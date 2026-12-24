@@ -357,6 +357,7 @@ async function basculerPush(evenement) {
       message:
         "Les notifications push sont décochées. Révoquer cet appareil le désabonne aussi ; sinon il reste abonné sans rien recevoir.",
       action: "Révoquer cet appareil",
+      danger: true,
     });
     if (confirme) await push.desabonnerCetAppareil();
   } else if (push.nbAppareilsAbonnes > 0) {

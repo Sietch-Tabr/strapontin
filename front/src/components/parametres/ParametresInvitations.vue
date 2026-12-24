@@ -86,10 +86,12 @@
         </ul>
       </div>
     </template>
+    <DialogueConfirmation ref="dialogueConfirmation" />
   </section>
 </template>
 
 <script setup>
+import DialogueConfirmation from "../DialogueConfirmation.vue";
 defineOptions({ name: "ParametresInvitations" });
 
 import { ref, computed, onMounted, onUnmounted } from "vue";
@@ -104,6 +106,7 @@ import { useToasts } from "../../composables/useToasts.js";
 import EtatChargement from "../EtatChargement.vue";
 
 const { afficherToast } = useToasts();
+const dialogueConfirmation = ref(null);
 const controleur = new AbortController();
 
 const chargement = ref(true);
@@ -191,7 +194,14 @@ function renvoyer(invitation) {
   );
 }
 
-function annuler(invitation) {
+async function annuler(invitation) {
+  const confirme = await dialogueConfirmation.value?.demander({
+    titre: "Annuler l'invitation ?",
+    message: "Le lien déjà envoyé ne permettra plus de créer un compte.",
+    action: "Annuler l'invitation",
+    danger: true,
+  });
+  if (!confirme) return;
   return appeler(
     `/api/invitations/${invitation.id}`,
     { method: "DELETE" },

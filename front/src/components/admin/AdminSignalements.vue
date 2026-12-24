@@ -288,6 +288,7 @@ function ignorerEcart(signalement) {
 
 async function supprimerConcert(signalement) {
   const confirme = await dialogueConfirmation.value?.demander({
+    danger: true,
     titre: "Supprimer ce concert ?",
     message: `${libelleEntite(signalement.entite)} sera supprimé définitivement, et l'anomalie marquée comme traitée.`,
     action: "Supprimer",

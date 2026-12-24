@@ -119,7 +119,7 @@
                     type="button"
                     class="bouton bouton-danger bouton-petit"
                     :title="config.aideReinitialiser"
-                    @click="r.reinitialiserEnrichissement(item)"
+                    @click="reinitialiser(item)"
                   >
                     Réinitialiser
                   </button>
@@ -149,6 +149,7 @@
         />
       </template>
     </div>
+    <DialogueConfirmation ref="dialogueConfirmation" />
   </section>
 
   <DialogueEditionReferentiel
@@ -177,8 +178,9 @@
 </template>
 
 <script setup>
+import DialogueConfirmation from "../DialogueConfirmation.vue";
 import EchecChargement from "../EchecChargement.vue";
-import { computed, reactive, watch } from "vue";
+import { computed, reactive, watch, ref } from "vue";
 import BarreFiltresReferentiel from "./BarreFiltresReferentiel.vue";
 import DialogueEditionReferentiel from "./DialogueEditionReferentiel.vue";
 import DialogueFusionReferentiel from "./DialogueFusionReferentiel.vue";
@@ -262,4 +264,17 @@ watch(
     }
   },
 );
+const dialogueConfirmation = ref(null);
+
+async function reinitialiser(item) {
+  const confirme = await dialogueConfirmation.value?.demander({
+    titre: "Réinitialiser l'enrichissement ?",
+    message:
+      "L'identifiant Wikidata, le nom affiché et les informations associées seront effacés.",
+    action: "Réinitialiser",
+    danger: true,
+  });
+  if (!confirme) return;
+  await r.reinitialiserEnrichissement(item);
+}
 </script>

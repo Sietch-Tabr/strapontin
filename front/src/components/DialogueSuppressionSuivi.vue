@@ -21,7 +21,12 @@
       >
         Supprimer
       </button>
-      <button type="button" class="bouton bouton-texte" @click="fermer()">
+      <button
+        ref="boutonAnnuler"
+        type="button"
+        class="bouton bouton-texte"
+        @click="fermer()"
+      >
         Annuler
       </button>
     </div>
@@ -29,6 +34,7 @@
 </template>
 
 <script setup>
+import { nextTick, ref } from "vue";
 import { useDialog } from "../composables/useDialog.js";
 defineOptions({ name: "DialogueSuppressionSuivi" });
 
@@ -39,6 +45,14 @@ defineProps({
   nom: { type: String, default: "" },
 });
 const emit = defineEmits(["confirmer"]);
-const { dialogRef, ouvrir, fermer } = useDialog();
+const { dialogRef, ouvrir: ouvrirDialogue, fermer } = useDialog();
+const boutonAnnuler = ref(null);
+
+// Focus sur l'annulation : Entrée répétée ne doit pas supprimer.
+function ouvrir() {
+  ouvrirDialogue();
+  nextTick(() => boutonAnnuler.value?.focus());
+}
+
 defineExpose({ ouvrir, fermer });
 </script>

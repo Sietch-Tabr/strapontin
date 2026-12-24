@@ -199,6 +199,7 @@ async function rejouerEvenementWebhook(id) {
     );
     if (rep.ok) {
       afficherToast("Événement rejoué.", "succes");
+      await chargerWebhooks();
     } else {
       const corps = await lireJson(rep);
       afficherToast(corps.erreur || "Rejeu impossible.", "erreur");
@@ -238,7 +239,7 @@ async function ouvrirTentatives(eventId) {
       "erreur",
     );
   } finally {
-    chargementTentatives.value = false;
+    if (evenementOuvert === eventId) chargementTentatives.value = false;
   }
 }
 

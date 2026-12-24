@@ -340,6 +340,7 @@ async function testerEmail() {
 }
 
 async function sauvegarderConfig(cle, event) {
+  const formulaire = event.target;
   const valeur = event.target.querySelector("[name=valeur]")?.value ?? "";
   let preuve = {};
   if (CLES_PROTEGEES.includes(cle)) {
@@ -355,6 +356,7 @@ async function sauvegarderConfig(cle, event) {
     const corps = await lireJson(rep);
     if (rep.ok) {
       afficherToast("Configuration sauvegardée.", "succes");
+      formulaire.reset();
       if (cle === "TICKETMASTER_API_KEY") etatTm.value = null;
       if (cle === "RESEND_API_KEY") etatEmail.value = null;
       await rechargerConfigs();

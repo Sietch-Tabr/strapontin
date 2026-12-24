@@ -317,6 +317,7 @@ function fermerModif(userId) {
   const s = new Set(modifOuverts.value);
   s.delete(userId);
   modifOuverts.value = s;
+  delete modifErreurs[userId];
 }
 
 async function sauvegarderModif(u, donnees) {
