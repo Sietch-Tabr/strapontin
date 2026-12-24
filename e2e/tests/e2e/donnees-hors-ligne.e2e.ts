@@ -46,6 +46,8 @@ async function preparerDeuxPagesGardees(page: Page) {
   await ouvrirLien(page, LIEN_SPECTACLES);
   await expect(page.getByText(/\d+ concerts? à venir/)).toBeVisible();
   await ouvrirLien(page, "Accueil");
+  // Une réponse en vol regarnirait le cache qu'un scénario vient de vider.
+  await page.waitForLoadState("networkidle");
   expect(await nbEntreesGardees(page)).toBeGreaterThanOrEqual(2);
 }
 

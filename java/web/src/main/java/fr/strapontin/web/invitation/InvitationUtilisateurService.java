@@ -186,7 +186,7 @@ public class InvitationUtilisateurService {
   // Le refus est rendu et non levé : la trace d'un dépassement doit être conservée.
   private Reservation reserverRenvoi(final String parrainId, final UUID id) {
     try {
-      exigerEnvoiPossible();
+      exigerRenvoiPossible();
       verrouillerEtVerifier(parrainId);
       final String email =
           depot
@@ -200,6 +200,14 @@ public class InvitationUtilisateurService {
   }
 
   private record Reservation(String email, ErreurMetier refus) {}
+
+  // Sans clé, aucun renvoi ne partira : le dire avant de répondre.
+  private void exigerRenvoiPossible() {
+    exigerEnvoiPossible();
+    if (!emailService.estDisponible()) {
+      throw new ErreurMetier(EmailService.MESSAGE_ENVOI_INDISPONIBLE, 503);
+    }
+  }
 
   // Avant de lire l'adresse : la réponse ne révèle aucun compte.
   private void exigerEnvoiPossible() {

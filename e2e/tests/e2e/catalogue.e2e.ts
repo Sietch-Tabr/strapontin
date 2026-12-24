@@ -273,7 +273,10 @@ test.describe("Scénario: catalogue — signalement salle manquante", () => {
         commentaire: "",
       },
     });
-    expect(rep.status()).toBe(204);
+    // Sans clé Resend, le signalement ne part pas et le dit.
+    const config = await request.get("/api/aide/config");
+    const { resendDisponible } = await config.json();
+    expect(rep.status()).toBe(resendDisponible ? 204 : 503);
   });
 
   test("api_signaler_salleManquante_nomVide_retourne400", async ({

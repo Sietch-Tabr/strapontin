@@ -84,6 +84,7 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
     jdbc.update("DELETE FROM users", Map.of());
     emailService = mock(EmailService.class);
     when(emailService.envoyerInvitation(any(), any())).thenReturn(true);
+    when(emailService.estDisponible()).thenReturn(true);
     logAdminService = mock(LogAdminService.class);
     configService = mock(ConfigService.class);
     when(configService.lireConfig(anyString())).thenReturn(Optional.empty());
@@ -157,6 +158,21 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
         jdbc.queryForObject(
             "SELECT count(*) FROM users WHERE email = 'ami@exemple.fr'", Map.of(), Long.class));
     verify(emailService).envoyerInvitation(any(), any());
+  }
+
+  @Test
+  void renvoyer_sansCleResend_leDitAvantDeRepondre() {
+    final String parrain = creerUtilisateur("parrain.cle@exemple.fr", "parraincle");
+    service.inviter(parrain, "ami.cle@exemple.fr", "https://strapontin.fr");
+    final UUID invitation = service.etat(parrain).invitations().get(0).id();
+    when(emailService.estDisponible()).thenReturn(false);
+
+    final ErreurMetier erreur =
+        assertThrows(
+            ErreurMetier.class,
+            () -> service.renvoyer(parrain, invitation, "https://strapontin.fr"));
+
+    assertEquals(503, erreur.getStatus());
   }
 
   @Test
