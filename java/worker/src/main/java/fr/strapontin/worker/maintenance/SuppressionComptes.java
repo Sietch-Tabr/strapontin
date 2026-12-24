@@ -45,4 +45,20 @@ final class SuppressionComptes {
             Integer.class),
         0);
   }
+
+  /**
+   * Efface les invitations expirées ou annulées depuis plus de 30 jours, avec
+   * l'adresse de la personne invitée.
+   *
+   * @param jdbc accès à la base
+   * @return le nombre d'invitations effacées
+   */
+  /* package-private : appelé par WorkerPurgeService (même package). */
+  static int purgerInvitationsPerimees(final NamedParameterJdbcTemplate jdbc) {
+    Objects.requireNonNull(jdbc, "jdbc");
+    return jdbc.update(
+        "DELETE FROM invitations_utilisateurs WHERE active_le IS NULL"
+            + " AND COALESCE(annulee_le, expire_le) < now() - interval '30 days'",
+        Map.of());
+  }
 }

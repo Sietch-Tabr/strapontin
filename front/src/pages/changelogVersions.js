@@ -23,6 +23,7 @@ export const versionsChangelog = [
           "Si un envoi échoue (email ou push), seul celui-là est retenté.",
           "Un signalement ou un changement d'adresse dont l'email ne part pas n'est plus annoncé comme envoyé.",
           "Après la confirmation d'une nouvelle adresse, la page reste connectée et à jour.",
+          "Une invitation expirée ou annulée est effacée, avec l'adresse invitée, au bout de 30 jours.",
           "Le thème choisi sur votre compte s'applique à chaque appareil à la connexion.",
         ],
       },

@@ -116,6 +116,40 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
   }
 
   @Test
+  void executerGererInvitesExpires_invitationsPerimeesDepuisTrenteJours_sontEffacees() {
+    creerCompte("parrain", ilYA(1), false);
+    creerInvitation("expiree", ilYA(31), null, null);
+    creerInvitation("annulee", ilYA(-5), ilYA(31), null);
+    creerInvitation("recente", ilYA(29), null, null);
+    creerInvitation("activee", ilYA(90), null, ilYA(90));
+
+    service.executerGererInvitesExpires();
+
+    assertEquals(
+        List.of("activee", "recente"),
+        jdbc.queryForList(
+            "SELECT token_hash FROM invitations_utilisateurs ORDER BY token_hash",
+            Map.of(),
+            String.class));
+  }
+
+  private void creerInvitation(
+      final String nom,
+      final Timestamp expireLe,
+      final Timestamp annuleeLe,
+      final Timestamp activeLe) {
+    jdbc.update(
+        "INSERT INTO invitations_utilisateurs"
+            + " (parrain_id, email, token_hash, expire_le, annulee_le, active_le)"
+            + " VALUES ('parrain', :nom || '@test.fr', :nom, :expireLe, :annuleeLe, :activeLe)",
+        new MapSqlParameterSource()
+            .addValue("nom", nom)
+            .addValue("expireLe", expireLe, Types.TIMESTAMP)
+            .addValue("annuleeLe", annuleeLe, Types.TIMESTAMP)
+            .addValue("activeLe", activeLe, Types.TIMESTAMP));
+  }
+
+  @Test
   void executerGererComptesInactifs_envoiEchoue_neProgrammePasLaPurge() {
     creerCompte("inactif", ilYA(210), false);
 

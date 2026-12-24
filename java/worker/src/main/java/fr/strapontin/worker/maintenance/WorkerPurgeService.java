@@ -432,6 +432,7 @@ public class WorkerPurgeService {
                                       AND v.expires_at > now())
                   """,
                   Map.of(CLE_SEUIL, SEUIL_JOURS_EXPIRATION_INVITATION));
+          SuppressionComptes.purgerInvitationsPerimees(jdbc);
           LOG.info("gerer:invites-expires terminé relances={} supprimes={}", relances, supprimes);
           signalerRelancesNonParties(enEchec);
           return new ResultatPersistance(0, relances + supprimes);
