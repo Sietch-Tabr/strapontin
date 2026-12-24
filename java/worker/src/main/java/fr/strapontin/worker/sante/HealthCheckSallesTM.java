@@ -115,7 +115,7 @@ public final class HealthCheckSallesTM {
 
   private void remplacerLieu(
       final UUID salleId, final String ancienVenueId, final String nouveauId) {
-    // Le candidat peut être un autre lieu déjà rattaché à la salle : le mort part seul.
+    // Candidat déjà rattaché à la salle : le mort part seul.
     jdbc.update(
         """
         DELETE FROM salle_sources
@@ -148,7 +148,7 @@ public final class HealthCheckSallesTM {
     try {
       valides = candidatsValides(salleId, ancienVenueId, nom, dept);
     } catch (IllegalStateException e) {
-      // Une panne n'est pas une absence : la salle reste suspecte.
+      // Panne et non absence : salle encore suspecte.
       LOG.warn("reconciliation:nocturne — redécouverte reportée nom={} : {}", nom, e.getMessage());
       return 0;
     }
