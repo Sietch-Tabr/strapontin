@@ -6,9 +6,10 @@
 
     <select
       v-if="estMobile"
-      v-model="ongletActif"
+      :value="ongletActif"
       class="param-onglets-mobile"
       aria-label="Sections de l'administration"
+      @change="naviguerVers($event.target.value)"
     >
       <option
         v-for="onglet in onglets"

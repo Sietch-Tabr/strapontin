@@ -6,10 +6,18 @@
         Incohérences relevées par les contrôles automatiques. Chacune se traite
         ici ou depuis la fiche de la salle ou de l'artiste concerné.
       </p>
-      <p v-if="!chargement && !signalements.length" class="etat-vide-texte">
+      <p
+        v-if="!chargement && !echec && !signalements.length"
+        class="etat-vide-texte"
+      >
         Aucune anomalie en attente.
       </p>
       <EtatChargement v-if="chargement" />
+      <EchecChargement
+        v-else-if="echec"
+        message="Impossible de charger les anomalies."
+        @reessayer="charger"
+      />
       <ul v-else-if="signalements.length" class="liste-signalements">
         <li
           v-for="s in signalements"
@@ -167,6 +175,8 @@
 </template>
 
 <script setup>
+import EchecChargement from "../EchecChargement.vue";
+import { pageVidee } from "../../utils/pageVidee.js";
 import PaginationListe from "../PaginationListe.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminSignalements" });
@@ -198,8 +208,11 @@ const repartition = ref(null);
 const dialogueConfirmation = ref(null);
 const controleur = new AbortController();
 
+const echec = ref(false);
+
 async function charger() {
   chargement.value = true;
+  echec.value = false;
   try {
     const rep = await appelApi(`/api/admin/signalements?page=${page.value}`, {
       signal: controleur.signal,
@@ -211,17 +224,21 @@ async function charger() {
       page.value = data.page ?? 0;
       totalPages.value = data.totalPages ?? 1;
       total.value = data.total ?? 0;
+      const precedente = pageVidee(
+        signalements.value.length,
+        page.value,
+        totalPages.value,
+      );
+      if (precedente !== null) {
+        page.value = precedente;
+        return charger();
+      }
       emit("total", total.value);
     } else {
-      afficherToast("Impossible de charger les anomalies.", "erreur");
+      echec.value = true;
     }
   } catch (e) {
-    if (e.name !== "AbortError") {
-      afficherToast(
-        "Impossible de charger les anomalies. Vérifiez votre connexion et réessayez.",
-        "erreur",
-      );
-    }
+    if (e.name !== "AbortError") echec.value = true;
   } finally {
     chargement.value = false;
   }

@@ -1,6 +1,11 @@
 <template>
   <section id="configuration" class="admin-section">
     <EtatChargement v-if="chargement" />
+    <EchecChargement
+      v-else-if="echec"
+      message="Impossible de charger la configuration."
+      @reessayer="charger"
+    />
     <template v-else>
       <div class="param-bloc">
         <h3 class="param-libelle">Général</h3>
@@ -168,6 +173,7 @@
 </template>
 
 <script setup>
+import EchecChargement from "../EchecChargement.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminConfig" });
 
@@ -232,6 +238,8 @@ const descriptionWebhookSecret = computed(() => {
   );
 });
 
+const echec = ref(false);
+
 async function rechargerConfigs() {
   const rep = await appelApi("/api/admin/config");
   if (rep.ok) configs.value = await lireJson(rep);
@@ -247,14 +255,16 @@ async function charger() {
     if (repProfil.ok) {
       totpActif.value = (await lireJson(repProfil)).twoFactorActif === true;
     }
-    if (repConfig.ok) configs.value = await lireJson(repConfig);
+    if (!repConfig.ok) throw new Error();
+    configs.value = await lireJson(repConfig);
+    echec.value = false;
     if (repInfo.ok) {
       const info = await lireJson(repInfo);
       appConfigSecretPresente.value = info.appConfigSecretPresente ?? false;
     }
     generation.value++;
   } catch (_) {
-    afficherToast("Impossible de charger la configuration.", "erreur");
+    echec.value = true;
   } finally {
     chargement.value = false;
   }

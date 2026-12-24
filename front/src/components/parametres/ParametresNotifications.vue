@@ -3,6 +3,11 @@
     <h2 class="lecteur-ecran">Notifications</h2>
 
     <EtatChargement v-if="chargement" />
+    <EchecChargement
+      v-else-if="echec"
+      message="Impossible de charger les notifications."
+      @reessayer="charger"
+    />
     <template v-else>
       <form class="form-vertical" @submit.prevent="sauvegarderNotifications">
         <div class="param-bloc">
@@ -164,11 +169,11 @@
 </template>
 
 <script setup>
+import EchecChargement from "../EchecChargement.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "ParametresNotifications" });
 
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from "vue";
-import { onBeforeRouteLeave } from "vue-router";
 import { useToasts } from "../../composables/useToasts.js";
 import DialogueConfirmation from "../DialogueConfirmation.vue";
 import EtatChargement from "../EtatChargement.vue";
@@ -241,14 +246,19 @@ function instantane() {
   };
 }
 
+const echec = ref(false);
+
 async function charger() {
+  chargement.value = true;
+  echec.value = false;
   try {
     const [repConfig, vapid] = await Promise.all([
       appelApi("/api/user/config", { signal: controleur.signal }),
       lireVapid(controleur.signal),
       push.chargerAbonnements(),
     ]);
-    if (repConfig.ok) {
+    if (!repConfig.ok) throw new Error();
+    {
       const config = await lireJson(repConfig);
       resendDisponible.value = config.resendDisponible ?? false;
       frequence.value = config.frequenceNotifications ?? "jamais";
@@ -262,7 +272,7 @@ async function charger() {
     await push.initialiserPush(vapid);
   } catch (e) {
     if (e.name !== "AbortError") {
-      afficherToast("Impossible de charger les notifications.", "erreur");
+      echec.value = true;
     }
   } finally {
     chargement.value = false;
@@ -304,8 +314,7 @@ async function sauvegarderNotifications() {
 }
 
 // Quitter la page avec des modifications : enregistrer, abandonner ou rester.
-onBeforeRouteLeave(async () => {
-  if (!modifie.value) return true;
+async function confirmerDepart() {
   const choix = await dialogueConfirmation.value?.choisir({
     titre: "Modifications non enregistrées",
     message:
@@ -316,7 +325,9 @@ onBeforeRouteLeave(async () => {
   });
   if (choix === "action") return await sauvegarderNotifications();
   return choix === "secondaire";
-});
+}
+
+defineExpose({ modifie, confirmerDepart });
 
 // Fermeture de l'onglet ou rechargement : le navigateur demande lui-même confirmation.
 function avertirAvantFermeture(evenement) {

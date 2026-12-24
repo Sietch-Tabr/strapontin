@@ -6,6 +6,12 @@
 
     <EtatChargement v-if="chargement" />
 
+    <EchecChargement
+      v-else-if="echec"
+      message="Impossible de charger les concerts."
+      @reessayer="charger"
+    />
+
     <template v-else-if="donnees">
       <div class="chips">
         <button
@@ -53,6 +59,12 @@
             >
           </div>
         </template>
+        <p v-else-if="filtreMasques" class="etat-vide-titre">
+          Aucun concert masqué.
+        </p>
+        <p v-else-if="filtreNouveau" class="etat-vide-titre">
+          Aucun nouveau concert.
+        </p>
         <template v-else>
           <template v-if="!filtreIndisponibles && donnees.nbIndisponibles > 0">
             <p class="etat-vide-titre">Aucun concert avec ces filtres.</p>
@@ -201,6 +213,8 @@
 </template>
 
 <script setup>
+import EchecChargement from "../components/EchecChargement.vue";
+import { retireSeulementAncre } from "../utils/scrollBehavior.js";
 import { sansConcert, sansGroupe } from "../utils/retraitConcerts.js";
 import { appelApi, ENTETE_DONNEES_EN_CACHE, lireJson } from "../utils/api.js";
 defineOptions({ name: "AccueilPage" });
@@ -253,6 +267,8 @@ let controleurActuel = null;
 
 // Retourne vrai quand la liste vient du serveur (pas d'une copie locale) : seule une liste
 // réellement affichée peut être marquée comme vue.
+const echec = ref(false);
+
 async function charger() {
   controleurActuel?.abort();
   const controleur = new AbortController();
@@ -272,10 +288,12 @@ async function charger() {
     if (rep.status === 401) return false;
     if (!rep.ok) throw new Error();
     donnees.value = await lireJson(rep);
+    echec.value = false;
     return !rep.headers.has(ENTETE_DONNEES_EN_CACHE);
   } catch (e) {
     if (e.name === "AbortError") return false;
-    afficherToast("Impossible de charger les concerts.", "erreur");
+    donnees.value = null;
+    echec.value = true;
     return false;
   } finally {
     if (controleurActuel === controleur) chargement.value = false;
@@ -399,8 +417,9 @@ async function scrollVersAncre() {
 }
 
 watch(
-  () => route.query,
-  async () => {
+  () => ({ path: route.path, query: route.query }),
+  async (apres, avant) => {
+    if (retireSeulementAncre(avant, apres)) return;
     await charger();
     await scrollVersAncre();
   },

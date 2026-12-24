@@ -1,17 +1,25 @@
-import { computed, onUnmounted, ref, shallowRef } from "vue";
+import {
+  computed,
+  onMounted,
+  onUnmounted,
+  ref,
+  shallowRef,
+  reactive,
+} from "vue";
 import { appelApi, lireJson } from "../utils/api.js";
 import { etatRecherche } from "../utils/consigneRecherche.js";
 import { derniereSeulement } from "../utils/derniereSeulement.js";
-import { useToasts } from "./useToasts.js";
 
 /// Liste suivie et recherche des pages Artistes et Salles.
 /// @param adresse point d'accès de la liste, qui accepte `?q=`
 export function useRechercheSuivis(adresse) {
-  const { afficherToast } = useToasts();
   const donnees = shallowRef(null);
   const q = ref("");
   const qSoumis = ref("");
   const erreur = ref("");
+  const chargement = ref(true);
+  const echec = ref(false);
+  const enRecherche = ref(false);
   const etat = computed(() => etatRecherche(q.value));
   const controleur = new AbortController();
   onUnmounted(() => controleur.abort());
@@ -22,29 +30,58 @@ export function useRechercheSuivis(adresse) {
     const rep = await appelApi(adresse + params, {
       signal: controleur.signal,
     });
-    if (!rep.ok) throw new Error();
+    if (!rep.ok) {
+      const refus = await lireJson(rep).catch(() => ({}));
+      throw new Error(refus.erreur ?? "");
+    }
     return lireJson(rep);
   }
 
   const derniereRecherche = derniereSeulement(charger);
 
+  async function initialiser() {
+    chargement.value = true;
+    echec.value = false;
+    try {
+      donnees.value = await charger();
+    } catch (e) {
+      if (e.name !== "AbortError") echec.value = true;
+    } finally {
+      chargement.value = false;
+    }
+  }
+
   async function rechercher() {
     erreur.value = "";
+    enRecherche.value = true;
     try {
       qSoumis.value = q.value;
       const reponse = await derniereRecherche(q.value);
-      if (reponse) donnees.value = reponse.resultat;
+      if (!reponse) return;
+      donnees.value = reponse.resultat;
+      enRecherche.value = false;
     } catch (e) {
       if (e.name === "AbortError") return;
-      afficherToast("Impossible de rechercher.", "erreur");
+      enRecherche.value = false;
+      erreur.value =
+        e.message ||
+        "Impossible de rechercher. Vérifiez votre connexion et réessayez.";
     }
   }
+
+  onMounted(initialiser);
 
   return {
     donnees,
     q,
     qSoumis,
-    erreur,
+    statut: reactive({
+      chargement,
+      echec,
+      enRecherche,
+      erreur,
+      onReessayer: initialiser,
+    }),
     etat,
     controleur,
     charger,

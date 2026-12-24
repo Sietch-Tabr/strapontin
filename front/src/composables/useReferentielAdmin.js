@@ -1,3 +1,4 @@
+import { pageVidee } from "../utils/pageVidee.js";
 import { appelApi, lireJson } from "../utils/api.js";
 import { ref, shallowRef, reactive, onMounted, onUnmounted } from "vue";
 import { useToasts } from "./useToasts.js";
@@ -26,6 +27,7 @@ export function useReferentielAdmin({
   const { afficherToast } = useToasts();
 
   const chargement = ref(true);
+  const echec = ref(false);
   const items = shallowRef([]);
   const page = ref(0);
   const totalPages = ref(1);
@@ -74,6 +76,7 @@ export function useReferentielAdmin({
     controleurActuel = controleurCourant;
 
     chargement.value = true;
+    echec.value = false;
     try {
       const params = new URLSearchParams();
       params.set("page", page.value);
@@ -87,18 +90,24 @@ export function useReferentielAdmin({
       const rep = await appelApi(`/api/admin/${endpoint}?${params}`, {
         signal: controleurCourant.signal,
       });
-      if (!rep.ok) return;
+      if (!rep.ok) throw new Error();
       const data = await lireJson(rep);
       items.value = data[cleListe] ?? [];
       page.value = data.page ?? 0;
       totalPages.value = data.totalPages ?? 1;
       total.value = data[cleTotal] ?? 0;
+      const precedente = pageVidee(
+        items.value.length,
+        page.value,
+        totalPages.value,
+      );
+      if (precedente !== null) {
+        page.value = precedente;
+        return charger();
+      }
     } catch (e) {
       if (e.name === "AbortError") return;
-      afficherToast(
-        `Impossible de charger le référentiel ${libellePluriel}.`,
-        "erreur",
-      );
+      echec.value = true;
     } finally {
       if (controleurActuel === controleurCourant) chargement.value = false;
     }
@@ -305,6 +314,7 @@ export function useReferentielAdmin({
 
   return {
     chargement,
+    echec,
     items,
     page,
     totalPages,

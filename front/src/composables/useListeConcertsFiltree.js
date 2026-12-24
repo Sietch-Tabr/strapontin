@@ -1,7 +1,14 @@
-import { ref, shallowRef, computed, watch, onMounted, onUnmounted } from "vue";
+import {
+  ref,
+  shallowRef,
+  computed,
+  watch,
+  onMounted,
+  onUnmounted,
+  reactive,
+} from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { appelApi, lireJson } from "../utils/api.js";
-import { useToasts } from "./useToasts.js";
 
 /**
  * Liste de concerts filtrée par l'adresse de la page (recherche, mois, genre, classification,
@@ -10,19 +17,14 @@ import { useToasts } from "./useToasts.js";
  *
  * @param {object} options
  * @param {string} options.url chemin de l'API de la liste
- * @param {string} options.messageErreur message affiché si le chargement échoue
  * @param {(params: URLSearchParams) => void} [options.ajouterParametres] paramètres propres à la page
  */
-export function useListeConcertsFiltree({
-  url,
-  messageErreur,
-  ajouterParametres = () => {},
-}) {
+export function useListeConcertsFiltree({ url, ajouterParametres = () => {} }) {
   const route = useRoute();
   const router = useRouter();
-  const { afficherToast } = useToasts();
 
   const chargement = ref(false);
+  const echec = ref(false);
   const donnees = shallowRef(null);
   const filtresVisibles = ref(false);
 
@@ -58,6 +60,7 @@ export function useListeConcertsFiltree({
     const controleur = new AbortController();
     controleurActuel = controleur;
     chargement.value = true;
+    echec.value = false;
     try {
       const params = new URLSearchParams();
       ajouterParametres(params);
@@ -76,7 +79,8 @@ export function useListeConcertsFiltree({
       donnees.value = await lireJson(rep);
     } catch (e) {
       if (e.name === "AbortError") return;
-      afficherToast(messageErreur, "erreur");
+      donnees.value = null;
+      echec.value = true;
     } finally {
       if (controleurActuel === controleur) chargement.value = false;
     }
@@ -120,13 +124,16 @@ export function useListeConcertsFiltree({
 
   return {
     chargement,
+    echec,
     donnees,
     filtresVisibles,
-    qLocal,
-    moisLocal,
-    genreLocal,
-    classificationLocal,
-    triLocal,
+    saisie: reactive({
+      q: qLocal,
+      mois: moisLocal,
+      genre: genreLocal,
+      classification: classificationLocal,
+      tri: triLocal,
+    }),
     nbFiltresActifs,
     charger,
     appliquerFiltres,

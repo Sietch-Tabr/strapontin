@@ -220,6 +220,7 @@ let rechercheEnCours = null;
 
 async function rechercherSalles() {
   rechercheEnCours?.abort();
+  cibleId.value = null;
   const terme = recherche.value.trim();
   if (terme.length < 2) {
     candidates.value = [];

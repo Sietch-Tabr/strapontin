@@ -27,6 +27,11 @@
       </BarreFiltresReferentiel>
 
       <EtatChargement v-if="r.chargement" />
+      <EchecChargement
+        v-else-if="r.echec"
+        message="Impossible de charger le référentiel."
+        @reessayer="r.charger()"
+      />
       <template v-else>
         <div class="table-conteneur table-cartes">
           <table :aria-label="config.titre">
@@ -172,6 +177,7 @@
 </template>
 
 <script setup>
+import EchecChargement from "../EchecChargement.vue";
 import { computed, reactive, watch } from "vue";
 import BarreFiltresReferentiel from "./BarreFiltresReferentiel.vue";
 import DialogueEditionReferentiel from "./DialogueEditionReferentiel.vue";

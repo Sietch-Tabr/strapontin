@@ -42,18 +42,9 @@
       l'ajouter directement par nom.
     </p>
 
-    <div
-      v-if="erreur"
-      class="alerte alerte-erreur"
-      role="alert"
-      aria-live="assertive"
-    >
-      {{ erreur }}
-    </div>
+    <EtatListe v-bind="statut" message="Impossible de charger les salles." />
 
-    <EtatChargement v-if="chargement" />
-
-    <template v-else-if="donnees">
+    <template v-if="!statut.chargement && donnees">
       <section
         v-if="donnees.resultats && donnees.resultats.length > 0"
         class="section-resultats"
@@ -234,24 +225,23 @@
 </template>
 
 <script setup>
+import EtatListe from "../components/EtatListe.vue";
 import { useRechercheSuivis } from "../composables/useRechercheSuivis.js";
 import { appelApi, lireJson } from "../utils/api.js";
 import { notificationsJoignables } from "../composables/useEtatNotifications.js";
 defineOptions({ name: "SallesPage" });
 
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 import { CONSIGNE_RECHERCHE } from "../utils/consigneRecherche.js";
 import { useDialog } from "../composables/useDialog.js";
 import { useToasts } from "../composables/useToasts.js";
-import EtatChargement from "../components/EtatChargement.vue";
 import DialogueSuppressionSuivi from "../components/DialogueSuppressionSuivi.vue";
 import { MESSAGE_SALLE_NON_COUVERTE } from "../utils/couverture.js";
 
 const { afficherToast } = useToasts();
-const { donnees, q, qSoumis, erreur, etat, controleur, charger, rechercher } =
+const { donnees, q, qSoumis, statut, etat, controleur, charger, rechercher } =
   useRechercheSuivis("/api/salles");
 
-const chargement = ref(true);
 const salleASupprimer = ref(null);
 const signalement = ref({ nom: "", ville: "", urlSite: "", commentaire: "" });
 const signalementEnCours = ref(false);
@@ -266,7 +256,7 @@ async function ajouter(
   wikidataId = null,
   dept = null,
 ) {
-  erreur.value = "";
+  statut.erreur = "";
   // le nudge doit se baser sur l'état AVANT l'ajout — un seul ajout ne doit pas se compter
   // lui-même comme preuve d'un compte déjà actif.
   let premierAjout = false;
@@ -339,7 +329,7 @@ async function confirmerSuppression() {
     });
     if (!rep.ok) throw new Error();
     afficherToast("Salle retirée de votre liste.", "succes");
-    donnees.value = await charger();
+    donnees.value = await charger(qSoumis.value);
   } catch (e) {
     if (e.name === "AbortError") return;
     afficherToast("Impossible de supprimer cette salle.", "erreur");
@@ -391,15 +381,4 @@ async function envoyerSignalement() {
     signalementEnCours.value = false;
   }
 }
-
-onMounted(async () => {
-  try {
-    donnees.value = await charger();
-  } catch (e) {
-    if (e.name !== "AbortError")
-      afficherToast("Impossible de charger les salles.", "erreur");
-  } finally {
-    chargement.value = false;
-  }
-});
 </script>

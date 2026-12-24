@@ -1,10 +1,19 @@
 <template>
   <section id="jobs" class="admin-section">
     <EtatChargement v-if="chargement" />
+    <EchecChargement
+      v-else-if="echec"
+      message="Impossible de charger le tableau de bord."
+      @reessayer="charger"
+    />
     <p v-else-if="!groupes.length" class="etat-vide-texte">
       Aucun job exécuté pour l'instant.
     </p>
-    <div v-for="groupe in groupes" v-else :key="groupe.code" class="param-bloc">
+    <div
+      v-for="groupe in echec ? [] : groupes"
+      :key="groupe.code"
+      class="param-bloc"
+    >
       <h3 class="param-libelle">{{ groupe.libelle }}</h3>
       <p
         v-if="groupe.code === THEME_A_CLASSER"
@@ -127,6 +136,7 @@
 </template>
 
 <script setup>
+import EchecChargement from "../EchecChargement.vue";
 import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 import { appelApi, lireJson } from "../../utils/api.js";
 import { grouperJobsParTheme, THEME_A_CLASSER } from "../../utils/jobsAdmin.js";
@@ -147,6 +157,7 @@ import EtatChargement from "../EtatChargement.vue";
 const { afficherToast } = useToasts();
 
 const chargement = ref(true);
+const echec = ref(false);
 const statsJobs = shallowRef([]);
 const jobsEnCours = shallowRef([]);
 const workerLastSuccess = ref(null);
@@ -198,8 +209,9 @@ async function charger() {
     const rep = await appelApi("/api/admin/jobs", {
       signal: controleur.signal,
     });
-    if (!rep.ok) return;
+    if (!rep.ok) throw new Error();
     const d = await lireJson(rep);
+    echec.value = false;
     statsJobs.value = d.statsJobs ?? [];
     catalogue.value = d.catalogue ?? [];
     themes.value = d.themes ?? [];
@@ -208,7 +220,7 @@ async function charger() {
     if (jobsEnCours.value.length > 0) demarrerPolling();
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Impossible de charger le tableau de bord.", "erreur");
+    echec.value = true;
   } finally {
     chargement.value = false;
   }
@@ -271,15 +283,25 @@ async function relancerJob(typeJob) {
   }
 }
 
+const MAX_ECHECS_SONDAGE = 10;
+
+// Une coupure passagère ne doit pas laisser les boutons désactivés.
 function demarrerPolling() {
   arreterPolling();
+  let echecs = 0;
+  const abandonner = () => {
+    arreterPolling();
+    relancerEnCours.value = false;
+    jobsEnCours.value = [];
+  };
   pollingInterval = setInterval(async () => {
     try {
       const rep = await appelApi("/api/admin/jobs", {
         signal: controleur.signal,
       });
-      if (!rep.ok) return;
+      if (!rep.ok) throw new Error();
       const d = await lireJson(rep);
+      echecs = 0;
       statsJobs.value = d.statsJobs ?? statsJobs.value;
       jobsEnCours.value = d.jobsEnCours ?? [];
       if (jobsEnCours.value.length === 0) {
@@ -288,8 +310,7 @@ function demarrerPolling() {
       }
     } catch (e) {
       if (e.name === "AbortError") return;
-      arreterPolling();
-      relancerEnCours.value = false;
+      if (++echecs >= MAX_ECHECS_SONDAGE) abandonner();
     }
   }, 3000);
 }
