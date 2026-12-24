@@ -29,6 +29,51 @@ import org.springframework.stereotype.Service;
 @Service
 public class PersisteurConcertsDb {
 
+  private static final String SQL_METTRE_A_JOUR_EVENEMENT =
+      """
+      UPDATE evenements SET
+          salle_norm     = COALESCE(:salleNormReference, salle_norm),
+          ville          = COALESCE(NULLIF(:ville, ''), ville, (SELECT s.ville FROM salles s
+                             WHERE s.id = COALESCE(CAST(:salleId AS uuid), salle_id))),
+          dept           = COALESCE(:dept, dept, (SELECT s.dept FROM salles s
+                             WHERE s.id = COALESCE(CAST(:salleId AS uuid), salle_id))),
+          classification = COALESCE(:classification, classification),
+          genre          = COALESCE(:genre, genre),
+          sous_genre     = COALESCE(:sousGenre, sous_genre),
+          statut         = CASE
+                             WHEN statut = 'cancelled' AND vente.ailleurs THEN 'onsale'
+                             WHEN :statut = 'cancelled' AND NOT vente.ailleurs THEN 'cancelled'
+                             WHEN :statut = 'cancelled'
+                               OR statut IN ('cancelled', 'rescheduled', 'postponed') THEN statut
+                             ELSE COALESCE(:statut, statut) END,
+          -- Date de la première annulation : ses répétitions ne la repoussent pas.
+          annule_le      = CASE WHEN :statut = 'cancelled' THEN COALESCE(annule_le, now())
+                             ELSE annule_le END,
+          presale_debut  = COALESCE(CAST(:presaleDebut AS timestamptz), presale_debut),
+          presale_nom    = COALESCE(:presaleNom, presale_nom),
+          salle_id       = COALESCE(CAST(:salleId AS uuid), salle_id),
+          artiste_id     = COALESCE(CAST(:artisteId AS uuid), artiste_id),
+          date_a_confirmer = date_a_confirmer AND :dateAConfirmer,
+          absences_consecutives = 0,
+          absence_detectee_le   = NULL,
+          suppression_suggeree_le = NULL,
+          updated_at     = now()
+      FROM (SELECT EXISTS (
+              SELECT 1 FROM observations v
+              WHERE v.evenement_id = CAST(:id AS uuid)
+                AND COALESCE(v.statut, 'onsale') IN ('onsale', 'presale')
+                -- Ticketmaster ne repasse qu'une fois par semaine sur une salle.
+                AND v.updated_at > now() - interval '8 days'
+                AND v.updated_at > (SELECT annule_le FROM evenements
+                                    WHERE id = v.evenement_id)
+                AND EXISTS (SELECT 1 FROM observations a
+                            WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled')
+                AND NOT EXISTS (SELECT 1 FROM observations a
+                                WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled'
+                                  AND a.source = v.source)) AS ailleurs) vente
+      WHERE id = CAST(:id AS uuid)
+      """;
+
   private static final Logger LOG = LoggerFactory.getLogger(PersisteurConcertsDb.class);
 
   private static final String CLE_SALLE = "salle";
@@ -183,13 +228,15 @@ public class PersisteurConcertsDb {
         """
         INSERT INTO evenements
             (artiste_norm, date, heure, salle_id, salle_norm, ville, dept, classification,
-             genre, sous_genre, statut, presale_debut, presale_nom, artiste_id, date_a_confirmer)
+             genre, sous_genre, statut, presale_debut, presale_nom, artiste_id, date_a_confirmer,
+             annule_le)
         VALUES (:artisteNorm, :date, :heure, CAST(:salleId AS uuid), :salleNorm,
                 COALESCE(NULLIF(:ville, ''), (SELECT s.ville FROM salles s
                                                WHERE s.id = CAST(:salleId AS uuid))),
                 COALESCE(:dept, (SELECT s.dept FROM salles s WHERE s.id = CAST(:salleId AS uuid))),
                 :classification, :genre, :sousGenre, :statut, CAST(:presaleDebut AS timestamptz),
-                :presaleNom, CAST(:artisteId AS uuid), :dateAConfirmer)
+                :presaleNom, CAST(:artisteId AS uuid), :dateAConfirmer,
+                CASE WHEN :statut = 'cancelled' THEN now() END)
         RETURNING id
         """,
         paramsCreation(concert),
@@ -218,52 +265,15 @@ public class PersisteurConcertsDb {
 
   /**
    * Met à jour un événement résolu (identité stable), valeur entrante d'abord.
-   * {@code statut} ne recule pas d'un état terminal ; l'annulation cède à une
-   * vente par une autre source vue depuis moins de 8 jours.
+   * {@code statut} ne recule pas d'un état terminal ; l'annulation ne cède qu'à
+   * une vente par une autre source, observée après elle et depuis moins de 8 jours.
    */
   private void mettreAJourChampsEvenement(final UUID evenementId, final ValeurConcert concert) {
     final String salleBrutReference = meilleurSalleBrut(evenementId);
     final String salleNormReference =
         salleBrutReference != null ? Normalisation.normaliserTexte(salleBrutReference) : null;
     jdbc.update(
-        """
-        UPDATE evenements SET
-            salle_norm     = COALESCE(:salleNormReference, salle_norm),
-            ville          = COALESCE(NULLIF(:ville, ''), ville, (SELECT s.ville FROM salles s
-                               WHERE s.id = COALESCE(CAST(:salleId AS uuid), salle_id))),
-            dept           = COALESCE(:dept, dept, (SELECT s.dept FROM salles s
-                               WHERE s.id = COALESCE(CAST(:salleId AS uuid), salle_id))),
-            classification = COALESCE(:classification, classification),
-            genre          = COALESCE(:genre, genre),
-            sous_genre     = COALESCE(:sousGenre, sous_genre),
-            statut         = CASE
-                               WHEN statut = 'cancelled' AND vente.ailleurs THEN 'onsale'
-                               WHEN :statut = 'cancelled' AND NOT vente.ailleurs THEN 'cancelled'
-                               WHEN :statut = 'cancelled'
-                                 OR statut IN ('cancelled', 'rescheduled', 'postponed') THEN statut
-                               ELSE COALESCE(:statut, statut) END,
-            presale_debut  = COALESCE(CAST(:presaleDebut AS timestamptz), presale_debut),
-            presale_nom    = COALESCE(:presaleNom, presale_nom),
-            salle_id       = COALESCE(CAST(:salleId AS uuid), salle_id),
-            artiste_id     = COALESCE(CAST(:artisteId AS uuid), artiste_id),
-            date_a_confirmer = date_a_confirmer AND :dateAConfirmer,
-            absences_consecutives = 0,
-            absence_detectee_le   = NULL,
-            suppression_suggeree_le = NULL,
-            updated_at     = now()
-        FROM (SELECT EXISTS (
-                SELECT 1 FROM observations v
-                WHERE v.evenement_id = CAST(:id AS uuid)
-                  AND COALESCE(v.statut, 'onsale') IN ('onsale', 'presale')
-                  -- Ticketmaster ne repasse qu'une fois par semaine sur une salle.
-                  AND v.updated_at > now() - interval '8 days'
-                  AND EXISTS (SELECT 1 FROM observations a
-                              WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled')
-                  AND NOT EXISTS (SELECT 1 FROM observations a
-                                  WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled'
-                                    AND a.source = v.source)) AS ailleurs) vente
-        WHERE id = CAST(:id AS uuid)
-        """,
+        SQL_METTRE_A_JOUR_EVENEMENT,
         paramsCreation(concert)
             .addValue("id", evenementId.toString())
             .addValue("salleNormReference", salleNormReference));

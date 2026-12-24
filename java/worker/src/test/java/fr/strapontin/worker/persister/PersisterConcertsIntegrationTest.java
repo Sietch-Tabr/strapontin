@@ -416,12 +416,28 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     return jdbc.queryForObject("SELECT statut FROM evenements", Map.of(), String.class);
   }
 
+  // La billetterie qui cesse de renvoyer une séance annulée garde une observation en vente.
   @Test
-  void persisterConcerts_annulationAlorsQuUneAutreBilletterieVend_resteEnVente() {
-    passer("eventim", null);
-    passer("ticketmaster", "cancelled");
+  void persisterConcerts_venteAnterieureALAnnulation_annule() {
+    passer("ticketmaster", null);
+    jdbc.update("UPDATE observations SET updated_at = now() - interval '5 days'", Map.of());
+    passer("eventim", "cancelled");
+    passer("eventim", "cancelled");
 
-    assertNotEquals("cancelled", statutFiche());
+    assertEquals("cancelled", statutFiche());
+  }
+
+  @Test
+  void persisterConcerts_venteRevueApresLAnnulation_revientEtResteEnVente() {
+    passer("ticketmaster", null);
+    passer("eventim", "cancelled");
+    passer("ticketmaster", null);
+
+    assertEquals("onsale", statutFiche());
+
+    passer("eventim", "cancelled");
+
+    assertEquals("onsale", statutFiche());
   }
 
   @Test
