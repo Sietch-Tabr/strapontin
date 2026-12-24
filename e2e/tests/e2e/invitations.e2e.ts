@@ -127,6 +127,10 @@ test.describe("Scénario: invitations par un utilisateur", () => {
       await section
         .getByRole("button", { name: `Annuler l'invitation à ${EMAIL_INVITE}` })
         .click();
+      await page
+        .locator("#dialogue-confirmation")
+        .getByRole("button", { name: "Annuler l'invitation" })
+        .click();
 
       await expect(section).toContainText("Annulée");
       await expect(section).toContainText("Il vous reste 1 invitation");
