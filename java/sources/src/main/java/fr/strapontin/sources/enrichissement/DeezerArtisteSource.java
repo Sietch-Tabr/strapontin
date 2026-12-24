@@ -105,7 +105,7 @@ public class DeezerArtisteSource implements SourceEnrichissementArtiste, SourceA
                   artiste.nom())
               .retrieve()
               .body(TypesJson.TABLE);
-      if (data == null) {
+      if (data == null || data.containsKey("error")) {
         return Optional.empty();
       }
       final List<Map<String, Object>> dataList = JsonExterne.listeOuNull(data.get("data"));

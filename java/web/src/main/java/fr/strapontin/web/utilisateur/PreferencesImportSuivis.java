@@ -69,7 +69,7 @@ final class PreferencesImportSuivis {
         rejetes++;
         continue;
       }
-      if (FiltreArtiste.estTribute(a.nom())) {
+      if (FiltreArtiste.estTribute(a.nom()) || Normalisation.normaliserTexte(a.nom()).isEmpty()) {
         rejetes++;
         continue;
       }

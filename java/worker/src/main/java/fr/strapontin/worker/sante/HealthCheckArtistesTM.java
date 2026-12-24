@@ -239,19 +239,49 @@ public final class HealthCheckArtistesTM {
         Map.of("id", artisteId.toString()));
   }
 
+  private void remplacerAttraction(
+      final UUID artisteId, final String ancienAttractionId, final String nouveauId) {
+    final Map<String, String> ids =
+        Map.of(
+            "nouveauId",
+            nouveauId,
+            "ancienId",
+            ancienAttractionId,
+            CLE_ARTISTE_ID,
+            artisteId.toString());
+    jdbc.update(
+        """
+        DELETE FROM artiste_sources
+        WHERE source = 'ticketmaster' AND identifiant_externe = :ancienId
+          AND artiste_id = CAST(:artisteId AS uuid)
+          AND EXISTS (SELECT 1 FROM artiste_sources x
+                      WHERE x.source = 'ticketmaster' AND x.identifiant_externe = :nouveauId
+                        AND x.artiste_id = CAST(:artisteId AS uuid))
+        """,
+        ids);
+    jdbc.update(
+        """
+        UPDATE artiste_sources
+        SET identifiant_externe = :nouveauId, nb_zero_consecutifs = 0, suspect_depuis = NULL
+        WHERE artiste_id = CAST(:artisteId AS uuid) AND source = 'ticketmaster'
+          AND identifiant_externe = :ancienId
+        """,
+        ids);
+  }
+
   private void redecouvrirArtiste(
       final UUID artisteId, final String ancienAttractionId, final String nom) {
-    final String nouveauId = tm.rechercherAttractionId(nom);
+    final String nouveauId;
+    try {
+      nouveauId = tm.rechercherAttractionId(nom);
+    } catch (IllegalStateException e) {
+      LOG.warn("reconciliation:nocturne — redécouverte reportée nom={} : {}", nom, e.getMessage());
+      return;
+    }
     if (nouveauId != null
         && !nouveauId.equals(ancienAttractionId)
         && !dejaUtiliseParAutreEntite(artisteId, nouveauId)) {
-      jdbc.update(
-          """
-          UPDATE artiste_sources
-          SET identifiant_externe = :nouveauId, nb_zero_consecutifs = 0, suspect_depuis = NULL
-          WHERE artiste_id = CAST(:artisteId AS uuid) AND source = 'ticketmaster'
-          """,
-          Map.of("nouveauId", nouveauId, CLE_ARTISTE_ID, artisteId.toString()));
+      remplacerAttraction(artisteId, ancienAttractionId, nouveauId);
       LOG.info(
           "reconciliation:nocturne — artiste redécouvert nom={} ancien={} nouveau={}",
           nom,

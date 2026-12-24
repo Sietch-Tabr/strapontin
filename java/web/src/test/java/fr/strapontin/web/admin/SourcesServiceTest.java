@@ -160,6 +160,21 @@ class SourcesServiceTest {
   }
 
   @Test
+  void mettreAJourLieuEventim_deuxLibelles_rattacheChacunEtRetireLesAutres() {
+    when(jdbc.queryForList(anyString(), anyMap(), eq(String.class))).thenReturn(List.of());
+
+    sourcesService.mettreAJourLieuEventim(UUID.randomUUID(), "Alhambra | LAlhambra");
+
+    verify(jdbc)
+        .update(
+            argThat((String sql) -> sql.contains("SET libelle_source = NULL")),
+            argThat((Map<String, ?> params) ->
+                List.of("alhambra", "lalhambra").equals(params.get("gardes"))));
+    verify(jdbc, org.mockito.Mockito.times(2))
+        .update(argThat((String sql) -> sql.contains("INSERT INTO salle_sources")), anyMap());
+  }
+
+  @Test
   void mettreAJourLieuEventim_libelleVideOuNull_retireLeLibelle() {
     final UUID uuid = UUID.randomUUID();
 

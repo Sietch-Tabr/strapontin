@@ -36,6 +36,11 @@ class RepliMappingSalle {
     this.jdbc = jdbc;
   }
 
+  /* package-private : clé distinguant deux salles homonymes. */
+  static String cleRepli(final ValeurConcert concert) {
+    return concert.salleNorm() + '|' + concert.dept();
+  }
+
   // Un mapping salle_sources réutilisé contourne les garde-fous géographiques
   // de la création d'un mapping : à valider avant confiance.
   /* package-private : appelé par PersisterConcerts (même package). */
@@ -53,9 +58,9 @@ class RepliMappingSalle {
         journaliserMappingIncoherent(salleMappee, c, deptsConnus);
       }
       final boolean besoinFallback = c.salleSourceId() == null || mappingIncoherent;
-      if (besoinFallback && !cachesSallesParNom.containsKey(c.salleNorm())) {
+      if (besoinFallback && !cachesSallesParNom.containsKey(cleRepli(c))) {
         cachesSallesParNom.put(
-            c.salleNorm(), resoudreSalleFallback(c, mappingIncoherent ? salleMappee : null));
+            cleRepli(c), resoudreSalleFallback(c, mappingIncoherent ? salleMappee : null));
       }
     }
     return cachesSallesParNom;

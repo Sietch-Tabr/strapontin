@@ -130,7 +130,7 @@ final class TicketmasterHealthCheck {
     }
   }
 
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.PreserveStackTrace"})
   /* package-private : appelé par TicketmasterSource (même package). */
   // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   List<CandidatVenueTM> rechercherVenuesParNom(final String nom) {
@@ -157,7 +157,9 @@ final class TicketmasterHealthCheck {
       for (final Map<String, Object> v : venues) {
         final Object id = v.get("id");
         if (id != null) {
-          resultat.add(new CandidatVenueTM((String) id, (String) v.get("name")));
+          resultat.add(
+              new CandidatVenueTM(
+                  (String) id, (String) v.get("name"), (String) v.get("postalCode")));
         }
       }
       return resultat;
@@ -167,11 +169,12 @@ final class TicketmasterHealthCheck {
           "rechercherVenuesParNom TM échoué nom='{}' : {}",
           nom,
           TicketmasterSource.redigerApiKey(e.getMessage()));
-      return List.of();
+      // Sans cause : son message porte la clé API.
+      throw new IllegalStateException("Recherche de lieux Ticketmaster en échec");
     }
   }
 
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.PreserveStackTrace"})
   /* package-private : appelé par TicketmasterSource (même package). */
   // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   int compterEventsVenue(final String venueId) {
@@ -196,7 +199,8 @@ final class TicketmasterHealthCheck {
           "compterEventsVenue TM échoué venueId={} : {}",
           venueId,
           TicketmasterSource.redigerApiKey(e.getMessage()));
-      return 0;
+      // Sans cause : son message porte la clé API.
+      throw new IllegalStateException("Comptage Ticketmaster en échec");
     }
   }
 

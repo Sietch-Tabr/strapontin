@@ -5,6 +5,7 @@
 package fr.strapontin.web.artiste;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -21,6 +22,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -400,5 +403,12 @@ class ArtisteServiceTest {
 
     verify(artisteRepository, never()).enregistrerArtisteSource(artisteId, "wikidata", "Q1299");
     verify(artisteRepository, never()).mettreAJourIdsWikidata(any(), any(), any());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"!!!", "東京事変"})
+  void ajouter_nomSansLettreLatineNiChiffre_refuse(final String nom) {
+    assertThrows(ErreurMetier.class, () -> service.ajouter("u1", nom, null));
+    verify(artisteRepository, never()).upsertArtiste(any(), any());
   }
 }

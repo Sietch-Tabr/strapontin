@@ -72,7 +72,8 @@ public class ReconciliateurArtistes {
    */
   /* package-private : appelé par PersisterConcerts (même package). */
   List<ValeurConcert> reconcilierArtistes(final List<ValeurConcert> lot) {
-    final Map<String, String> remplacementsIntraLot = construireRemplacementsArtisteIntraLot(lot);
+    final Map<String, Map<String, String>> remplacementsIntraLot =
+        construireRemplacementsArtisteIntraLot(lot);
     final List<ValeurConcert> lotApresIntraLot =
         remplacementsIntraLot.isEmpty()
             ? lot
@@ -117,25 +118,31 @@ public class ReconciliateurArtistes {
     correcteurArtisteParUrl.corrigerParUrl(lot);
   }
 
-  private Map<String, String> construireRemplacementsArtisteIntraLot(
+  private Map<String, Map<String, String>> construireRemplacementsArtisteIntraLot(
       final List<ValeurConcert> lot) {
-    final Map<String, String> remplacements = new HashMap<>();
+    final Map<String, Map<String, String>> remplacements = new HashMap<>();
     final Map<String, List<String>> parGroupe = new LinkedHashMap<>();
     for (final ValeurConcert concert : lot) {
-      final String cle = concert.date() + "|" + concert.salleNorm();
+      final String cle = cleGroupe(concert);
       parGroupe.computeIfAbsent(cle, _ -> new ArrayList<>());
       final List<String> groupe = parGroupe.get(cle);
       if (!groupe.contains(concert.artisteNorm())) {
         groupe.add(concert.artisteNorm());
       }
     }
-    for (final List<String> artistesNorm : parGroupe.values()) {
-      if (artistesNorm.size() > NB_NOMS_SANS_DOUBLON) {
-        ajouterDoublonsArtiste(artistesNorm, remplacements);
+    parGroupe.forEach((cle, noms) -> {
+      if (noms.size() > NB_NOMS_SANS_DOUBLON) {
+        final Map<String, String> duGroupe = new HashMap<>();
+        ajouterDoublonsArtiste(noms, duGroupe);
+        ChainesRemplacement.resoudre(duGroupe);
+        remplacements.put(cle, duGroupe);
       }
-    }
-    ChainesRemplacement.resoudre(remplacements);
+    });
     return remplacements;
+  }
+
+  private static String cleGroupe(final ValeurConcert concert) {
+    return concert.date() + "|" + concert.salleNorm();
   }
 
   private void ajouterDoublonsArtiste(
@@ -154,8 +161,9 @@ public class ReconciliateurArtistes {
   }
 
   private ValeurConcert appliquerRemplacementArtiste(
-      final ValeurConcert concert, final Map<String, String> remplacements) {
-    final String canonique = remplacements.get(concert.artisteNorm());
+      final ValeurConcert concert, final Map<String, Map<String, String>> remplacements) {
+    final String canonique =
+        remplacements.getOrDefault(cleGroupe(concert), Map.of()).get(concert.artisteNorm());
     if (canonique == null || canonique.equals(concert.artisteNorm())) {
       return concert;
     }

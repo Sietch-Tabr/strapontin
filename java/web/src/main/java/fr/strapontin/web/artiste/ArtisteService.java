@@ -177,6 +177,11 @@ public class ArtisteService {
               + " l'attraction dédiée.");
     }
     final String normalise = Normalisation.normaliserTexte(nom);
+    // La clé vide est commune à tous ces noms, et aucun concert ne la porte.
+    if (normalise.isEmpty()) {
+      throw new ErreurMetier(
+          "Ce nom ne contient ni lettre latine ni chiffre : il ne peut pas être suivi.");
+    }
 
     final UUID artisteId = resoudreArtisteId(nom, normalise);
     if (artisteRepository.existePourUtilisateur(userId, artisteId)) {

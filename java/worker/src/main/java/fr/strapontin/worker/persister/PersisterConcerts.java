@@ -262,7 +262,7 @@ public class PersisterConcerts {
               c.salleSourceId() != null
                       && !mappingSalleIncoherent(salleMappee, c.dept(), deptsConnus)
                   ? salleMappee
-                  : cachesSallesParNom.get(c.salleNorm());
+                  : cachesSallesParNom.get(RepliMappingSalle.cleRepli(c));
           final UUID artisteId =
               c.artisteSourceId() != null ? cachesArtistes.get(c.artisteSourceId()) : null;
           if (salleId == null && artisteId == null) {

@@ -4,6 +4,7 @@
  */
 package fr.strapontin.worker.sante;
 
+import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.PositionLieu;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource.CandidatVenueTM;
@@ -30,6 +31,7 @@ import org.springframework.stereotype.Service;
 @Service
 public final class HealthCheckSallesTM {
 
+  private static final String CLE_SALLE_ID = "salleId";
   private static final Logger LOG = LoggerFactory.getLogger(HealthCheckSallesTM.class);
   private static final String NIVEAU_WARN = "warn";
   private static final String SOURCE_RECONCILIATION_NOCTURNE = "reconciliation-nocturne";
@@ -64,7 +66,7 @@ public final class HealthCheckSallesTM {
     final List<Map<String, Object>> suspectes =
         jdbc.queryForList(
             """
-            SELECT ss.salle_id, ss.identifiant_externe, s.nom
+            SELECT ss.salle_id, ss.identifiant_externe, s.nom, s.dept
             FROM salle_sources ss JOIN salles s ON s.id = ss.salle_id
             WHERE ss.source = 'ticketmaster' AND ss.suspect_depuis IS NOT NULL
             """,
@@ -90,7 +92,8 @@ public final class HealthCheckSallesTM {
         continue;
       }
 
-      final int resultatRedecouverte = redecouvrirSalle(salleId, ancienVenueId, nom);
+      final int resultatRedecouverte =
+          redecouvrirSalle(salleId, ancienVenueId, nom, (String) ligne.get("dept"));
       if (resultatRedecouverte > 0) {
         redecouvertes++;
       } else if (resultatRedecouverte < 0) {
@@ -100,28 +103,59 @@ public final class HealthCheckSallesTM {
     return new int[] {verifiees, redecouvertes, ambigues};
   }
 
+  private List<CandidatVenueTM> candidatsValides(
+      final UUID salleId, final String ancienVenueId, final String nom, final String dept) {
+    return tm.rechercherVenuesParNom(nom).stream()
+        .filter(c -> !c.id().equals(ancienVenueId))
+        .filter(c -> memeDepartement(dept, c.codePostal()))
+        .filter(c -> tm.compterEventsVenue(c.id()) > 0)
+        .filter(c -> !dejaUtiliseParAutreEntite(salleId, c.id()))
+        .toList();
+  }
+
+  private void remplacerLieu(
+      final UUID salleId, final String ancienVenueId, final String nouveauId) {
+    // Le candidat peut être un autre lieu déjà rattaché à la salle : le mort part seul.
+    jdbc.update(
+        """
+        DELETE FROM salle_sources
+        WHERE source = 'ticketmaster' AND identifiant_externe = :ancienId
+          AND salle_id = CAST(:salleId AS uuid)
+          AND EXISTS (SELECT 1 FROM salle_sources x
+                      WHERE x.source = 'ticketmaster' AND x.identifiant_externe = :nouveauId
+                        AND x.salle_id = CAST(:salleId AS uuid))
+        """,
+        Map.of(
+            "nouveauId", nouveauId, "ancienId", ancienVenueId, CLE_SALLE_ID, salleId.toString()));
+    jdbc.update(
+        """
+        UPDATE salle_sources
+        SET identifiant_externe = :nouveauId, nb_zero_consecutifs = 0, suspect_depuis = NULL
+        WHERE salle_id = CAST(:salleId AS uuid) AND source = 'ticketmaster'
+          AND identifiant_externe = :ancienId
+        """,
+        Map.of(
+            "nouveauId", nouveauId, "ancienId", ancienVenueId, CLE_SALLE_ID, salleId.toString()));
+  }
+
   /**
    * @return 1 si redécouverte automatique effectuée, -1 si ambigu (0 ou ≥2
    *     candidats), 0 sinon
    */
-  private int redecouvrirSalle(final UUID salleId, final String ancienVenueId, final String nom) {
-    final List<CandidatVenueTM> candidats = tm.rechercherVenuesParNom(nom);
-    final List<CandidatVenueTM> valides =
-        candidats.stream()
-            .filter(c -> !c.id().equals(ancienVenueId))
-            .filter(c -> tm.compterEventsVenue(c.id()) > 0)
-            .filter(c -> !dejaUtiliseParAutreEntite(salleId, c.id()))
-            .toList();
+  private int redecouvrirSalle(
+      final UUID salleId, final String ancienVenueId, final String nom, final String dept) {
+    final List<CandidatVenueTM> valides;
+    try {
+      valides = candidatsValides(salleId, ancienVenueId, nom, dept);
+    } catch (IllegalStateException e) {
+      // Une panne n'est pas une absence : la salle reste suspecte.
+      LOG.warn("reconciliation:nocturne — redécouverte reportée nom={} : {}", nom, e.getMessage());
+      return 0;
+    }
 
     if (valides.size() == NB_CANDIDATS_NON_AMBIGU) {
       final String nouveauId = valides.get(0).id();
-      jdbc.update(
-          """
-          UPDATE salle_sources
-          SET identifiant_externe = :nouveauId, nb_zero_consecutifs = 0, suspect_depuis = NULL
-          WHERE salle_id = CAST(:salleId AS uuid) AND source = 'ticketmaster'
-          """,
-          Map.of("nouveauId", nouveauId, "salleId", salleId.toString()));
+      remplacerLieu(salleId, ancienVenueId, nouveauId);
       LOG.info(
           "reconciliation:nocturne — salle redécouverte nom={} ancien={} nouveau={}",
           nom,
@@ -140,7 +174,7 @@ public final class HealthCheckSallesTM {
             + " candidats="
             + valides.size(),
         Map.of(
-            "salleId",
+            CLE_SALLE_ID,
             salleId.toString(),
             "ancienVenueId",
             ancienVenueId,
@@ -232,7 +266,7 @@ public final class HealthCheckSallesTM {
       final MapSqlParameterSource params =
           new MapSqlParameterSource()
               .addValue("identifiant", lieu.get("identifiant_externe"))
-              .addValue("salleId", lieu.get("salle_id"))
+              .addValue(CLE_SALLE_ID, lieu.get("salle_id"))
               .addValue("latitude", position.latitude(), Types.DOUBLE)
               .addValue("longitude", position.longitude(), Types.DOUBLE)
               .addValue("codePostal", position.codePostal(), Types.VARCHAR);
@@ -265,5 +299,12 @@ public final class HealthCheckSallesTM {
       return true;
     }
     return false;
+  }
+
+  // Sans département d'un côté, rien ne les oppose.
+  private static boolean memeDepartement(final String dept, final String codePostal) {
+    final String deptCandidat =
+        codePostal == null ? null : Normalisation.extraireDeptFrancais(codePostal);
+    return dept == null || deptCandidat == null || dept.equals(deptCandidat);
   }
 }

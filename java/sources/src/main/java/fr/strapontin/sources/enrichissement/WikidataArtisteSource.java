@@ -254,7 +254,7 @@ public class WikidataArtisteSource
    */
   private static String construireRequeteDecouverte(final List<String> candidats) {
     return """
-    SELECT ?item ?itemLabel ?deezerId ?tmId ?num ?typeMatch WHERE {
+    SELECT DISTINCT ?item ?itemLabel ?deezerId ?tmId ?num ?typeMatch WHERE {
       %s
       {
         ?item wdt:P31 wd:Q5 .

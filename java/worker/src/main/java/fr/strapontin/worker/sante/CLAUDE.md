@@ -94,3 +94,5 @@ Nominatim exige l'apostrophe que le nom publié a perdue (« Mélo dAmélie ») 
 Une salle restée sans position après un essai est publiée en `salle_sans_position` (`ControleInvariantsComplementaires`), qui se referme seul. Essai réel du 06/12 sur Nominatim : 5 salles de la liste prod trouvées sur 7 avec ces variantes, 0 sur 7 avec le code postal.
 
 **3.2.7 : formes abrégées** : `AlignementCommuneSalles` compare les villes par `Normalisation.normaliserVille` (« St Etienne » et « Saint-Étienne » sont la même commune, la ville de la salle est gardée telle quelle).
+
+**Redécouverte Ticketmaster** : un appel en échec (`IllegalStateException`, sans la cause, qui porterait la clé API) ne conclut rien ; un lieu candidat d'un autre département est écarté ; seul l'identifiant mort est remplacé ou retiré, les autres lieux de la salle restant.
