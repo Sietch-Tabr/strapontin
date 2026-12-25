@@ -6,7 +6,7 @@
  */
 export const versionsChangelog = [
   {
-    entete: "v 3.2.8 — 24 décembre 2026",
+    entete: "v 3.2.8 — 25 décembre 2026",
     categories: [
       {
         categorie: "Concerts et salles",
@@ -35,6 +35,7 @@ export const versionsChangelog = [
           "Les notifications modifiées mais non enregistrées ne sont plus perdues en changeant de page sans avertissement.",
           "Contrastes renforcés et animations supprimées si votre système demande moins de mouvement.",
           "L'application ne se recharge plus pendant une saisie ni à la première visite.",
+          "Sur Découverte, le bouton de recherche ne chevauche plus le filtre des mois.",
         ],
       },
       {
