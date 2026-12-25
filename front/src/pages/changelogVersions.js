@@ -6,6 +6,49 @@
  */
 export const versionsChangelog = [
   {
+    entete: "v 3.2.8 — 25 décembre 2026",
+    categories: [
+      {
+        categorie: "Concerts et salles",
+        items: [
+          "Les séances du Théâtre du Rond-Point sont lues sur sa propre billetterie.",
+          "Un concert annulé le reste tant qu'aucune vente n'a été observée après l'annulation.",
+          "Quand une salle n'est plus du tout renvoyée par les billetteries, ses concerts ne sont plus proposés à la suppression.",
+          "Les noms d'artistes sans lettre latine ni chiffre sont refusés à l'ajout, avec une explication.",
+        ],
+      },
+      {
+        categorie: "Notifications et comptes",
+        items: [
+          "Si un envoi échoue (email ou push), seul celui-là est retenté.",
+          "Un signalement ou un changement d'adresse dont l'email ne part pas n'est plus annoncé comme envoyé.",
+          "Après la confirmation d'une nouvelle adresse, la page reste connectée et à jour.",
+          "Une invitation expirée ou annulée est effacée, avec l'adresse invitée, au bout de 30 jours.",
+          "Le thème choisi sur votre compte s'applique à chaque appareil à la connexion.",
+        ],
+      },
+      {
+        categorie: "Interface et accessibilité",
+        items: [
+          "Les actions qui effacent des données demandent une confirmation, avec « Annuler » présélectionné.",
+          "Une page qui n'arrive pas à charger le dit et propose de réessayer, au lieu d'afficher « Aucun résultat ».",
+          "Les notifications modifiées mais non enregistrées ne sont plus perdues en changeant de page sans avertissement.",
+          "Contrastes renforcés et animations supprimées si votre système demande moins de mouvement.",
+          "L'application ne se recharge plus pendant une saisie ni à la première visite.",
+          "Sur Découverte, le bouton de recherche ne chevauche plus le filtre des mois.",
+        ],
+      },
+      {
+        categorie: "Sécurité et exploitation",
+        items: [
+          "Les liens d'invitation et la session en attente du code à deux facteurs sont contrôlés plus strictement.",
+          "Les sauvegardes, restaurations et mises à jour signalent leurs échecs.",
+          "Le serveur peut fonctionner sur un réseau IPv4 et IPv6.",
+        ],
+      },
+    ],
+  },
+  {
     entete: "v 3.2.7 — 23 décembre 2026",
     categories: [
       {
@@ -1317,7 +1360,7 @@ export const versionsChangelog = [
         items: [
           "La page de connexion indique désormais son titre aux lecteurs d'écran (h1 invisible à l'affichage, lisible pour les technologies d'assistance).",
           "Les messages d'erreur et de succès sur la page de connexion sont automatiquement lus par les lecteurs d'écran dès leur apparition.",
-          'Les liens de navigation (sidebar, barre mobile, menu « Plus ») indiquent aux technologies d\'assistance quel est le lien correspondant à la page active (<code>aria-current="page"</code>).',
+          'Les liens de navigation (sidebar, barre mobile, menu « Plus ») indiquent aux technologies d\'assistance quel est le lien correspondant à la page active (aria-current="page").',
           "Le menu « Plus » sur mobile est maintenant déclaré comme un dialogue modal, empêchant les lecteurs d'écran de parcourir le contenu situé derrière.",
           "Le lien « Aller au contenu principal » (navigation clavier) s'affiche avec un contour visible au focus — le ratio de contraste est passé de 1,09:1 à plus de 12:1.",
           "L'indicateur de focus sur les champs de saisie est désormais un contour solide (2 px, couleur primaire) au lieu d'un halo semi-transparent peu visible.",
@@ -1718,7 +1761,7 @@ export const versionsChangelog = [
       {
         categorie: "Administration",
         items: [
-          "Les bounces email (adresses invalides ou inexistantes) sont désormais détectés via les webhooks Resend. L'administrateur reçoit une notification email avec l'adresse concernée. Nécessite la configuration de la clé <code>RESEND_WEBHOOK_SECRET</code> depuis l'administration.",
+          "Les bounces email (adresses invalides ou inexistantes) sont désormais détectés via les webhooks Resend. L'administrateur reçoit une notification email avec l'adresse concernée. Nécessite la configuration de la clé RESEND_WEBHOOK_SECRET depuis l'administration.",
           "La page Configuration regroupe désormais les clés par catégorie : Ticketmaster, Email (Resend), Général et Notifications push (VAPID).",
         ],
       },

@@ -120,9 +120,12 @@
       </button>
     </div>
   </dialog>
+
+  <DialogueConfirmation ref="dialogueConfirmation" />
 </template>
 
 <script setup>
+import DialogueConfirmation from "../DialogueConfirmation.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 import {
   champsACompleter,
@@ -137,6 +140,7 @@ import { useToasts } from "../../composables/useToasts.js";
 import { formaterInstant } from "../../composables/useDates.js";
 
 const { afficherToast } = useToasts();
+const dialogueConfirmation = ref(null);
 const chargement = ref(true);
 const enCours = ref(false);
 const etat = reactive({ active: null, nbComptes: 0, envoisEmailRestants: 0 });
@@ -206,6 +210,13 @@ async function publier() {
 }
 
 async function terminer() {
+  const confirme = await dialogueConfirmation.value?.demander({
+    titre: "Clore la communication ?",
+    message: "Le message disparaîtra de toutes les pages.",
+    action: "Clore",
+    danger: true,
+  });
+  if (!confirme) return;
   enCours.value = true;
   try {
     const rep = await appelApi("/api/admin/incident/terminer", {

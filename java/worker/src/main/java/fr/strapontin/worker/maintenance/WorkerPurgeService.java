@@ -7,12 +7,14 @@ package fr.strapontin.worker.maintenance;
 import fr.strapontin.core.GenerateurSecrets;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.LogsAdminWorker;
+import fr.strapontin.worker.fetch.DeriveVolumeFetchService;
 import fr.strapontin.worker.fetch.WorkerFetchCommun;
 import fr.strapontin.worker.notification.EmailCompteService;
 import fr.strapontin.worker.persister.PersisterConcerts.ResultatPersistance;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,15 @@ import org.springframework.transaction.support.TransactionOperations;
  */
 @Service
 public class WorkerPurgeService {
+
+  private static final String CLE_SEUIL_MUETTE = "seuilMuette";
+
+  // Salle dont plus aucune fiche n'est renvoyée : billetterie déplacée plutôt
+  // que séances annulées ; signalée dans « À traiter », jamais à supprimer.
+  private static final String SQL_SALLES_MUETTES =
+      "SELECT salle_id FROM evenements WHERE date >= CURRENT_DATE AND salle_id IS NOT NULL"
+          + " AND maintenu_le IS NULL GROUP BY salle_id HAVING count(*) >= 3"
+          + " AND min(absences_consecutives) >= :seuilMuette";
 
   private static final Logger LOG = LoggerFactory.getLogger(WorkerPurgeService.class);
   private static final String CLE_SEUIL = "seuil";
@@ -149,16 +160,30 @@ public class WorkerPurgeService {
               jdbc.update(
                   "UPDATE evenements SET suppression_suggeree_le = NULL"
                       + " WHERE suppression_suggeree_le IS NOT NULL"
-                      + " AND absences_consecutives < :seuil"
-                      + " AND NOT (salle_id IS NULL AND artiste_id IS NULL"
+                      + " AND (absences_consecutives < :seuil OR salle_id IN ("
+                      + SQL_SALLES_MUETTES
+                      + ")) AND NOT (salle_id IS NULL AND artiste_id IS NULL"
                       + " AND updated_at < now() - make_interval(days => :seuilJours))",
-                  Map.of(CLE_SEUIL, SEUIL_PURGE_ABSENCES, "seuilJours", SEUIL_JOURS_HORS_PORTEE));
+                  Map.of(
+                      CLE_SEUIL,
+                      SEUIL_PURGE_ABSENCES,
+                      "seuilJours",
+                      SEUIL_JOURS_HORS_PORTEE,
+                      CLE_SEUIL_MUETTE,
+                      WorkerFetchCommun.SEUIL_ABSENCES_CONSECUTIVES));
           final int signales =
               jdbc.update(
                   "UPDATE evenements SET suppression_suggeree_le = now()"
                       + " WHERE absences_consecutives >= :seuil AND date >= CURRENT_DATE"
-                      + " AND suppression_suggeree_le IS NULL AND maintenu_le IS NULL",
-                  Map.of(CLE_SEUIL, SEUIL_PURGE_ABSENCES));
+                      + " AND suppression_suggeree_le IS NULL AND maintenu_le IS NULL"
+                      + " AND (salle_id IS NULL OR salle_id NOT IN ("
+                      + SQL_SALLES_MUETTES
+                      + "))",
+                  Map.of(
+                      CLE_SEUIL,
+                      SEUIL_PURGE_ABSENCES,
+                      CLE_SEUIL_MUETTE,
+                      WorkerFetchCommun.SEUIL_ABSENCES_CONSECUTIVES));
           LOG.info(
               "purger:concerts-non-confirmes terminé signales={} levesObsoletes={}",
               signales,
@@ -289,7 +314,8 @@ public class WorkerPurgeService {
    */
   public void executerPurgerLogsAdmin() {
     final Instant seuilLogs = Instant.now().minusSeconds(30L * 24 * 60 * 60);
-    final Instant seuilHistorique = Instant.now().minusSeconds(7L * 24 * 60 * 60);
+    final Instant seuilHistorique =
+        Instant.now().minus(DeriveVolumeFetchService.JOURS_HISTORIQUE, ChronoUnit.DAYS);
     final Instant seuilVerifications = Instant.now().minusSeconds(7L * 24 * 60 * 60);
     LOG.info("purger:logs-admin seuilLogs={} seuilHistorique={}", seuilLogs, seuilHistorique);
     workerStatsService.executerAvecStats(
@@ -353,10 +379,8 @@ public class WorkerPurgeService {
                 Map.of("delai", DELAI_GRACE_JOURS, CLE_ID, ligne.get(CLE_ID)));
           }
           final int supprimes =
-              jdbc.update(
-                  "DELETE FROM users WHERE purge_le IS NOT NULL AND purge_le < now()"
-                      + " AND role <> 'admin'",
-                  Map.of());
+              SuppressionComptes.supprimer(
+                  jdbc, "purge_le IS NOT NULL AND purge_le < now() AND role <> 'admin'", Map.of());
           LOG.info("gerer:comptes-inactifs terminé relances={} supprimes={}", relances, supprimes);
           signalerComptesTouches(relances, supprimes);
           signalerRelancesNonParties(enEchec);
@@ -398,15 +422,17 @@ public class WorkerPurgeService {
                 Map.of(CLE_ID, ligne.get(CLE_ID)));
           }
           final int supprimes =
-              jdbc.update(
+              SuppressionComptes.supprimer(
+                  jdbc,
                   """
-                  DELETE FROM users u WHERE u.must_change_credentials = true
-                    AND u.created_at < now() - make_interval(days => :seuil)
+                  must_change_credentials = true
+                    AND created_at < now() - make_interval(days => :seuil)
                     AND NOT EXISTS (SELECT 1 FROM verifications v
-                                    WHERE v.identifier = 'invite:' || u.email
+                                    WHERE v.identifier = 'invite:' || users.email
                                       AND v.expires_at > now())
                   """,
                   Map.of(CLE_SEUIL, SEUIL_JOURS_EXPIRATION_INVITATION));
+          SuppressionComptes.purgerInvitationsPerimees(jdbc);
           LOG.info("gerer:invites-expires terminé relances={} supprimes={}", relances, supprimes);
           signalerRelancesNonParties(enEchec);
           return new ResultatPersistance(0, relances + supprimes);

@@ -6,10 +6,18 @@
         Concerts absents des billetteries depuis plusieurs passages : annulés ou
         simplement retirés de la vente. Gardez-les ou supprimez-les.
       </p>
-      <p v-if="!chargement && !concerts.length" class="etat-vide-texte">
+      <p
+        v-if="!chargement && !echec && !concerts.length"
+        class="etat-vide-texte"
+      >
         Aucun concert flagué pour suppression pour l'instant.
       </p>
       <EtatChargement v-if="chargement" />
+      <EchecChargement
+        v-else-if="echec"
+        message="Impossible de charger les concerts à confirmer."
+        @reessayer="charger"
+      />
       <div v-else-if="concerts.length" class="table-conteneur table-cartes">
         <table id="table-concerts-a-confirmer">
           <thead>
@@ -110,6 +118,8 @@
 </template>
 
 <script setup>
+import EchecChargement from "../EchecChargement.vue";
+import { pageVidee } from "../../utils/pageVidee.js";
 import PaginationListe from "../PaginationListe.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminConcerts" });
@@ -144,8 +154,12 @@ const {
 const concertASupprimer = ref(null);
 const enCoursSuppression = ref(false);
 
+const echec = ref(false);
+
 async function charger() {
   chargement.value = true;
+  echec.value = false;
+  let relire = false;
   try {
     const rep = await appelApi(
       `/api/admin/concerts-a-confirmer?page=${page.value}`,
@@ -157,21 +171,25 @@ async function charger() {
       page.value = data.page ?? 0;
       totalPages.value = data.totalPages ?? 1;
       total.value = data.total ?? 0;
-    } else {
-      afficherToast(
-        "Impossible de charger les concerts à confirmer.",
-        "erreur",
+      const precedente = pageVidee(
+        concerts.value.length,
+        page.value,
+        totalPages.value,
       );
+      if (precedente !== null) {
+        page.value = precedente;
+        relire = true;
+        return;
+      }
+    } else {
+      echec.value = true;
     }
   } catch (e) {
-    if (e.name !== "AbortError") {
-      afficherToast(
-        "Impossible de charger les concerts à confirmer. Vérifiez votre connexion et réessayez.",
-        "erreur",
-      );
-    }
+    if (e.name !== "AbortError") echec.value = true;
   } finally {
     chargement.value = false;
+    // Après le « finally », qui effacerait sinon l'attente de la relecture.
+    if (relire) charger();
   }
 }
 

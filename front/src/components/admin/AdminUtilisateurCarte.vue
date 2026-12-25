@@ -163,7 +163,7 @@
         <button
           type="button"
           class="bouton bouton-texte bouton-petit"
-          @click="emit('fermer-modif')"
+          @click="abandonnerModif"
         >
           Annuler
         </button>
@@ -208,6 +208,13 @@ const modif = reactive({
   email: props.user.email ?? "",
   role: props.user.role ?? "user",
 });
+
+function abandonnerModif() {
+  modif.nom = props.user.displayUsername ?? "";
+  modif.email = props.user.email ?? "";
+  modif.role = props.user.role ?? "user";
+  emit("fermer-modif");
+}
 
 // Chaque rechargement remplace l'objet du compte : le plafond saisi revient alors à la valeur
 // du serveur.
@@ -333,16 +340,6 @@ function joursAvantRevocation(revocationAdminLe) {
 .form-modif-utilisateur input,
 .form-modif-utilisateur select {
   width: auto;
-}
-
-.form-modif-utilisateur input[name="nom"] {
-  width: 9rem;
-  max-width: 100%;
-}
-
-.form-modif-utilisateur input[name="email"] {
-  width: 12rem;
-  max-width: 100%;
 }
 
 .erreur-modif {

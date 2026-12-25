@@ -22,6 +22,7 @@ import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.config.ConfigService;
 import fr.strapontin.web.email.EmailService;
+import fr.strapontin.web.utilisateur.UtilisateurRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -83,6 +84,7 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
     jdbc.update("DELETE FROM users", Map.of());
     emailService = mock(EmailService.class);
     when(emailService.envoyerInvitation(any(), any())).thenReturn(true);
+    when(emailService.estDisponible()).thenReturn(true);
     logAdminService = mock(LogAdminService.class);
     configService = mock(ConfigService.class);
     when(configService.lireConfig(anyString())).thenReturn(Optional.empty());
@@ -90,15 +92,39 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
     parrain = creerUtilisateur("parrain@exemple.fr", "parrain");
   }
 
+  @Test
+  void activer_parrainVerrouille_lienRefuse() {
+    service.inviter(parrain, "ami@exemple.fr", BASE);
+    final String token = dernierLien().substring((BASE + "/reset-password?token=").length());
+    jdbc.update("UPDATE users SET verrouille = true WHERE id = :id", Map.of("id", parrain));
+
+    assertFalse(service.estLienInvitation(token));
+    assertEquals(Optional.empty(), service.activer(token, "ami", "Mot-de-passe-1!"));
+  }
+
+  @Test
+  void suppressionDeCompte_effaceLesInvitationsASonAdresse() {
+    service.inviter(parrain, "ami@exemple.fr", BASE);
+    final String ami = creerUtilisateur("Ami@Exemple.fr", "ami");
+
+    jdbc.queryForObject(
+        UtilisateurRepository.SUPPRIMER_SAUF_DERNIER_ADMIN, Map.of("userId", ami), Integer.class);
+
+    assertTrue(service.etat(parrain).invitations().isEmpty());
+  }
+
   private InvitationUtilisateurService construire(final ConfigService config) {
-    return new InvitationUtilisateurService(
-        new InvitationUtilisateurRepository(jdbc),
-        new ReglagesInvitations(config),
-        emailService,
-        logAdminService,
-        jdbc,
-        new BCryptPasswordEncoder(4),
-        new TransactionTemplate(transactions));
+    final InvitationUtilisateurService service =
+        new InvitationUtilisateurService(
+            new InvitationUtilisateurRepository(jdbc),
+            new ReglagesInvitations(config),
+            emailService,
+            logAdminService,
+            jdbc,
+            new BCryptPasswordEncoder(4),
+            new TransactionTemplate(transactions));
+    service.remplacerExpediteur(Runnable::run);
+    return service;
   }
 
   private String creerUtilisateur(final String email, final String identifiant) {
@@ -132,6 +158,21 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
         jdbc.queryForObject(
             "SELECT count(*) FROM users WHERE email = 'ami@exemple.fr'", Map.of(), Long.class));
     verify(emailService).envoyerInvitation(any(), any());
+  }
+
+  @Test
+  void renvoyer_sansCleResend_leDitAvantDeRepondre() {
+    final String parrain = creerUtilisateur("parrain.cle@exemple.fr", "parraincle");
+    service.inviter(parrain, "ami.cle@exemple.fr", "https://strapontin.fr");
+    final UUID invitation = service.etat(parrain).invitations().get(0).id();
+    when(emailService.estDisponible()).thenReturn(false);
+
+    final ErreurMetier erreur =
+        assertThrows(
+            ErreurMetier.class,
+            () -> service.renvoyer(parrain, invitation, "https://strapontin.fr"));
+
+    assertEquals(503, erreur.getStatus());
   }
 
   @Test
@@ -356,19 +397,16 @@ class InvitationUtilisateurServiceIntegrationTest extends AbstractWebIntegration
 
   // Sans e-mail parti, le lien déjà reçu reste le bon.
   @Test
-  void renvoyer_envoiEnEchec_gardeLAncienLienEtSignale503() {
+  void renvoyer_envoiEnEchec_gardeLAncienLienEtLeSignale() {
     service.inviter(parrain, "ami@exemple.fr", BASE);
     final String ancien = dernierLien().substring((BASE + "/reset-password?token=").length());
     final UUID id = service.etat(parrain).invitations().get(0).id();
     when(emailService.envoyerInvitation(any(), any())).thenReturn(false);
     final TransactionTemplate transaction = new TransactionTemplate(transactions);
 
-    final ErreurMetier erreur =
-        assertThrows(
-            ErreurMetier.class,
-            () -> transaction.executeWithoutResult(_ -> service.renvoyer(parrain, id, BASE)));
+    transaction.executeWithoutResult(_ -> service.renvoyer(parrain, id, BASE));
 
-    assertEquals(503, erreur.getStatus());
+    verify(logAdminService).logAdmin("warn", "invitations", "envoi d'une invitation échoué");
     assertTrue(service.estLienInvitation(ancien));
   }
 

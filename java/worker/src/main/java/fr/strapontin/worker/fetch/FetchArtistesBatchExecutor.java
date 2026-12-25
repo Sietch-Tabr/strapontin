@@ -10,6 +10,7 @@ import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.SourceAvecFetchLot;
 import fr.strapontin.sources.SourceConcerts;
 import fr.strapontin.worker.maintenance.WorkerStatsService;
+import fr.strapontin.worker.persister.PersistanceIncompleteException;
 import fr.strapontin.worker.persister.PersisterConcerts;
 import fr.strapontin.worker.persister.PersisterConcerts.ResultatPersistance;
 import fr.strapontin.worker.persister.RecalculerMatchesService;
@@ -19,6 +20,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -85,7 +87,9 @@ class FetchArtistesBatchExecutor {
     traiterLot(
         lot,
         sources.stream().filter(s -> !(s instanceof SourceAvecFetchLot)).toList(),
-        ticketmasterAutorise);
+        ticketmasterAutorise,
+        // Hors cycle, un ajout répété compterait autant d'absences que d'ajouts.
+        (_, _) -> {});
     rapportage.datesFestivalEcartees().signaler();
   }
 
@@ -148,7 +152,9 @@ class FetchArtistesBatchExecutor {
       final List<Map<String, Object>> lot =
           rows.subList(i, Math.min(i + TAILLE_LOT_TM, rows.size()));
       try {
-        final ResultatLot resultatLot = traiterLot(lot, sourcesSimples, ticketmasterAutorise);
+        final ResultatLot resultatLot =
+            traiterLot(
+                lot, sourcesSimples, ticketmasterAutorise, commun::mettreAJourAbsencesArtistes);
         resultat = WorkerFetchCommun.accumuler(resultat, resultatLot.persistance());
         if (resultatLot.echecReseauTransitoire()) {
           LOG.warn(
@@ -158,6 +164,11 @@ class FetchArtistesBatchExecutor {
           echecsLots.add("lot " + i + "-" + (i + lot.size()) + " : panne réseau transitoire");
           lot.forEach(row -> idsEnEchec.add((String) row.get(CLE_ARTISTE_ID_STR)));
         }
+      } catch (PersistanceIncompleteException e) {
+        // Le reste du lot est écrit : le rejouer ne ferait échouer que les mêmes fiches.
+        LOG.error("fetch:artistes:batch lot partiellement persisté : {}", e.getMessage(), e);
+        resultat = WorkerFetchCommun.accumuler(resultat, e.resultatPartiel());
+        echecsLots.add("lot " + i + "-" + (i + lot.size()) + " : " + e.getMessage());
       } catch (Exception e) {
         LOG.error(
             "fetch:artistes:batch lot {}-{} échoué : {}", i, i + lot.size(), e.getMessage(), e);
@@ -186,6 +197,11 @@ class FetchArtistesBatchExecutor {
       this(new AtomicBoolean(false), new AtomicBoolean(false));
     }
 
+    /* package-private : lot entièrement lu. */
+    boolean aucun() {
+      return !reseau.get() && !incomplet.get();
+    }
+
     /* package-private : concerts reçus gardés ; un concert non reçu n'est
      * pas absent pour autant. */
     List<ConcertBrut> noterIncomplete(final ReponseIncompleteException incomplete) {
@@ -206,7 +222,8 @@ class FetchArtistesBatchExecutor {
   private ResultatLot traiterLot(
       final List<Map<String, Object>> lot,
       final List<SourceConcerts> sourcesSimples,
-      final boolean ticketmasterAutorise) {
+      final boolean ticketmasterAutorise,
+      final BiConsumer<List<String>, String> absences) {
     final EchecsLot echecs = new EchecsLot();
     final List<ConcertBrut> concertsTM =
         ticketmasterAutorise ? fetchTMParArtistes(lot, echecs) : List.of();
@@ -228,13 +245,13 @@ class FetchArtistesBatchExecutor {
     rapportage.enregistreurLieuxEventim().enregistrer();
     // Un concert non revu faute de réponse de la source (Ticketmaster sauté)
     // n'est pas absent : le comptage par artiste ne distingue pas les sources.
-    if (!echecs.reseau().get() && !echecs.incomplet().get() && ticketmasterAutorise) {
+    if (echecs.aucun() && ticketmasterAutorise) {
       final List<String> artisteIds =
           lot.stream()
               .filter(row -> !identifiantsMultiples(row))
               .map(row -> (String) row.get(CLE_ARTISTE_ID_STR))
               .toList();
-      commun.mettreAJourAbsencesArtistes(artisteIds, debutLot);
+      absences.accept(artisteIds, debutLot);
     }
     return new ResultatLot(resultat, echecs.reseau().get());
   }

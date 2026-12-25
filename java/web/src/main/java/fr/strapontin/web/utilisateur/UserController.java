@@ -10,6 +10,7 @@ import fr.strapontin.core.ReglesCommunes;
 import fr.strapontin.web.admin.LogAdminService;
 import fr.strapontin.web.securite.EssaisMotDePasse;
 import fr.strapontin.web.securite.RegleIdentifiant;
+import fr.strapontin.web.securite.ReportPrincipal;
 import fr.strapontin.web.securite.SessionsCompte;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,12 +19,9 @@ import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -259,14 +257,8 @@ public class UserController {
   // Un contexte figé réécrirait l'ancien identifiant à la requête suivante.
   private void reporterIdentifiantSurLesSessions(
       final UtilisateurDetails details, final String nouveau, final HttpSession courante) {
-    final String idCourant = courante == null ? null : courante.getId();
-    sessionRepository.findByPrincipalName(nouveau).keySet().stream()
-        .filter(id -> !id.equals(idCourant))
-        .forEach(sessionRepository::deleteById);
-    if (courante == null) {
-      return;
-    }
-    final UtilisateurDetails renomme =
+    ReportPrincipal.reporter(
+        sessionRepository,
         new UtilisateurDetails(
             details.id(),
             nouveau,
@@ -275,13 +267,8 @@ public class UserController {
             details.role(),
             details.twoFactorActif(),
             details.doitChangerCredentials(),
-            details.verrouille());
-    final SecurityContext contexte = SecurityContextHolder.createEmptyContext();
-    contexte.setAuthentication(
-        UsernamePasswordAuthenticationToken.authenticated(renomme, null, renomme.getAuthorities()));
-    SecurityContextHolder.setContext(contexte);
-    courante.setAttribute(
-        HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, contexte);
+            details.verrouille()),
+        courante);
   }
 
   // Les sessions sont rangées sous l'identifiant courant, pas sous celui figé à la

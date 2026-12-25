@@ -4,6 +4,7 @@
  */
 package fr.strapontin.web.setup;
 
+import fr.strapontin.web.securite.LongueurMotDePasse;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -24,6 +25,7 @@ public record RequeteSetup(
             min = 12,
             max = 200,
             message = "Le mot de passe doit contenir de 12 à 200 caractères.")
+        @LongueurMotDePasse
         String motDePasse,
     String baseUrl,
     String contactEmail) {}

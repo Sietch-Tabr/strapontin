@@ -148,6 +148,103 @@ class NotificationDigestAnnulationIntegrationTest extends AbstractWorkerIntegrat
     verify(emails, times(1)).send(any(CreateEmailOptions.class));
   }
 
+  // Concert d'un artiste suivi dans une salle suivie, cases au choix.
+  private void concertSuiviDeuxFois(final boolean parArtistes, final boolean parSalles) {
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_config (user_id, frequence_notifications, notif_artistes, notif_salles)"
+            + " VALUES ('u1', CAST('quotidien' AS frequence_notif), :artistes, :salles)",
+        Map.of("artistes", parArtistes, "salles", parSalles));
+    final String salle = creerSalle("salle " + UUID.randomUUID(), null).toString();
+    jdbc.update(
+        "INSERT INTO user_salles (user_id, salle_id) VALUES ('u1', CAST(:id AS uuid))",
+        Map.of("id", salle));
+    final UUID artisteId =
+        jdbc.queryForObject(
+            "INSERT INTO artistes (nom, nom_norm) VALUES ('Tryo', 'tryo') RETURNING id",
+            Map.of(),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO user_artistes (user_id, artiste_affiche, artiste_id)"
+            + " VALUES ('u1', 'Tryo', CAST(:id AS uuid))",
+        Map.of("id", artisteId.toString()));
+    final UUID evenementId =
+        jdbc.queryForObject(
+            "INSERT INTO evenements (artiste_norm, date, salle_norm, salle_id, artiste_id)"
+                + " VALUES ('tryo', CAST(:date AS date), 'x', CAST(:salle AS uuid),"
+                + " CAST(:artiste AS uuid)) RETURNING id",
+            Map.of(
+                "date",
+                LocalDate.now().plusMonths(3).toString(),
+                "salle",
+                salle,
+                "artiste",
+                artisteId.toString()),
+            UUID.class);
+    jdbc.update(
+        "INSERT INTO observations (evenement_id, source, artiste_brut, salle_brut)"
+            + " VALUES (CAST(:id AS uuid), CAST('ticketmaster' AS source_concert), 'Tryo', 'x')",
+        Map.of("id", evenementId.toString()));
+    recalcul.recalculerMatches(null);
+  }
+
+  @Test
+  void executerDigest_abonneAuxSallesQuiSuitAussiLArtiste_estNotifie() throws Exception {
+    concertSuiviDeuxFois(false, true);
+
+    service.executerDigest("quotidien");
+
+    verify(emails, times(1)).send(any(CreateEmailOptions.class));
+  }
+
+  @Test
+  void executerDigest_emailSeulAReprendre_neRenvoieQueLEmailUneFois() throws Exception {
+    concertSuiviDeuxFois(true, false);
+    jdbc.update(
+        "UPDATE user_matches SET notification_envoyee_le = now(), canal_a_reprendre = 'EMAIL'",
+        Map.of());
+
+    service.executerDigest("quotidien");
+    service.executerDigest("quotidien");
+
+    verify(emails, times(1)).send(any(CreateEmailOptions.class));
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM user_matches WHERE canal_a_reprendre IS NOT NULL",
+            Map.of(),
+            Integer.class));
+  }
+
+  @Test
+  void executerDigest_pushSeulAReprendre_nEnvoiePasDEmail() throws Exception {
+    concertSuiviDeuxFois(true, false);
+    jdbc.update(
+        "UPDATE user_matches SET notification_envoyee_le = now(), canal_a_reprendre = 'PUSH'",
+        Map.of());
+
+    service.executerDigest("quotidien");
+
+    verify(emails, never()).send(any(CreateEmailOptions.class));
+  }
+
+  @Test
+  void executerDigest_canalAReprendreCoupeDepuis_estAbandonne() throws Exception {
+    concertSuiviDeuxFois(true, false);
+    jdbc.update(
+        "UPDATE user_matches SET notification_envoyee_le = now(), canal_a_reprendre = 'PUSH'",
+        Map.of());
+
+    service.executerDigest("quotidien");
+
+    assertEquals(
+        0,
+        jdbc.queryForObject(
+            "SELECT count(*) FROM user_matches WHERE canal_a_reprendre IS NOT NULL",
+            Map.of(),
+            Integer.class));
+  }
+
   @Test
   void executerDigest_concertDUneSousSalleDuComplexeSuivi_estNotifie() throws Exception {
     jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());

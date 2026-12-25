@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { creerSurveillanceReconnexion } from "./useReconnexion.js";
+import {
+  creerSurveillanceReconnexion,
+  saisieEnCours,
+} from "./useReconnexion.js";
 
 function memoire() {
   const d = new Map();
@@ -89,5 +92,26 @@ describe("creerSurveillanceReconnexion", () => {
     await vi.advanceTimersByTimeAsync(60_000);
 
     expect(joignable).not.toHaveBeenCalled();
+  });
+});
+
+describe("saisieEnCours", () => {
+  const page = (dialogue, champs) => ({
+    querySelector: () => dialogue,
+    querySelectorAll: () => champs,
+  });
+
+  test("retient un dialogue ouvert ou un champ modifié", () => {
+    expect(saisieEnCours(page({}, []))).toBe(true);
+    expect(saisieEnCours(page(null, [{ value: "a", defaultValue: "" }]))).toBe(
+      true,
+    );
+  });
+
+  test("laisse recharger une page sans saisie", () => {
+    expect(saisieEnCours(page(null, [{ value: "", defaultValue: "" }]))).toBe(
+      false,
+    );
+    expect(saisieEnCours(undefined)).toBe(false);
   });
 });

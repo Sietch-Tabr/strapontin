@@ -17,6 +17,9 @@ import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.AbstractWorkerIntegrationTest;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.LogsAdminWorker;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +36,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  * @author Kwaite
  */
 class NotificationVersionPushServiceIntegrationTest extends AbstractWorkerIntegrationTest {
+
+  private static final Clock MIDI =
+      Clock.fixed(Instant.parse("2026-06-15T10:00:00Z"), ZoneOffset.UTC);
 
   @MockitoBean TicketmasterSource ticketmasterSource;
 
@@ -58,7 +64,7 @@ class NotificationVersionPushServiceIntegrationTest extends AbstractWorkerIntegr
         .thenReturn(new ClientWebPush.Reponse(201, ""));
     service =
         new NotificationVersionPushService(
-            configService, jdbc, logsAdminWorker, (_, _, _) -> pushService);
+            configService, jdbc, logsAdminWorker, (_, _, _) -> pushService, MIDI);
   }
 
   private void compte(final String id, final String frequence, final boolean nouvelleVersion) {

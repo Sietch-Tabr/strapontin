@@ -58,29 +58,18 @@
       </p>
     </div>
 
-    <div class="filtres-bascule">
-      <button
-        type="button"
-        class="bouton bouton-secondaire bouton-petit"
-        :aria-expanded="filtresVisibles ? 'true' : 'false'"
-        aria-controls="filtres-decouverte"
-        @click="filtresVisibles = !filtresVisibles"
-      >
-        <svg class="icone" aria-hidden="true">
-          <use href="/icons/lucide-sprite.svg#icon-sliders-horizontal" />
-        </svg>
-        <span
-          >Filtres{{ nbFiltresActifs > 0 ? " · " + nbFiltresActifs : "" }}</span
-        >
-      </button>
-    </div>
+    <BoutonFiltres
+      v-model:visibles="filtresVisibles"
+      :nombre="nbFiltresActifs"
+      controle="filtres-decouverte"
+    />
 
     <FormulaireFiltresConcerts
-      v-model:q="qLocal"
-      v-model:mois="moisLocal"
-      v-model:genre="genreLocal"
-      v-model:classification="classificationLocal"
-      v-model:tri="triLocal"
+      v-model:q="saisie.q"
+      v-model:mois="saisie.mois"
+      v-model:genre="saisie.genre"
+      v-model:classification="saisie.classification"
+      v-model:tri="saisie.tri"
       id-formulaire="filtres-decouverte"
       suffixe-ids="-dec"
       libelle-recherche="Rechercher un artiste ou une salle"
@@ -111,10 +100,17 @@
       {{ message.texte }}
     </p>
 
-    <EtatChargement v-if="chargement && !donnees" />
+    <EtatListe
+      :chargement="chargement && !donnees"
+      :echec="echec"
+      message="Impossible de charger les concerts."
+      @reessayer="charger"
+    />
 
     <div
-      v-if="!chargement && (!donnees || donnees.concerts.length === 0)"
+      v-if="
+        !chargement && !echec && (!donnees || donnees.concerts.length === 0)
+      "
       class="etat-vide"
     >
       <p class="etat-vide-titre">Aucun concert avec ces filtres.</p>
@@ -176,6 +172,8 @@
 </template>
 
 <script setup>
+import BoutonFiltres from "../components/BoutonFiltres.vue";
+import EtatListe from "../components/EtatListe.vue";
 import PaginationListe from "../components/PaginationListe.vue";
 import FormulaireFiltresConcerts from "../components/concert/FormulaireFiltresConcerts.vue";
 import BadgesStatutConcert from "../components/concert/BadgesStatutConcert.vue";
@@ -192,7 +190,6 @@ import { useRoute, useRouter } from "vue-router";
 import { formaterInstant } from "../composables/useDates.js";
 import { useToasts } from "../composables/useToasts.js";
 import { sessionRef } from "../composables/useSession.js";
-import EtatChargement from "../components/EtatChargement.vue";
 import { useListeConcertsFiltree } from "../composables/useListeConcertsFiltree.js";
 
 const route = useRoute();
@@ -201,19 +198,16 @@ const { afficherToast } = useToasts();
 
 const {
   chargement,
+  charger,
+  echec,
   donnees,
   filtresVisibles,
-  qLocal,
-  moisLocal,
-  genreLocal,
-  classificationLocal,
-  triLocal,
+  saisie,
   nbFiltresActifs,
   appliquerFiltres,
   changerPage,
 } = useListeConcertsFiltree({
   url: "/api/decouverte",
-  messageErreur: "Impossible de charger les concerts.",
   ajouterParametres(params) {
     deptsActifs.value.forEach((d) => params.append("dept", d));
   },

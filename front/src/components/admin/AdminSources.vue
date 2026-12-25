@@ -1,6 +1,11 @@
 <template>
   <section id="sources" class="admin-section">
     <EtatChargement v-if="chargement" />
+    <EchecChargement
+      v-else-if="echec"
+      message="Impossible de charger les sources."
+      @reessayer="charger"
+    />
     <template v-else>
       <div class="param-bloc">
         <h3 class="param-libelle">Sources de données</h3>
@@ -166,7 +171,12 @@
           signalée. Le département redevient à examiner s'il retrouve puis
           reperd ses concerts.
         </p>
-        <p v-if="!departements.length" class="etat-vide-texte">
+        <EchecChargement
+          v-if="echecCouverture"
+          message="Impossible de charger la couverture."
+          @reessayer="chargerCouverture"
+        />
+        <p v-else-if="!departements.length" class="etat-vide-texte">
           Tous les départements connus ont au moins un concert à venir.
         </p>
         <div v-else class="table-conteneur table-cartes">
@@ -224,6 +234,7 @@
 </template>
 
 <script setup>
+import EchecChargement from "../EchecChargement.vue";
 import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminSources" });
@@ -236,6 +247,8 @@ import { formaterInstant, formaterTs } from "../../composables/useDates.js";
 const { afficherToast } = useToasts();
 
 const chargement = ref(true);
+const echec = ref(false);
+const echecCouverture = ref(false);
 const sources = shallowRef([]);
 const departements = shallowRef([]);
 
@@ -257,11 +270,12 @@ async function chargerCouverture() {
     const rep = await appelApi("/api/admin/couverture-departements", {
       signal: controleur.signal,
     });
-    if (!rep.ok) return;
+    if (!rep.ok) throw new Error();
     departements.value = (await lireJson(rep)).departements ?? [];
+    echecCouverture.value = false;
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Impossible de charger la couverture.", "erreur");
+    echecCouverture.value = true;
   }
 }
 
@@ -291,12 +305,13 @@ async function charger() {
     const rep = await appelApi("/api/admin/sources", {
       signal: controleur.signal,
     });
-    if (!rep.ok) return;
+    if (!rep.ok) throw new Error();
     const d = await lireJson(rep);
     sources.value = d.sources ?? [];
+    echec.value = false;
   } catch (e) {
     if (e.name === "AbortError") return;
-    afficherToast("Impossible de charger les sources.", "erreur");
+    echec.value = true;
   } finally {
     chargement.value = false;
   }

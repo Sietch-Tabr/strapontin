@@ -39,10 +39,17 @@ public class SalleController {
 
   private static final int MAX_SIGNALEMENTS_PAR_HEURE = 3;
   private static final int LONGUEUR_MIN_RECHERCHE = 2;
+  private static final int MAX_AJOUTS_PAR_HEURE = 100;
 
   private final SalleService salleService;
+  private final ConfirmationLieu confirmationLieu;
   private final EmailService emailService;
   private final BudgetRecherchesExternes budgetRecherches;
+
+  // Chaque ajout déclenche une collecte auprès des billetteries.
+  private final LimiteurDebit limiteurAjouts =
+      new LimiteurDebit(
+          MAX_AJOUTS_PAR_HEURE, Duration.ofHours(1), Duration.ofHours(1).plusMinutes(1), 10_000);
 
   private final LimiteurDebit limiteurSignalement =
       new LimiteurDebit(
@@ -56,11 +63,14 @@ public class SalleController {
    * @param emailService service d'envoi d'emails
    * @param budgetRecherches plafonds des recherches qui interrogent un service
    *     externe
+   * @param confirmationLieu contrôle des identifiants de lieu reçus
    */
   public SalleController(
       final SalleService salleService,
       final EmailService emailService,
-      final BudgetRecherchesExternes budgetRecherches) {
+      final BudgetRecherchesExternes budgetRecherches,
+      final ConfirmationLieu confirmationLieu) {
+    this.confirmationLieu = confirmationLieu;
     this.salleService = salleService;
     this.emailService = emailService;
     this.budgetRecherches = budgetRecherches;
@@ -82,7 +92,9 @@ public class SalleController {
         && !budgetRecherches.autoriserUtilisateur(userId)) {
       throw new ErreurMetier("Trop de recherches. Patientez quelques secondes.", 429);
     }
-    return ResponseEntity.ok(salleService.lister(userId, recherche));
+    final ReponseSalles reponse = salleService.lister(userId, recherche);
+    confirmationLieu.retenir(reponse.resultats());
+    return ResponseEntity.ok(reponse);
   }
 
   /**
@@ -101,9 +113,12 @@ public class SalleController {
     if (nom.isEmpty() || nom.length() > 200) {
       return ResponseEntity.badRequest().body(Map.of("erreur", "Identifiant de salle invalide."));
     }
-    final String tmVenueId = videVersNull(requete.tmVenueId());
-    final String osmId = videVersNull(requete.osmId());
-    final String wikidataId = videVersNull(requete.wikidataId());
+    if (!limiteurAjouts.autoriser(userId)) {
+      throw new ErreurMetier("Trop d'ajouts en peu de temps. Réessayez plus tard.", 429);
+    }
+    final String tmVenueId = confirmationLieu.lieuTicketmaster(videVersNull(requete.tmVenueId()));
+    final String osmId = confirmationLieu.lieuOsm(videVersNull(requete.osmId()));
+    final String wikidataId = confirmationLieu.lieuWikidata(videVersNull(requete.wikidataId()));
 
     salleService.ajouter(
         new SalleService.DonneesAjoutSalle(
@@ -155,9 +170,13 @@ public class SalleController {
     if (emailService.quotaEpuise()) {
       return erreur(503, EmailService.MESSAGE_ENVOI_INDISPONIBLE);
     }
-    emailService.envoyerSignalementSalleManquante(
-        new EmailService.SignalementSalleManquante(
-            nom, ville, urlSite, commentaire, utilisateur.email()));
+    final boolean envoye =
+        emailService.envoyerSignalementSalleManquante(
+            new EmailService.SignalementSalleManquante(
+                nom, ville, urlSite, commentaire, utilisateur.email()));
+    if (!envoye) {
+      return erreur(503, EmailService.MESSAGE_ENVOI_INDISPONIBLE);
+    }
     return ResponseEntity.noContent().build();
   }
 

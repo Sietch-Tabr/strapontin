@@ -254,6 +254,24 @@ class WorkerFetchServiceTest {
     verify(retryLotsService).gererResultat("fetch:artistes:batch", List.of());
   }
 
+  @Test
+  void executerFetchArtiste_horsCycle_neComptePasDAbsence() {
+    when(gestionQuotaTM.verifier("fetch:artiste")).thenReturn(true);
+    final Map<String, Object> row = new HashMap<>();
+    row.put("artiste_id_str", "00000000-0000-0000-0000-00000000000a");
+    row.put("artiste_affiche", "Indila");
+    row.put("attraction_id", "attractionId1");
+    when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of(row));
+    when(tm.fetchArtistesLot(any())).thenReturn(List.of());
+    when(eventim.fetchArtiste(anyString(), any(), any(), any())).thenReturn(List.of());
+    when(persisterConcerts.persisterConcerts(any())).thenReturn(new ResultatPersistance(0, 0));
+
+    fetchService.executerFetchArtiste("00000000-0000-0000-0000-00000000000a");
+
+    verify(persisterConcerts).persisterConcerts(any());
+    verify(jdbc, never()).update(contains("absences_consecutives"), anyMap());
+  }
+
   // Le compteur d'absences consécutives doit être mis à jour pour l'artiste effectivement
   // retraité dans le lot, permettant de détecter plus tard un concert disparu du catalogue.
   @Test

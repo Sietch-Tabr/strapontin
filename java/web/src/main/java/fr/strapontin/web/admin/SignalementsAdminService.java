@@ -67,7 +67,7 @@ public class SignalementsAdminService {
       -- L'entité d'un signalement est un UUID, dérivé de l'identifiant texte du compte.
       LEFT JOIN users u ON t.entite_type = 'utilisateur'
                        AND u.id = COALESCE(t.utilisateur_id, t.entite_id)
-      ORDER BY t.detecte_le DESC NULLS LAST
+      ORDER BY t.detecte_le DESC NULLS LAST, t.categorie, t.id
       LIMIT :taille OFFSET :offset
       """;
   private static final String CLE_ID = "id";

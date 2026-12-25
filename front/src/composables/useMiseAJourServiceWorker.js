@@ -18,7 +18,13 @@ export function ecouterMiseAJourServiceWorker(
   const recharger = options.recharger ?? (() => window.location.reload());
   const naviguerVersAncre = options.naviguerVersAncre ?? (() => {});
 
+  // La première prise de contrôle n'est pas une mise à jour.
+  let controlee = !!conteneurServiceWorker.controller;
   conteneurServiceWorker.addEventListener("controllerchange", () => {
+    if (!controlee) {
+      controlee = true;
+      return;
+    }
     miseAJourEnCours.value = true;
     recharger();
   });

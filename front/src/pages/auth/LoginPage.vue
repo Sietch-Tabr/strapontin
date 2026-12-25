@@ -76,11 +76,13 @@ const { chargerSession } = useSession();
 const identifiant = ref("");
 const motDePasse = ref("");
 const chargement = ref(false);
-const erreurSoumission = ref(
-  route.query.totp === "trop_tentatives"
-    ? "Trop de tentatives de code. Reconnectez-vous, puis saisissez un nouveau code."
-    : "",
-);
+const MESSAGES_TOTP = {
+  trop_tentatives:
+    "Trop de tentatives de code. Reconnectez-vous, puis saisissez un nouveau code.",
+  verrouille:
+    "Compte verrouillé après trop d'essais. Contactez un administrateur.",
+};
+const erreurSoumission = ref(MESSAGES_TOTP[route.query.totp] ?? "");
 const champIdentifiant = ref(null);
 
 onMounted(() => {
@@ -88,6 +90,8 @@ onMounted(() => {
 });
 
 const messageSucces = computed(() => {
+  if (route.query.confirmation === "email")
+    return "Connectez-vous, puis rouvrez le lien de confirmation reçu par e-mail.";
   if ("deconnecte" in route.query) return "Vous avez été déconnecté.";
   if ("reset" in route.query)
     return "Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe.";

@@ -20,6 +20,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -50,6 +52,7 @@ public class AdminService {
   private final AdminModificationUtilisateurService adminModificationUtilisateurService;
   private final LogAdminService logAdminService;
   private final VerificationRepository verificationRepository;
+  private AdminService self;
   private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
 
   /**
@@ -80,6 +83,14 @@ public class AdminService {
   }
 
   /**
+   * @param self le service vu à travers son mandataire transactionnel
+   */
+  @Autowired
+  public void setSelf(@Lazy final AdminService self) {
+    this.self = Objects.requireNonNull(self);
+  }
+
+  /**
    * Retourne une page d'utilisateurs avec leur dernière activité et compteurs
    * de suivi.
    *
@@ -98,8 +109,21 @@ public class AdminService {
    * @param baseUrl URL de base pour construire le lien d'invitation
    * @return résultat de la création, vide si l'email est déjà pris
    */
-  @Transactional
   public Optional<ResultatCreation> creerUtilisateur(
+      final String email, final String adminId, final String baseUrl) {
+    // Envoi après validation : sinon un lien mort peut partir.
+    return self.enregistrerCompte(email, adminId, baseUrl)
+        .map(r ->
+            new ResultatCreation(
+                r.email(),
+                r.identifiant(),
+                r.lienReset(),
+                emailService.envoyerInvitation(r.email(), r.lienReset())));
+  }
+
+  /* package-private : écritures de creerUtilisateur, dans leur transaction. */
+  @Transactional
+  Optional<ResultatCreation> enregistrerCompte(
       final String email, final String adminId, final String baseUrl) {
     Objects.requireNonNull(adminId);
     Objects.requireNonNull(email, "email");
@@ -152,11 +176,10 @@ public class AdminService {
         expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    final boolean emailEnvoye = emailService.envoyerInvitation(email, lienReset);
     logAdminService.logAdmin(
-        "info", SOURCE_ADMIN, "compte créé", Map.of(CLE_EMAIL, email, CLE_PAR_ADMIN, adminId));
+        "info", SOURCE_ADMIN, "compte créé", Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
 
-    return Optional.of(new ResultatCreation(email, usernameTemp, lienReset, emailEnvoye));
+    return Optional.of(new ResultatCreation(email, usernameTemp, lienReset, false));
   }
 
   /**
@@ -184,8 +207,12 @@ public class AdminService {
         jdbc.queryForList(
             "SELECT email, username FROM users WHERE id = :userId", Map.of(CLE_USER_ID, userId));
     final int supprimes =
-        jdbc.update(
-            UtilisateurRepository.SUPPRIMER_SAUF_DERNIER_ADMIN, Map.of(CLE_USER_ID, userId));
+        Objects.requireNonNullElse(
+            jdbc.queryForObject(
+                UtilisateurRepository.SUPPRIMER_SAUF_DERNIER_ADMIN,
+                Map.of(CLE_USER_ID, userId),
+                Integer.class),
+            0);
     if (supprimes == 0 && !cible.isEmpty()) {
       // Un admin en cours de révocation n'emporte pas le dernier permanent.
       throw new ErreurMetier("Impossible de supprimer le seul compte administrateur.", 409);
@@ -213,8 +240,19 @@ public class AdminService {
    * @param baseUrl URL de base pour construire le lien
    * @return le résultat (email + lien) si l'utilisateur existe, vide sinon
    */
-  @Transactional
   public Optional<ResultatReset> reinitialiserMdp(
+      final String userId, final String adminId, final String baseUrl) {
+    return self.enregistrerReinitialisation(userId, adminId, baseUrl)
+        .map(r ->
+            new ResultatReset(
+                r.email(),
+                r.lienReset(),
+                emailService.envoyerResetMotDePasse(r.email(), r.lienReset())));
+  }
+
+  /* package-private : écritures de reinitialiserMdp, dans leur transaction. */
+  @Transactional
+  Optional<ResultatReset> enregistrerReinitialisation(
       final String userId, final String adminId, final String baseUrl) {
     Objects.requireNonNull(adminId);
     Objects.requireNonNull(userId);
@@ -235,14 +273,13 @@ public class AdminService {
         UUID.randomUUID().toString(), prefixeReset, GenerateurSecrets.sha256Hex(token), expiresAt);
 
     final String lienReset = baseUrl + "/reset-password?token=" + token;
-    final boolean emailEnvoye = emailService.envoyerResetMotDePasse(email, lienReset);
     logAdminService.logAdmin(
         NIVEAU_WARN,
         SOURCE_ADMIN,
         "mot de passe réinitialisé",
         Map.of(CLE_USER_ID, userId, CLE_PAR_ADMIN, adminId));
 
-    return Optional.of(new ResultatReset(email, lienReset, emailEnvoye));
+    return Optional.of(new ResultatReset(email, lienReset, false));
   }
 
   /**
@@ -331,7 +368,22 @@ public class AdminService {
       return false;
     }
 
-    jdbc.update("UPDATE users SET verrouille = true WHERE id = :id", Map.of("id", userId));
+    final int verrouilles =
+        jdbc.update(
+            """
+            WITH admins AS (
+              SELECT id, revocation_admin_le, verrouille FROM users
+              WHERE role = 'admin' ORDER BY id FOR UPDATE)
+            UPDATE users SET verrouille = true
+            WHERE id = :id
+              AND (role <> 'admin' OR revocation_admin_le IS NOT NULL OR EXISTS (
+                SELECT 1 FROM admins
+                WHERE id <> :id AND revocation_admin_le IS NULL AND NOT verrouille))
+            """,
+            Map.of("id", userId));
+    if (verrouilles == 0) {
+      throw new ErreurMetier("Impossible de verrouiller le seul compte administrateur.", 409);
+    }
     final int supprimees = supprimerSessions(cible.get(0).get(CLE_USERNAME));
     final String adresse = (String) cible.get(0).get(CLE_EMAIL);
     ApresCommit.executer(() -> emailServiceSecurite.envoyerCompteVerrouille(adresse));

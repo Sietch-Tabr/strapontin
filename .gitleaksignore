@@ -87,3 +87,5 @@ eb72dd43058d82211611d37f82ca1b19b1da501f:java/web/src/test/java/fr/strapontin/we
 eb72dd43058d82211611d37f82ca1b19b1da501f:java/web/src/test/java/fr/strapontin/web/securite/AuthServiceTest.java:generic-api-key:53
 # Mot de passe fictif d'un test unitaire (PasswordResetControllerTest).
 48d3d0309c8946d2af2a977426b83a2d3f8ccb3a:java/web/src/test/java/fr/strapontin/web/securite/PasswordResetControllerTest.java:generic-api-key:112
+dc6248c702795aea12735f56c3c6a094ce053bfc:java/web/src/test/java/fr/strapontin/web/securite/AuthServiceTest.java:generic-api-key:69
+e755ae6c032cab9afd0d1a663069672ee021a85b:java/sources/src/test/resources/sites/rondpoint-ellen-babic.html:generic-api-key:2350

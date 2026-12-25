@@ -60,7 +60,7 @@ final class TicketmasterAttractionResolver {
    * @param nom nom de l'artiste
    * @return attractionId TM, ou null si aucun résultat exact des 10 premiers
    */
-  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.PreserveStackTrace"})
   /* package-private : appelé par TicketmasterSource (même package). */
   // Frontière d'une API externe : repli journalisé, cycle non interrompu.
   String rechercherAttractionId(final String nom) {
@@ -99,7 +99,8 @@ final class TicketmasterAttractionResolver {
           "rechercherAttractionId TM échoué nom='{}' : {}",
           nom,
           TicketmasterSource.redigerApiKey(e.getMessage()));
-      return null;
+      // Sans cause : son message porte la clé API.
+      throw new IllegalStateException("Recherche d'artiste Ticketmaster en échec");
     }
   }
 }

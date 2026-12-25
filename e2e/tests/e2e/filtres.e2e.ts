@@ -72,3 +72,24 @@ for (const { chemin, formulaire, api } of PAGES) {
     });
   });
 }
+
+test.describe("Scénario: barre de filtres — largeur de la recherche", () => {
+  test("decouverte_ecran1280_champDeRechercheLisibleSansChevauchement", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/decouverte");
+    const champ = await page.locator(".filtres-recherche input").boundingBox();
+    const bouton = await page
+      .locator(".filtres-recherche button")
+      .boundingBox();
+    const mois = await page.locator("#filtre-mois-dec").boundingBox();
+
+    expect(champ!.width).toBeGreaterThanOrEqual(160);
+    // Le filtre suivant est à droite du bouton, ou passé à la ligne.
+    expect(
+      mois!.x >= bouton!.x + bouton!.width ||
+        mois!.y >= bouton!.y + bouton!.height,
+    ).toBe(true);
+  });
+});

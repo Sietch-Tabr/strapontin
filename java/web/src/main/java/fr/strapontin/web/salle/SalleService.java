@@ -6,8 +6,10 @@ package fr.strapontin.web.salle;
 
 import fr.strapontin.core.CorrespondanceSalle;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.core.SaisieJournal;
 import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.ErreurMetier;
+import fr.strapontin.web.LecturesParalleles;
 import fr.strapontin.web.RessourceDejaExistante;
 import fr.strapontin.web.WorkerTriggerUtils;
 import fr.strapontin.web.admin.LogAdminService;
@@ -152,10 +154,9 @@ public class SalleService {
       return;
     }
     final CompletableFuture<List<ResultatSalle>> futureNominatim =
-        CompletableFuture.supplyAsync(() -> salleRechercheNominatimService.rechercher(recherche));
+        LecturesParalleles.lancer(() -> salleRechercheNominatimService.rechercher(recherche));
     final CompletableFuture<List<ResultatSalle>> futureTm =
-        CompletableFuture.supplyAsync(
-            () -> salleRechercheTicketmasterService.rechercher(recherche));
+        LecturesParalleles.lancer(() -> salleRechercheTicketmasterService.rechercher(recherche));
     final List<ResultatSalle> resultatsExternes = new ArrayList<>(futureNominatim.join());
     resultatsExternes.addAll(futureTm.join());
     for (final ResultatSalle r : resultatsExternes) {
@@ -253,7 +254,7 @@ public class SalleService {
       } catch (DuplicateKeyException e) {
         LOG.warn(
             "wikidataId déjà attribué à une autre salle — conflit ignoré salle={} wikidataId={}",
-            nom,
+            SaisieJournal.neutraliser(nom, 100),
             wikidataId);
       }
     }

@@ -187,6 +187,28 @@ class ResolveurNomCanoniqueTest {
     serveur.verify();
   }
 
+  // Deezer répond ses erreurs en HTTP 200 : elles ne valent pas « inconnu ».
+  @Test
+  void resoudreNomCanonique_erreurEnHttp200_nEstPasMemorisee() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    final RestClient restClient = builder.build();
+
+    serveur
+        .expect(
+            org.springframework.test.web.client.ExpectedCount.twice(),
+            requestTo(org.hamcrest.Matchers.containsString("/search/artist")))
+        .andRespond(
+            withSuccess(
+                "{\"error\":{\"code\":4}}", org.springframework.http.MediaType.APPLICATION_JSON));
+
+    final ResolveurNomCanonique resolveur = resolveurAvecServeur(serveur, restClient);
+    resolveur.resoudreNomCanonique("artiste", "Daft Punk");
+    resolveur.resoudreNomCanonique("artiste", "Daft Punk");
+
+    serveur.verify();
+  }
+
   @Test
   void resoudreNomCanonique_artiste_plusieursCandidats_retientLePlusPopulaire() {
     final RestClient.Builder builder = RestClient.builder();

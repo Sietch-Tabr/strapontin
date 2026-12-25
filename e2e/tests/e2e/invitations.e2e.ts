@@ -127,6 +127,10 @@ test.describe("Scénario: invitations par un utilisateur", () => {
       await section
         .getByRole("button", { name: `Annuler l'invitation à ${EMAIL_INVITE}` })
         .click();
+      await page
+        .locator("dialog.dialogue-confirmation[open]")
+        .getByRole("button", { name: "Annuler l'invitation" })
+        .click();
 
       await expect(section).toContainText("Annulée");
       await expect(section).toContainText("Il vous reste 1 invitation");
@@ -158,7 +162,7 @@ test.describe("Scénario: invitations par un utilisateur", () => {
         resendDisponible
           ? page
               .locator(".alerte-succes")
-              .filter({ hasText: "Invitation renvoyée" })
+              .filter({ hasText: "Envoi de l'invitation demandé" })
           : page
               .getByRole("alert")
               .filter({ hasText: "momentanément indisponible" }),

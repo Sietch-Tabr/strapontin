@@ -4,8 +4,6 @@
  */
 package fr.strapontin.sources.enrichissement;
 
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import fr.strapontin.sources.SourceAvecBilanFetch;
 import fr.strapontin.sources.http.IdentiteHttp;
 import java.util.Arrays;
@@ -17,7 +15,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,14 +41,14 @@ public class WikidataArtisteSource
   private final Set<UUID> ambiguites = new HashSet<>();
 
   private static final int TAILLE_LOT_MAX = 50;
-  private static final int TAILLE_CANDIDATS_DECOUVERTE = 5;
+  // En lignes (une par couple d'identifiants) : trop court, un homonyme manquerait.
+  private static final int LIGNES_MAX_DECOUVERTE = 100;
   private static final int NB_CANDIDATS_RECHERCHE = 20;
   // Au-delà d'un seul type distinct parmi les candidats, l'ambiguïté ne peut
   // plus être tranchée.
   private static final int NB_TYPES_DISTINCTS_NON_AMBIGU = 1;
 
   private final ClientSparqlWikidata client;
-  private final Cache<String, EnrichissementArtiste> cache;
 
   @Override
   public Map<UUID, Map<String, Object>> preleverAmbiguites() {
@@ -73,35 +70,26 @@ public class WikidataArtisteSource
   }
 
   /**
-   * Crée une instance avec un client SPARQL par défaut et un cache 24h.
+   * Crée une instance avec un client SPARQL par défaut.
    *
    * @param identite identité déclarée à Wikidata
    */
   public WikidataArtisteSource(final IdentiteHttp identite) {
-    this(
-        new ClientSparqlWikidata(identite),
-        Caffeine.newBuilder().expireAfterWrite(24, TimeUnit.HOURS).maximumSize(10_000).build());
+    this(new ClientSparqlWikidata(identite));
   }
 
   /**
-   * Crée une instance avec un RestClient et un cache personnalisés (injection
-   * de test).
+   * Crée une instance avec un RestClient personnalisé (injection de test).
    *
    * @param restClient client HTTP à utiliser
-   * @param cache cache Caffeine à utiliser
    * @param identite identité déclarée à Wikidata
    */
-  public WikidataArtisteSource(
-      final RestClient restClient,
-      final Cache<String, EnrichissementArtiste> cache,
-      final IdentiteHttp identite) {
-    this(new ClientSparqlWikidata(restClient, identite), cache);
+  public WikidataArtisteSource(final RestClient restClient, final IdentiteHttp identite) {
+    this(new ClientSparqlWikidata(restClient, identite));
   }
 
-  private WikidataArtisteSource(
-      final ClientSparqlWikidata client, final Cache<String, EnrichissementArtiste> cache) {
+  private WikidataArtisteSource(final ClientSparqlWikidata client) {
     this.client = client;
-    this.cache = cache;
   }
 
   @Override
@@ -162,7 +150,6 @@ public class WikidataArtisteSource
               binding,
               identifiantUnique(ClientSparqlWikidata.valeurBinding(binding, "deezerId")),
               identifiantUnique(ClientSparqlWikidata.valeurBinding(binding, "tmId")));
-      cache.put(qid, enrichissement);
       resultats.put(artisteId, enrichissement);
     }
     return resultats;
@@ -243,7 +230,6 @@ public class WikidataArtisteSource
             bindings.get(0),
             identifiantUnique(valeursDistinctes(bindings, qid, "deezerId")),
             identifiantUnique(valeursDistinctes(bindings, qid, "tmId")));
-    cache.put(qid, enrichissement);
     return Optional.of(enrichissement);
   }
 
@@ -254,7 +240,7 @@ public class WikidataArtisteSource
    */
   private static String construireRequeteDecouverte(final List<String> candidats) {
     return """
-    SELECT ?item ?itemLabel ?deezerId ?tmId ?num ?typeMatch WHERE {
+    SELECT DISTINCT ?item ?itemLabel ?deezerId ?tmId ?num ?typeMatch WHERE {
       %s
       {
         ?item wdt:P31 wd:Q5 .
@@ -276,7 +262,7 @@ public class WikidataArtisteSource
         .formatted(
             RechercheEntitesWikidata.valeursCandidats(candidats),
             ClientSparqlWikidata.LIBELLE_FR_EN,
-            TAILLE_CANDIDATS_DECOUVERTE);
+            LIGNES_MAX_DECOUVERTE);
   }
 
   // --- Commun ---

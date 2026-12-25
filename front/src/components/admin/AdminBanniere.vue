@@ -77,10 +77,12 @@
       </p>
       <AdminIncident />
     </div>
+    <DialogueConfirmation ref="dialogueConfirmation" />
   </section>
 </template>
 
 <script setup>
+import DialogueConfirmation from "../DialogueConfirmation.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminBanniere" });
 
@@ -92,6 +94,7 @@ import { parseJsonOuNull } from "../../utils/reponseJson.js";
 import { chargerBanniere } from "../../composables/useBanniere.js";
 
 const { afficherToast } = useToasts();
+const dialogueConfirmation = ref(null);
 
 const banniereMessage = ref("");
 const banniereType = ref("info");
@@ -139,6 +142,13 @@ async function publierBanniere() {
 }
 
 async function effacerBanniere() {
+  const confirme = await dialogueConfirmation.value?.demander({
+    titre: "Effacer la bannière ?",
+    message: "Elle ne sera plus affichée aux utilisateurs.",
+    action: "Effacer",
+    danger: true,
+  });
+  if (!confirme) return;
   try {
     const rep = await appelApi("/api/admin/banniere", { method: "DELETE" });
     const corps = await lireJson(rep);

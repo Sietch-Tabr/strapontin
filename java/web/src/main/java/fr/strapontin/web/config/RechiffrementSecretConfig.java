@@ -17,6 +17,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Rechiffre au démarrage, avec le secret courant, les valeurs encore
@@ -77,12 +79,29 @@ public class RechiffrementSecretConfig implements ApplicationRunner {
             "UPDATE users SET two_factor_secret = :valeur WHERE id = :id",
             ancien,
             nouveau);
-    LOG.info("rechiffrement APP_CONFIG_SECRET terminé app_config={} totp={}", nbConfig, nbTotp);
+    // La rotation retire l'ancienne clé sur cette ligne : jamais avant la validation.
+    apresValidation(() ->
+        LOG.info(
+            "rechiffrement APP_CONFIG_SECRET terminé app_config={} totp={}", nbConfig, nbTotp));
     logAdminService.logAdmin(
         "info",
         "securite",
         "rotation APP_CONFIG_SECRET : valeurs rechiffrées",
         Map.of("appConfig", nbConfig, "totp", nbTotp));
+  }
+
+  private static void apresValidation(final Runnable action) {
+    if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+      action.run();
+      return;
+    }
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            action.run();
+          }
+        });
   }
 
   // Un secret TOTP antérieur au chiffrement est un Base32 brut, jamais un

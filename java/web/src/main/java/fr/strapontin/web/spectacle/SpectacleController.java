@@ -7,6 +7,7 @@ package fr.strapontin.web.spectacle;
 import static fr.strapontin.web.ControllerUtils.erreur;
 import static fr.strapontin.web.ControllerUtils.parseUuid;
 
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.concert.FiltreConcerts;
 import fr.strapontin.web.securite.UtilisateurDetails;
 import jakarta.validation.Valid;
@@ -69,6 +70,9 @@ public class SpectacleController {
       @PathVariable final String concertId,
       @Valid @RequestBody final RequeteMasque requete,
       final Authentication auth) {
+    if (parseUuid(concertId) == null) {
+      throw new ErreurMetier("Identifiant de concert invalide.", 400);
+    }
     spectacleService.modifierMatch(utilisateur(auth).id(), concertId, requete.masquer());
     return ResponseEntity.ok(Map.of("succes", true));
   }

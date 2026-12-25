@@ -265,7 +265,11 @@ class WorkerPurgeServiceTest {
 
     verify(emailCompteService).envoyerRelanceInactivite("a@test.fr", 15);
     verify(jdbc).update(contains("SET purge_le = now() + make_interval"), anyMap());
-    verify(jdbc).update(contains("DELETE FROM users WHERE purge_le"), anyMap());
+    verify(jdbc)
+        .queryForObject(
+            contains("DELETE FROM users WHERE purge_le"),
+            anyMap(),
+            org.mockito.ArgumentMatchers.eq(Integer.class));
     verify(jdbc)
         .update(
             contains("INSERT INTO fetch_jobs (type_job"),
@@ -303,7 +307,11 @@ class WorkerPurgeServiceTest {
             contains("https://strapontin.fr/reset-password?token="),
             org.mockito.ArgumentMatchers.eq(java.time.LocalDate.now().plusDays(7)));
     verify(jdbc).update(contains("relance_invitation_envoyee_le = now()"), anyMap());
-    verify(jdbc).update(contains("DELETE FROM users u WHERE u.must_change_credentials"), anyMap());
+    verify(jdbc)
+        .queryForObject(
+            contains("DELETE FROM users WHERE must_change_credentials"),
+            anyMap(),
+            org.mockito.ArgumentMatchers.eq(Integer.class));
   }
 
   @Test

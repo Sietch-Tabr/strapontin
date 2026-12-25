@@ -94,6 +94,7 @@
 </template>
 
 <script setup>
+import { pageVidee } from "../../utils/pageVidee.js";
 import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 import PaginationListe from "../PaginationListe.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
@@ -226,6 +227,14 @@ function appliquerPage(data) {
   page.value = data.page ?? 0;
   totalPages.value = data.totalPages ?? 1;
   total.value = data.total ?? 0;
+  const precedente = pageVidee(
+    utilisateurs.value.length,
+    page.value,
+    totalPages.value,
+  );
+  if (precedente === null) return;
+  page.value = precedente;
+  rechargerUtilisateurs();
 }
 
 async function charger() {
@@ -308,6 +317,7 @@ function fermerModif(userId) {
   const s = new Set(modifOuverts.value);
   s.delete(userId);
   modifOuverts.value = s;
+  delete modifErreurs[userId];
 }
 
 async function sauvegarderModif(u, donnees) {

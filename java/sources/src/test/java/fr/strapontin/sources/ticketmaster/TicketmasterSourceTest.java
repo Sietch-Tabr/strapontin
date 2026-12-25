@@ -841,7 +841,7 @@ class TicketmasterSourceTest {
   }
 
   @Test
-  void rechercherAttractionId_erreurHttp_retourneNull() {
+  void rechercherAttractionId_erreurHttp_signaleLEchec() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
     final RestClient restClient = builder.build();
@@ -851,9 +851,7 @@ class TicketmasterSourceTest {
         .andRespond(withServerError());
 
     final TicketmasterSource source = new TicketmasterSource("fake-key", restClient);
-    final String id = source.rechercherAttractionId("Artiste");
-
-    assertNull(id);
+    assertThrows(IllegalStateException.class, () -> source.rechercherAttractionId("Artiste"));
     serveur.verify();
   }
 
@@ -1259,7 +1257,7 @@ class TicketmasterSourceTest {
   }
 
   @Test
-  void compterEventsVenue_erreurReseau_retourneZero() {
+  void compterEventsVenue_erreurReseau_signaleLEchecSansLaCle() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
     final RestClient restClient = builder.build();
@@ -1269,7 +1267,9 @@ class TicketmasterSourceTest {
         .andRespond(withServerError());
 
     final TicketmasterSource source = new TicketmasterSource("fake-key", restClient);
-    assertEquals(0, source.compterEventsVenue("rZ7abc"));
+    final IllegalStateException echec =
+        assertThrows(IllegalStateException.class, () -> source.compterEventsVenue("rZ7abc"));
+    assertFalse(echec.getMessage().contains("fake-key"));
     serveur.verify();
   }
 

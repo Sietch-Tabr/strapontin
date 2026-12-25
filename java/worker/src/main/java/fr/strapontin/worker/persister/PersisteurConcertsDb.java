@@ -29,11 +29,69 @@ import org.springframework.stereotype.Service;
 @Service
 public class PersisteurConcertsDb {
 
+  private static final String SQL_RETIRER_CORRESPONDANCES_DE_L_IMITE =
+      """
+      DELETE FROM user_matches um
+      WHERE um.concert_id = CAST(:id AS uuid)
+        AND NOT EXISTS (
+          SELECT 1 FROM user_salles us
+          JOIN evenements e ON e.id = um.concert_id
+          LEFT JOIN salles s ON s.id = e.salle_id
+          WHERE us.user_id = um.user_id
+            AND us.salle_id IN (e.salle_id, s.salle_parent_id))
+      """;
+
+  private static final String SQL_METTRE_A_JOUR_EVENEMENT =
+      """
+      UPDATE evenements SET
+          salle_norm     = COALESCE(:salleNormReference, salle_norm),
+          ville          = COALESCE(NULLIF(:ville, ''), ville, (SELECT s.ville FROM salles s
+                             WHERE s.id = COALESCE(CAST(:salleId AS uuid), salle_id))),
+          dept           = COALESCE(:dept, dept, (SELECT s.dept FROM salles s
+                             WHERE s.id = COALESCE(CAST(:salleId AS uuid), salle_id))),
+          classification = COALESCE(:classification, classification),
+          genre          = COALESCE(:genre, genre),
+          sous_genre     = COALESCE(:sousGenre, sous_genre),
+          statut         = CASE
+                             WHEN statut = 'cancelled' AND vente.ailleurs THEN 'onsale'
+                             WHEN :statut = 'cancelled' AND NOT vente.ailleurs THEN 'cancelled'
+                             WHEN :statut = 'cancelled'
+                               OR statut IN ('cancelled', 'rescheduled', 'postponed') THEN statut
+                             ELSE COALESCE(:statut, statut) END,
+          -- Les répétitions d'une annulation ne repoussent pas sa date.
+          annule_le      = CASE WHEN :statut = 'cancelled' THEN COALESCE(annule_le, now())
+                             ELSE annule_le END,
+          presale_debut  = COALESCE(CAST(:presaleDebut AS timestamptz), presale_debut),
+          presale_nom    = COALESCE(:presaleNom, presale_nom),
+          salle_id       = COALESCE(CAST(:salleId AS uuid), salle_id),
+          artiste_id     = COALESCE(CAST(:artisteId AS uuid), artiste_id),
+          date_a_confirmer = date_a_confirmer AND :dateAConfirmer,
+          absences_consecutives = 0,
+          absence_detectee_le   = NULL,
+          suppression_suggeree_le = NULL,
+          updated_at     = now()
+      FROM (SELECT EXISTS (
+              SELECT 1 FROM observations v
+              WHERE v.evenement_id = CAST(:id AS uuid)
+                AND COALESCE(v.statut, 'onsale') IN ('onsale', 'presale')
+                -- Ticketmaster ne repasse qu'une fois par semaine sur une salle.
+                AND v.updated_at > now() - interval '8 days'
+                AND v.updated_at > (SELECT annule_le FROM evenements
+                                    WHERE id = v.evenement_id)
+                AND EXISTS (SELECT 1 FROM observations a
+                            WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled')
+                AND NOT EXISTS (SELECT 1 FROM observations a
+                                WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled'
+                                  AND a.source = v.source)) AS ailleurs) vente
+      WHERE id = CAST(:id AS uuid)
+      """;
+
   private static final Logger LOG = LoggerFactory.getLogger(PersisteurConcertsDb.class);
 
   private static final String CLE_SALLE = "salle";
   private static final String CLE_DATE = "date";
   private static final String CLE_HEURE = "heure";
+  private static final String CLE_SOURCE = "source";
 
   private final NamedParameterJdbcTemplate jdbc;
   private final ResolveurArtisteParUrl resolveurArtisteParUrl;
@@ -119,7 +177,7 @@ public class PersisteurConcertsDb {
       final String source = entry.getKey();
       final List<String> ids = entry.getValue().stream().distinct().toList();
       final List<Map<String, Object>> lignes =
-          jdbc.queryForList(sql, Map.of("source", source, "ids", ids));
+          jdbc.queryForList(sql, Map.of(CLE_SOURCE, source, "ids", ids));
       for (final Map<String, Object> ligne : lignes) {
         final String cle = source + ":" + ligne.get("identifiant_externe");
         cache.put(cle, (UUID) ligne.get(colUuid));
@@ -183,13 +241,15 @@ public class PersisteurConcertsDb {
         """
         INSERT INTO evenements
             (artiste_norm, date, heure, salle_id, salle_norm, ville, dept, classification,
-             genre, sous_genre, statut, presale_debut, presale_nom, artiste_id, date_a_confirmer)
+             genre, sous_genre, statut, presale_debut, presale_nom, artiste_id, date_a_confirmer,
+             annule_le)
         VALUES (:artisteNorm, :date, :heure, CAST(:salleId AS uuid), :salleNorm,
                 COALESCE(NULLIF(:ville, ''), (SELECT s.ville FROM salles s
                                                WHERE s.id = CAST(:salleId AS uuid))),
                 COALESCE(:dept, (SELECT s.dept FROM salles s WHERE s.id = CAST(:salleId AS uuid))),
                 :classification, :genre, :sousGenre, :statut, CAST(:presaleDebut AS timestamptz),
-                :presaleNom, CAST(:artisteId AS uuid), :dateAConfirmer)
+                :presaleNom, CAST(:artisteId AS uuid), :dateAConfirmer,
+                CASE WHEN :statut = 'cancelled' THEN now() END)
         RETURNING id
         """,
         paramsCreation(concert),
@@ -218,52 +278,15 @@ public class PersisteurConcertsDb {
 
   /**
    * Met à jour un événement résolu (identité stable), valeur entrante d'abord.
-   * {@code statut} ne recule pas d'un état terminal ; l'annulation cède à une
-   * vente par une autre source vue depuis moins de 8 jours.
+   * {@code statut} ne recule pas d'un état terminal ; l'annulation ne cède qu'à
+   * une vente par une autre source, observée après elle et depuis moins de 8 jours.
    */
   private void mettreAJourChampsEvenement(final UUID evenementId, final ValeurConcert concert) {
     final String salleBrutReference = meilleurSalleBrut(evenementId);
     final String salleNormReference =
         salleBrutReference != null ? Normalisation.normaliserTexte(salleBrutReference) : null;
     jdbc.update(
-        """
-        UPDATE evenements SET
-            salle_norm     = COALESCE(:salleNormReference, salle_norm),
-            ville          = COALESCE(NULLIF(:ville, ''), ville, (SELECT s.ville FROM salles s
-                               WHERE s.id = COALESCE(CAST(:salleId AS uuid), salle_id))),
-            dept           = COALESCE(:dept, dept, (SELECT s.dept FROM salles s
-                               WHERE s.id = COALESCE(CAST(:salleId AS uuid), salle_id))),
-            classification = COALESCE(:classification, classification),
-            genre          = COALESCE(:genre, genre),
-            sous_genre     = COALESCE(:sousGenre, sous_genre),
-            statut         = CASE
-                               WHEN statut = 'cancelled' AND vente.ailleurs THEN 'onsale'
-                               WHEN :statut = 'cancelled' AND NOT vente.ailleurs THEN 'cancelled'
-                               WHEN :statut = 'cancelled'
-                                 OR statut IN ('cancelled', 'rescheduled', 'postponed') THEN statut
-                               ELSE COALESCE(:statut, statut) END,
-            presale_debut  = COALESCE(CAST(:presaleDebut AS timestamptz), presale_debut),
-            presale_nom    = COALESCE(:presaleNom, presale_nom),
-            salle_id       = COALESCE(CAST(:salleId AS uuid), salle_id),
-            artiste_id     = COALESCE(CAST(:artisteId AS uuid), artiste_id),
-            date_a_confirmer = date_a_confirmer AND :dateAConfirmer,
-            absences_consecutives = 0,
-            absence_detectee_le   = NULL,
-            suppression_suggeree_le = NULL,
-            updated_at     = now()
-        FROM (SELECT EXISTS (
-                SELECT 1 FROM observations v
-                WHERE v.evenement_id = CAST(:id AS uuid)
-                  AND COALESCE(v.statut, 'onsale') IN ('onsale', 'presale')
-                  -- Ticketmaster ne repasse qu'une fois par semaine sur une salle.
-                  AND v.updated_at > now() - interval '8 days'
-                  AND EXISTS (SELECT 1 FROM observations a
-                              WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled')
-                  AND NOT EXISTS (SELECT 1 FROM observations a
-                                  WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled'
-                                    AND a.source = v.source)) AS ailleurs) vente
-        WHERE id = CAST(:id AS uuid)
-        """,
+        SQL_METTRE_A_JOUR_EVENEMENT,
         paramsCreation(concert)
             .addValue("id", evenementId.toString())
             .addValue("salleNormReference", salleNormReference));
@@ -276,11 +299,15 @@ public class PersisteurConcertsDb {
       return;
     }
     final Map<String, Object> id = Map.of("id", evenementId.toString());
-    jdbc.update(
-        "UPDATE evenements SET artiste_id = NULL WHERE id = CAST(:id AS uuid)"
-            + " AND artiste_id IS NOT NULL",
-        id);
-    jdbc.update("DELETE FROM user_matches WHERE concert_id = CAST(:id AS uuid)", id);
+    final int detaches =
+        jdbc.update(
+            "UPDATE evenements SET artiste_id = NULL WHERE id = CAST(:id AS uuid)"
+                + " AND artiste_id IS NOT NULL",
+            id);
+    // Sans détachement, rien à retirer : la fiche serait renotifiée à chaque collecte.
+    if (detaches > 0) {
+      jdbc.update(SQL_RETIRER_CORRESPONDANCES_DE_L_IMITE, id);
+    }
     // Une fiche à deux sources garde son identité au rafraîchissement : sans ce
     // réalignement, l'artiste imité lui serait rattaché de nouveau par le nom.
     jdbc.update(
@@ -332,10 +359,27 @@ public class PersisteurConcertsDb {
             .addValue("id", evenementId.toString())
             .addValue(CLE_DATE, concert.date(), Types.DATE)
             .addValue(CLE_HEURE, concert.heure(), Types.TIME)
-            .addValue("source", concert.source())
+            .addValue(CLE_SOURCE, concert.source())
             .addValue("artisteNorm", concert.artisteNorm())
             .addValue(
                 "artisteId", concert.artisteId() != null ? concert.artisteId().toString() : null));
+  }
+
+  // Une source qui annonce à nouveau l'annulation périme les ventes observées
+  // avant elle. Appelé avant d'écrire l'observation, qui garde le statut précédent.
+  private void redaterAnnulation(final UUID evenementId, final ValeurConcert concert) {
+    if (!"cancelled".equals(concert.statut())) {
+      return;
+    }
+    jdbc.update(
+        "UPDATE evenements SET annule_le = now() WHERE id = CAST(:id AS uuid)"
+            + " AND NOT EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = evenements.id"
+            + " AND o.source = CAST(:source AS source_concert) AND o.url = :url"
+            + " AND o.statut = 'cancelled')",
+        new MapSqlParameterSource()
+            .addValue("id", evenementId.toString())
+            .addValue(CLE_SOURCE, concert.source())
+            .addValue("url", concert.url()));
   }
 
   private void upsertObservation(final UUID evenementId, final ValeurConcert concert) {
@@ -354,7 +398,7 @@ public class PersisteurConcertsDb {
         """,
         new MapSqlParameterSource()
             .addValue("evenementId", evenementId.toString())
-            .addValue("source", concert.source())
+            .addValue(CLE_SOURCE, concert.source())
             .addValue("url", concert.url())
             .addValue("artiste", concert.artiste())
             .addValue(CLE_SALLE, concert.salle())
@@ -431,6 +475,7 @@ public class PersisteurConcertsDb {
         continue;
       }
       final ResolutionEvenement resolution = resoudreOuCreerEvenement(concert, valeurs);
+      redaterAnnulation(resolution.id(), concert);
       upsertObservation(resolution.id(), concert);
       enregistrerPlateau(resolution.id(), concert);
       if (resolution.nouveau()) {

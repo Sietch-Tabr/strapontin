@@ -20,7 +20,9 @@ awk -F'|' '
     id = nettoyer($2); statut = nettoyer($4); preuve = nettoyer($5)
     if (id == "id" || id ~ /^-+$/ || id == "") next
     total++
-    if (statut == "ouvert") { ouverts++; print "ouvert : " id > "/dev/stderr" }
+    if (statut != "corrigé" && statut != "ticketé" && statut != "décision") {
+      ouverts++; print "ouvert : " id > "/dev/stderr"
+    }
     else if (preuve == "") { sans_preuve++; print "sans preuve : " id > "/dev/stderr" }
   }
   END {

@@ -10,6 +10,7 @@ import fr.strapontin.sources.ReponseIncompleteException;
 import fr.strapontin.sources.SourceConcerts;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.maintenance.WorkerStatsService;
+import fr.strapontin.worker.persister.PersistanceIncompleteException;
 import fr.strapontin.worker.persister.PersisterConcerts;
 import fr.strapontin.worker.persister.PersisterConcerts.ResultatPersistance;
 import fr.strapontin.worker.persister.RecalculerMatchesService;
@@ -350,6 +351,11 @@ class FetchSallesExecutor {
           echecsLots.add("lot " + i + "-" + (i + lotSalles.size()) + " : panne réseau transitoire");
           salleIdsEnEchec.addAll(resultatLot.sallesInjoignables());
         }
+      } catch (PersistanceIncompleteException e) {
+        // Le reste du lot est écrit : le rejouer ne ferait échouer que les mêmes fiches.
+        LOG.error("fetch:salles:all lot partiellement persisté : {}", e.getMessage(), e);
+        resultat = WorkerFetchCommun.accumuler(resultat, e.resultatPartiel());
+        echecsLots.add("lot " + i + "-" + (i + lotSalles.size()) + " : " + e.getMessage());
       } catch (Exception e) {
         LOG.error(
             "fetch:salles:all lot {}-{} échoué : {}", i, i + lotSalles.size(), e.getMessage(), e);

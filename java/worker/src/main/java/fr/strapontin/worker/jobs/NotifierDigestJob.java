@@ -7,6 +7,7 @@ package fr.strapontin.worker.jobs;
 import fr.strapontin.worker.notification.AvertissementCanalPerduService;
 import fr.strapontin.worker.notification.NotificationDigestService;
 import java.util.Map;
+import org.quartz.DisallowConcurrentExecution;
 import org.quartz.JobExecutionContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.quartz.QuartzJobBean;
@@ -19,6 +20,8 @@ import org.springframework.scheduling.quartz.QuartzJobBean;
  * @since 2.0.0
  * @author Kwaite
  */
+// Le dimanche, les déclencheurs quotidien et hebdomadaire tombent ensemble.
+@DisallowConcurrentExecution
 public class NotifierDigestJob extends QuartzJobBean {
 
   /** Clé des données du déclencheur portant la fréquence à traiter. */

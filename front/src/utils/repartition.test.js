@@ -5,6 +5,11 @@ describe("normaliserNom", () => {
   it("retire accents, ponctuation et casse", () => {
     expect(normaliserNom("Comédie de Paris !")).toBe("comedie de paris");
   });
+
+  it("applique les mêmes substitutions que le serveur", () => {
+    expect(normaliserNom("Rock & Co")).toBe("rock and co");
+    expect(normaliserNom("Le Cœur Ø")).toBe("le coeur o");
+  });
 });
 
 describe("lieuxCorrespondants", () => {

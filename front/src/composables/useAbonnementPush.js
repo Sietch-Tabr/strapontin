@@ -1,6 +1,6 @@
+import { memeCle } from "../utils/cleServeur.js";
 import { enBase64 } from "../utils/base64.js";
 import { appelApi, lireJson } from "../utils/api.js";
-import { attributSecure } from "../utils/liens.js";
 
 // Abonnement push de l'appareil courant, partagé par Paramètres et l'onboarding.
 
@@ -47,9 +47,15 @@ export async function abonnerAppareil(cleVapidPublique, signal) {
   if (permission !== "granted") return { statut: "refuse", permission };
 
   const enregistrement = await navigator.serviceWorker.ready;
+  const cle = urlBase64VersUint8Array(cleVapidPublique);
+  // Après une régénération des clés, le navigateur refuse de réabonner par-dessus l'ancien.
+  const ancien = await enregistrement.pushManager.getSubscription();
+  if (ancien && !memeCle(ancien.options.applicationServerKey, cle)) {
+    await ancien.unsubscribe();
+  }
   const abonnement = await enregistrement.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64VersUint8Array(cleVapidPublique),
+    applicationServerKey: cle,
   });
   const rep = await appelApi("/api/push", {
     method: "POST",
@@ -68,10 +74,5 @@ export async function abonnerAppareil(cleVapidPublique, signal) {
     const corps = await lireJson(rep);
     return { statut: "erreur", message: corps.erreur };
   }
-  document.cookie =
-    "push_opt_in=1; path=/; max-age=" +
-    365 * 24 * 3600 +
-    "; SameSite=Strict" +
-    attributSecure();
   return { statut: "ok", endpoint: abonnement.endpoint };
 }

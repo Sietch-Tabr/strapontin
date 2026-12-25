@@ -13,7 +13,9 @@ import fr.strapontin.web.salle.SalleService;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -22,6 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -70,18 +73,6 @@ public class SourcesService {
   }
 
   /**
-   * Retourne le quota TM et l'état du quota pour réutilisation dans d'autres
-   * endpoints.
-   *
-   * @return map {@code {quotaTM, etatQuota}} — valeurs null si quota absent
-   */
-  public Map<String, Object> lireQuotaTM() {
-    final QuotaTM quota = lireQuotaTMDepuisBase();
-    final String etat = calculerEtatQuota(quota);
-    return Map.of("quotaTM", quota != null ? quota : "null", "etatQuota", etat);
-  }
-
-  /**
    * Construit la chaîne d'identifiants préfixés pour une salle (ex.
    * {@code "tm:rZFSnyZdFvA"} ).
    *
@@ -93,24 +84,38 @@ public class SourcesService {
   }
 
   /**
-   * Définit le lieu Eventim d'une salle, avec l'identifiant interne que
-   * produit l'ingestion d'un concert de ce lieu.
+   * Définit les lieux Eventim d'une salle, avec l'identifiant interne que
+   * produit l'ingestion d'un concert de chacun ; les autres ne sont plus
+   * interrogés.
    * @param salleId UUID de la salle
-   * @param libelle nom exact du lieu chez Eventim, vide pour retirer
-   * @throws ErreurMetier 409 si le lieu est déjà rattaché à une autre salle
+   * @param libelle noms exacts chez Eventim séparés par « | », vide pour retirer
+   * @throws ErreurMetier 409 si un lieu est déjà rattaché à une autre salle
    */
+  @Transactional
   public void mettreAJourLieuEventim(final UUID salleId, final String libelle) {
     Objects.requireNonNull(salleId, "salleId");
-    final String libelleStrip = libelle == null ? "" : libelle.strip();
-    if (libelleStrip.isEmpty()) {
-      jdbc.update(
-          "UPDATE salle_sources SET libelle_source = NULL"
-              + " WHERE salle_id = CAST(:uuid AS uuid) AND source = 'eventim'",
-          Map.of(CLE_UUID, salleId.toString()));
-      return;
-    }
+    final List<String> libelles =
+        Arrays.stream(Objects.requireNonNullElse(libelle, "").split("\\|"))
+            .map(String::strip)
+            .filter(nom -> !nom.isEmpty())
+            .toList();
+    jdbc.update(
+        "UPDATE salle_sources SET libelle_source = NULL"
+            + " WHERE salle_id = CAST(:uuid AS uuid) AND source = 'eventim'"
+            + " AND lower(libelle_source) NOT IN (:gardes)",
+        Map.of(
+            CLE_UUID,
+            salleId.toString(),
+            "gardes",
+            libelles.isEmpty()
+                ? List.of("")
+                : libelles.stream().map(nom -> nom.toLowerCase(Locale.ROOT)).toList()));
+    libelles.forEach(nom -> rattacherLieuEventim(salleId, nom));
+  }
+
+  private void rattacherLieuEventim(final UUID salleId, final String libelle) {
     final String identifiant =
-        "internal:" + Normalisation.normaliserTexte(Normalisation.normaliserCasse(libelleStrip));
+        "internal:" + Normalisation.normaliserTexte(Normalisation.normaliserCasse(libelle));
     final List<String> conflits =
         jdbc.queryForList(
             """
@@ -131,7 +136,7 @@ public class SourcesService {
         ON CONFLICT (source, identifiant_externe)
         DO UPDATE SET libelle_source = EXCLUDED.libelle_source
         """,
-        Map.of(CLE_UUID, salleId.toString(), "identifiant", identifiant, "libelle", libelleStrip));
+        Map.of(CLE_UUID, salleId.toString(), "identifiant", identifiant, "libelle", libelle));
   }
 
   /**

@@ -102,6 +102,26 @@ FAUX_SSHD_SORTIE="$MAUVAIS" refuser acces
 FAUX_F2B=inactif refuser acces
 FAUX_NFT_POLITIQUE=accept refuser acces
 
+# Règles IPv6 : mêmes ouvertures qu'en IPv4, proxy seul sur 8080 en production.
+cat > "$FAUX/nft" <<'FAUX_NFT'
+#!/bin/bash
+cp "$3" "$FAUX_NFT_COPIE"
+FAUX_NFT
+export FAUX_NFT_COPIE="$TMP/nft.conf"
+printf 'SPRING_PROFILES_ACTIVE=prod\nRESEAU_IPV6=2001:db8::/56\nPROXY_INVERSE_IPV6=2001:db8:0:20:0:0:0:98\n' \
+    > "$TMP/acces.env"
+regles() { ENV_FICHIER="$TMP/acces.env" bash "$RACINE/durcissement-acces.sh" tester; }
+verifier regles
+verifier grep -q 'tcp dport 22 ip6 saddr { fc00::/7, fe80::/10, 2001:db8::/56 } accept' "$FAUX_NFT_COPIE"
+verifier grep -q 'tcp dport 8080 ip6 saddr 2001:db8:0:20:0:0:0:98 accept' "$FAUX_NFT_COPIE"
+printf 'SPRING_PROFILES_ACTIVE=prod\n' > "$TMP/acces.env"
+verifier regles
+refuser grep -q 'dport 8080 ip6' "$FAUX_NFT_COPIE"
+printf 'PROXY_INVERSE_IPV6=2001:db8::98\n' >> "$TMP/acces.env"
+refuser regles
+printf 'SPRING_PROFILES_ACTIVE=prod\nRESEAU_IPV6=::/0\n' > "$TMP/acces.env"
+refuser regles
+
 # --- controle-systeme.sh -----------------------------------------------------------------------
 LIVRAISON="$TMP/exploitation"
 mkdir -p "$LIVRAISON"
@@ -130,6 +150,15 @@ controle() { bash "$LIVRAISON/controle-systeme.sh"; }
 : > "$FAUX_APPELS"; rm -f "$ETAT_RETARD"
 FAUX_PAQUETS=0 verifier controle
 verifier test ! -s "$FAUX_APPELS"
+# Un apt en échec est signalé et n'efface pas l'ancienneté du retard.
+cp "$FAUX/apt-get" "$TMP/apt-get.sain"
+printf '#!/bin/bash\necho "E: dépendances cassées" >&2\nexit 100\n' > "$FAUX/apt-get"
+: > "$FAUX_APPELS"; echo 1 > "$ETAT_RETARD"
+controle > /dev/null 2>&1 || true
+verifier test -s "$FAUX_APPELS"
+verifier test -e "$ETAT_RETARD"
+cp "$TMP/apt-get.sain" "$FAUX/apt-get"
+: > "$FAUX_APPELS"; rm -f "$ETAT_RETARD"
 # Des paquets en attente depuis peu ne sont pas un retard.
 FAUX_PAQUETS=3 verifier controle
 verifier test ! -s "$FAUX_APPELS"
@@ -213,6 +242,8 @@ refuser jeton 'abc\'
 refuser jeton ''
 
 refuser grep -q 'ip=dhcp' "$RACINE/restore-test.sh"
+# Le partage des sauvegardes de la prod n'est pas monté dans la copie.
+verifier grep -q 'pct set "${LXC_TEMP_ID}" --delete "$montage"' "$RACINE/restore-test.sh"
 
 # --- Syntaxe de tous les scripts livrés --------------------------------------------------------
 for script in seed-e2e.sh reglages-postgresql.sh durcissement-acces.sh retention-journaux.sh controle-systeme.sh migrer-postgresql.sh \

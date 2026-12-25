@@ -11,7 +11,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -34,7 +33,6 @@ import org.springframework.stereotype.Service;
 class ReconciliationNomsSalles {
 
   private static final Logger LOG = LoggerFactory.getLogger(ReconciliationNomsSalles.class);
-  private static final int NB_NOMS_SANS_DOUBLON = 1;
 
   private final NamedParameterJdbcTemplate jdbc;
   private final AbsorptionRenommagesSalles absorption;
@@ -69,7 +67,9 @@ class ReconciliationNomsSalles {
    */
   /* package-private : appelé par PersisterConcerts (même package). */
   List<ValeurConcert> reconcilierSalles(final List<ValeurConcert> lot) {
-    final Map<String, String> remplacementsIntraLot = construireRemplacementsIntraLot(lot);
+    final Map<String, Map<String, String>> remplacementsIntraLot =
+        ChainesRemplacement.parGroupe(
+            lot, this::cleGroupe, ValeurConcert::salleNorm, this::ajouterDoublonsSalle);
     final List<ValeurConcert> lotApresIntraLot =
         remplacementsIntraLot.isEmpty()
             ? lot
@@ -123,29 +123,9 @@ class ReconciliationNomsSalles {
     return heure == null ? null : heure.format(DateTimeFormatter.ofPattern("HH:mm"));
   }
 
-  private Map<String, String> construireRemplacementsIntraLot(final List<ValeurConcert> lot) {
-    final Map<String, String> remplacements = new HashMap<>();
-    final Map<String, List<String>> parGroupe = new LinkedHashMap<>();
-    for (final ValeurConcert concert : lot) {
-      final String cle =
-          cleReconciliation(
-              concert.artisteNorm(),
-              concert.date(),
-              formaterHeure(concert.heure()),
-              concert.dept());
-      parGroupe.computeIfAbsent(cle, _ -> new ArrayList<>());
-      final List<String> groupe = parGroupe.get(cle);
-      if (!groupe.contains(concert.salleNorm())) {
-        groupe.add(concert.salleNorm());
-      }
-    }
-    for (final List<String> sallesNorm : parGroupe.values()) {
-      if (sallesNorm.size() > NB_NOMS_SANS_DOUBLON) {
-        ajouterDoublonsSalle(sallesNorm, remplacements);
-      }
-    }
-    ChainesRemplacement.resoudre(remplacements);
-    return remplacements;
+  private String cleGroupe(final ValeurConcert concert) {
+    return cleReconciliation(
+        concert.artisteNorm(), concert.date(), formaterHeure(concert.heure()), concert.dept());
   }
 
   private void ajouterDoublonsSalle(
@@ -164,8 +144,9 @@ class ReconciliationNomsSalles {
   }
 
   private ValeurConcert appliquerRemplacementSalle(
-      final ValeurConcert concert, final Map<String, String> remplacements) {
-    final String canonique = remplacements.get(concert.salleNorm());
+      final ValeurConcert concert, final Map<String, Map<String, String>> remplacements) {
+    final String canonique =
+        remplacements.getOrDefault(cleGroupe(concert), Map.of()).get(concert.salleNorm());
     if (canonique == null || canonique.equals(concert.salleNorm())) {
       return concert;
     }

@@ -48,6 +48,16 @@ class AideRestControllerTest {
     final UtilisateurDetails utilisateur =
         new UtilisateurDetails("user-1", "kwaite", "k@test.fr", "", "user", false, false, false);
     lenient().when(auth.getPrincipal()).thenReturn(utilisateur);
+    lenient().when(emailService.envoyerSignalement(any(), any(), any())).thenReturn(true);
+  }
+
+  @Test
+  void signaler_envoiEchoue_repond503() {
+    when(emailService.envoyerSignalement(any(), any(), any())).thenReturn(false);
+
+    final var rep = controller.signaler(new RequeteSignalement("bug", "Un message"), auth);
+
+    assertEquals(HttpStatus.SERVICE_UNAVAILABLE, rep.getStatusCode());
   }
 
   @Test

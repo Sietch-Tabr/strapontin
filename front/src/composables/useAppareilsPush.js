@@ -152,7 +152,6 @@ export function useAppareilsPush({ signal, apresRetrait }) {
         await abonnement.unsubscribe();
       }
       endpointNavigateur.value = null;
-      document.cookie = "push_opt_in=; path=/; max-age=0; SameSite=Strict";
       await chargerAbonnements();
       await apresRetrait();
       afficherToast("Cet appareil est désabonné.", "succes");

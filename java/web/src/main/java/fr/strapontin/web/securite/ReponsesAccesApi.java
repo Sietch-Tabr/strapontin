@@ -23,6 +23,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
  */
 final class ReponsesAccesApi {
 
+  private static final String CHEMIN_CONFIRMATION = "/api/parametres/confirmer-email";
   private static final Logger LOG = LoggerFactory.getLogger(ReponsesAccesApi.class);
 
   private ReponsesAccesApi() {}
@@ -35,15 +36,18 @@ final class ReponsesAccesApi {
       final HttpServletResponse response,
       final LogAdminService logAdminService)
       throws IOException {
-    if (request.getServletPath().startsWith("/api/")) {
+    // Lien suivi depuis un e-mail : une page plutôt qu'un corps JSON.
+    if (CHEMIN_CONFIRMATION.equals(request.getServletPath())) {
+      response.sendRedirect("/login?confirmation=email");
+    } else if (request.getServletPath().startsWith("/api/")) {
       try {
         final Map<String, Object> meta = new HashMap<>();
         meta.put("chemin", request.getServletPath());
         meta.put("ip", request.getRemoteAddr());
         final String ua = request.getHeader("User-Agent");
         meta.put("userAgent", ua != null ? ua.substring(0, Math.min(ua.length(), 200)) : "");
-        logAdminService.logAdminSansRepetition(
-            "warn", "web", "Accès API non authentifié : " + request.getServletPath(), meta);
+        // Message constant : un chemin variable ferait une ligne par requête anonyme.
+        logAdminService.logAdminSansRepetition("warn", "web", "Accès API non authentifié", meta);
       } catch (Exception e) {
         LOG.warn("échec de la journalisation d'un accès non authentifié", e);
       }

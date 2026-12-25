@@ -162,13 +162,15 @@ public class EmailService {
             .formatted(ctx.get().baseUrl());
 
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           email,
           ctx.get().expediteur(),
           "Votre double authentification a été réinitialisée",
           corps,
-          texte);
+          texte)) {
+        return;
+      }
       LOG.info("Email reset 2FA envoyé : emailHash={}", EmpreinteJournal.empreinteDe(email));
     } catch (Exception e) {
       LOG.error("Échec envoi reset 2FA : emailHash={}", EmpreinteJournal.empreinteDe(email), e);
@@ -251,8 +253,9 @@ public class EmailService {
    * Envoie un signalement salle manquante à l'admin, puis une
    * confirmation à l'utilisateur.
    * @param signalement le signalement à envoyer
+   * @return {@code false} si le signalement n'est pas parti
    */
-  public void envoyerSignalementSalleManquante(final SignalementSalleManquante signalement) {
+  public boolean envoyerSignalementSalleManquante(final SignalementSalleManquante signalement) {
     Objects.requireNonNull(signalement, "signalement");
     final String nom = signalement.nom();
     final String ville = signalement.ville();
@@ -262,7 +265,7 @@ public class EmailService {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — signalement salle manquante non envoyé");
-      return;
+      return false;
     }
 
     final String corpsAdmin =
@@ -272,13 +275,14 @@ public class EmailService {
         "Salle manquante signalée par %s%nNom : %s%nVille : %s%nSite : %s%n%n%s"
             .formatted(emailUtilisateur, nom, ville, urlSite, commentaire);
     if (!envoyerSignalementAdmin(ctx.get(), emailUtilisateur, nom, corpsAdmin, texteAdmin)) {
-      return;
+      return false;
     }
 
     final String corpsUser = EmailTemplates.confirmationSignalementSalle(nom, ctx.get().baseUrl());
     final String texteUser =
         "Votre signalement pour « %s » a été transmis à l'administrateur.".formatted(nom);
     envoyerConfirmationSignalement(ctx.get(), emailUtilisateur, corpsUser, texteUser);
+    return true;
   }
 
   /**
@@ -321,13 +325,15 @@ public class EmailService {
       final String corpsUser,
       final String texteUser) {
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx,
           emailUtilisateur,
           ctx.expediteur(),
           "Votre signalement a été transmis",
           corpsUser,
-          texteUser);
+          texteUser)) {
+        return;
+      }
       LOG.info(
           "Confirmation signalement salle envoyée : emailHash={}",
           EmpreinteJournal.empreinteDe(emailUtilisateur));
@@ -345,15 +351,16 @@ public class EmailService {
    * @param type le type ({@code bug}, {@code suggestion}, {@code question})
    * @param message le message
    * @param expediteurEmail l'email de l'expéditeur
+   * @return {@code false} si le signalement n'est pas parti
    */
   // Envoi d'e-mail : l'échec est journalisé, l'appelant continue.
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
-  public void envoyerSignalement(
+  public boolean envoyerSignalement(
       final String type, final String message, final String expediteurEmail) {
     final Optional<EmailSender.ContexteEmail> ctx = emailSender.obtenirContexte();
     if (ctx.isEmpty()) {
       LOG.warn("RESEND_API_KEY absent — signalement non envoyé");
-      return;
+      return false;
     }
 
     final String typeLabel =
@@ -371,16 +378,20 @@ public class EmailService {
         "Signalement — %s%n%nEmail : %s%n%n%s".formatted(typeLabel, expediteurEmail, message);
 
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           ctx.get().expediteur(),
           expediteurEmail,
           "[Strapontin] Signalement — %s".formatted(typeLabel),
           corps,
-          texte);
+          texte)) {
+        return false;
+      }
       LOG.info("Signalement envoyé : emailHash={}", EmpreinteJournal.empreinteDe(expediteurEmail));
+      return true;
     } catch (Exception e) {
       LOG.error("Échec envoi signalement", e);
+      return false;
     }
   }
 }

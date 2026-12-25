@@ -92,6 +92,11 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
     creerInvite("relance", ilYA(8), null);
     creerInvite("expire", ilYA(20), ilYA(14));
     lienInvitation("expire@test.fr", ilYA(7));
+    jdbc.update(
+        "INSERT INTO invitations_utilisateurs (parrain_id, email, token_hash, expire_le)"
+            + " VALUES ('relance', 'Expire@test.fr', 'h1', now()),"
+            + " ('relance', 'autre@test.fr', 'h2', now())",
+        Map.of());
     when(emailCompteService.envoyerRelanceInvitation(anyString(), anyString(), any()))
         .thenReturn(true);
 
@@ -100,11 +105,48 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
     assertEquals(
         List.of("relance"),
         jdbc.queryForList("SELECT id FROM users ORDER BY id", Map.of(), String.class));
+    assertEquals(
+        List.of("autre@test.fr"),
+        jdbc.queryForList("SELECT email FROM invitations_utilisateurs", Map.of(), String.class));
     // Le lien est créé avant l'envoi : seul l'envoi prouve la relance.
     verify(emailCompteService)
         .envoyerRelanceInvitation(eq("relance@test.fr"), contains("/reset-password?token="), any());
     verify(emailCompteService, never())
         .envoyerRelanceInvitation(eq("expire@test.fr"), anyString(), any());
+  }
+
+  @Test
+  void executerGererInvitesExpires_invitationsPerimeesDepuisTrenteJours_sontEffacees() {
+    creerCompte("parrain", ilYA(1), false);
+    creerInvitation("expiree", ilYA(31), null, null);
+    creerInvitation("annulee", ilYA(-5), ilYA(31), null);
+    creerInvitation("recente", ilYA(29), null, null);
+    creerInvitation("activee", ilYA(90), null, ilYA(90));
+
+    service.executerGererInvitesExpires();
+
+    assertEquals(
+        List.of("activee", "recente"),
+        jdbc.queryForList(
+            "SELECT token_hash FROM invitations_utilisateurs ORDER BY token_hash",
+            Map.of(),
+            String.class));
+  }
+
+  private void creerInvitation(
+      final String nom,
+      final Timestamp expireLe,
+      final Timestamp annuleeLe,
+      final Timestamp activeLe) {
+    jdbc.update(
+        "INSERT INTO invitations_utilisateurs"
+            + " (parrain_id, email, token_hash, expire_le, annulee_le, active_le)"
+            + " VALUES ('parrain', :nom || '@test.fr', :nom, :expireLe, :annuleeLe, :activeLe)",
+        new MapSqlParameterSource()
+            .addValue("nom", nom)
+            .addValue("expireLe", expireLe, Types.TIMESTAMP)
+            .addValue("annuleeLe", annuleeLe, Types.TIMESTAMP)
+            .addValue("activeLe", activeLe, Types.TIMESTAMP));
   }
 
   @Test
@@ -325,6 +367,21 @@ class WorkerPurgeServiceIntegrationTest extends AbstractWorkerIntegrationTest {
 
     assertEquals(List.of("absent"), evenements("suppression_suggeree_le IS NOT NULL"));
     assertEquals(3, evenements("true").size());
+  }
+
+  @Test
+  void executerPurgerConcertsNonConfirmes_salleDontPlusRienNEstRenvoye_neProposeRien() {
+    final LocalDate futur = LocalDate.now().plusDays(30);
+    creerEvenement("premiere", futur, 60, true);
+    creerEvenement("deuxieme", futur.plusDays(1), 60, true);
+    creerEvenement("troisieme", futur.plusDays(2), 6, true);
+    jdbc.update(
+        "UPDATE evenements SET suppression_suggeree_le = now() WHERE artiste_norm = 'premiere'",
+        Map.of());
+
+    service.executerPurgerConcertsNonConfirmes();
+
+    assertEquals(List.of(), evenements("suppression_suggeree_le IS NOT NULL"));
   }
 
   @Test

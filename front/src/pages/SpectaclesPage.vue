@@ -71,30 +71,19 @@
       simultanément : les résultats affichés correspondent à leur intersection.
     </div>
 
-    <div class="filtres-bascule">
-      <button
-        id="btn-filtres-vue"
-        type="button"
-        class="bouton bouton-secondaire bouton-petit"
-        :aria-expanded="filtresVisibles ? 'true' : 'false'"
-        aria-controls="filtres-spectacles"
-        @click="filtresVisibles = !filtresVisibles"
-      >
-        <svg class="icone" aria-hidden="true">
-          <use href="/icons/lucide-sprite.svg#icon-sliders-horizontal" />
-        </svg>
-        <span
-          >Filtres{{ nbFiltresActifs > 0 ? " · " + nbFiltresActifs : "" }}</span
-        >
-      </button>
-    </div>
+    <BoutonFiltres
+      v-model:visibles="filtresVisibles"
+      :nombre="nbFiltresActifs"
+      controle="filtres-spectacles"
+      id-bouton="btn-filtres-vue"
+    />
 
     <FormulaireFiltresConcerts
-      v-model:q="qLocal"
-      v-model:mois="moisLocal"
-      v-model:genre="genreLocal"
-      v-model:classification="classificationLocal"
-      v-model:tri="triLocal"
+      v-model:q="saisie.q"
+      v-model:mois="saisie.mois"
+      v-model:genre="saisie.genre"
+      v-model:classification="saisie.classification"
+      v-model:tri="saisie.tri"
       id-formulaire="filtres-spectacles"
       suffixe-ids=""
       libelle-recherche="Rechercher un artiste"
@@ -104,7 +93,12 @@
       @appliquer="appliquerFiltres"
     />
 
-    <EtatChargement v-if="chargement && !donnees" />
+    <EtatListe
+      :chargement="chargement && !donnees"
+      :echec="echec"
+      message="Impossible de charger les spectacles."
+      @reessayer="charger"
+    />
 
     <div v-if="donnees && donnees.concerts.length === 0" class="etat-vide">
       <p v-if="!donnees.aSuivi" class="etat-vide-titre">
@@ -190,6 +184,8 @@
 </template>
 
 <script setup>
+import BoutonFiltres from "../components/BoutonFiltres.vue";
+import EtatListe from "../components/EtatListe.vue";
 import PaginationListe from "../components/PaginationListe.vue";
 import FormulaireFiltresConcerts from "../components/concert/FormulaireFiltresConcerts.vue";
 import BadgesStatutConcert from "../components/concert/BadgesStatutConcert.vue";
@@ -208,7 +204,6 @@ import {
   messageSansAjout,
   valeurApresBascule,
 } from "../utils/filtreIndisponibles.js";
-import EtatChargement from "../components/EtatChargement.vue";
 import { useListeConcertsFiltree } from "../composables/useListeConcertsFiltree.js";
 
 const route = useRoute();
@@ -217,19 +212,16 @@ const { afficherToast } = useToasts();
 
 const {
   chargement,
+  charger,
+  echec,
   donnees,
   filtresVisibles,
-  qLocal,
-  moisLocal,
-  genreLocal,
-  classificationLocal,
-  triLocal,
+  saisie,
   nbFiltresActifs,
   appliquerFiltres,
   changerPage,
 } = useListeConcertsFiltree({
   url: "/api/spectacles",
-  messageErreur: "Impossible de charger les spectacles.",
   ajouterParametres(params) {
     if (quinzaineActive.value) params.set("quinzaine", "true");
     if (masquesActive.value) params.set("masques", "true");

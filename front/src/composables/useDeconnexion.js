@@ -18,7 +18,6 @@ async function detacherAppareilPush() {
       }),
     });
     await abonnement.unsubscribe();
-    document.cookie = "push_opt_in=; path=/; max-age=0; SameSite=Strict";
   } catch {
     // La déconnexion reste prioritaire : le serveur retire un abonnement mort au premier envoi.
   }

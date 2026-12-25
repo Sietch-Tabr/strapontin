@@ -6,6 +6,7 @@ package fr.strapontin.web.admin;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.email.EmailService;
 import fr.strapontin.web.email.EmailServiceAdmin;
 import fr.strapontin.web.email.EmailServiceSecurite;
@@ -68,6 +70,7 @@ class AdminServiceTest {
             mock(AdminModificationUtilisateurService.class),
             logAdminService,
             verificationRepository);
+    adminService.setSelf(adminService);
   }
 
   @Test
@@ -112,6 +115,7 @@ class AdminServiceTest {
             modificationService,
             logAdminService,
             verificationRepository);
+    adminService.setSelf(adminService);
     final RequeteModifierUtilisateur requete =
         new RequeteModifierUtilisateur("Alice", null, null, null, null);
 
@@ -200,6 +204,8 @@ class AdminServiceTest {
 
   @Test
   void verrouillerCompte_utilisateurExistant_verrouilleRevoqueEtNotifie() {
+    when(jdbc.update(org.mockito.ArgumentMatchers.contains("SET verrouille = true"), anyMap()))
+        .thenReturn(1);
     when(jdbc.queryForList(anyString(), anyMap()))
         .thenReturn(List.of(Map.of("username", "user1", "email", "user1@test.fr")));
 
@@ -218,6 +224,8 @@ class AdminServiceTest {
 
   @Test
   void verrouillerCompte_usernameNul_verrouilleSansSessionEtNotifie() {
+    when(jdbc.update(org.mockito.ArgumentMatchers.contains("SET verrouille = true"), anyMap()))
+        .thenReturn(1);
     final Map<String, Object> sansNom = new HashMap<>();
     sansNom.put("username", null);
     sansNom.put("email", "user1@test.fr");
@@ -286,5 +294,15 @@ class AdminServiceTest {
     final ReponseUtilisateursAdmin reponse = adminService.listerUtilisateurs(0);
 
     assertEquals(attendue, reponse);
+  }
+
+  @Test
+  void verrouillerCompte_seulAdministrateurDisponible_refuse() {
+    when(jdbc.queryForList(anyString(), anyMap()))
+        .thenReturn(List.of(Map.of("username", "admin2", "email", "admin2@test.fr")));
+
+    assertThrows(ErreurMetier.class, () -> adminService.verrouillerCompte("admin-2", "admin-1"));
+
+    verify(emailServiceSecurite, never()).envoyerCompteVerrouille(anyString());
   }
 }

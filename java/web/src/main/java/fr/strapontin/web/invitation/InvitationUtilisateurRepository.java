@@ -231,7 +231,8 @@ class InvitationUtilisateurRepository {
     return jdbc
         .query(
             "SELECT id, parrain_id, email FROM invitations_utilisateurs"
-                + " WHERE token_hash = :tokenHash AND "
+                + " WHERE token_hash = :tokenHash AND NOT EXISTS (SELECT 1 FROM users u"
+                + " WHERE u.id = invitations_utilisateurs.parrain_id AND u.verrouille) AND "
                 + EN_ATTENTE,
             Map.of("tokenHash", tokenHash),
             (rs, _) ->

@@ -273,7 +273,10 @@ test.describe("Scénario: catalogue — signalement salle manquante", () => {
         commentaire: "",
       },
     });
-    expect(rep.status()).toBe(204);
+    // Sans clé Resend, le signalement ne part pas et le dit.
+    const config = await request.get("/api/aide/config");
+    const { resendDisponible } = await config.json();
+    expect(rep.status()).toBe(resendDisponible ? 204 : 503);
   });
 
   test("api_signaler_salleManquante_nomVide_retourne400", async ({
@@ -373,7 +376,7 @@ test.describe("Scénario: catalogue — masquage concerts", () => {
       .locator('button[aria-label="Masquer ce concert"]')
       .first()
       .click();
-    const confirmation = page.locator("#dialogue-confirmation");
+    const confirmation = page.locator("dialog.dialogue-confirmation[open]");
     await expect(confirmation).toBeVisible();
     await confirmation.getByRole("button", { name: "Annuler" }).click();
 
@@ -445,7 +448,7 @@ test.describe("Scénario: catalogue — masquage concerts", () => {
       .first();
     await expect(btnMasquer).toBeVisible({ timeout: 3000 });
     await btnMasquer.click();
-    const confirmation = page.locator("#dialogue-confirmation");
+    const confirmation = page.locator("dialog.dialogue-confirmation[open]");
     await expect(confirmation).toContainText("Masqués");
     await Promise.all([
       page.waitForResponse(

@@ -416,12 +416,41 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
     return jdbc.queryForObject("SELECT statut FROM evenements", Map.of(), String.class);
   }
 
+  // La billetterie qui cesse de renvoyer une séance annulée garde une observation en vente.
   @Test
-  void persisterConcerts_annulationAlorsQuUneAutreBilletterieVend_resteEnVente() {
-    passer("eventim", null);
-    passer("ticketmaster", "cancelled");
+  void persisterConcerts_venteAnterieureALAnnulation_annule() {
+    passer("ticketmaster", null);
+    jdbc.update("UPDATE observations SET updated_at = now() - interval '5 days'", Map.of());
+    passer("eventim", "cancelled");
+    passer("eventim", "cancelled");
 
-    assertNotEquals("cancelled", statutFiche());
+    assertEquals("cancelled", statutFiche());
+  }
+
+  @Test
+  void persisterConcerts_venteRevueApresLAnnulation_revientEtResteEnVente() {
+    passer("ticketmaster", null);
+    passer("eventim", "cancelled");
+    passer("ticketmaster", null);
+
+    assertEquals("onsale", statutFiche());
+
+    passer("eventim", "cancelled");
+
+    assertEquals("onsale", statutFiche());
+  }
+
+  @Test
+  void persisterConcerts_nouvelleAnnulationApresRetourEnVente_annule() {
+    passer("ticketmaster", null);
+    passer("eventim", "cancelled");
+    passer("ticketmaster", null);
+    passer("eventim", null);
+    jdbc.update("UPDATE observations SET updated_at = now() - interval '1 day'", Map.of());
+    jdbc.update("UPDATE evenements SET annule_le = now() - interval '2 days'", Map.of());
+    passer("eventim", "cancelled");
+
+    assertEquals("cancelled", statutFiche());
   }
 
   @Test
@@ -1022,6 +1051,45 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
         "ac dc live tribute by smack",
         jdbc.queryForObject("SELECT artiste_norm FROM evenements", Map.of(), String.class));
     assertNull(jdbc.queryForObject("SELECT artiste_id FROM evenements", Map.of(), UUID.class));
+  }
+
+  @Test
+  void persisterConcerts_hommageDejaDetache_gardeSesCorrespondances() {
+    final UUID evenementId =
+        seedEvenementAvecObservation(
+            "AC/DC - Live Tribute - By Smack",
+            "ac dc live tribute by smack",
+            "2098-11-04",
+            "20:00",
+            "Le Balajo",
+            "le balajo",
+            "75",
+            null,
+            null,
+            "eventim",
+            "https://www.eventim.fr/event/ac-dc-tribute-22026718");
+    jdbc.update("INSERT INTO users (id, email) VALUES ('u1', 'u1@test.fr')", Map.of());
+    jdbc.update(
+        "INSERT INTO user_matches (user_id, concert_id) VALUES ('u1', CAST(:id AS uuid))",
+        Map.of("id", evenementId.toString()));
+
+    persisterConcerts.persisterConcerts(
+        seuls(
+            List.of(
+                ConcertBrut.nouveau()
+                    .artiste("AC/DC - Live Tribute - By Smack")
+                    .date("2098-11-04")
+                    .heure("20:00")
+                    .salle("Le Balajo")
+                    .ville("Paris")
+                    .dept("75")
+                    .url("https://www.eventim.fr/event/ac-dc-tribute-22026718")
+                    .source("eventim")
+                    .construire())));
+
+    assertEquals(
+        1L, jdbc.queryForObject("SELECT COUNT(*) FROM user_matches", Map.of(), Long.class));
+    jdbc.update("DELETE FROM users WHERE id = 'u1'", Map.of());
   }
 
   @Test
@@ -2641,6 +2709,45 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
    * physiquement distincts sous un même salle_id — la seconde sous-salle qualifiée rencontrée
    * devient un enfant du complexe plutôt que d'être fusionnée ou de rester ambiguë.
    */
+  @Test
+  void persisterConcerts_sallesHomonymesDeDeuxDepartements_restentDistinctes() {
+    jdbc.update(
+        "INSERT INTO salles (salle_cle, nom, nom_norm, dept) VALUES"
+            + " ('tm75', 'Theatre Municipal', 'theatre municipal', '75'),"
+            + " ('tm69', 'Theatre Municipal', 'theatre municipal', '69')",
+        Map.of());
+
+    persisterConcerts.persisterConcerts(
+        seuls(
+            List.of(
+                seanceHomonyme("Artiste Un", "75", "Paris"),
+                seanceHomonyme("Artiste Deux", "69", "Lyon"))));
+
+    assertEquals(
+        List.of("69", "75"),
+        jdbc.queryForList(
+            "SELECT s.dept FROM evenements e JOIN salles s ON s.id = e.salle_id ORDER BY s.dept",
+            Map.of(),
+            String.class));
+  }
+
+  private static ConcertBrut seanceHomonyme(
+      final String artiste, final String dept, final String ville) {
+    return ConcertBrut.nouveau()
+        .artiste(artiste)
+        .date(DATE_RECENTE)
+        .heure("20:30")
+        .salle("Theatre Municipal")
+        .ville(ville)
+        .dept(dept)
+        .url("https://tm.example/" + dept)
+        .source("ticketmaster")
+        .classification("music")
+        .genre("Pop")
+        .statut("onsale")
+        .construire();
+  }
+
   @Test
   void persisterConcerts_complexeMultiSalles_creeUneSousSalleDistincteEnEnfant() {
     final ConcertBrut grandeSeine =

@@ -129,7 +129,7 @@ public class ReferentielArtistesService {
                 + " statut, tm_identifiant_externe, intervention_depuis, COUNT(*) OVER() AS total_filtre FROM"
                 + " artistes_agr"
                 + where
-                + " ORDER BY nb_concerts DESC, nom ASC LIMIT :taille OFFSET :offset",
+                + " ORDER BY nb_concerts DESC, nom ASC, id LIMIT :taille OFFSET :offset",
             paramsPage,
             (rs, _) -> {
               total[0] = rs.getLong("total_filtre");

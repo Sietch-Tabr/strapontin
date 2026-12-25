@@ -42,9 +42,7 @@ public class ConfigAdminService {
           "CONTACT_EMAIL",
           "ADMIN_ALERT_EMAIL",
           CLE_PUBLIC_BASE_URL,
-          "SIGNAL_LIEN",
-          "VAPID_PUBLIC_KEY",
-          "VAPID_PRIVATE_KEY");
+          "SIGNAL_LIEN");
   private static final Set<String> CLES_EN_CLAIR =
       Set.of("CONTACT_EMAIL", "ADMIN_ALERT_EMAIL", CLE_PUBLIC_BASE_URL, "SIGNAL_LIEN");
   private static final Set<String> CLES_OBLIGATOIRES = Set.of("CONTACT_EMAIL", CLE_PUBLIC_BASE_URL);
@@ -58,10 +56,6 @@ public class ConfigAdminService {
    * compressé, clé publique) ou 32 octets (scalaire, clé privée) — voir
    * VapidService.genererVapid().
    */
-  private static final Pattern FORMAT_VAPID_PUBLIC_KEY = Pattern.compile("^[A-Za-z0-9_-]{87}$");
-
-  private static final Pattern FORMAT_VAPID_PRIVATE_KEY = Pattern.compile("^[A-Za-z0-9_-]{43}$");
-
   private static final Map<String, FormatAttendu> FORMATS_CONFIG =
       Map.of(
           "TICKETMASTER_API_KEY",
@@ -75,17 +69,7 @@ public class ConfigAdminService {
           "RESEND_WEBHOOK_SECRET",
               new FormatAttendu(
                   FORMAT_WEBHOOK_SECRET,
-                  "La clé webhook Resend doit commencer par whsec_ suivi de caractères base64."),
-          "VAPID_PUBLIC_KEY",
-              new FormatAttendu(
-                  FORMAT_VAPID_PUBLIC_KEY,
-                  "La clé publique VAPID doit être une clé EC P-256 encodée en Base64 URL-safe"
-                      + " (87 caractères)."),
-          "VAPID_PRIVATE_KEY",
-              new FormatAttendu(
-                  FORMAT_VAPID_PRIVATE_KEY,
-                  "La clé privée VAPID doit être une clé EC P-256 encodée en Base64 URL-safe"
-                      + " (43 caractères)."));
+                  "La clé webhook Resend doit commencer par whsec_ suivi de caractères base64."));
 
   private static final String TM_URL_TEST =
       ConstantesSources.TICKETMASTER_BASE_URL
@@ -205,6 +189,9 @@ public class ConfigAdminService {
   private static String validerFormatUrlPublique(final String valeur) {
     try {
       final URI uri = URI.create(valeur);
+      if (uri.getHost() == null) {
+        return "Format d'URL invalide.";
+      }
       final boolean estIp = estAdresseIpOuLocalhost(uri.getHost());
       if (!estIp && !"https".equals(uri.getScheme())) {
         return "L'URL doit commencer par https:// pour un domaine public.";

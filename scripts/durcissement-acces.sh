@@ -27,6 +27,32 @@ profil() {
 RESEAU_PRIVE="192.168.0.0/16"
 # Proxy inverse (Nginx Proxy Manager), seul client légitime du port applicatif en production.
 PROXY_INVERSE="192.168.20.98"
+# Double pile : adresses locales IPv6, complétées dans strapontin.env par le préfixe global du site
+# (RESEAU_IPV6) et l'adresse du proxy (PROXY_INVERSE_IPV6). Vides sur un réseau IPv4 seul.
+RESEAU_PRIVE_IPV6="fc00::/7 fe80::/10"
+
+reseaux_ipv6() {
+    local site
+    site="$(lire_env RESEAU_IPV6)"
+    # Une valeur trop large ouvrirait les ports à Internet.
+    if [ -n "$site" ] && ! [[ "$site" =~ ^[0-9a-f:]+/(4[89]|5[0-9]|6[0-4])$ ]]; then
+        echo "[acces] RESEAU_IPV6 attendu en préfixe /48 à /64" >&2
+        return 1
+    fi
+    echo "$RESEAU_PRIVE_IPV6${site:+ $site}"
+}
+
+# L'application compare l'adresse du proxy telle que Java l'écrit : huit groupes, sans « :: ».
+proxy_ipv6() {
+    local adresse groupe="(0|[1-9a-f][0-9a-f]{0,3})"
+    adresse="$(lire_env PROXY_INVERSE_IPV6)"
+    [ -n "$adresse" ] || return 0
+    if ! [[ "$adresse" =~ ^$groupe(:$groupe){7}$ ]]; then
+        echo "[acces] PROXY_INVERSE_IPV6 attendue en huit groupes, sans « :: » ni zéro de tête" >&2
+        return 1
+    fi
+    echo "$adresse"
+}
 
 sshd_attendu() {
     cat <<'CONF'
@@ -40,11 +66,13 @@ CONF
 }
 
 fail2ban_attendu() {
+    local liste_ipv6
+    liste_ipv6="$(reseaux_ipv6)" || return 1
     cat <<CONF
 [DEFAULT]
 backend = systemd
 banaction = nftables
-ignoreip = 127.0.0.1/8 ::1 $RESEAU_PRIVE
+ignoreip = 127.0.0.1/8 ::1 $RESEAU_PRIVE $liste_ipv6
 
 [sshd]
 enabled = true
@@ -57,8 +85,16 @@ CONF
 # Refus par défaut ; services connus ouverts au réseau privé, le port applicatif au seul proxy en
 # production. Les ports 8081 (API interne du worker) et 5432 ne sont jamais ouverts.
 nft_attendu() {
-    local ouverture_web="ip saddr $RESEAU_PRIVE"
-    [ "$(profil)" = "prod" ] && ouverture_web="ip saddr $PROXY_INVERSE"
+    local ouverture_web="ip saddr $RESEAU_PRIVE" liste_ipv6 prive_ipv6 proxy regle_web_ipv6
+    liste_ipv6="$(reseaux_ipv6)" || return 1
+    prive_ipv6="ip6 saddr { ${liste_ipv6// /, } }"
+    proxy="$(proxy_ipv6)" || return 1
+    regle_web_ipv6="tcp dport 8080 $prive_ipv6 accept"
+    if [ "$(profil)" = "prod" ]; then
+        ouverture_web="ip saddr $PROXY_INVERSE"
+        regle_web_ipv6="# 8080 en IPv6 : fermé tant que PROXY_INVERSE_IPV6 n'est pas renseignée"
+        [ -z "$proxy" ] || regle_web_ipv6="tcp dport 8080 ip6 saddr $proxy accept"
+    fi
     cat <<CONF
 #!/usr/sbin/nft -f
 # Géré par durcissement-acces.sh : ne pas modifier à la main.
@@ -75,6 +111,9 @@ table inet $TABLE_NFT {
         tcp dport 22 ip saddr $RESEAU_PRIVE accept
         tcp dport 8080 $ouverture_web accept
         tcp dport { 9090, 9091 } ip saddr $RESEAU_PRIVE accept
+        tcp dport 22 $prive_ipv6 accept
+        $regle_web_ipv6
+        tcp dport { 9090, 9091 } $prive_ipv6 accept
     }
 }
 CONF

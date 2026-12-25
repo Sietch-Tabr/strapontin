@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class AppareilsService {
 
+  private static final int LONGUEUR_MAX_AGENT = 512;
   private static final Logger LOG = LoggerFactory.getLogger(AppareilsService.class);
   private static final String CLE_USER_ID = "userId";
 
@@ -47,11 +48,11 @@ public class AppareilsService {
   public boolean estNouvelAppareil(
       final String userId, final String userAgent, final String modeAffichage) {
     Objects.requireNonNull(userId);
-    final String ua = userAgent == null ? "" : userAgent;
+    final String ua = borner(userAgent);
     try {
       final List<Map<String, Object>> connus =
           jdbc.queryForList(
-              "SELECT user_agent, mode_affichage FROM session_appareils WHERE user_id = :userId",
+              "SELECT user_agent, mode_affichage FROM appareils_connus WHERE user_id = :userId",
               Map.of(CLE_USER_ID, userId));
       if (connus.isEmpty()) {
         return false;
@@ -83,6 +84,42 @@ public class AppareilsService {
     return courant.memeAppareil(NomAppareil.depuis(uaConnu, modeConnu));
   }
 
+  // Fourni par le client et indexé : borné, comme à la reprise en base.
+  private static String borner(final String userAgent) {
+    if (userAgent == null) {
+      return "";
+    }
+    return userAgent.length() > LONGUEUR_MAX_AGENT
+        ? userAgent.substring(0, LONGUEUR_MAX_AGENT)
+        : userAgent;
+  }
+
+  // Vingt appareils suffisent à reconnaître les siens sans grossir sans borne.
+  private void retenirAppareil(
+      final String userId, final String userAgent, final String modeAffichage) {
+    final Map<String, Object> appareil =
+        Map.of(
+            CLE_USER_ID,
+            userId,
+            "userAgent",
+            borner(userAgent),
+            "modeAffichage",
+            NomAppareil.depuis(userAgent, modeAffichage).mode().name());
+    jdbc.update(
+        "INSERT INTO appareils_connus (user_id, user_agent, mode_affichage)"
+            + " VALUES (:userId, :userAgent, :modeAffichage)"
+            + " ON CONFLICT (user_id, user_agent, mode_affichage) DO UPDATE SET vu_le = now()",
+        appareil);
+    jdbc.update(
+        """
+        DELETE FROM appareils_connus
+        WHERE user_id = :userId AND (user_agent, mode_affichage) NOT IN (
+          SELECT user_agent, mode_affichage FROM appareils_connus
+          WHERE user_id = :userId ORDER BY vu_le DESC LIMIT 20)
+        """,
+        appareil);
+  }
+
   /**
    * Enregistre l'appareil d'une session déjà persistée (best-effort, ne fait
    * jamais échouer la requête appelante).
@@ -109,9 +146,10 @@ public class AppareilsService {
               CLE_USER_ID,
               userId,
               "userAgent",
-              userAgent == null ? "" : userAgent,
+              borner(userAgent),
               "modeAffichage",
               NomAppareil.depuis(userAgent, modeAffichage).mode().name()));
+      retenirAppareil(userId, userAgent, modeAffichage);
     } catch (DataAccessException e) {
       LOG.warn("échec d'enregistrement de l'appareil pour la session, ignoré : {}", e.getMessage());
     }

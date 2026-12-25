@@ -19,6 +19,9 @@ import fr.strapontin.core.ClientWebPush;
 import fr.strapontin.core.FournisseurBouncyCastle;
 import fr.strapontin.worker.ConfigServiceWorker;
 import fr.strapontin.worker.LogsAdminWorker;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +41,9 @@ import org.springframework.jdbc.core.namedparam.SqlParameterSource;
  */
 @ExtendWith(MockitoExtension.class)
 class NotificationVersionPushServiceTest {
+
+  private static final Clock MIDI =
+      Clock.fixed(Instant.parse("2026-06-15T10:00:00Z"), ZoneOffset.UTC);
 
   static {
     // Voir NotificationDigestServiceTest : BouncyCastle normalement enregistré par
@@ -67,7 +73,7 @@ class NotificationVersionPushServiceTest {
     when(configService.lireConfig("VAPID_PRIVATE_KEY")).thenReturn(Optional.empty());
     final NotificationVersionPushService service =
         new NotificationVersionPushService(
-            configService, jdbc, logsAdminWorker, (_, _, _) -> mock(ClientWebPush.class));
+            configService, jdbc, logsAdminWorker, (_, _, _) -> mock(ClientWebPush.class), MIDI);
 
     final int nbEnvoyes = service.notifierVersion("3.0.0");
 
@@ -82,7 +88,7 @@ class NotificationVersionPushServiceTest {
     when(jdbc.queryForList(anyString(), anyMap())).thenReturn(List.of());
     final NotificationVersionPushService service =
         new NotificationVersionPushService(
-            configService, jdbc, logsAdminWorker, (_, _, _) -> mock(ClientWebPush.class));
+            configService, jdbc, logsAdminWorker, (_, _, _) -> mock(ClientWebPush.class), MIDI);
 
     final int nbEnvoyes = service.notifierVersion("3.0.0");
 
@@ -105,7 +111,7 @@ class NotificationVersionPushServiceTest {
 
     final NotificationVersionPushService service =
         new NotificationVersionPushService(
-            configService, jdbc, logsAdminWorker, (_, _, _) -> pushServiceMock);
+            configService, jdbc, logsAdminWorker, (_, _, _) -> pushServiceMock, MIDI);
 
     final int nbEnvoyes = service.notifierVersion("3.0.0");
 
@@ -130,7 +136,7 @@ class NotificationVersionPushServiceTest {
 
     final NotificationVersionPushService service =
         new NotificationVersionPushService(
-            configService, jdbc, logsAdminWorker, (_, _, _) -> pushServiceMock);
+            configService, jdbc, logsAdminWorker, (_, _, _) -> pushServiceMock, MIDI);
 
     final int nbEnvoyes = service.notifierVersion("3.0.0");
 
@@ -152,7 +158,7 @@ class NotificationVersionPushServiceTest {
         .thenReturn(new ClientWebPush.Reponse(410, ""));
 
     new NotificationVersionPushService(
-            configService, jdbc, logsAdminWorker, (_, _, _) -> pushServiceMock)
+            configService, jdbc, logsAdminWorker, (_, _, _) -> pushServiceMock, MIDI)
         .notifierVersion("3.0.0");
 
     verify(jdbc).update(contains("DELETE FROM push_abonnements"), anyMap());

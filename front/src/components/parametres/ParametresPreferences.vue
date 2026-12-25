@@ -3,6 +3,11 @@
     <h2 class="lecteur-ecran">Préférences</h2>
 
     <EtatChargement v-if="chargement" />
+    <EchecChargement
+      v-else-if="echec"
+      message="Impossible de charger les préférences."
+      @reessayer="charger"
+    />
     <template v-else>
       <div class="param-bloc">
         <h3 class="param-libelle">Départements de découverte</h3>
@@ -64,7 +69,7 @@
 
       <div class="param-bloc">
         <h3 class="param-libelle">Thème de l'interface</h3>
-        <div class="theme-choix" aria-label="Choisir le thème">
+        <div class="theme-choix" role="group" aria-label="Choisir le thème">
           <button
             v-for="opt in optionsTheme"
             :key="opt.valeur"
@@ -86,6 +91,7 @@
 </template>
 
 <script setup>
+import EchecChargement from "../EchecChargement.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 import { messagesCouverture } from "../../utils/couverture.js";
 import { useDepartementsSansConcert } from "../../composables/useDepartementsSansConcert.js";
@@ -111,10 +117,15 @@ const optionsTheme = [
   { valeur: "sombre", label: "Sombre" },
 ];
 
+const echec = ref(false);
+
 async function charger() {
+  chargement.value = true;
+  echec.value = false;
   try {
     const rep = await appelApi("/api/user/config");
-    if (rep.ok) {
+    if (!rep.ok) throw new Error();
+    {
       const config = await lireJson(rep);
       departements.value = config.departements?.join(", ") ?? "";
       chargerDepartementsSansConcert();
@@ -122,7 +133,7 @@ async function charger() {
     }
     theme.value = lireThemeCookie() || "auto";
   } catch (_) {
-    afficherToast("Impossible de charger les préférences.", "erreur");
+    echec.value = true;
   } finally {
     chargement.value = false;
   }

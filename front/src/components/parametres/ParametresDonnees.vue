@@ -42,7 +42,6 @@
               ref="importFichierRef"
               type="file"
               accept=".json,application/json"
-              required
               class="form-fichier__input"
               @change="majNomFichier"
             />
@@ -162,20 +161,25 @@
       </button>
     </div>
   </dialog>
+
+  <DialogueConfirmation ref="dialogueConfirmation" />
 </template>
 
 <script setup>
+import DialogueConfirmation from "../DialogueConfirmation.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "ParametresDonnees" });
 
 import { ref, shallowRef, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import { sessionRef } from "../../composables/useSession.js";
 import { useDialog } from "../../composables/useDialog.js";
 import DialogueIdentite from "./DialogueIdentite.vue";
 import { useToasts } from "../../composables/useToasts.js";
 
 const router = useRouter();
 const { afficherToast } = useToasts();
+const dialogueConfirmation = ref(null);
 const {
   dialogRef: dialogSuppressionRef,
   ouvrir: ouvrirDialogSuppressionModal,
@@ -225,7 +229,20 @@ async function charger() {
 
 async function importerPreferences() {
   const fichierEl = importFichierRef.value;
-  if (!fichierEl?.files?.length) return;
+  if (!fichierEl?.files?.length) {
+    afficherToast("Choisissez d'abord un fichier.", "erreur");
+    return;
+  }
+  if (importMode.value === "ecraser") {
+    const confirme = await dialogueConfirmation.value?.demander({
+      titre: "Remplacer vos suivis ?",
+      message:
+        "Les artistes et les salles absents du fichier seront retirés de vos suivis.",
+      action: "Remplacer",
+      danger: true,
+    });
+    if (!confirme) return;
+  }
 
   const formData = new FormData();
   formData.append("fichier", fichierEl.files[0]);
@@ -299,6 +316,7 @@ async function confirmerSuppression(motDePasse, codeTotp) {
     });
     if (rep.ok || rep.status === 204) {
       afficherToast("Compte supprimé.", "succes");
+      sessionRef.value = null;
       router.push("/login");
       return "";
     }

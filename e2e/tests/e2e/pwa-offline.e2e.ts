@@ -133,10 +133,6 @@ test.describe("Scénario: PWA — navigation interne pendant un redémarrage hor
 
     await page.waitForTimeout(500);
     await expect(page).not.toHaveURL(/\/login/);
-    await expect(
-      page
-        .locator(".toast-conteneur .alerte")
-        .filter({ hasText: "Impossible de charger les concerts" }),
-    ).toHaveCount(0);
+    await expect(page.getByText("Impossible de charger")).toHaveCount(0);
   });
 });

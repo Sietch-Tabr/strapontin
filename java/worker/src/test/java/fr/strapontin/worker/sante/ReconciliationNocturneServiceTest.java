@@ -164,7 +164,7 @@ class ReconciliationNocturneServiceTest {
         .thenReturn(List.of(ligneSalleSuspecte(salleId, "ancienId", "Zenith Nantes")));
     when(tm.verifierVenue("ancienId")).thenReturn(StatutIdTM.MORT);
     when(tm.rechercherVenuesParNom("Zenith Nantes"))
-        .thenReturn(List.of(new CandidatVenueTM("nouveauId", "Zenith Nantes")));
+        .thenReturn(List.of(new CandidatVenueTM("nouveauId", "Zenith Nantes", null)));
     when(tm.compterEventsVenue("nouveauId")).thenReturn(5);
     when(jdbc.queryForList(contains("FROM salle_sources WHERE"), anyMap())).thenReturn(List.of());
 
@@ -195,6 +195,27 @@ class ReconciliationNocturneServiceTest {
   }
 
   @Test
+  void executer_comptageEnEchec_neConclutRien() {
+    final UUID salleId = UUID.randomUUID();
+    when(jdbc.queryForList(contains("ss.source = 'ticketmaster'"), anyMap()))
+        .thenReturn(List.of(ligneSalleSuspecte(salleId, "ancienId", "Zenith Nantes")));
+    when(tm.verifierVenue("ancienId")).thenReturn(StatutIdTM.MORT);
+    when(tm.rechercherVenuesParNom("Zenith Nantes"))
+        .thenReturn(
+            List.of(
+                new CandidatVenueTM("candidat1", "Zenith Nantes", null),
+                new CandidatVenueTM("candidat2", "Zenith Nantes", null)));
+    when(tm.compterEventsVenue("candidat1")).thenReturn(5);
+    when(tm.compterEventsVenue("candidat2")).thenThrow(new IllegalStateException("panne"));
+
+    final ResultatReconciliation resultat = service.executer();
+
+    assertEquals(0, resultat.sallesRedecouvertes());
+    assertEquals(0, resultat.ambigues());
+    verify(jdbc, never()).update(contains("UPDATE salle_sources"), anyMap());
+  }
+
+  @Test
   void executer_salleMorteDeuxCandidatsValides_loggeAmbigu() {
     final UUID salleId = UUID.randomUUID();
     when(jdbc.queryForList(contains("ss.source = 'ticketmaster'"), anyMap()))
@@ -203,8 +224,8 @@ class ReconciliationNocturneServiceTest {
     when(tm.rechercherVenuesParNom("Zenith Nantes"))
         .thenReturn(
             List.of(
-                new CandidatVenueTM("candidat1", "Zenith Nantes"),
-                new CandidatVenueTM("candidat2", "Zenith Nantes Metropole")));
+                new CandidatVenueTM("candidat1", "Zenith Nantes", null),
+                new CandidatVenueTM("candidat2", "Zenith Nantes Metropole", null)));
     when(tm.compterEventsVenue(any())).thenReturn(2);
     when(jdbc.queryForList(contains("FROM salle_sources WHERE"), anyMap())).thenReturn(List.of());
 

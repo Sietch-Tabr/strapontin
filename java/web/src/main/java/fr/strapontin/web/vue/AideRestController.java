@@ -81,7 +81,8 @@ public class AideRestController {
    *
    * @param requete corps JSON avec type et message
    * @param auth contexte d'authentification
-   * @return 204 si envoyé, 400 si validation échoue, 429 si rate limit atteint
+   * @return 204 si envoyé, 400 si validation échoue, 429 si rate limit atteint,
+   *     503 si l'envoi n'a pas eu lieu
    */
   @PostMapping("/signalement")
   public ResponseEntity<Map<String, Object>> signaler(
@@ -102,7 +103,9 @@ public class AideRestController {
     if (emailService.quotaEpuise()) {
       return erreur(503, EmailService.MESSAGE_ENVOI_INDISPONIBLE);
     }
-    emailService.envoyerSignalement(typeValide, msg, utilisateur.email());
+    if (!emailService.envoyerSignalement(typeValide, msg, utilisateur.email())) {
+      return erreur(503, EmailService.MESSAGE_ENVOI_INDISPONIBLE);
+    }
     return ResponseEntity.noContent().build();
   }
 }

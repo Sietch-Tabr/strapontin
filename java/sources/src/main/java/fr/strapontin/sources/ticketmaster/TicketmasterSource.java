@@ -354,7 +354,7 @@ public class TicketmasterSource implements SourceAvecFetchLot, SourceAvecBilanFe
    * @param id venueId TM candidat
    * @param nom nom de la salle chez TM
    */
-  public record CandidatVenueTM(String id, String nom) {}
+  public record CandidatVenueTM(String id, String nom, String codePostal) {}
 
   /**
    * Lit la position (coordonnées, code postal) d'un lieu Ticketmaster.
@@ -405,6 +405,7 @@ public class TicketmasterSource implements SourceAvecFetchLot, SourceAvecBilanFe
    *
    * @param nom nom de la salle recherchée
    * @return candidats trouvés (peut être vide)
+   * @throws IllegalStateException si l'appel échoue
    */
   public List<CandidatVenueTM> rechercherVenuesParNom(final String nom) {
     return healthCheck.rechercherVenuesParNom(nom);
@@ -415,7 +416,8 @@ public class TicketmasterSource implements SourceAvecFetchLot, SourceAvecBilanFe
    * redécouverte).
    *
    * @param venueId identifiant de salle TM
-   * @return nombre d'événements trouvés, 0 en cas d'erreur
+   * @return nombre d'événements trouvés
+   * @throws IllegalStateException si l'appel échoue
    */
   public int compterEventsVenue(final String venueId) {
     return healthCheck.compterEventsVenue(venueId);

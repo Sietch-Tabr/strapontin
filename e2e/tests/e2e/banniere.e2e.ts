@@ -218,6 +218,10 @@ test.describe("Bannière système overlay", () => {
       "Test avant effacement",
     );
     await page.getByRole("button", { name: "Effacer" }).click();
+    await page
+      .locator("dialog.dialogue-confirmation[open]")
+      .getByRole("button", { name: "Effacer" })
+      .click();
     await expect(page.locator("section#communication")).toContainText(
       "Aucune bannière publiée",
     );

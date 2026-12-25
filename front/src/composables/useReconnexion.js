@@ -15,10 +15,24 @@ function memoireNavigateur() {
   }
 }
 
+/// @param page document à inspecter
+/// @return `true` si un dialogue est ouvert ou un champ modifié : recharger perdrait la saisie
+export function saisieEnCours(page) {
+  if (!page) return false;
+  if (page.querySelector("dialog[open]")) return true;
+  return [
+    ...page.querySelectorAll(
+      "textarea, input:not([type]), input[type=text], input[type=search]," +
+        " input[type=email], input[type=password], input[type=number]",
+    ),
+  ].some((champ) => champ.value !== champ.defaultValue);
+}
+
 /// @param joignable fonction asynchrone : `true` dès que le serveur répond
 /// @param recharger recharge la page
 /// @param intervalleMs délai entre deux sondages tant que la connexion manque
 /// @param maintenant horloge en millisecondes
+/// @param occupe `true` tant qu'un rechargement ferait perdre une saisie
 /// @param memoire objet de type `Storage` qui retient l'heure du dernier rechargement
 export function creerSurveillanceReconnexion({
   joignable,
@@ -26,6 +40,7 @@ export function creerSurveillanceReconnexion({
   intervalleMs = 15_000,
   maintenant = () => Date.now(),
   memoire = memoireNavigateur(),
+  occupe = () => saisieEnCours(globalThis.document),
 }) {
   let minuterie = null;
   let enCours = false;
@@ -45,7 +60,8 @@ export function creerSurveillanceReconnexion({
     if (enCours) return false;
     enCours = true;
     try {
-      if (!(await joignable()) || !rechargementPermis()) return false;
+      if (!(await joignable()) || !rechargementPermis() || occupe())
+        return false;
       try {
         memoire?.setItem(CLE_DERNIER_RECHARGEMENT, String(maintenant()));
       } catch {

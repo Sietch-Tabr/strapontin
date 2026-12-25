@@ -75,7 +75,24 @@ final class ResolveurSousSalle {
     if (complexeId == null) {
       return null;
     }
-    final String salleCle = Normalisation.normaliserTexte(nom);
+    final String nomNorm = Normalisation.normaliserTexte(nom);
+    UUID sousSalleId = inserer(nomNorm, nom, dept, complexeId);
+    // salle_cle est unique : un homonyme d'un autre département serait sinon rendu.
+    final String deptExistant = deptDe(sousSalleId);
+    if (dept != null && deptExistant != null && !dept.equals(deptExistant)) {
+      sousSalleId = inserer(nomNorm + " " + dept, nom, dept, complexeId);
+    }
+    LOG.info(
+        "sous-salle créée pour complexe nom={} base={} complexeId={} sousSalleId={}",
+        nom,
+        base,
+        complexeId,
+        sousSalleId);
+    return sousSalleId;
+  }
+
+  private UUID inserer(
+      final String salleCle, final String nom, final String dept, final UUID complexeId) {
     // MapSqlParameterSource : dept peut être null (Map.of le refuse).
     jdbc.update(
         "INSERT INTO salles (salle_cle, nom, nom_norm, dept, salle_parent_id)"
@@ -84,21 +101,22 @@ final class ResolveurSousSalle {
         new MapSqlParameterSource()
             .addValue(CLE_SALLE_CLE, salleCle)
             .addValue("nom", nom)
-            .addValue("nomNorm", salleCle)
+            .addValue("nomNorm", Normalisation.normaliserTexte(nom))
             .addValue("dept", dept)
             .addValue("parentId", complexeId.toString()));
-    final UUID sousSalleId =
-        jdbc.queryForObject(
-            "SELECT id FROM salles WHERE salle_cle = :salleCle",
-            Map.of(CLE_SALLE_CLE, salleCle),
-            UUID.class);
-    LOG.info(
-        "sous-salle créée pour complexe nom={} base={} complexeId={} sousSalleId={}",
-        nom,
-        base,
-        complexeId,
-        sousSalleId);
-    return sousSalleId;
+    return jdbc.queryForObject(
+        "SELECT id FROM salles WHERE salle_cle = :salleCle",
+        Map.of(CLE_SALLE_CLE, salleCle),
+        UUID.class);
+  }
+
+  private String deptDe(final UUID salleId) {
+    final List<String> depts =
+        jdbc.queryForList(
+            "SELECT dept FROM salles WHERE id = CAST(:id AS uuid)",
+            Map.of("id", salleId.toString()),
+            String.class);
+    return depts.isEmpty() ? null : depts.get(0);
   }
 
   private String nomNormDe(final UUID salleId) {

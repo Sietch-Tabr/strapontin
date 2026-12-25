@@ -47,9 +47,11 @@ public final class MiseAJour {
     final SuiviEtat etat = new SuiviEtat(chemins.etatDir(), Clock.systemUTC());
     final int code;
     try (HttpClient http = SourceGithub.clientSansRedirection()) {
+      // La racine de confiance se télécharge : après le retrait de la demande seulement.
       final VerificateurProvenance provenance =
-          VerificateurSigstore.production(
-              new AttestationsGithub(http, configuration), chemins.sigstoreDir());
+          VerificateurProvenance.differe(() ->
+              VerificateurSigstore.production(
+                  new AttestationsGithub(http, configuration), chemins.sigstoreDir()));
       final Installateur installateur =
           new Installateur(
               new SourceGithub(http, configuration),
@@ -89,6 +91,7 @@ public final class MiseAJour {
       final Rapporteur rapporteur) {
     final Optional<Path> attente;
     try {
+      Demande.ecarterIntrus(chemins.demandesDir());
       attente = Demande.plusAncienne(chemins.demandesDir());
     } catch (final UncheckedIOException e) {
       JOURNAL.log(System.Logger.Level.ERROR, "Dossier des demandes illisible", e);

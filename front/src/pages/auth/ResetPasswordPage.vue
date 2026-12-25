@@ -21,7 +21,14 @@
       {{ erreur }}
     </div>
 
-    <form v-if="!chargementType" @submit.prevent="soumettre">
+    <div v-if="typeIllisible" role="alert" class="alerte alerte-erreur">
+      Impossible de lire le lien. Vérifiez votre connexion et réessayez.
+      <button type="button" class="bouton bouton-secondaire" @click="lireType">
+        Réessayer
+      </button>
+    </div>
+
+    <form v-if="!chargementType && !typeIllisible" @submit.prevent="soumettre">
       <input type="hidden" name="token" :value="token" />
       <div v-if="estInvite" class="form-groupe">
         <label for="identifiant">Identifiant de connexion</label>
@@ -96,16 +103,24 @@ const identifiant = ref("");
 const motDePasse = ref("");
 const chargement = ref(false);
 const chargementType = ref(true);
+const typeIllisible = ref(false);
 const erreur = ref("");
 const estInvite = ref(false);
 const champMotDePasse = ref(null);
 const champIdentifiant = ref(null);
 
-onMounted(async () => {
+onMounted(() => {
   if (!token) {
     router.replace("/forgot-password");
     return;
   }
+  lireType();
+});
+
+// Sans le type du lien, le formulaire consommerait une invitation sans créer le compte.
+async function lireType() {
+  chargementType.value = true;
+  typeIllisible.value = false;
   try {
     const rep = await appelApi(
       `/api/auth/type-token?token=${encodeURIComponent(token)}`,
@@ -113,9 +128,11 @@ onMounted(async () => {
     if (rep.ok) {
       const data = await lireJson(rep);
       estInvite.value = data.type === "invite";
+    } else {
+      typeIllisible.value = true;
     }
   } catch (_) {
-    // fallback mode reset classique
+    typeIllisible.value = true;
   } finally {
     chargementType.value = false;
   }
@@ -125,7 +142,7 @@ onMounted(async () => {
   } else {
     champMotDePasse.value?.focus();
   }
-});
+}
 
 async function soumettre() {
   erreur.value = "";

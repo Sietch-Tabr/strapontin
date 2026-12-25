@@ -4,6 +4,8 @@
  */
 package fr.strapontin.web.securite;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -16,6 +18,10 @@ import jakarta.servlet.http.HttpSession;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 
 /**
  * Tests unitaires pour {@link TotpGuardFilter}.
@@ -116,5 +122,21 @@ class TotpGuardFilterTest {
 
     verify(chain).doFilter(req, resp);
     verify(resp, never()).setStatus(401);
+  }
+
+  @Test
+  void doFilter_retourALaConnexionPendantLeSecondFacteur_abandonneLaSession() throws Exception {
+    final MockHttpServletRequest requete = new MockHttpServletRequest("POST", "/api/auth/login");
+    requete.setServletPath("/api/auth/login");
+    final MockHttpSession session = new MockHttpSession();
+    session.setAttribute(TotpSuccessHandler.SESSION_TOTP_EN_ATTENTE, Boolean.TRUE);
+    requete.setSession(session);
+    final MockHttpServletResponse reponse = new MockHttpServletResponse();
+    final MockFilterChain chaine = new MockFilterChain();
+
+    filtre.doFilter(requete, reponse, chaine);
+
+    assertTrue(session.isInvalid());
+    assertNotNull(chaine.getRequest());
   }
 }

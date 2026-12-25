@@ -7,6 +7,9 @@ trap 'echo "ERREUR à la ligne $LINENO : $BASH_COMMAND" >&2' ERR
 #   bash /tmp/scripts/provision.sh dev   → LXC dev (SPRING_PROFILES_ACTIVE=dev, IP 192.168.20.78)
 #   bash /tmp/scripts/provision.sh prod  → LXC prod (IP 192.168.20.79)
 #
+# Réseau en double pile : le conteneur prend son adresse IPv6 par annonce du routeur. Renseigner au
+# besoin RESEAU_IPV6 (préfixe global du site) et PROXY_INVERSE_IPV6 (huit groupes, sans « :: »).
+#
 # À exécuter depuis le HOST Proxmox en tant que root :
 #   scp -r scripts root@192.168.1.99:/tmp/
 #   ssh root@192.168.1.99 "bash /tmp/scripts/provision.sh dev|prod"
@@ -147,7 +150,7 @@ pct create "$VMID" "$TEMPLATE_PATH" \
     --memory "$MEMORY" \
     --swap "$SWAP" \
     --rootfs "$DISK_STORAGE:$DISK" \
-    --net0 "name=eth0,bridge=$BRIDGE,tag=$VLAN_TAG,hwaddr=$MAC,ip=$IP,gw=$GW" \
+    --net0 "name=eth0,bridge=$BRIDGE,tag=$VLAN_TAG,hwaddr=$MAC,ip=$IP,gw=$GW,ip6=auto" \
     --unprivileged 1 \
     --features nesting=1 \
     --ostype debian \
@@ -335,6 +338,8 @@ printf '%s\n' \
     "BACKUP_INTERNAL_SECRET=$BACKUP_INTERNAL_SECRET" \
     "INTEGRITY_INTERNAL_SECRET=$INTEGRITY_INTERNAL_SECRET" \
     "SPRING_PROFILES_ACTIVE=$PROFIL" \
+    ${RESEAU_IPV6:+"RESEAU_IPV6=$RESEAU_IPV6"} \
+    ${PROXY_INVERSE_IPV6:+"PROXY_INVERSE_IPV6=$PROXY_INVERSE_IPV6"} \
     | pct exec "$VMID" -- bash -c "umask 077; cat > $ENV_FILE; chown root:root $ENV_FILE; chmod 600 $ENV_FILE"
 
 echo "[7] Rôles PostgreSQL (schéma aux migrations, données à l'application)..."

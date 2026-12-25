@@ -16,6 +16,7 @@ import fr.strapontin.sources.http.TypesJson;
 import fr.strapontin.web.ApresCommit;
 import fr.strapontin.web.BudgetRecherchesExternes;
 import fr.strapontin.web.ErreurMetier;
+import fr.strapontin.web.LecturesParalleles;
 import fr.strapontin.web.RessourceDejaExistante;
 import fr.strapontin.web.WorkerTriggerUtils;
 import fr.strapontin.web.admin.LogAdminService;
@@ -133,9 +134,9 @@ public class ArtisteService {
       // près de 20 s, au-delà du timeout E2E webkit ; borné par le plus lent.
       if (resultatsSuggestions.size() < NB_MIN_SUGGESTIONS_BASE_AVANT_EXTERNE) {
         final CompletableFuture<List<SuggestionArtiste>> futureWikidata =
-            CompletableFuture.supplyAsync(() -> rechercherWikidata(recherche));
+            LecturesParalleles.lancer(() -> rechercherWikidata(recherche));
         final CompletableFuture<List<SuggestionArtiste>> futureDeezer =
-            CompletableFuture.supplyAsync(() -> rechercherDeezer(recherche));
+            LecturesParalleles.lancer(() -> rechercherDeezer(recherche));
         ArtisteServiceParsing.ajouterSuggestionsInedites(
             resultatsSuggestions, nomsDejaPresents, futureWikidata.join());
         ArtisteServiceParsing.ajouterSuggestionsInedites(
@@ -177,6 +178,11 @@ public class ArtisteService {
               + " l'attraction dédiée.");
     }
     final String normalise = Normalisation.normaliserTexte(nom);
+    // La clé vide est commune à tous ces noms, et aucun concert ne la porte.
+    if (normalise.isEmpty()) {
+      throw new ErreurMetier(
+          "Ce nom ne contient ni lettre latine ni chiffre : il ne peut pas être suivi.");
+    }
 
     final UUID artisteId = resoudreArtisteId(nom, normalise);
     if (artisteRepository.existePourUtilisateur(userId, artisteId)) {
@@ -202,12 +208,46 @@ public class ArtisteService {
       final UUID artisteId, final String nom, final String wikidataId) {
     final Runnable action =
         () -> {
-          if (wikidataId != null && !wikidataId.isBlank()) {
+          // Identifiant du client, fiche partagée.
+          if (wikidataId != null && !wikidataId.isBlank() && porteLeNom(wikidataId, nom)) {
             resoudreEtPersisterWikidata(artisteId, nom, wikidataId);
           }
           declencherWorkerArtiste(artisteId);
         };
     ApresCommit.executer(action);
+  }
+
+  /**
+   * @param wikidataId Q-ID fourni à l'ajout
+   * @param nom nom suivi
+   * @return vrai si un libellé ou un alias (fr, en) de l'élément est ce nom
+   */
+  /* package-private : substituable par mock partiel en test (même package). */
+  // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
+  @SuppressWarnings("PMD.AvoidCatchingGenericException")
+  boolean porteLeNom(final String wikidataId, final String nom) {
+    Objects.requireNonNull(wikidataId, "wikidataId");
+    if (!budgetRecherches.consommer(BudgetRecherchesExternes.Service.WIKIDATA)) {
+      return false;
+    }
+    try {
+      final String gabarit =
+          WIKIDATA_API_URL
+              + "?action=wbgetentities&ids={wikidataId}&props=labels%7Caliases"
+              + "&languages=fr%7Cen%7Cmul&format=json";
+      final WorkerTriggerUtils.ReponseHttp reponse =
+          restClient
+              .get()
+              .uri(gabarit, wikidataId)
+              .header("User-Agent", identite.userAgent())
+              .exchange((_, resp) -> WorkerTriggerUtils.lireBornee(resp));
+      return reponse.statut() == HttpStatus.OK.value()
+          && ArtisteServiceParsing.elementPorteLeNom(
+              objectMapper, reponse.corps(), wikidataId, nom);
+    } catch (Exception e) {
+      LOG.warn("Wikidata : vérification du nom échouée pour '{}'", wikidataId, e);
+      return false;
+    }
   }
 
   private void resoudreEtPersisterWikidata(

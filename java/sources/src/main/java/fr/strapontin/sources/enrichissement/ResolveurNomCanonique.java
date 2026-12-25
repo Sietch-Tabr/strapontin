@@ -112,6 +112,10 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
     if (data == null) {
       return null;
     }
+    // Deezer annonce ses erreurs en HTTP 200.
+    if (data.containsKey("error")) {
+      throw new IllegalStateException("Deezer a répondu une erreur");
+    }
     final List<Map<String, Object>> dataList = JsonExterne.listeOuNull(data.get("data"));
     if (dataList == null || dataList.isEmpty()) {
       return null;

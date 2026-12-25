@@ -13,6 +13,12 @@ const E2E_USER_IDENTIFIANT = "e2euser";
 const E2E_USER_MOT_DE_PASSE =
   process.env["E2E_USER_MOT_DE_PASSE"] ?? "e2e-user-2026";
 
+// La synchronisation du thème relit la configuration en arrière-plan : une interception
+// encore en cours à la fin d'un test ferait échouer le suivant.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test.describe("Scénario: paramètres — nom des appareils", () => {
   test("compte_appareilsConnectes_nommeLAppareilEnClair", async ({ page }) => {
     await page.goto("/parametres#compte");

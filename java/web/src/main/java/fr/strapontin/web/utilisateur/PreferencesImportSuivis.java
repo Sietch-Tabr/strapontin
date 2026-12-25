@@ -6,6 +6,7 @@ package fr.strapontin.web.utilisateur;
 
 import fr.strapontin.core.FiltreArtiste;
 import fr.strapontin.core.Normalisation;
+import fr.strapontin.web.ErreurMetier;
 import fr.strapontin.web.artiste.ArtisteService;
 import fr.strapontin.web.salle.SalleService;
 import java.util.List;
@@ -23,6 +24,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 final class PreferencesImportSuivis {
 
   private static final int NOM_MAX = 200;
+  // Le double des limites de suivi : au-delà, le fichier ne vient pas d'un export.
+  private static final int ARTISTES_MAX = 1000;
+  private static final int SALLES_MAX = 400;
   private static final String CLE_USER_ID = "userId";
 
   private final NamedParameterJdbcTemplate jdbc;
@@ -37,6 +41,14 @@ final class PreferencesImportSuivis {
     this.jdbc = jdbc;
     this.artisteService = artisteService;
     this.salleService = salleService;
+  }
+
+  /* package-private : appelé avant toute écriture. */
+  static void verifierVolume(final List<ArtisteExport> artistes, final List<SalleExport> salles) {
+    if (artistes != null && artistes.size() > ARTISTES_MAX
+        || salles != null && salles.size() > SALLES_MAX) {
+      throw new ErreurMetier("Fichier trop volumineux : import refusé.");
+    }
   }
 
   /**
@@ -57,7 +69,7 @@ final class PreferencesImportSuivis {
         rejetes++;
         continue;
       }
-      if (FiltreArtiste.estTribute(a.nom())) {
+      if (FiltreArtiste.estTribute(a.nom()) || Normalisation.normaliserTexte(a.nom()).isEmpty()) {
         rejetes++;
         continue;
       }
@@ -90,7 +102,8 @@ final class PreferencesImportSuivis {
    * inchangé) — le nom est toujours re-normalisé.
    */
   /* package-private : appelé par PreferencesService. */
-  int[] importerSalles(final String userId, final List<SalleExport> salles) {
+  int[] importerSalles(
+      final String userId, final List<SalleExport> salles, final List<UUID> ajoutees) {
     final int restant = Math.max(0, 200 - SuivisUtilisateur.nombreSalles(jdbc, userId));
     int traites = 0;
     int inseres = 0;
@@ -115,7 +128,7 @@ final class PreferencesImportSuivis {
         continue;
       }
       final UUID salleId = salleService.resoudreSalleId(nomSalle, salleCle, null);
-      inseres +=
+      final int ajout =
           jdbc.update(
               """
               INSERT INTO user_salles (user_id, salle_id)
@@ -123,6 +136,10 @@ final class PreferencesImportSuivis {
               ON CONFLICT (user_id, salle_id) DO NOTHING
               """,
               Map.of(CLE_USER_ID, userId, "salleId", salleId.toString()));
+      if (ajout > 0) {
+        ajoutees.add(salleId);
+      }
+      inseres += ajout;
       traites++;
     }
     return new int[] {traites, rejetes};

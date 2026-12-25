@@ -198,10 +198,12 @@
       :libelle-action="texteOperation.action"
       :action="confirmerOperation"
     />
+    <DialogueConfirmation ref="dialogueConfirmation" />
   </section>
 </template>
 
 <script setup>
+import DialogueConfirmation from "../DialogueConfirmation.vue";
 import { appelApi, lireJson } from "../../utils/api.js";
 import {
   AIDE_IDENTIFIANT,
@@ -222,6 +224,7 @@ import DialogueIdentite from "./DialogueIdentite.vue";
 
 const router = useRouter();
 const { afficherToast } = useToasts();
+const dialogueConfirmation = ref(null);
 
 const chargement = ref(true);
 const profil = ref(null);
@@ -254,6 +257,13 @@ async function chargerAppareils() {
 }
 
 async function revoquerAppareil(appareilId) {
+  const confirme = await dialogueConfirmation.value?.demander({
+    titre: "Révoquer cet appareil ?",
+    message: "Il sera déconnecté.",
+    action: "Révoquer",
+    danger: true,
+  });
+  if (!confirme) return;
   try {
     const rep = await appelApi(`/api/user/appareils/${appareilId}`, {
       method: "DELETE",

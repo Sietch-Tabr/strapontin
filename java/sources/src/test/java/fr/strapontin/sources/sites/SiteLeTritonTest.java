@@ -5,6 +5,7 @@
 package fr.strapontin.sources.sites;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.strapontin.core.ConcertBrut;
@@ -76,6 +77,17 @@ class SiteLeTritonTest {
     assertEquals(2, lus.size());
     assertEquals("2026-12-02", lus.get(0).date());
     assertEquals("2026-12-02", lus.get(1).date());
+  }
+
+  @Test
+  void extraire_heureVingtQuatre_gardeLaSeanceSansHeure() {
+    final List<ConcertBrut> lus =
+        SiteLeTriton.extraire(
+            fiche("https://letriton.com/concert/antonio-barcelona-2027-01-21")
+                .replace("20h30", "24h00"));
+
+    assertEquals(1, lus.size());
+    assertNull(lus.getFirst().heure());
   }
 
   @Test

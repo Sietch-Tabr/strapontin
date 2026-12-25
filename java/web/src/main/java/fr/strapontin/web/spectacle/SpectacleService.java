@@ -6,6 +6,7 @@ package fr.strapontin.web.spectacle;
 
 import static fr.strapontin.web.concert.FiltreConcertsBuilder.CONCERTS_PAR_PAGE;
 
+import fr.strapontin.web.LecturesParalleles;
 import fr.strapontin.web.Pagination;
 import fr.strapontin.web.concert.FiltreConcerts;
 import fr.strapontin.web.concert.FiltreConcertsBuilder;
@@ -31,7 +32,7 @@ import org.springframework.stereotype.Service;
  * Service de gestion des spectacles suivis par un utilisateur — requêtes SQL
  * dynamiques avec filtres multiples, pagination à 100/page. Les requêtes
  * indépendantes (COUNT, filtres, suivi) sont parallélisées via {@link
- * CompletableFuture} sur les threads virtuels Spring.
+ * CompletableFuture} sur des threads virtuels.
  * @since 2.1.0
  * @author Kwaite
  */
@@ -90,11 +91,11 @@ public class SpectacleService {
     // COUNT et nbSuivi démarrés en parallèle pendant l'exécution de la requête
     // principale
     final CompletableFuture<Integer> futureTotal =
-        CompletableFuture.supplyAsync(() -> compterTotal(whereClause, params));
+        LecturesParalleles.lancer(() -> compterTotal(whereClause, params));
     final CompletableFuture<Integer> futureNbSuivi =
-        CompletableFuture.supplyAsync(() -> compterSuivi(baseParams));
+        LecturesParalleles.lancer(() -> compterSuivi(baseParams));
     final CompletableFuture<Integer> futureNbIndisponibles =
-        CompletableFuture.supplyAsync(
+        LecturesParalleles.lancer(
             () -> compterIndisponibles(userId, filtre, conditionMasque, aujourd8, baseParams));
 
     // Requête principale sur le thread courant pendant que les futures

@@ -8,7 +8,9 @@ import static fr.strapontin.web.ControllerUtils.utilisateur;
 
 import fr.strapontin.web.BudgetRecherchesExternes;
 import fr.strapontin.web.ErreurMetier;
+import fr.strapontin.web.securite.LimiteurDebit;
 import jakarta.validation.Valid;
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -33,9 +35,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class ArtisteController {
 
   private static final int LONGUEUR_MIN_RECHERCHE = 2;
+  private static final int MAX_AJOUTS_PAR_HEURE = 100;
 
   private final ArtisteService artisteService;
   private final BudgetRecherchesExternes budgetRecherches;
+
+  // Chaque ajout déclenche une collecte : en boucle,
+  // elle épuiserait le quota partagé.
+  private final LimiteurDebit limiteurAjouts =
+      new LimiteurDebit(
+          MAX_AJOUTS_PAR_HEURE, Duration.ofHours(1), Duration.ofHours(1).plusMinutes(1), 10_000);
 
   /**
    * @param artisteService service de gestion des artistes
@@ -79,6 +88,9 @@ public class ArtisteController {
   public ResponseEntity<Map<String, Object>> ajouterArtiste(
       @Valid @RequestBody final RequeteAjouter requete, final Authentication auth) {
     final String userId = utilisateur(auth).id();
+    if (!limiteurAjouts.autoriser(userId)) {
+      throw new ErreurMetier("Trop d'ajouts en peu de temps. Réessayez plus tard.", 429);
+    }
     artisteService.ajouter(userId, requete.nom().strip(), requete.wikidataId());
     return ResponseEntity.status(201).body(Map.of("succes", true));
   }

@@ -68,6 +68,7 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
             modificationService,
             mock(LogAdminService.class),
             mock(VerificationRepository.class));
+    service.setSelf(service);
   }
 
   private void insererAdmin(final String id) {
@@ -219,5 +220,33 @@ class AdminServiceIntegrationTest extends AbstractWebIntegrationTest {
 
   private int compterComptes() {
     return jdbc.queryForObject("SELECT count(*) FROM users", Map.of(), Integer.class);
+  }
+
+  @Test
+  void initierRevocationAdmin_deuxAdministrateurs_accepteUneSeuleFois() {
+    insererAdmin("a1");
+    insererAdmin("a2");
+    final AdminRevocationService revocation =
+        new AdminRevocationService(
+            jdbc, mock(EmailServiceAdmin.class), mock(LogAdminService.class));
+    revocation.setSelf(revocation);
+
+    revocation.initierRevocationAdmin("a2", "a1");
+
+    assertEquals(
+        409,
+        assertThrows(ErreurMetier.class, () -> revocation.initierRevocationAdmin("a1", "a2"))
+            .getStatus());
+  }
+
+  @Test
+  void verrouillerCompte_seulAutreAdministrateurDejaVerrouille_refuse() {
+    insererAdmin("a1");
+    insererAdmin("a2");
+    service.verrouillerCompte("a2", "a1");
+
+    assertEquals(
+        409,
+        assertThrows(ErreurMetier.class, () -> service.verrouillerCompte("a1", "a2")).getStatus());
   }
 }

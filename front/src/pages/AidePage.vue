@@ -475,6 +475,10 @@ onMounted(async () => {
   grid-column: 1 / -1;
 }
 
+.aide-pied {
+  margin-bottom: var(--espace-12);
+}
+
 .aide-pied a {
   text-decoration: underline;
 }

@@ -233,4 +233,12 @@ public class VerificationRepository {
             Integer.class)
         .isEmpty();
   }
+
+  /* package-private : appelé par AuthService (même package). */
+  void oublierAppareils(final String email) {
+    jdbc.update(
+        "DELETE FROM appareils_connus WHERE user_id IN"
+            + " (SELECT id FROM users WHERE lower(email) = lower(:email))",
+        Map.of("email", email));
+  }
 }

@@ -46,7 +46,8 @@ let injoignable = false;
 let sansDonnees = false;
 
 function marquerSansDonnees() {
-  if (sansDonnees) return;
+  // Une liste manquante ne masque pas celles qui restent lisibles.
+  if (sansDonnees || !cache.vide()) return;
   sansDonnees = true;
   suivi.sansDonnees(true);
 }

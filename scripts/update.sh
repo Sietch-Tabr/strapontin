@@ -144,7 +144,11 @@ if [ "$AIDE_ACTIF" = true ]; then
     echo "[update] Pré-contrôle d'intégrité AIDE..."
     CODE_AIDE=0
     SORTIE_AIDE=$(aide --config="$AIDE_CONF" --check 2>&1) || CODE_AIDE=$?
-    if [ "$CODE_AIDE" -ne 0 ]; then
+    # aide(1) : 1 à 7 décrivent des changements ; au-delà, le contrôle n'a pas eu lieu et la
+    # baseline ne doit pas être refaite.
+    if [ "$CODE_AIDE" -gt 7 ]; then
+        CHANGEMENTS_EXTERNES="pré-contrôle AIDE non effectué (code $CODE_AIDE)"$'\n'
+    elif [ "$CODE_AIDE" -ne 0 ]; then
         while read -r chemin; do
             [ -z "$chemin" ] && continue
             attendu=false
@@ -213,9 +217,18 @@ if [ "$HEALTH_OK" = false ]; then
 fi
 
 echo "[update] Vérification worker..."
-sleep 3
-if ! systemctl is-active --quiet strapontin-worker; then
-    echo "[update] ERREUR : strapontin-worker inactif" >&2
+# « active » précède le démarrage de l'application : seul son actuator prouve qu'elle tourne.
+WORKER_OK=false
+for _ in $(seq 1 60); do
+    if systemctl is-active --quiet strapontin-worker \
+        && curl -sf "http://localhost:$PORT_WORKER_SANTE/actuator/health" | grep -q '"status":"UP"'; then
+        WORKER_OK=true
+        break
+    fi
+    sleep 1
+done
+if [ "$WORKER_OK" = false ]; then
+    echo "[update] ERREUR : strapontin-worker non UP après 60s" >&2
     journalctl -u strapontin-worker -n 20 --no-pager >&2
     rollback
     exit 1

@@ -51,13 +51,15 @@ public class AlerteMiseAJourService {
     final String corps =
         EmailTemplatesAlertes.alerteMiseAJour(reussie, version, message, ctx.get().baseUrl());
     try {
-      emailSender.envoyer(
+      if (!emailSender.envoyer(
           ctx.get(),
           destinataire.get(),
           ctx.get().expediteur(),
           sujet,
           corps,
-          sujet + ". " + message + " Administration : " + ctx.get().baseUrl() + "/admin");
+          sujet + ". " + message + " Administration : " + ctx.get().baseUrl() + "/admin")) {
+        return;
+      }
       LOG.info("Alerte de mise à jour envoyée");
     } catch (final IllegalStateException e) {
       LOG.error("Échec d'envoi de l'alerte de mise à jour", e);

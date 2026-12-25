@@ -14,6 +14,7 @@ import fr.strapontin.core.PositionLieu;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.AbstractWorkerIntegrationTest;
 import java.sql.Types;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -81,5 +82,25 @@ class HealthCheckSallesTMIntegrationTest extends AbstractWorkerIntegrationTest {
 
     assertEquals(0, healthCheck.rattraperPositions());
     verify(tm, never()).lirePositionVenue(anyString());
+  }
+
+  @Test
+  void reconcilier_deuxLieuxMortsPourLeMemeCandidat_neGardeQuUnRattachement() {
+    final UUID salle = creerSalleTm("ancien-1", 48.8);
+    jdbc.update(
+        "INSERT INTO salle_sources (salle_id, source, identifiant_externe)"
+            + " VALUES (CAST(:id AS uuid), 'ticketmaster', 'ancien-2')",
+        Map.of("id", salle.toString()));
+    jdbc.update("UPDATE salle_sources SET suspect_depuis = now()", Map.of());
+    when(tm.verifierVenue(anyString())).thenReturn(TicketmasterSource.StatutIdTM.MORT);
+    when(tm.rechercherVenuesParNom("Salle"))
+        .thenReturn(List.of(new TicketmasterSource.CandidatVenueTM("nouveau", "Salle", "75001")));
+    when(tm.compterEventsVenue("nouveau")).thenReturn(3);
+
+    healthCheck.verifier();
+
+    assertEquals(
+        List.of("nouveau"),
+        jdbc.queryForList("SELECT identifiant_externe FROM salle_sources", Map.of(), String.class));
   }
 }

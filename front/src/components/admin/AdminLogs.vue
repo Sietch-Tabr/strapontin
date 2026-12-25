@@ -57,11 +57,19 @@
           Rafraîchir
         </button>
       </div>
-      <p v-if="!filtresNiveaux.has('info')" class="logs-note-info texte-note">
+      <p
+        v-if="filtresNiveaux.size > 0 && !filtresNiveaux.has('info')"
+        class="logs-note-info texte-note"
+      >
         Les logs de niveau info sont masqués par défaut. Activez-les via le
         filtre ci-dessus.
       </p>
       <EtatChargement v-if="chargement" />
+      <EchecChargement
+        v-else-if="echec"
+        message="Impossible de charger les journaux."
+        @reessayer="charger"
+      />
       <div v-else-if="logs.length" class="logs-conteneur">
         <div class="table-conteneur table-cartes">
           <table id="table-logs">
@@ -111,23 +119,25 @@
         </div>
       </div>
       <p v-else class="etat-vide-texte">Aucun log pour l'instant.</p>
+      <p v-if="logs.length && !logsVisibles" class="etat-vide-texte">
+        Aucun log ne correspond à ces filtres.
+      </p>
     </div>
   </section>
 </template>
 
 <script setup>
+import EchecChargement from "../EchecChargement.vue";
 import { useRafraichirAuRetour } from "../../composables/useRafraichirAuRetour.js";
 import { appelApi, lireJson } from "../../utils/api.js";
 defineOptions({ name: "AdminLogs" });
 
 import { ref, shallowRef, computed, onMounted } from "vue";
-import { useToasts } from "../../composables/useToasts.js";
 import { formaterTs } from "../../composables/useDates.js";
 import EtatChargement from "../EtatChargement.vue";
 
-const { afficherToast } = useToasts();
-
 const chargement = ref(true);
+const echec = ref(false);
 const logs = shallowRef([]);
 const filtreSource = ref("");
 const filtresNiveaux = ref(new Set(["warn", "error"]));
@@ -180,9 +190,11 @@ function parseMeta(meta) {
 async function charger() {
   try {
     const rep = await appelApi("/api/admin/logs");
-    if (rep.ok) logs.value = await lireJson(rep);
+    if (!rep.ok) throw new Error();
+    logs.value = await lireJson(rep);
+    echec.value = false;
   } catch (_) {
-    afficherToast("Impossible de charger les journaux.", "erreur");
+    echec.value = true;
   } finally {
     chargement.value = false;
   }

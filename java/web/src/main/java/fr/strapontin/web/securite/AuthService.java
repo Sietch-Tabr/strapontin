@@ -191,23 +191,23 @@ public class AuthService {
             .orElseThrow(() ->
                 new ErreurMetier("Lien invalide ou expiré. Recommencez depuis le formulaire."));
 
-    final String email = identifiant.contains(":") ? identifiant.split(":", 2)[1] : identifiant;
     final boolean estInvitation = identifiant.startsWith(PREFIXE_INVITATION);
     if (estInvitation) {
-      exigerCompteEnAttente(email);
+      throw new ErreurMetier("Ce lien crée un compte : rouvrez-le pour choisir votre identifiant.");
     }
+    final String email = identifiant.contains(":") ? identifiant.split(":", 2)[1] : identifiant;
     LOG.info(
         "Réinitialisation mot de passe : type={}, emailHash={}",
-        estInvitation ? "invite" : "reset",
+        "reset",
         EmpreinteJournal.empreinteDe(email));
     verificationRepository.majMotDePasseParEmail(
         email, Objects.requireNonNull(passwordEncoder.encode(motDePasse)));
-    if (!estInvitation) {
-      verificationRepository.majMustChangeFalseParEmail(email);
-      verificationRepository.supprimerParIdentifiant(PREFIXE_INVITATION + email);
-    }
+    verificationRepository.majMustChangeFalseParEmail(email);
+    verificationRepository.supprimerParIdentifiant(PREFIXE_INVITATION + email);
     verificationRepository.supprimerParTokenHash(tokenHash);
     revoquerSessionsUtilisateur(email);
+    // Un appareil retenu avant la réinitialisation peut être celui d'un intrus.
+    verificationRepository.oublierAppareils(email);
   }
 
   private void exigerCompteEnAttente(final String email) {

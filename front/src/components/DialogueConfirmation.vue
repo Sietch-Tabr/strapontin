@@ -1,17 +1,26 @@
 <template>
   <dialog
-    id="dialogue-confirmation"
     ref="dialogRef"
-    aria-labelledby="dialogue-confirmation-titre"
+    class="dialogue-confirmation"
+    :aria-labelledby="idTitre"
     aria-modal="true"
     @close="conclure('annuler')"
   >
-    <h2 id="dialogue-confirmation-titre" class="dialog-titre">
+    <h2 :id="idTitre" class="dialog-titre">
       {{ contenu.titre }}
     </h2>
     <p class="dialog-corps">{{ contenu.message }}</p>
     <div class="dialog-pied">
       <button
+        v-if="contenu.danger"
+        type="button"
+        class="bouton bouton-danger"
+        @click="conclure('action')"
+      >
+        {{ contenu.action }}
+      </button>
+      <button
+        v-else
         type="button"
         class="bouton bouton-primaire"
         @click="conclure('action')"
@@ -27,6 +36,7 @@
         {{ contenu.secondaire }}
       </button>
       <button
+        ref="boutonAnnuler"
         type="button"
         class="bouton bouton-texte"
         @click="conclure('annuler')"
@@ -40,10 +50,12 @@
 <script setup>
 defineOptions({ name: "DialogueConfirmation" });
 
-import { ref, shallowRef } from "vue";
+import { nextTick, ref, shallowRef, useId } from "vue";
 
-// Une seule instance par page : identifiants fixes.
+// Une page peut en porter plusieurs : un identifiant par instance.
+const idTitre = useId();
 const dialogRef = ref(null);
+const boutonAnnuler = ref(null);
 const contenu = shallowRef({
   titre: "",
   message: "",
@@ -60,9 +72,12 @@ function choisir({
   action,
   secondaire = "",
   annuler = "Annuler",
+  danger = false,
 }) {
-  contenu.value = { titre, message, action, secondaire, annuler };
+  contenu.value = { titre, message, action, secondaire, annuler, danger };
   dialogRef.value?.showModal();
+  // Entrée répétée au clavier ne doit pas valider une action destructrice.
+  if (danger) nextTick(() => boutonAnnuler.value?.focus());
   return new Promise((resolve) => {
     resoudre = resolve;
   });

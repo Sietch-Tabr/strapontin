@@ -18,9 +18,28 @@ DOSSIER_SAUVEGARDE="${DOSSIER_SAUVEGARDE:-/var/lib/vz/dump}"
 
 echo "=== Mise à jour système LXC $VMID ==="
 
-# Une mise à jour, une restauration ou une rotation en cours tient le verrou du conteneur.
-if pct exec "$VMID" -- bash -c '. /opt/strapontin/exploitation/chemins.sh && . /opt/strapontin/exploitation/verrou.sh \
-    && [ -d "$VERROU_DIR" ] && proprietaire_vivant "$VERROU_DIR"'; then
+# Le verrou d'exploitation est tenu pendant toute l'opération par une unité du conteneur :
+# mise à jour depuis l'administration, restauration et rotation attendent leur tour.
+UNITE_VERROU=strapontin-verrou-systeme
+CHARGER_VERROU='. /opt/strapontin/exploitation/chemins.sh && . /opt/strapontin/exploitation/verrou.sh'
+liberer() {
+    pct exec "$VMID" -- systemctl stop "$UNITE_VERROU" > /dev/null 2>&1 || true
+}
+pct exec "$VMID" -- systemd-run --quiet --collect --unit="$UNITE_VERROU" bash -c \
+    "$CHARGER_VERROU"' && prendre_verrou system-update && trap liberer_verrou EXIT \
+    && trap "exit 0" TERM && while :; do sleep 5; done'
+# Posé après le lancement : un second appel ne doit pas libérer le verrou du premier.
+trap liberer EXIT
+VERROU_PRIS_PAR_NOUS=0
+for _ in 1 2 3 4 5; do
+    if pct exec "$VMID" -- bash -c "$CHARGER_VERROU"' && proprietaire_vivant "$VERROU_DIR" \
+        && grep -qx system-update "$VERROU_DIR/proprietaire"'; then
+        VERROU_PRIS_PAR_NOUS=1
+        break
+    fi
+    sleep 1
+done
+if [ "$VERROU_PRIS_PAR_NOUS" -ne 1 ]; then
     echo "ERREUR : une opération d'exploitation est en cours sur le LXC $VMID" >&2
     exit 1
 fi
@@ -78,14 +97,17 @@ fi
 
 # 4. Healthcheck applicatif
 echo "[4/4] Healthcheck..."
-RETRIES=10
-until pct exec "$VMID" -- curl -sf "http://localhost:$PORT_WEB_SANTE/actuator/health" 2>/dev/null \
-    | grep -q '"status":"UP"' || [ "$RETRIES" -eq 0 ]; do
+SANTE_OK=0
+for _ in $(seq 1 11); do
+    if pct exec "$VMID" -- curl -sf "http://localhost:$PORT_WEB_SANTE/actuator/health" 2>/dev/null \
+        | grep -q '"status":"UP"'; then
+        SANTE_OK=1
+        break
+    fi
     sleep 3
-    RETRIES=$((RETRIES - 1))
 done
 
-if [ "$RETRIES" -eq 0 ]; then
+if [ "$SANTE_OK" -ne 1 ]; then
     echo "" >&2
     echo "ERREUR : healthcheck échoué après mise à jour" >&2
     echo "Pour restaurer l'état précédent :" >&2

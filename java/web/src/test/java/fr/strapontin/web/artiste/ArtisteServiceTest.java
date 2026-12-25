@@ -5,6 +5,7 @@
 package fr.strapontin.web.artiste;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -21,6 +22,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -153,6 +156,7 @@ class ArtisteServiceTest {
     when(artisteRepository.compterPourUtilisateur("u1")).thenReturn(0);
 
     final ArtisteService spy = Mockito.spy(service);
+    doReturn(true).when(spy).porteLeNom("Q167023", "Daft Punk");
     doReturn("27").when(spy).resoudreDeezerId("Q167023");
 
     spy.ajouter("u1", "Daft Punk", "Q167023");
@@ -174,7 +178,10 @@ class ArtisteServiceTest {
         .when(artisteRepository)
         .enregistrerArtisteSource(artisteId, "wikidata", "Q167023");
 
-    assertDoesNotThrow(() -> service.ajouter("u1", "Daft Punk", "Q167023"));
+    final ArtisteService espion = Mockito.spy(service);
+    doReturn(true).when(espion).porteLeNom("Q167023", "Daft Punk");
+
+    assertDoesNotThrow(() -> espion.ajouter("u1", "Daft Punk", "Q167023"));
 
     verify(artisteRepository).ajouter("u1", "Daft Punk", artisteId);
     verify(logAdminService)
@@ -383,5 +390,25 @@ class ArtisteServiceTest {
     espion.lister("user1", "terme");
 
     verify(espion).rechercherDeezer("terme");
+  }
+
+  @Test
+  void ajouter_wikidataIdDUnAutreElement_neModifiePasLaFiche() {
+    final UUID artisteId = UUID.randomUUID();
+    when(artisteRepository.upsertArtiste("Daft Punk", "daft punk")).thenReturn(artisteId);
+    final ArtisteService espion = Mockito.spy(service);
+    doReturn(false).when(espion).porteLeNom("Q1299", "Daft Punk");
+
+    espion.ajouter("u1", "Daft Punk", "Q1299");
+
+    verify(artisteRepository, never()).enregistrerArtisteSource(artisteId, "wikidata", "Q1299");
+    verify(artisteRepository, never()).mettreAJourIdsWikidata(any(), any(), any());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"!!!", "東京事変"})
+  void ajouter_nomSansLettreLatineNiChiffre_refuse(final String nom) {
+    assertThrows(ErreurMetier.class, () -> service.ajouter("u1", nom, null));
+    verify(artisteRepository, never()).upsertArtiste(any(), any());
   }
 }

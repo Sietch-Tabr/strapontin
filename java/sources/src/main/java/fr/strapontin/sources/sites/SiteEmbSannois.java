@@ -5,6 +5,7 @@
 package fr.strapontin.sources.sites;
 
 import fr.strapontin.core.ConcertBrut;
+import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -112,8 +113,13 @@ public class SiteEmbSannois extends SourceSiteSalle {
     if (!trouve.find()) {
       return null;
     }
-    return LocalTime.of(
-        Integer.parseInt(trouve.group(1)),
-        trouve.group(2) == null ? 0 : Integer.parseInt(trouve.group(2)));
+    try {
+      return LocalTime.of(
+          Integer.parseInt(trouve.group(1)),
+          trouve.group(2) == null ? 0 : Integer.parseInt(trouve.group(2)));
+    } catch (DateTimeException _) {
+      // « 24h » : la séance reste, sans heure.
+      return null;
+    }
   }
 }
