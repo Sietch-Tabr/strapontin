@@ -307,10 +307,9 @@ public class WorkerPurgeService {
 
   /**
    * Supprime les entrées {@code logs_admin} > 30 jours, {@code
-   * fetch_jobs_historique} > 7 jours, et les vérifications (tokens
-   * d'invitation, emails de confirmation) expirées > 7 jours — rétention
-   * temporelle et purge planifiée, remplace l'ancien plafond de 200
-   * entrées purgé à chaque insertion.
+   * fetch_jobs_historique} > {@value DeriveVolumeFetchService#JOURS_HISTORIQUE}
+   * jours (la référence de dérive de volume), et les vérifications (tokens
+   * d'invitation, emails de confirmation) expirées > 7 jours.
    */
   public void executerPurgerLogsAdmin() {
     final Instant seuilLogs = Instant.now().minusSeconds(30L * 24 * 60 * 60);
