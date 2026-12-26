@@ -463,11 +463,11 @@
     {
       "fragment": "bo saint-martin",
       "page": "https://theatrebo.fr/",
-      "lecture": "Safari",
+      "lecture": "curl",
       "horizon": "inconnu",
       "etat": "cartes de la page d'accueil (date et heure)",
       "lue_le": "2026-12-26",
-      "note": "Le calendrier /calendrier/ reste en chargement."
+      "note": "L'accueil date les spectacles (« 27 DECEMBRE – 16H00 », « RETOUR LE 24 JANVIER ») ; le calendrier /calendrier/ reste en chargement."
     },
     {
       "fragment": "salle cortot",

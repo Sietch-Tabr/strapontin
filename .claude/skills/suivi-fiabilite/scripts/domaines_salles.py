@@ -25,10 +25,11 @@ def normaliser(texte: str) -> str:
 
 
 def fiche_salle(nom_salle: str) -> dict[str, str] | None:
-    """Entrée du registre dont le fragment figure dans le nom de la salle, ou None."""
+    """Entrée du registre dont le fragment figure, par mots entiers, dans le nom de la salle."""
     nom = normaliser(nom_salle)
     for entree in charger():
-        if entree["fragment"] in nom:
+        # Mots entiers (« le k » n'est pas « Le Klub »), article élidé collé admis (« lAtelier »).
+        if re.search(rf"\b[ld]?{re.escape(normaliser(entree['fragment']))}\b", nom):
             return entree
     return None
 
