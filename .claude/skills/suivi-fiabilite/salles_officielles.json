@@ -12,12 +12,12 @@
     },
     {
       "fragment": "melo damelie",
-      "page": "https://lemelodamelie.com/pieces-a-l-affiche",
-      "lecture": "curl",
+      "page": "https://lemelodamelie.com/pieces-a-l-affiche/",
+      "lecture": "Safari",
       "horizon": "inconnu",
-      "etat": "inconnu",
-      "lue_le": "2026-12-15",
-      "note": ""
+      "etat": "bloc « Dates des Représentations » de la page /movie/<spectacle>/",
+      "lue_le": "2026-12-26",
+      "note": "Le site peut annoncer deux spectacles au même créneau."
     },
     {
       "fragment": "galabru",
@@ -25,7 +25,7 @@
       "lecture": "curl",
       "horizon": "saison en cours, une page par spectacle (/cornebidouille/)",
       "etat": "texte libre de la page spectacle (« relâche le 13/12 et 20/12 »)",
-      "lue_le": "2026-12-20",
+      "lue_le": "2026-12-26",
       "note": "Domaine à ne pas confondre : theatregalabru.com."
     },
     {
@@ -34,7 +34,7 @@
       "lecture": "curl",
       "horizon": "plages de séries (« Du 20 décembre 2026 au 3 juillet 2027 »), pas de séances une à une",
       "etat": "billetterie themisweb (indiv.themisweb.fr, EventId) : plage de la série",
-      "lue_le": "2026-12-20",
+      "lue_le": "2026-12-26",
       "note": "gaite-montparnasse.com n'est PAS le site du théâtre (confusion du 19/12)."
     },
     {
@@ -52,7 +52,7 @@
       "lecture": "curl",
       "horizon": "calendrier jour par jour, plusieurs semaines",
       "etat": "liste des séances par jour et heure ; page spectacle : « Prochaine … Jusqu'au … »",
-      "lue_le": "2026-12-20",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
@@ -61,7 +61,7 @@
       "lecture": "curl",
       "horizon": "plus d'un an (liste datée jusqu'à fin 2027)",
       "etat": "page /evenement/<nom>/ ; aucune mention Annulé ni Complet vue sur KPop Demon Hunters",
-      "lue_le": "2026-12-20",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
@@ -79,16 +79,16 @@
       "lecture": "safari",
       "horizon": "série du 24/12/2026 au 28/02/2027 (Manu Tchao)",
       "etat": "billetterie billetterie-2anes.tickandlive.com : refuse curl (403 Akamai), lisible par Safari ; calendrier des séances en widget, mois suivant non atteint",
-      "lue_le": "2026-12-20",
+      "lue_le": "2026-12-26",
       "note": "Séances individuelles non lues."
     },
     {
       "fragment": "baiser sale",
       "page": "https://www.lebaisersale.com/fr/agenda",
-      "lecture": "curl",
-      "horizon": "2 semaines à venir seulement (le paramètre de date ne change rien)",
+      "lecture": "safari",
+      "horizon": "environ 3 semaines ; ?mois=AAAA-MM rend le début du mois suivant (jusqu'au 14/01 le 26/12)",
       "etat": "liste datée avec lien Réserver",
-      "lue_le": "2026-12-20",
+      "lue_le": "2026-12-26",
       "note": "Une séance de janvier ou mars n'y figure pas encore : non vérifiable, pas absente."
     },
     {
@@ -97,7 +97,7 @@
       "lecture": "safari",
       "horizon": "environ trois mois",
       "etat": "titre « ANNULATION », mention « COMPLET » ou « REPORTÉ » sur la carte",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
@@ -133,7 +133,7 @@
       "lecture": "curl",
       "horizon": "inconnu",
       "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": "La page /agenda charge sa liste en JavaScript ; les fiches sont sous /evenement/."
     },
     {
@@ -151,7 +151,7 @@
       "lecture": "curl",
       "horizon": "saison",
       "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
@@ -160,16 +160,16 @@
       "lecture": "safari",
       "horizon": "une page par spectacle",
       "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
       "fragment": "chatelet",
-      "page": "https://www.chatelet.com/saison/26-27/tous",
+      "page": "https://www.chatelet.com/saison/26-27/tous/",
       "lecture": "curl",
       "horizon": "saison",
       "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
@@ -178,7 +178,7 @@
       "lecture": "curl",
       "horizon": "mois par mois, plages de séries",
       "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
@@ -195,8 +195,8 @@
       "page": "https://www.apollotheatre.fr/nos-spectacles-l.html",
       "lecture": "safari",
       "horizon": "jours de semaine par spectacle, pas de dates",
-      "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "etat": "spectacle absent de la liste complète : retiré de l'affiche (La Belle et la Bête, 26/12)",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
@@ -205,17 +205,17 @@
       "lecture": "curl",
       "horizon": "séries, pas de dates une à une",
       "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
       "fragment": "boussole",
       "page": "https://theatrelaboussole.com/",
-      "lecture": "curl",
+      "lecture": "Safari",
       "horizon": "jours et heure par spectacle, pas de dates",
-      "etat": "inconnu",
-      "lue_le": "2026-12-22",
-      "note": ""
+      "etat": "jours et heures sur la page de chaque spectacle",
+      "lue_le": "2026-12-26",
+      "note": "Deux salles (Bleue et Rouge) : deux spectacles au même créneau sont possibles."
     },
     {
       "fragment": "lucas paumier",
@@ -223,7 +223,7 @@
       "lecture": "curl",
       "horizon": "période et jours par spectacle, dates d'exception",
       "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": ""
     },
     {
@@ -232,16 +232,16 @@
       "lecture": "safari",
       "horizon": "environ trois mois après plusieurs « Voir plus d'événements »",
       "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": "Cliquer le bouton en appels séparés : un script unique trop long expire."
     },
     {
       "fragment": "theatre du gymnase",
-      "page": "https://theatredugymnase.com/infos-pratiques/",
-      "lecture": "safari",
+      "page": "https://theatredugymnase.com/event-pro/la-belle-et-la-bete/",
+      "lecture": "Safari",
       "horizon": "une page par spectacle",
-      "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "etat": "liste des dates ; heures sur https://billetterie-jmd.tickandlive.com/",
+      "lue_le": "2026-12-26",
       "note": "Domaine à ne pas confondre : le .paris a un certificat expiré."
     },
     {
@@ -250,8 +250,233 @@
       "lecture": "safari",
       "horizon": "mois en cours",
       "etat": "inconnu",
-      "lue_le": "2026-12-22",
+      "lue_le": "2026-12-26",
       "note": "Calendrier du producteur Gospel Dream (Cathédrale Américaine et Saint-Martin-des-Champs)."
+    },
+    {
+      "fragment": "casino de paris",
+      "page": "https://www.casinodeparis.fr/fr",
+      "lecture": "safari",
+      "horizon": "inconnu",
+      "etat": "« Annulé » sur la carte de l'accueil",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "theatre du rond point",
+      "page": "https://billetterie.theatredurondpoint.fr/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": "Source du fetch:sites-salles depuis la 3.2.8 ; brochure de saison sur theatredurondpoint.fr."
+    },
+    {
+      "fragment": "th du rond point",
+      "page": "https://billetterie.theatredurondpoint.fr/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": "Salle Jean Tardieu, même billetterie."
+    },
+    {
+      "fragment": "abc theatre",
+      "page": "https://abc-theatre.e-monsite.com/",
+      "lecture": "curl",
+      "horizon": "plages de séries",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "palais royal",
+      "page": "https://www.theatrepalaisroyal.com/",
+      "lecture": "curl",
+      "horizon": "une page par spectacle",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "saint georges",
+      "page": "https://billetterie.theatre-saint-georges.com/",
+      "lecture": "safari",
+      "horizon": "séances datées par spectacle",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "sunset sunside",
+      "page": "https://www.sunset-sunside.com/",
+      "lecture": "curl",
+      "horizon": "liste datée",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": "L'accueil ne montre pas tous les concerts d'un jour : lire la page du concert."
+    },
+    {
+      "fragment": "gaveau",
+      "page": "https://www.sallegaveau.com/",
+      "lecture": "curl",
+      "horizon": "saison (page /la-saison-2026-2027/)",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "mathurins",
+      "page": "https://www.theatredesmathurins.com/",
+      "lecture": "curl",
+      "horizon": "jours de semaine par spectacle",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "rockhal",
+      "page": "https://rockhal.lu/agenda/",
+      "lecture": "curl",
+      "horizon": "saison",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "theatre antoine",
+      "page": "https://theatre-antoine.com/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "casino 2000",
+      "page": "https://www.casino2000.lu/fr/agenda-du-casino-2000/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "lombriere",
+      "page": "https://lombriere.fr/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "juliette recamier",
+      "page": "https://theatrejulietterecamier.fr/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "supersonic records",
+      "page": "https://supersonic-club.fr/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "usine a chapeaux",
+      "page": "https://usineachapeaux.fr/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": "Source du fetch:sites-salles."
+    },
+    {
+      "fragment": "michel berger",
+      "page": "https://embsannois.fr/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": "Source du fetch:sites-salles (EMB Sannois)."
+    },
+    {
+      "fragment": "la merise",
+      "page": "https://trappes.fr/equipement/halle-culturelle-la-merise/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": "Programme de saison en PDF."
+    },
+    {
+      "fragment": "le solo",
+      "page": "https://www.lesolo.fr/tous-nos-spectacles/",
+      "lecture": "Safari",
+      "horizon": "dates listées sur la page de chaque spectacle",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": "Billetterie externe : https://www.billetreduc.com/29299/salle.htm"
+    },
+    {
+      "fragment": "irreductible",
+      "page": "https://irreductible-festival.fr/",
+      "lecture": "curl",
+      "horizon": "inconnu",
+      "etat": "inconnu",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "theatre du splendid",
+      "page": "https://billetterie-lesplendid.tickandlive.com/",
+      "lecture": "Safari",
+      "horizon": "plage annoncée par spectacle, calendrier mensuel sur la page de l'événement",
+      "etat": "calendrier de la page /evenement/<spectacle>",
+      "lue_le": "2026-12-26",
+      "note": "Le calendrier peut demander un rechargement."
+    },
+    {
+      "fragment": "comedie bastille",
+      "page": "https://comedie-bastille-billetterie.tickandlive.com/catalogue",
+      "lecture": "Safari",
+      "horizon": "plage annoncée par spectacle, calendrier mensuel sur la page de l'événement",
+      "etat": "calendrier de la page /evenement/<spectacle>",
+      "lue_le": "2026-12-26",
+      "note": ""
+    },
+    {
+      "fragment": "kremlin bicetre",
+      "page": "https://kremlinbicetre.fr/",
+      "lecture": "curl",
+      "horizon": "saison, programme en PDF",
+      "etat": "dates et heures du programme PDF de l'Espace culturel André Malraux",
+      "lue_le": "2026-12-26",
+      "note": "Lire le PDF avec pdftotext."
+    },
+    {
+      "fragment": "bo saint-martin",
+      "page": "https://theatrebo.fr/",
+      "lecture": "Safari",
+      "horizon": "inconnu",
+      "etat": "cartes de la page d'accueil (date et heure)",
+      "lue_le": "2026-12-26",
+      "note": "Le calendrier /calendrier/ reste en chargement."
+    },
+    {
+      "fragment": "salle cortot",
+      "page": "https://www.grandes-scenes.com/zimmer-williams-best-film-music/",
+      "lecture": "Safari",
+      "horizon": "dates par programme",
+      "etat": "dates et heures de la page du programme",
+      "lue_le": "2026-12-26",
+      "note": "Page de l'organisateur Grandes Scènes ; sallecortot.com/la-programmation n'affiche que le mois en cours."
     }
   ]
 }
