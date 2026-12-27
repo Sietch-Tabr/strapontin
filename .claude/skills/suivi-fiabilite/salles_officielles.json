@@ -93,12 +93,12 @@
     },
     {
       "fragment": "maroquinerie",
-      "page": "https://lamaroquinerie.fr/fr/agenda/",
-      "lecture": "safari",
-      "horizon": "environ trois mois",
-      "etat": "titre « ANNULATION », mention « COMPLET » ou « REPORTÉ » sur la carte",
-      "lue_le": "2026-12-26",
-      "note": ""
+      "page": "https://www.lamaroquinerie.fr/fr/agenda/",
+      "lecture": "Safari",
+      "horizon": "près d'un an",
+      "etat": "« ANNULÉ », « REPORTÉ », « COMPLET » après la date, motif sous le titre",
+      "lue_le": "2026-12-27",
+      "note": "La liste se charge par défilement. « REPORTÉ » accompagne la nouvelle date, pas l'ancienne."
     },
     {
       "fragment": "trianon",
@@ -166,11 +166,11 @@
     {
       "fragment": "chatelet",
       "page": "https://www.chatelet.com/saison/26-27/tous/",
-      "lecture": "curl",
-      "horizon": "saison",
-      "etat": "inconnu",
-      "lue_le": "2026-12-26",
-      "note": ""
+      "lecture": "Safari",
+      "horizon": "saison entière",
+      "etat": "date, heure, « Complet » par spectacle",
+      "lue_le": "2026-12-27",
+      "note": "Une location privée de la salle peut ne pas y figurer."
     },
     {
       "fragment": "bobino",
@@ -291,12 +291,12 @@
     },
     {
       "fragment": "palais royal",
-      "page": "https://www.theatrepalaisroyal.com/",
+      "page": "https://billetterie.theatrepalaisroyal.com/",
       "lecture": "Safari",
-      "horizon": "une page par spectacle",
-      "etat": "inconnu",
+      "horizon": "séances en vente, une par une sur la page du spectacle",
+      "etat": "liste « Sélectionnez votre séance »",
       "lue_le": "2026-12-27",
-      "note": "curl reçoit 403 ; billetterie officielle : billetterie.theatrepalaisroyal.com."
+      "note": "L'accueil www.theatrepalaisroyal.com ne donne aucune date ; curl y reçoit 403."
     },
     {
       "fragment": "saint georges",
@@ -513,6 +513,15 @@
       "etat": "date, heure et ouverture des portes sur la page",
       "lue_le": "2026-12-27",
       "note": "curl et WebFetch reçoivent 403 ; billetterie, source du fetch:sites-salles."
+    },
+    {
+      "fragment": "apollo",
+      "page": "https://www.apollotheatre.fr/nos-spectacles-l.html",
+      "lecture": "Safari",
+      "horizon": "jours de semaine par spectacle",
+      "etat": "jours et heure sur la page du spectacle",
+      "lue_le": "2026-12-27",
+      "note": "curl reçoit 403. Un spectacle peut passer de l'Apollo Théâtre à l'Apollo Comedy."
     }
   ]
 }
