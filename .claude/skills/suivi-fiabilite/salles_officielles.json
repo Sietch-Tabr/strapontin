@@ -31,11 +31,11 @@
     {
       "fragment": "gaite montparnasse",
       "page": "https://gaite.com/",
-      "lecture": "curl",
+      "lecture": "curl, Safari pour les séances",
       "horizon": "plages de séries (« Du 20 décembre 2026 au 3 juillet 2027 »), pas de séances une à une",
-      "etat": "billetterie themisweb (indiv.themisweb.fr, EventId) : plage de la série",
+      "etat": "séances une à une dans le calendrier themisweb (jour « withevent », « notavailable » = 0 place)",
       "lue_le": "2026-12-27",
-      "note": "gaite-montparnasse.com n'est PAS le site du théâtre (confusion du 19/12)."
+      "note": "gaite-montparnasse.com n'est PAS le site du théâtre (confusion du 19/12). Page du spectacle, lien « fEventChoiceIsMade.aspx », puis ouvrir directement l'adresse du cadre « SessionHash »."
     },
     {
       "fragment": "zenith paris la villette",
