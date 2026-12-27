@@ -13,10 +13,10 @@
     {
       "fragment": "melo damelie",
       "page": "https://lemelodamelie.com/pieces-a-l-affiche/",
-      "lecture": "Safari",
+      "lecture": "curl",
       "horizon": "inconnu",
       "etat": "bloc « Dates des Représentations » de la page /movie/<spectacle>/",
-      "lue_le": "2026-12-26",
+      "lue_le": "2026-12-27",
       "note": "Le site peut annoncer deux spectacles au même créneau."
     },
     {
@@ -34,7 +34,7 @@
       "lecture": "curl",
       "horizon": "plages de séries (« Du 20 décembre 2026 au 3 juillet 2027 »), pas de séances une à une",
       "etat": "billetterie themisweb (indiv.themisweb.fr, EventId) : plage de la série",
-      "lue_le": "2026-12-26",
+      "lue_le": "2026-12-27",
       "note": "gaite-montparnasse.com n'est PAS le site du théâtre (confusion du 19/12)."
     },
     {
@@ -50,9 +50,9 @@
       "fragment": "essaion",
       "page": "https://essaion-theatre.com/calendrier/",
       "lecture": "curl",
-      "horizon": "calendrier jour par jour, plusieurs semaines",
-      "etat": "liste des séances par jour et heure ; page spectacle : « Prochaine … Jusqu'au … »",
-      "lue_le": "2026-12-26",
+      "horizon": "calendrier jour par jour, environ deux semaines",
+      "etat": "séances datées avec heure (« Lun 28 décembre … 19h00 »)",
+      "lue_le": "2026-12-27",
       "note": ""
     },
     {
@@ -131,9 +131,9 @@
       "fragment": "bal blomet",
       "page": "https://www.balblomet.fr/",
       "lecture": "curl",
-      "horizon": "inconnu",
-      "etat": "inconnu",
-      "lue_le": "2026-12-26",
+      "horizon": "liste datée, au moins jusqu'à mi-janvier",
+      "etat": "date, heure et titre dans l'agenda de l'accueil",
+      "lue_le": "2026-12-27",
       "note": "La page /agenda charge sa liste en JavaScript ; les fiches sont sous /evenement/."
     },
     {
@@ -150,8 +150,8 @@
       "page": "https://www.la-comete.fr/",
       "lecture": "curl",
       "horizon": "saison",
-      "etat": "inconnu",
-      "lue_le": "2026-12-26",
+      "etat": "dates par spectacle (« MER 06 — JEU 07 JAN »)",
+      "lue_le": "2026-12-27",
       "note": ""
     },
     {
@@ -159,8 +159,8 @@
       "page": "https://le-k-reims.com/events/alexis-tramoni/",
       "lecture": "safari",
       "horizon": "une page par spectacle",
-      "etat": "inconnu",
-      "lue_le": "2026-12-26",
+      "etat": "date, heure du spectacle et des portes sur la page",
+      "lue_le": "2026-12-27",
       "note": ""
     },
     {
@@ -210,11 +210,11 @@
     },
     {
       "fragment": "boussole",
-      "page": "https://theatrelaboussole.com/",
-      "lecture": "Safari",
+      "page": "https://www.theatrelaboussole.com/",
+      "lecture": "curl",
       "horizon": "jours et heure par spectacle, pas de dates",
       "etat": "jours et heures sur la page de chaque spectacle",
-      "lue_le": "2026-12-26",
+      "lue_le": "2026-12-27",
       "note": "Deux salles (Bleue et Rouge) : deux spectacles au même créneau sont possibles."
     },
     {
@@ -292,11 +292,11 @@
     {
       "fragment": "palais royal",
       "page": "https://www.theatrepalaisroyal.com/",
-      "lecture": "curl",
+      "lecture": "Safari",
       "horizon": "une page par spectacle",
       "etat": "inconnu",
-      "lue_le": "2026-12-26",
-      "note": ""
+      "lue_le": "2026-12-27",
+      "note": "curl reçoit 403 ; billetterie officielle : billetterie.theatrepalaisroyal.com."
     },
     {
       "fragment": "saint georges",
@@ -339,8 +339,8 @@
       "page": "https://rockhal.lu/agenda/",
       "lecture": "curl",
       "horizon": "saison",
-      "etat": "inconnu",
-      "lue_le": "2026-12-26",
+      "etat": "date, heure et salle par concert ; « Last tickets »",
+      "lue_le": "2026-12-27",
       "note": ""
     },
     {
@@ -445,10 +445,10 @@
     {
       "fragment": "comedie bastille",
       "page": "https://comedie-bastille-billetterie.tickandlive.com/catalogue",
-      "lecture": "Safari",
+      "lecture": "curl",
       "horizon": "plage annoncée par spectacle, calendrier mensuel sur la page de l'événement",
       "etat": "calendrier de la page /evenement/<spectacle>",
-      "lue_le": "2026-12-26",
+      "lue_le": "2026-12-27",
       "note": ""
     },
     {
@@ -477,6 +477,42 @@
       "etat": "dates et heures de la page du programme",
       "lue_le": "2026-12-26",
       "note": "Page de l'organisateur Grandes Scènes ; sallecortot.com/la-programmation n'affiche que le mois en cours."
+    },
+    {
+      "fragment": "zebre de belleville",
+      "page": "http://www.lezebre.com/",
+      "lecture": "Safari",
+      "horizon": "environ deux mois",
+      "etat": "date et heure par spectacle à l'accueil",
+      "lue_le": "2026-12-27",
+      "note": "Injoignable par curl."
+    },
+    {
+      "fragment": "marigny",
+      "page": "https://www.theatremarigny.fr/evenement/amadeus-2/",
+      "lecture": "curl",
+      "horizon": "plage par spectacle",
+      "etat": "jours et heures sur la page du spectacle",
+      "lue_le": "2026-12-27",
+      "note": ""
+    },
+    {
+      "fragment": "metropole",
+      "page": "https://www.theatrelemetropole.com/",
+      "lecture": "curl",
+      "horizon": "jours de semaine par spectacle",
+      "etat": "inconnu",
+      "lue_le": "2026-12-27",
+      "note": "La billetterie tickandlive ne donne pas les dates."
+    },
+    {
+      "fragment": "lacaz art",
+      "page": "https://tickets.allmol.com/",
+      "lecture": "Safari",
+      "horizon": "une page par concert",
+      "etat": "date, heure et ouverture des portes sur la page",
+      "lue_le": "2026-12-27",
+      "note": "curl et WebFetch reçoivent 403 ; billetterie, source du fetch:sites-salles."
     }
   ]
 }
