@@ -62,7 +62,8 @@ public class FusionsNocturnes {
    * @return nombre de spectacles publiés sous deux intitulés fusionnés
    */
   public int fusionnerMemeCreneauDeuxSources() {
-    return parSeance.fusionnerMemeCreneauDeuxSources()
+    return parSeance.fusionnerSiteDeSalleEtBilletterie()
+        + parSeance.fusionnerMemeCreneauDeuxSources()
         + parSeance.fusionnerVariantesDeTitreEventim()
         + parSeance.fusionnerCoTetesDAffiche();
   }

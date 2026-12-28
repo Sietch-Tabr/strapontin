@@ -507,6 +507,74 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
     assertEquals(2L, jdbc.queryForObject("SELECT count(*) FROM evenements", Map.of(), Long.class));
   }
 
+  private void statuer(final String artiste, final String statut) {
+    jdbc.update(
+        "UPDATE evenements SET statut = :statut WHERE artiste_norm = :artiste",
+        Map.of("statut", statut, "artiste", artiste));
+  }
+
+  @Test
+  void verifier_creneauDoubleDontUneSeanceEstAnnulee_seRefermePuisRevientSiRemiseEnVente() {
+    final UUID salle = creerSalle();
+    evenementAvecSource(salle, "le presbytere", "20:30", "eventim");
+    evenementAvecSource(salle, "marilyn live", "20:30", "eventim");
+    controle.verifier();
+    assertEquals(List.of("creneau_double_meme_source"), actifs());
+
+    statuer("marilyn live", "cancelled");
+    controle.verifier();
+    assertEquals(List.of(), actifs());
+
+    statuer("marilyn live", "onsale");
+    controle.verifier();
+    assertEquals(List.of("creneau_double_meme_source"), actifs());
+  }
+
+  @Test
+  void verifier_seanceAnnuleeDansUneDesDeuxSalles_neSignaleRien() {
+    final UUID salle = creerSalle();
+    observer(evenementHeure(salle, "dead poet society", "20:00"), "ticketmaster");
+    final UUID annulee = evenementHeure(salle, "dead poet society", "21:00");
+    observer(annulee, "eventim");
+    controle.verifier();
+    assertEquals(List.of("seance_dans_deux_salles"), actifs());
+
+    jdbc.update("UPDATE evenements SET statut = 'cancelled' WHERE id = :id", Map.of("id", annulee));
+    controle.verifier();
+    assertEquals(List.of(), actifs());
+  }
+
+  // Les paires que la fusion nocturne réunit ne sont pas des anomalies.
+  @Test
+  void verifier_seanceDuSiteEtDUneBilletterieFusionnable_neSignaleRien() {
+    final UUID salle = creerSalle();
+    evenementAvecSource(salle, "jacques gamblin", "20:30", "eventim");
+    evenementAvecSource(salle, "ou va le son quand il nous quitte", "20:30", "site_salle");
+
+    controle.verifier();
+
+    assertEquals(List.of(), actifs());
+  }
+
+  @Test
+  void verifier_seanceDuSiteEtDUneBilletterieIndecise_signaleJusquALaDecision() {
+    final UUID salle = creerSalle();
+    for (final String heure : List.of("16:00", "17:00", "18:00", "19:00")) {
+      evenementAvecSource(salle, "spectacle un", heure, "ticketmaster");
+      evenementAvecSource(salle, "autre piece", heure, "ticketmaster");
+    }
+    evenementAvecSource(salle, "la flute enchantee", "20:30", "eventim");
+    evenementAvecSource(salle, "marlaguette", "20:30", "site_salle");
+
+    controle.verifier();
+    assertEquals(List.of("seance_site_et_billetterie"), actifs());
+
+    jdbc.update(
+        "UPDATE signalements_matching SET resolu_le = now(), resolu_manuellement = true", Map.of());
+    controle.verifier();
+    assertEquals(List.of(), actifs());
+  }
+
   // Deux fiches eventim au même créneau, résolues à la main puis revues le lendemain.
   @Test
   void verifier_creneauDoubleResoluParUnAdmin_neEstPlusSignaleTantQueLaPaireNeChangePas() {
@@ -903,6 +971,20 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
 
     jdbc.update("UPDATE evenements SET absences_consecutives = 0", Map.of());
     controle.verifier();
+    assertEquals(List.of(), actifs());
+  }
+
+  @Test
+  void verifier_fichesEnAbsenceDejaAnnulees_neComptentPas() {
+    final UUID salle = creerSalle();
+    for (int i = 0; i < 3; i++) {
+      evenement(salle, "artiste " + i, "75");
+    }
+    jdbc.update("UPDATE evenements SET absences_consecutives = 6", Map.of());
+    statuer("artiste 0", "cancelled");
+
+    controle.verifier();
+
     assertEquals(List.of(), actifs());
   }
 

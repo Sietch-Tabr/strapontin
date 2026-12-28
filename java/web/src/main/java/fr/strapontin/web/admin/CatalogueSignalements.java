@@ -127,6 +127,13 @@ public final class CatalogueSignalements {
             + " calendrier de la salle. Si un seul concert y est annoncé, supprimer la fiche en"
             + " trop depuis les concerts ; sinon marquer comme traité.");
     ajouter(
+        "seance_site_et_billetterie",
+        "Séance du site de la salle et d'une billetterie",
+        "Le site de la salle et une billetterie publient chacun une séance au même créneau, sous"
+            + " des intitulés qui ne permettent pas de dire s'il s'agit de la même. Comparer les"
+            + " deux fiches sur le site de la salle, puis annuler celle en trop ou marquer comme"
+            + " traité si ce sont deux spectacles.");
+    ajouter(
         "produit_eventim_double",
         "Un produit Eventim sur deux fiches",
         "Le même produit Eventim est porté par deux fiches du même jour dans la même salle, que la"
