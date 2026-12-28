@@ -113,7 +113,7 @@ class WorkerFetchServiceTest {
             notificationDigestService,
             workerStatsService,
             suiviSanteSourcesService,
-            new EnregistreurLieuxEventim(jdbc, eventim),
+            new EnregistreurLieuxEventim(jdbc, eventim, mock(LogsAdminWorker.class)),
             mock(SignalementDatesFestivalEcartees.class));
     fetchService =
         new WorkerFetchService(

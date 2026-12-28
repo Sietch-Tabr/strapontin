@@ -21,7 +21,6 @@ import fr.strapontin.sources.sites.SiteUsineAChapeaux;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.interne.FiltreJetonInterne;
 import fr.strapontin.worker.planification.LogAdminJobListener;
-import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.boot.quartz.autoconfigure.SchedulerFactoryBeanCustomizer;
@@ -110,9 +109,8 @@ public class WorkerConfiguration {
   }
 
   /**
-   * Client Eventim France, interrogé par région sur les villes connues des
-   * départements : celles de ses propres lieux déjà observés, complétées des
-   * villes des salles connues (tirets remplacés, orthographe Eventim).
+   * Client Eventim France, interrogé par région sur les villes et lieux connus
+   * des départements ({@link ZonesEventimConnues}).
    *
    * @param jdbc accès JDBC
    * @return instance avec User-Agent par défaut
@@ -122,20 +120,7 @@ public class WorkerConfiguration {
   @Bean
   EventimSource eventimSource(final NamedParameterJdbcTemplate jdbc) {
     final EventimSource source = new EventimSource();
-    source.definirFournisseurVilles(depts ->
-        jdbc.queryForList(
-            """
-            SELECT DISTINCT ville FROM (
-              SELECT ss.ville_source AS ville FROM salle_sources ss
-              JOIN salles s ON s.id = ss.salle_id
-              WHERE ss.source = 'eventim' AND ss.ville_source IS NOT NULL AND s.dept IN (:depts)
-              UNION
-              SELECT replace(s.ville, '-', ' ') FROM salles s
-              WHERE s.ville IS NOT NULL AND s.dept IN (:depts)
-            ) v ORDER BY ville
-            """,
-            Map.of("depts", depts),
-            String.class));
+    source.definirFournisseurVilles(new ZonesEventimConnues(jdbc));
     return source;
   }
 

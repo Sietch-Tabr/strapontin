@@ -5,6 +5,7 @@
 package fr.strapontin.sources.eventim;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Fournit les villes (orthographe Eventim) à interroger pour des départements —
@@ -22,4 +23,14 @@ public interface FournisseurVillesEventim {
    * @return villes à interroger, vide si aucune connue
    */
   List<String> villes(List<String> depts);
+
+  /**
+   * Lieux déjà enregistrés : la collecte par région lit alors aussi les lieux
+   * de théâtre et d'humour qui n'y figurent pas.
+   * @param depts codes département
+   * @return libellés Eventim connus, vide pour ne chercher aucun lieu
+   */
+  default Optional<List<String>> lieuxConnus(final List<String> depts) {
+    return Optional.empty();
+  }
 }

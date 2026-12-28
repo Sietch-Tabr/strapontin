@@ -63,14 +63,16 @@ final class CreateurSalle {
             .addValue("nomNorm", nomNorm)
             .addValue(CLE_DEPT, concert.dept())
             .addValue("ville", concert.ville())
+            // Dès la création : un lieu suivant du même lot s'y compare déjà.
+            .addValue("codePostal", concert.position().codePostal())
             .addValue(
                 "latitude", coordsGeocodees.map(ClientNominatim.Coordonnees::latitude).orElse(null))
             .addValue(
                 "longitude",
                 coordsGeocodees.map(ClientNominatim.Coordonnees::longitude).orElse(null));
     jdbc.update(
-        "INSERT INTO salles (salle_cle, nom, nom_norm, dept, ville, latitude, longitude,"
-            + " origine_position) VALUES (:salleCle, :nom, :nomNorm, :dept, :ville, :latitude,"
+        "INSERT INTO salles (salle_cle, nom, nom_norm, dept, ville, code_postal, latitude, longitude,"
+            + " origine_position) VALUES (:salleCle, :nom, :nomNorm, :dept, :ville, :codePostal, :latitude,"
             + " :longitude, CASE WHEN CAST(:latitude AS double precision) IS NOT NULL"
             + " THEN 'geocodage' END)"
             + " ON CONFLICT (salle_cle) DO NOTHING",

@@ -61,8 +61,8 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   private static final String PREFIXE_IDENTIFIANT = "eventim:";
 
   /**
-   * Catégories Eventim correspondant aux spectacles musicaux (concerts et
-   * musique classique).
+   * Catégories Eventim lues en entier par région (concerts et musique
+   * classique) ; théâtre et humour passent par {@link DecouverteLieuxEventim}.
    */
   public static final List<String> CATEGORIES_REGION =
       List.of("Concerts & Festivals", "Classique & Danse");
@@ -133,12 +133,20 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
   }
 
   /**
-   * Définit la source des villes interrogées par {@link #fetchRegionCouverte}
+   * Définit la source des villes et lieux connus de {@link #fetchRegionCouverte}
    * (aucune par défaut : le fetch région Eventim ne renvoie alors rien).
    * @param fournisseur villes connues par département
    */
   public void definirFournisseurVilles(final FournisseurVillesEventim fournisseur) {
     lieux.definirFournisseurVilles(fournisseur);
+  }
+
+  /**
+   * @return lieux inconnus lus depuis le dernier prélèvement, d'identifiant
+   *     {@code null} si aucune séance n'en a été tirée
+   */
+  public List<LieuEventim> preleverLieuxDecouverts() {
+    return lieux.preleverLieuxDecouverts();
   }
 
   /**
@@ -302,9 +310,7 @@ public class EventimSource implements SourceConcerts, SourceAvecBilanFetch {
     }
 
     produits.forEach(lieux::relever);
-    final List<Map<String, Object>> spectacles =
-        produits.stream().filter(ProduitSpectacle::estSpectacle).toList();
-    final List<Map<String, Object>> retenus = ecartes.retenir(spectacles, artisteFallback);
+    final List<Map<String, Object>> retenus = ecartes.retenir(produits, artisteFallback);
     final List<ConcertBrut> concerts = new ArrayList<>();
     for (final Map<String, Object> p : retenus) {
       final ConcertBrut concert = mapProduit(p, artisteFallback, artisteSourceId);

@@ -61,7 +61,9 @@ final class ResolveurSalleParProximiteGps {
                 // Deux noms sans mot commun pour une même billetterie : deux lieux voisins.
                 + " AND NOT EXISTS (SELECT 1 FROM salle_sources ss WHERE ss.salle_id = s.id"
                 + " AND ss.source = :source"
-                + " AND ss.libelle_source IS NOT NULL)",
+                // Le libellé ne s'écrit qu'en fin de lot ; « internal: » porte déjà le nom.
+                + " AND (ss.libelle_source IS NOT NULL"
+                + " OR ss.identifiant_externe LIKE 'internal:%'))",
             new MapSqlParameterSource()
                 .addValue(CLE_DEPT, dept, Types.VARCHAR)
                 .addValue("source", source, Types.VARCHAR));

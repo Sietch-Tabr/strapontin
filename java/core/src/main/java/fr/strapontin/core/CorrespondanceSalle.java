@@ -34,11 +34,16 @@ public final class CorrespondanceSalle {
   private static final Pattern MENTION_CEDEX = Pattern.compile("\\s+cedex$");
 
   /**
-   * Mots-types trop répandus pour rapprocher seuls deux lieux (des dizaines de
-   * « Comédie » sans rapport), mais qui distinguent un nom dans le Jaccard :
-   * retirés, « casino de paris » et « comedie de paris » se réduiraient à la ville.
+   * Mots trop répandus pour rapprocher seuls deux lieux (des dizaines de
+   * « Comédie » sans rapport, tous les théâtres d'un même quartier), mais qui
+   * distinguent un nom dans le Jaccard : retirés, « casino de paris » et
+   * « comedie de paris » se réduiraient à la ville.
    */
-  private static final Set<String> MOTS_NON_PIVOTS = Set.of("comedie");
+  private static final Set<String> MOTS_NON_PIVOTS =
+      Set.of("comedie", "montmartre", "montparnasse");
+
+  private static final String MOT_COMEDIE = "comedie";
+  private static final String MOT_THEATRE = "theatre";
 
   private static final int LONGUEUR_MIN_CONTAINMENT_SALLE = 4;
   private static final double RATIO_MIN_CONTAINMENT_SALLE = 0.5;
@@ -222,6 +227,9 @@ public final class CorrespondanceSalle {
     final String[] noms = CommuneDuNom.sansCommune(nomBrutA, nomBrutB);
     final String nomA = noms[0];
     final String nomB = noms[1];
+    if (sontComedieEtTheatre(nomA, nomB)) {
+      return false;
+    }
     return estDoublonTexte(
             nomA,
             nomB,
@@ -230,6 +238,23 @@ public final class CorrespondanceSalle {
             RATIO_MIN_CONTAINMENT_SALLE,
             pivotAutorise)
         || estDoublonParMots(nomA, nomB, pivotAutorise);
+  }
+
+  /**
+   * « Comédie » d'un côté, « Théâtre » de l'autre : deux établissements, même
+   * dans un seul bâtiment (Comédie et Théâtre des Champs-Élysées).
+   */
+  private static boolean sontComedieEtTheatre(final String nomA, final String nomB) {
+    return estComedieFaceAuTheatre(nomA, nomB) || estComedieFaceAuTheatre(nomB, nomA);
+  }
+
+  private static boolean estComedieFaceAuTheatre(final String nomA, final String nomB) {
+    final Set<String> motsA = tokensSignificatifs(nomA);
+    final Set<String> motsB = tokensSignificatifs(nomB);
+    return motsA.contains(MOT_COMEDIE)
+        && !motsA.contains(MOT_THEATRE)
+        && motsB.contains(MOT_THEATRE)
+        && !motsB.contains(MOT_COMEDIE);
   }
 
   /**
@@ -242,7 +267,7 @@ public final class CorrespondanceSalle {
    */
   public static boolean estDoublonSalleParMots(final String nomA, final String nomB) {
     final String[] noms = CommuneDuNom.sansCommune(nomA, nomB);
-    return estDoublonParMots(noms[0], noms[1], false);
+    return !sontComedieEtTheatre(noms[0], noms[1]) && estDoublonParMots(noms[0], noms[1], false);
   }
 
   private static boolean estDoublonParMots(

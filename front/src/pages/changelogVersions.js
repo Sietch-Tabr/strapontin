@@ -6,6 +6,22 @@
  */
 export const versionsChangelog = [
   {
+    entete: "v 3.2.9 — 28 décembre 2026",
+    categories: [
+      {
+        categorie: "Concerts et salles",
+        items: [
+          "Le nom d'un spectacle ne change plus d'un jour à l'autre quand deux billetteries le publient sous deux intitulés.",
+          "Aux Antilles et en Guyane, un concert reporté s'affiche à sa nouvelle date.",
+          "Une séance vendue à la fois par la salle et par une billetterie n'apparaît plus qu'une fois.",
+          "Les théâtres et salles d'humour vendus par Eventim dans vos départements sont tous proposés, même sans concert à l'affiche.",
+          "Les concerts des artistes suivis sont actualisés plus vite.",
+          "Administration : une séance annulée ne laisse plus de signalement à traiter.",
+        ],
+      },
+    ],
+  },
+  {
     entete: "v 3.2.8 — 25 décembre 2026",
     categories: [
       {
