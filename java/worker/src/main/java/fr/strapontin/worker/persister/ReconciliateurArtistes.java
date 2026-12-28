@@ -91,7 +91,7 @@ public class ReconciliateurArtistes {
 
     final List<Map<String, Object>> existants =
         jdbc.queryForList(
-            "SELECT artiste_norm, artiste_id, date::text AS date, salle_norm FROM concerts"
+            "SELECT artiste_norm, artiste_id, date::text AS date, salle_norm FROM evenements"
                 + " WHERE salle_norm IN (:sallesNorms)"
                 + " AND date >= (CURRENT_DATE - INTERVAL '7 days')",
             Map.of("sallesNorms", sallesNorms));

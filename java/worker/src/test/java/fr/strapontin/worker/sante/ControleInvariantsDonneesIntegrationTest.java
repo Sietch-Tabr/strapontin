@@ -548,8 +548,10 @@ class ControleInvariantsDonneesIntegrationTest extends AbstractWorkerIntegration
   @Test
   void verifier_seanceDuSiteEtDUneBilletterieFusionnable_neSignaleRien() {
     final UUID salle = creerSalle();
-    evenementAvecSource(salle, "jacques gamblin", "20:30", "eventim");
-    evenementAvecSource(salle, "ou va le son quand il nous quitte", "20:30", "site_salle");
+    for (final String heure : List.of("16:30", "20:30")) {
+      evenementAvecSource(salle, "jacques gamblin", heure, "eventim");
+      evenementAvecSource(salle, "ou va le son quand il nous quitte", heure, "site_salle");
+    }
 
     controle.verifier();
 

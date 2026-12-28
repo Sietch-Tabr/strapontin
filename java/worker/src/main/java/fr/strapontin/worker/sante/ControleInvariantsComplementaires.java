@@ -283,6 +283,7 @@ final class ControleInvariantsComplementaires {
         WHERE e.date >= CURRENT_DATE AND e.artiste_id IS NOT NULL
           AND EXISTS (SELECT 1 FROM observations o
                       WHERE o.evenement_id = e.id AND o.url ~* '(tribute|hommage)')
+          AND e.decision_admin IS NULL
         """,
         Map.of(),
         rs -> {
@@ -310,7 +311,7 @@ final class ControleInvariantsComplementaires {
                  WHERE o.evenement_id = e.id AND o.statut IS DISTINCT FROM 'cancelled'
                    AND o.updated_at > now() - interval '8 days') AS encore_vue_par
         FROM evenements e
-        WHERE e.date >= CURRENT_DATE
+        WHERE e.date >= CURRENT_DATE AND e.decision_admin IS NULL
         """,
         Map.of(),
         rs -> {

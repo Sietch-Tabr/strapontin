@@ -8,6 +8,7 @@ import fr.strapontin.core.AccesAppConfig;
 import fr.strapontin.core.CadenceurAppels;
 import fr.strapontin.core.CadenceurAppelsPartage;
 import fr.strapontin.exploitation.JetonInterneWorker;
+import fr.strapontin.sources.enrichissement.ClientNominatim;
 import fr.strapontin.sources.eventim.EventimSource;
 import fr.strapontin.sources.http.IdentiteHttp;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
@@ -157,6 +158,21 @@ public class WebConfiguration implements WebMvcConfigurer {
   static CadenceurAppels cadenceurTicketmaster(final NamedParameterJdbcTemplate jdbc) {
     return new CadenceurAppelsPartage(
         jdbc, "ticketmaster", TicketmasterSource.DELAI_MIN_ENTRE_APPELS_MS);
+  }
+
+  /**
+   * @param jdbc accès à la base partagée entre web et worker
+   * @param identite identité déclarée à Nominatim
+   * @return client Nominatim, à la même cadence partagée que le worker
+   */
+  /* package-private : Bean Spring, jamais appelé directement hors du
+   * conteneur. */
+  @Bean
+  static ClientNominatim clientNominatim(
+      final NamedParameterJdbcTemplate jdbc, final IdentiteHttp identite) {
+    return new ClientNominatim(
+        new CadenceurAppelsPartage(jdbc, "nominatim", ClientNominatim.DELAI_MIN_ENTRE_APPELS_MS),
+        identite);
   }
 
   /**

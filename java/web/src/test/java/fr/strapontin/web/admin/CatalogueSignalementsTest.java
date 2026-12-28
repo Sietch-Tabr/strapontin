@@ -48,4 +48,15 @@ class CatalogueSignalementsTest {
         "types de signalement sans description");
     assertEquals(true, emis.size() > 10, "analyse des sources du worker inopérante");
   }
+
+  @Test
+  void catalogue_chaqueType_offreUneActionOuDitQuandIlSeReferme() {
+    final List<String> sansIssue =
+        CatalogueSignalements.tous().stream()
+            .filter(t -> t.actions().isEmpty() == (t.fermeture() == null))
+            .map(CatalogueSignalements.TypeSignalement::type)
+            .toList();
+
+    assertEquals(List.of(), sansIssue);
+  }
 }

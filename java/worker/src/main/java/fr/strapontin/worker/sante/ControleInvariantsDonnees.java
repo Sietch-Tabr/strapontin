@@ -137,6 +137,7 @@ final class ControleInvariantsDonnees {
         JOIN salles sa ON sa.id = d.salle_a
         JOIN salles sb ON sb.id = d.salle_b
         WHERE e1.date >= CURRENT_DATE
+          AND e1.decision_admin IS NULL AND e2.decision_admin IS NULL
         """,
         Map.of(),
         rs -> {
@@ -195,6 +196,7 @@ final class ControleInvariantsDonnees {
                  CURRENT_DATE)) AS hors_horizon
         FROM evenements e
         WHERE e.date >= CURRENT_DATE AND e.suppression_suggeree_le IS NULL
+          AND e.decision_admin IS NULL
           AND e.absences_consecutives = 0
           AND EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = e.id)
           AND NOT EXISTS (SELECT 1 FROM observations o
@@ -232,7 +234,7 @@ final class ControleInvariantsDonnees {
         """
         SELECT DISTINCT e.id, o.source::text AS source, o.url
         FROM observations o JOIN evenements e ON e.id = o.evenement_id
-        WHERE e.date >= CURRENT_DATE
+        WHERE e.date >= CURRENT_DATE AND e.decision_admin IS NULL
           AND lower(o.url) ~ 'prestation|hospitalit|priority-(pass|access)'
         """,
         Map.of(),
@@ -277,7 +279,7 @@ final class ControleInvariantsDonnees {
             + produit
             + " AS produit FROM observations o JOIN evenements e ON e.id = o.evenement_id"
             + " WHERE o.source = 'eventim' AND e.date >= CURRENT_DATE"
-            + " AND e.salle_id IS NOT NULL AND "
+            + " AND e.decision_admin IS NULL AND e.salle_id IS NOT NULL AND "
             + produit
             + " IS NOT NULL)"
             + " SELECT CASE WHEN a.first_seen >= b.first_seen THEN a.id ELSE b.id END AS recent,"

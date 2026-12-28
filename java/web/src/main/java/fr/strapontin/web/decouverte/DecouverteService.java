@@ -57,7 +57,8 @@ public class DecouverteService {
          WHERE artiste_id IS NOT NULL AND classification IS NOT NULL
          GROUP BY artiste_id, classification
          ORDER BY artiste_id, count(*) DESC, classification
-       ) m ON m.artiste_id = ev.artiste_id)
+       ) m ON m.artiste_id = ev.artiste_id
+       WHERE ev.decision_admin IS DISTINCT FROM 'ecartee')
       """;
 
   private final NamedParameterJdbcTemplate jdbc;

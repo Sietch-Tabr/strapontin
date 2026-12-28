@@ -176,6 +176,7 @@ public class WorkerPurgeService {
                   "UPDATE evenements SET suppression_suggeree_le = now()"
                       + " WHERE absences_consecutives >= :seuil AND date >= CURRENT_DATE"
                       + " AND suppression_suggeree_le IS NULL AND maintenu_le IS NULL"
+                      + " AND decision_admin IS NULL"
                       + " AND (salle_id IS NULL OR salle_id NOT IN ("
                       + SQL_SALLES_MUETTES
                       + "))",
@@ -210,7 +211,8 @@ public class WorkerPurgeService {
                   "UPDATE evenements SET suppression_suggeree_le = now()"
                       + " WHERE salle_id IS NULL AND artiste_id IS NULL AND date >= CURRENT_DATE"
                       + " AND updated_at < now() - make_interval(days => :seuilJours)"
-                      + " AND suppression_suggeree_le IS NULL AND maintenu_le IS NULL",
+                      + " AND suppression_suggeree_le IS NULL AND maintenu_le IS NULL"
+                      + " AND decision_admin IS NULL",
                   Map.of("seuilJours", SEUIL_JOURS_HORS_PORTEE));
           LOG.info("purger:concerts-hors-portee terminé signales={}", signales);
           return new ResultatPersistance(0, signales);
@@ -236,7 +238,7 @@ public class WorkerPurgeService {
             """
             SELECT id FROM salles
             WHERE NOT EXISTS (
-                SELECT 1 FROM concerts WHERE salle_id = salles.id AND date >= CURRENT_DATE)
+                SELECT 1 FROM evenements WHERE salle_id = salles.id AND date >= CURRENT_DATE)
               AND NOT EXISTS (
                 SELECT 1 FROM user_salles WHERE salle_id = salles.id)
               AND NOT EXISTS (
@@ -295,7 +297,7 @@ public class WorkerPurgeService {
                   """
                   DELETE FROM artistes
                   WHERE NOT EXISTS (
-                      SELECT 1 FROM concerts WHERE artiste_id = artistes.id AND date >= CURRENT_DATE)
+                      SELECT 1 FROM evenements WHERE artiste_id = artistes.id AND date >= CURRENT_DATE)
                     AND NOT EXISTS (
                       SELECT 1 FROM user_artistes WHERE artiste_id = artistes.id)
                   """,

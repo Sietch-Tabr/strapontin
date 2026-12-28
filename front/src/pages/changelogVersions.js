@@ -16,7 +16,21 @@ export const versionsChangelog = [
           "Une séance vendue à la fois par la salle et par une billetterie n'apparaît plus qu'une fois.",
           "Les théâtres et salles d'humour vendus par Eventim dans vos départements sont tous proposés, même sans concert à l'affiche.",
           "Les concerts des artistes suivis sont actualisés plus vite.",
-          "Administration : une séance annulée ne laisse plus de signalement à traiter.",
+        ],
+      },
+      {
+        categorie: "Interface",
+        items: ["Les images et les icônes pèsent six fois moins."],
+      },
+      {
+        categorie: "Administration",
+        items: [
+          "Chaque anomalie se corrige depuis l'onglet « À traiter », avec une recommandation et sa preuve quand les données la désignent.",
+          "Les fiches concernées se comparent côte à côte : masquer celle en trop, annoncer une annulation ou maintenir la séance.",
+          "Une salle sans position ou sans commune se situe depuis les adresses proposées.",
+          "Une correction n'est plus remplacée par la collecte suivante, et peut être annulée pendant 30 jours.",
+          "Les anomalies qui se referment seules sont listées à part, et une anomalie corrigée disparaît aussitôt.",
+          "La sécurité du compte Resend s'affiche dans la configuration.",
         ],
       },
     ],

@@ -229,4 +229,19 @@ class EnrichissementSallesServiceIntegrationTest extends AbstractWorkerIntegrati
                 + " résultat%'",
             Map.of(), Long.class));
   }
+
+  @Test
+  void enrichir_elementEcarteParLAdministrateur_nEstNiRattacheNiSignale() {
+    final UUID salle = insererSalle("Alhambra", "EXTRACT(ISODOW FROM CURRENT_DATE)");
+    jdbc.update("UPDATE salles SET wikidata_ecartes = '{Q1}'", Map.of());
+    when(wikidataSalleSource.enrichirLot(any()))
+        .thenReturn(
+            Map.of(salle, new EnrichissementSalle("Q1", "Autre", "Nice", null, null, 1.0, 1.0)));
+    when(wikidataSalleSource.preleverAmbiguites())
+        .thenReturn(Map.of(salle, Map.of("wikidataId", "Q1")));
+
+    assertEquals(0, service.enrichir());
+
+    assertFalse(signalementActif(salle));
+  }
 }

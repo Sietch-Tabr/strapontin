@@ -136,6 +136,7 @@ public class AlignementCommuneSalles {
             SELECT s.id, s.nom, s.ville, s.dept, s.latitude, s.longitude, s.code_postal
             FROM salles s
             WHERE s.wikidata_id IS NULL AND s.origine_position = 'sources'
+              AND s.ville_admin_le IS NULL
               AND s.latitude IS NOT NULL AND s.longitude IS NOT NULL
               AND s.ville IS NOT NULL AND s.dept IS NOT NULL
               AND (s.commune_verifiee_le IS NULL

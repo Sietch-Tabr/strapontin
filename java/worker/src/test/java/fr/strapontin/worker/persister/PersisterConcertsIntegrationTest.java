@@ -3113,4 +3113,22 @@ class PersisterConcertsIntegrationTest extends AbstractWorkerIntegrationTest {
 
     assertEquals(1L, nombreEvenements());
   }
+
+  // Une billetterie répète l'annulation, l'autre vend encore : l'administrateur a tranché.
+  @Test
+  void persisterConcerts_seanceMaintenueParLAdministrateur_resteEnVenteJusquAUneNouvelleAnnonce() {
+    passer("ticketmaster", null);
+    jdbc.update("UPDATE observations SET updated_at = now() - interval '5 days'", Map.of());
+    passer("eventim", "cancelled");
+    jdbc.update(
+        "UPDATE evenements SET statut = 'onsale', maintenu_le = now() + interval '1 second'",
+        Map.of());
+
+    passer("eventim", "cancelled");
+    assertEquals("onsale", statutFiche());
+
+    jdbc.update("UPDATE evenements SET maintenu_le = now() - interval '1 day'", Map.of());
+    passer("ticketmaster", "cancelled");
+    assertEquals("cancelled", statutFiche());
+  }
 }

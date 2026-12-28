@@ -20,12 +20,17 @@ public final class CatalogueSignalements {
 
   /**
    * Description d'un type de signalement.
-   *
-   * @param type identifiant technique
-   * @param libelle nom affiché
    * @param explication ce que signifie le signalement et comment le traiter
+   * @param actions actions offertes, dans l'ordre d'affichage
+   * @param fermeture quand il se referme seul, {@code null} s'il attend une décision
    */
-  public record TypeSignalement(String type, String libelle, String explication) {}
+  public record TypeSignalement(
+      String type, String libelle, String explication, List<String> actions, String fermeture) {
+    /** Copie la liste : l'appelant garde la sienne. */
+    public TypeSignalement {
+      actions = List.copyOf(actions);
+    }
+  }
 
   static {
     ajouter(
@@ -56,47 +61,39 @@ public final class CatalogueSignalements {
         "meme_lieu_salles",
         "Deux salles au même endroit",
         "Deux salles ont des lieux sources à la même position : les comparer puis les fusionner"
-            + " si c'est le même lieu, sinon marquer l'anomalie comme traitée.");
+            + " si c'est le même lieu, sinon écarter l'anomalie.");
     ajouter(
         "position_wikidata_incoherente",
         "Wikidata d'un homonyme",
-        "L'élément Wikidata de cette salle est situé loin de ses lieux sources (sa position est"
-            + " réalignée chaque nuit sur l'élément) : c'est l'élément d'un autre lieu,"
-            + " réinitialiser son enrichissement depuis le référentiel.");
+        "L'élément Wikidata de cette salle est situé loin de ses lieux sources. Ouvrir"
+            + " l'élément : s'il désigne bien la salle, le confirmer ; sinon l'écarter, il ne lui"
+            + " sera plus rattaché.");
     ajouter(
         "position_hors_departement",
         "Salle hors de son département",
-        "La position de cette salle est loin de son département : corriger son département ou"
-            + " réinitialiser son enrichissement depuis le référentiel.");
+        "La position de cette salle est loin de son département : corriger la position ou le"
+            + " département.");
     ajouter(
         "position_source_eloignee",
         "Position de source éloignée de Wikidata",
         "La position de la salle, publiée par une billetterie, est à plus d'un kilomètre de son"
-            + " élément Wikidata (écart, positions et lieux sources indiqués). Ouvrir l'élément :"
-            + " s'il désigne bien la salle, aligner sa position sur Wikidata ; sinon réinitialiser"
-            + " son enrichissement depuis le référentiel. La position d'un lieu source est"
-            + " réécrite par la billetterie à chaque cycle : elle ne se corrige pas à la main.");
+            + " élément Wikidata. Ouvrir l'élément : s'il désigne bien la salle, aligner sa"
+            + " position ; sinon l'écarter.");
     ajouter(
         "produit_prestation_visible",
         "Prestation prise pour un concert",
-        "Une fiche à venir porte l'adresse d'un produit de prestation, d'hospitalité ou d'accès"
-            + " prioritaire : ce n'est pas une billetterie de spectacle. Le filtre des sources"
-            + " devrait l'écarter : en chercher la raison (nouveau libellé) ; le signalement se"
-            + " referme seul.");
+        "Une fiche à venir porte l'adresse d'une prestation, d'une hospitalité ou d'un accès"
+            + " prioritaire : le filtre des sources ne connaît pas encore ce libellé.");
     ajouter(
         "fusion_nocturne_repetee",
         "Fiche recréée puis refusionnée chaque nuit",
-        "La fusion nocturne reçoit des doublons de cette fiche trois nuits sur sept : une"
-            + " billetterie la republie sous une autre date, heure ou salle et la résolution à"
-            + " l'écriture ne la rattache pas. Comparer les fiches fusionnées dans les journaux ;"
-            + " le signalement se referme seul quand les fusions cessent.");
+        "Une billetterie republie cette fiche sous une autre date, heure ou salle ; la nuit, le"
+            + " doublon est réuni à la fiche d'origine. Aucune donnée affichée n'est fausse.");
     ajouter(
         "ville_salle_divergente",
         "Ville de la salle contredite par sa position",
-        "La position de cette salle, publiée par une billetterie, tombe dans une autre commune que"
-            + " sa ville, alors que ses concerts nomment sa ville actuelle : la ville est gardée."
-            + " Vérifier l'adresse de la salle ; le signalement se referme seul quand la ville et"
-            + " la position s'accordent.");
+        "La position de cette salle tombe dans une autre commune que celle que nomment ses"
+            + " concerts : retenir l'une des deux.");
     ajouter(
         "necessite_intervention",
         "Artiste Ticketmaster douteux",
@@ -106,100 +103,81 @@ public final class CatalogueSignalements {
         "date_festival_ecartee",
         "Date de festival attribuée à tort",
         "Ce concert vient d'un produit Eventim qui n'est plus retenu pour cet artiste (soirée"
-            + " d'un festival où il ne joue pas) : vérifier le programme puis supprimer le"
-            + " concert.");
+            + " d'un festival où il ne joue pas) : masquer la fiche si le programme le confirme.");
     ajouter(
         "date_origine_report",
         "Date d'origine d'un report encore affichée",
         "Ticketmaster a déplacé ce concert, une autre billetterie publie encore la date"
-            + " d'origine : vérifier le calendrier de la salle. Supprimer le concert si la date"
-            + " n'a plus lieu, marquer comme traité si les deux dates sont réelles.");
+            + " d'origine : masquer la fiche, ou la maintenir si les deux dates sont réelles.");
     ajouter(
         "concert_double_salles_distinctes",
         "Concert en double sur deux salles distinctes",
-        "Le même concert existe sur deux salles déclarées distinctes : un lieu de billetterie"
-            + " est probablement resté sur la mauvaise salle. Répartir ses lieux, puis supprimer"
-            + " le concert en trop.");
+        "Le même concert existe sur deux salles déclarées distinctes : masquer la fiche si le"
+            + " concert a lieu dans l'autre salle.");
     ajouter(
         "creneau_double_meme_source",
         "Deux fiches au même créneau",
-        "Deux fiches de la même billetterie occupent la même salle au même créneau : vérifier le"
-            + " calendrier de la salle. Si un seul concert y est annoncé, supprimer la fiche en"
-            + " trop depuis les concerts ; sinon marquer comme traité.");
+        "Deux fiches de la même billetterie occupent la même salle au même créneau : masquer"
+            + " celle en trop, ou déclarer que la salle a plusieurs scènes.");
     ajouter(
         "seance_site_et_billetterie",
         "Séance du site de la salle et d'une billetterie",
-        "Le site de la salle et une billetterie publient chacun une séance au même créneau, sous"
-            + " des intitulés qui ne permettent pas de dire s'il s'agit de la même. Comparer les"
-            + " deux fiches sur le site de la salle, puis annuler celle en trop ou marquer comme"
-            + " traité si ce sont deux spectacles.");
+        "Le site de la salle et une billetterie publient chacun une séance au même créneau,"
+            + " sous des intitulés différents : masquer celle en trop, ou maintenir les deux si"
+            + " ce sont deux spectacles.");
     ajouter(
         "produit_eventim_double",
         "Un produit Eventim sur deux fiches",
-        "Le même produit Eventim est porté par deux fiches du même jour dans la même salle, que la"
-            + " fusion automatique n'a pas réunies (heures éloignées, artistes différents, plus de"
-            + " deux fiches). Vérifier le calendrier de la salle : supprimer la fiche en trop"
-            + " depuis les concerts, ou marquer comme traité si ce sont deux séances.");
+        "Le même produit Eventim est porté par deux fiches du même jour dans la même salle :"
+            + " masquer celle en trop, ou maintenir les deux si ce sont deux séances.");
     ajouter(
         "cle_normalisee_lettre_perdue",
         "Nom amputé d'une lettre",
-        "Le nom de cette fiche contient une lettre latine que la normalisation efface : sa clé"
-            + " coupe ou raccourcit le mot et deux graphies du même titre ne se rapprochent plus."
-            + " Corriger la normalisation du caractère ; le signalement se referme seul.");
+        "Le nom de cette fiche contient une lettre que l'application ne sait pas encore"
+            + " convertir : deux graphies du même titre ne se rapprochent plus.");
     ajouter(
         "salle_sans_departement",
         "Salle sans département",
-        "Cette salle a des concerts à venir mais aucun département : lieu hors de France ou lieu"
-            + " français que ni le code postal ni le géocodage n'ont situé. Aucun utilisateur ne la"
-            + " retrouve par département. Renseigner le département depuis le référentiel des"
-            + " salles, ou supprimer la salle si elle est hors de France ; le signalement se"
-            + " referme seul.");
+        "Cette salle a des concerts à venir mais aucun département : personne ne la retrouve"
+            + " par département. Renseigner sa position ou son département.");
     ajouter(
         "salle_sans_ville",
         "Salle sans commune",
         "Cette salle a des concerts à venir mais aucune commune : leurs fiches s'affichent sans"
-            + " ville. L'enrichissement nocturne ne l'a pas trouvée : renseigner la commune depuis"
-            + " le référentiel des salles ; le signalement se referme seul.");
+            + " ville. Renseigner la commune.");
     ajouter(
         "salle_sans_position",
         "Salle sans position",
-        "Cette salle a des concerts à venir mais aucune position, et le géocodage nocturne ne l'a"
-            + " pas trouvée : aucun rapprochement ni contrôle géographique ne la couvre. Renseigner"
-            + " sa position depuis le référentiel des salles ; le signalement se referme seul.");
+        "Cette salle a des concerts à venir mais aucune position, et la recherche automatique"
+            + " ne l'a pas trouvée. Choisir une adresse proposée ou saisir la position.");
     ajouter(
         "fiches_figees",
         "Fiches à venir sans mise à jour",
-        "Des fiches à venir du périmètre des utilisateurs n'ont été revues par aucun fetch depuis"
-            + " deux semaines, sans absence comptée : vérifier que la source les interroge"
-            + " (départements, classements, salles) ; le signalement se referme seul.");
+        "Des fiches à venir n'ont été relues par aucune collecte depuis deux semaines, sans que"
+            + " leur billetterie ait dit ne plus les vendre.");
     ajouter(
         "salle_fiches_en_absence",
         "Salle dont plusieurs fiches ne sont plus renvoyées",
-        "Au moins trois fiches à venir de cette salle ont atteint le seuil « à vérifier » : le lieu"
-            + " est interrogé mais ne les renvoie plus (catégorie écartée, produit retiré de la"
-            + " billetterie). Vérifier auprès de la source, puis rafraîchir, maintenir ou"
-            + " supprimer les fiches ; le signalement se referme seul. Si plus aucune fiche de la"
-            + " salle (trois au moins à venir) n'est renvoyée, elle vend sans doute sur sa propre billetterie : ses fiches ne"
-            + " sont pas proposées à la suppression.");
+        "Au moins trois fiches à venir de cette salle ne sont plus renvoyées par leur"
+            + " billetterie. Les annuler si elles n'ont plus lieu, les maintenir si la salle vend"
+            + " désormais elle-même.");
     ajouter(
         "departement_sans_concert",
         "Département sans concert",
-        "Aucun concert à venir dans ce département : aucune de nos billetteries n'y programme ou"
-            + " ne le couvre. Marquer comme traité une fois l'absence de couverture reconnue ; le"
-            + " département ne sera signalé de nouveau que s'il retrouve des concerts puis les"
-            + " perd.");
+        "Aucun concert à venir dans ce département : aucune de nos billetteries n'y programme."
+            + " Écarter l'anomalie une fois l'absence de couverture reconnue ; elle reviendra si"
+            + " le département retrouve des concerts puis les perd.");
     ajouter(
         "notifications_non_envoyees",
         "Notifications non envoyées",
-        "Des concerts éligibles n'ont pas été notifiés à ce compte alors qu'un canal est"
-            + " joignable (email actif ou appareil abonné au push) : vérifier l'envoi dans les"
-            + " journaux. La date indiquée est celle du plus ancien concert en attente pour ce"
-            + " compte.");
+        "Des concerts n'ont pas été notifiés à ce compte alors que son email ou un appareil est"
+            + " joignable : l'onglet Journaux en donne la raison. La date est celle du plus"
+            + " ancien concert en attente.");
     ajouter(
         "sessions_sans_appareil",
         "Sessions sans appareil",
-        "Des sessions connectées n'ont pas d'appareil enregistré, invisibles dans la gestion des"
-            + " appareils.");
+        "Des sessions connectées n'ont pas d'appareil enregistré et n'apparaissent pas dans la"
+            + " gestion des appareils.");
     ajouter(
         "sessions_anonymes_nombreuses",
         "Sessions anonymes nombreuses",
@@ -212,49 +190,47 @@ public final class CatalogueSignalements {
     ajouter(
         "secret_totp_non_chiffre",
         "Secret TOTP non chiffré",
-        "Le secret du second facteur d'un compte est stocké en clair ou illisible : le"
-            + " redémarrage du site le chiffre, sinon réenrôler le TOTP du compte.");
+        "Le secret du second facteur d'un compte est stocké en clair ou illisible : redémarrer"
+            + " le site le chiffre ; s'il reste illisible, le compte doit réactiver son second"
+            + " facteur.");
     ajouter(
         "identifiant_externe_autre_artiste",
         "Identifiant externe d'un autre artiste",
-        "L'identifiant enregistré chez une billetterie désigne un autre artiste que celui suivi :"
-            + " le retirer de la fiche de l'artiste.");
+        "L'identifiant enregistré chez une billetterie désigne un autre artiste que celui suivi"
+            + " : le corriger depuis la fiche de l'artiste.");
     ajouter(
         "seance_dans_deux_salles",
         "Même séance publiée deux fois",
-        "Un même artiste est déclaré le même jour, à des heures proches, dans une salle et sa"
-            + " sous-salle, dans deux salles d'une même commune ou deux fois dans une même salle :"
-            + " une séance déplacée peut être restée publiée sous l'ancienne salle.");
+        "Un même artiste est déclaré le même jour, à des heures proches, dans deux salles d'une"
+            + " même commune ou deux fois dans la même : une séance déplacée est peut-être restée"
+            + " publiée. Masquer la fiche en trop, ou maintenir les deux.");
     ajouter(
         "fiche_suivie_en_absence",
         "Fiche suivie que sa billetterie ne renvoie plus",
-        "Une séance à venir, suivie par des utilisateurs, n'est plus renvoyée par sa billetterie"
-            + " depuis environ deux jours : son heure et sa salle sont celles de la dernière"
-            + " lecture. Vérifier sur le site officiel de la salle, corriger la fiche ou la"
-            + " supprimer si la séance est annulée.");
+        "Une séance à venir, suivie par des utilisateurs, n'est plus renvoyée par sa"
+            + " billetterie depuis environ deux jours. Vérifier sur le site de la salle, puis"
+            + " l'annuler ou la maintenir.");
     ajouter(
         "hommage_rattache_artiste",
         "Hommage rattaché à l'artiste imité",
         "L'adresse de la séance annonce un hommage (tribute) mais la fiche est rattachée à"
-            + " l'artiste imité : ses abonnés seraient prévenus à tort.");
+            + " l'artiste imité, dont les abonnés seraient prévenus à tort : masquer la fiche.");
     ajouter(
         "annulation_une_billetterie",
         "Annulation vue par une seule billetterie",
-        "Une séance à venir est annulée par une billetterie alors qu'une autre la présente encore"
-            + " : vérifier sur le site de la salle.");
+        "Une séance à venir est annulée par une billetterie alors qu'une autre la présente"
+            + " encore : vérifier sur le site de la salle, puis l'annuler ou la maintenir.");
     ajouter(
         "plateau_identique_jours_voisins",
         "Même plateau sur deux jours voisins",
         "Deux fiches du même artiste dans la même salle, à des jours voisins, portent la même"
-            + " distribution : un billet \"un jour\" de festival donne le programme complet."
-            + " Vérifier le programme officiel puis supprimer la fiche du jour où l'artiste ne joue"
-            + " pas.");
+            + " distribution : un billet d'un jour de festival donne le programme complet."
+            + " Masquer la fiche du jour où l'artiste ne joue pas.");
     ajouter(
         "envois_push_en_panne",
         "Envois push en panne",
-        "Tous les envois vers un même service de notification échouent depuis plusieurs jours"
-            + " pour plusieurs comptes : la cause est probablement l'application, aucun appareil"
-            + " n'est retiré tant que la panne dure.");
+        "Tous les envois vers un même service de notification échouent depuis plusieurs jours :"
+            + " aucun appareil n'est retiré tant que la panne dure.");
     ajouter(
         "orphelins_fk",
         "Références orphelines",
@@ -270,7 +246,8 @@ public final class CatalogueSignalements {
     ajouter(
         "incoherence_dept_salle",
         "Département de salle incohérent",
-        "Le département de la salle diffère de celui de la majorité de ses concerts.");
+        "Le département de la salle diffère de celui de la majorité de ses concerts : corriger"
+            + " le département.");
     ajouter(
         "cycle_salle_parent",
         "Hiérarchie de salles en boucle",
@@ -278,7 +255,8 @@ public final class CatalogueSignalements {
     ajouter(
         "evenement_orphelin_ancien",
         "Concert sans salle ni artiste",
-        "Un concert n'est rattaché ni à une salle ni à un artiste depuis 14 jours.");
+        "Un concert n'est rattaché ni à une salle ni à un artiste depuis 14 jours : masquer la"
+            + " fiche si elle est erronée.");
     ajouter(
         "chute_resultats_salle",
         "Chute de concerts d'un lieu",
@@ -288,9 +266,8 @@ public final class CatalogueSignalements {
         "collision_wikidata_salle",
         "Wikidata partagé par deux salles",
         "Deux salles se voient attribuer le même élément Wikidata sans être assez proches pour"
-            + " être fusionnées automatiquement. Ouvrir l'élément pour juger : s'il désigne le"
-            + " même lieu, les comparer puis les fusionner ; sinon réinitialiser l'enrichissement"
-            + " de la salle signalée depuis le référentiel.");
+            + " être réunies. Ouvrir l'élément : s'il désigne le même lieu, comparer et fusionner"
+            + " ; sinon écarter l'élément de cette salle.");
     ajouter(
         "collision_wikidata_artiste",
         "Wikidata partagé par deux artistes",
@@ -302,26 +279,33 @@ public final class CatalogueSignalements {
     ajouter(
         "wikidata_coordonnees_divergentes",
         "Coordonnées Wikidata divergentes",
-        "Un élément Wikidata correspondant au nom de la salle a été écarté, car sa position"
-            + " s'écarte de celle de la salle (écart indiqué). L'ouvrir pour juger : si c'est bien"
-            + " la salle, sa position enregistrée est probablement fausse ; sinon rien à faire, la"
-            + " salle reste sans élément Wikidata.");
+        "Un élément Wikidata au nom de la salle a été laissé de côté, car sa position s'écarte"
+            + " de celle de la salle. L'ouvrir : si c'est bien la salle, le confirmer ; sinon"
+            + " l'écarter.");
     ajouter(
         "artistes_meme_nom_sans_espaces",
         "Artistes au même nom, à l'espace près",
-        "Deux artistes ne diffèrent que par les espaces de leur nom (« Krash Karma » et"
-            + " « Krashkarma ») : probablement le même, à fusionner depuis le référentiel des"
-            + " artistes ; sinon marquer l'anomalie comme traitée.");
+        "Deux artistes ne diffèrent que par les espaces de leur nom (« Krash Karma » et «"
+            + " Krashkarma ») : les fusionner depuis la fiche de l'artiste, ou écarter"
+            + " l'anomalie.");
     ajouter(
         "source_orpheline",
         "Source sans concert",
-        "Un identifiant source n'a jamais produit de concert : mapping probablement erroné.");
+        "Un identifiant source n'a jamais produit de concert : le corriger depuis la fiche, ou"
+            + " écarter l'anomalie si le lieu n'a rien à l'affiche.");
   }
 
   private CatalogueSignalements() {}
 
   private static void ajouter(final String type, final String libelle, final String explication) {
-    TYPES.put(type, new TypeSignalement(type, libelle, explication));
+    TYPES.put(
+        type,
+        new TypeSignalement(
+            type,
+            libelle,
+            explication,
+            ActionsSignalement.actions(type),
+            ActionsSignalement.fermeture(type)));
   }
 
   /**

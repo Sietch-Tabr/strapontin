@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   actionsSignalement,
+  conseilSignalement,
+  decisionFiches,
   decrireType,
   formaterDetails,
+  formaterLecture,
+  formaterSeance,
   libelleEntite,
+  situationModifiee,
 } from "./signalements.js";
 
 describe("decrireType", () => {
@@ -12,16 +17,15 @@ describe("decrireType", () => {
   ];
 
   it("renvoie le libellé et l'explication du catalogue", () => {
-    expect(decrireType(catalogue, "doublon_salle")).toEqual({
-      libelle: "Doublon de salle",
-      explication: "x",
-    });
+    expect(decrireType(catalogue, "doublon_salle")).toEqual(catalogue[0]);
   });
 
   it("se replie sur l'identifiant pour un type non décrit", () => {
     expect(decrireType(catalogue, "inconnu")).toEqual({
       libelle: "inconnu",
       explication: "",
+      actions: [],
+      fermeture: null,
     });
     expect(decrireType(undefined, "inconnu").libelle).toBe("inconnu");
   });
@@ -45,7 +49,7 @@ describe("formaterDetails", () => {
     expect(
       formaterDetails('{"distanceMetres": 3200, "lieux": ["a", "b"]}'),
     ).toEqual([
-      { cle: "distance metres", valeur: "3200" },
+      { cle: "distance (m)", valeur: "3200" },
       { cle: "lieux", valeur: "a, b" },
     ]);
   });
@@ -89,84 +93,145 @@ describe("formaterDetails", () => {
 });
 
 describe("actionsSignalement", () => {
-  it("propose la suppression d'un concert attribué à tort", () => {
-    expect(
-      actionsSignalement({
-        categorie: "nouveau",
-        type: "date_festival_ecartee",
-        entite: { type: "evenement", id: "3", nom: "Selah Sue · 16/10/2026" },
-      }),
-    ).toEqual(["supprimerConcert", "resoudre"]);
+  const codes = (signalement, actions) =>
+    actionsSignalement(signalement, { actions }).map((a) => a.code);
+
+  it("suit l'ordre donné par le serveur", () => {
+    const entite = { type: "evenement", id: "3", nom: "Selah Sue" };
+    expect(codes({ entite }, ["fiches", "ecarter"])).toEqual([
+      "fiches",
+      "ecarter",
+    ]);
   });
 
-  it("propose la suppression d'une soirée au plateau identique à celle d'un jour voisin", () => {
+  it("n'offre la comparaison que si une seconde salle est nommée", () => {
+    const entite = { type: "salle", id: "a", nom: "Zénith" };
+    expect(codes({ entite }, ["comparer", "voirFiche"])).toEqual(["voirFiche"]);
     expect(
-      actionsSignalement({
-        categorie: "nouveau",
-        type: "plateau_identique_jours_voisins",
-        entite: { type: "evenement", id: "4", nom: "Ultra Vomit · 27/03/2027" },
-      }),
-    ).toEqual(["supprimerConcert", "resoudre"]);
+      codes({ entite, autreSalle: { id: "b" } }, ["comparer", "voirFiche"]),
+    ).toEqual(["comparer", "voirFiche"]);
   });
 
-  it("propose répartition, faux positif et fiche pour une contamination", () => {
-    expect(
-      actionsSignalement({
-        categorie: "contamination_salle",
-        type: "contamination_salle",
-        entite: { type: "salle", id: "1", nom: "Zénith" },
-      }),
-    ).toEqual(["repartir", "fauxPositif", "voirFiche"]);
+  it("n'ouvre pas la fiche d'une entité sans nom", () => {
+    const entite = { type: "invariant", id: "a", nom: null };
+    expect(codes({ entite }, ["voirFiche", "ecarter"])).toEqual(["ecarter"]);
   });
 
-  it("propose d'ignorer l'écart d'un artiste à vérifier", () => {
-    expect(
-      actionsSignalement({
-        categorie: "necessite_intervention",
-        type: "necessite_intervention",
-        entite: { type: "artiste", id: "2", nom: "-M-" },
-      }),
-    ).toEqual(["ignorerEcart", "voirFiche"]);
-  });
-
-  it("se limite à la résolution pour un contrôle global", () => {
-    expect(
-      actionsSignalement({
-        categorie: "nouveau",
-        type: "orphelins_fk",
-        entite: { type: "invariant", id: "3", nom: null },
-      }),
-    ).toEqual(["resoudre"]);
-  });
-
-  it("propose la répartition d'une salle aux lieux dispersés", () => {
-    expect(
-      actionsSignalement({
-        categorie: "nouveau",
-        type: "dispersion_sources_salle",
-        entite: { type: "salle", id: "4", nom: "Comédie" },
-      }),
-    ).toEqual(["repartir", "resoudre", "voirFiche"]);
-  });
-
-  it("propose de comparer deux salles quand le signalement en nomme une seconde", () => {
-    expect(
-      actionsSignalement({
-        categorie: "doublon_salle",
-        type: "doublon_salle",
+  it("offre un choix par commune en concurrence", () => {
+    const actions = actionsSignalement(
+      {
         entite: { type: "salle", id: "a", nom: "Zénith" },
-        autreSalle: { type: "salle", id: "b", nom: "Zénith de Paris" },
-      }),
-    ).toEqual(["comparer", "sallesDistinctes", "voirFiche"]);
+        details: '{"ville": "Lille", "communeCalculee": "Lomme"}',
+      },
+      { actions: ["commune"] },
+    );
+    expect(actions.map((a) => a.libelle)).toEqual([
+      "Retenir Lille",
+      "Retenir Lomme",
+    ]);
   });
 
-  it("propose d'aligner la position d'une salle éloignée de son élément Wikidata", () => {
+  it("ne répète pas l'action conseillée", () => {
+    const signalement = {
+      entite: { type: "salle", id: "a", nom: "Zénith" },
+      details: '{"ville": "Lille", "communeCalculee": "Lomme"}',
+      recommandation: { action: "commune", valeurs: ["Lomme"], preuve: "x" },
+    };
     expect(
-      actionsSignalement({
-        categorie: "nouveau",
-        type: "position_source_eloignee",
-        entite: { type: "salle", id: "a", nom: "Sud de France Arena" },
-      }),
-    ).toEqual(["aligner", "resoudre", "voirFiche"]);
+      actionsSignalement(signalement, { actions: ["commune"] }).map(
+        (a) => a.valeur,
+      ),
+    ).toEqual(["Lille"]);
+  });
+
+  it("n'offre que l'annulation pour un signalement traité", () => {
+    expect(codes({ decision: { motif: "x" } }, ["fiches"])).toEqual([
+      "annulerDecision",
+    ]);
+  });
+});
+
+describe("conseilSignalement", () => {
+  it("traduit une décision sur des fiches", () => {
+    expect(
+      conseilSignalement({ action: "ANNULER", valeurs: ["a", "b"] }),
+    ).toEqual({
+      action: "deciderFiches",
+      valeur: "ANNULER",
+      libelle: "Annoncer annulée : 2 fiches",
+    });
+  });
+
+  it("nomme la commune à retenir", () => {
+    expect(
+      conseilSignalement({ action: "commune", valeurs: ["Lomme"] }).libelle,
+    ).toBe("Retenir Lomme");
+  });
+
+  it("ne propose rien sans recommandation", () => {
+    expect(conseilSignalement(null)).toBeNull();
+  });
+});
+
+describe("decisionFiches", () => {
+  it("accorde le message au nombre", () => {
+    expect(decisionFiches("ECARTER", 1).fait).toBe("Fiche masquée.");
+    expect(decisionFiches("ANNULER", 3).fait).toBe(
+      "3 fiches annoncées annulées.",
+    );
+    expect(decisionFiches("MAINTENIR", 2).fait).toBe("2 fiches maintenues.");
+  });
+});
+
+describe("fiches comparées", () => {
+  it("décrit la séance, heure connue ou non", () => {
+    const fiche = { date: "2027-01-04", heure: "20:00:00", salle: "Trianon" };
+    expect(formaterSeance(fiche)).toBe("04/01/2027 à 20:00 · Trianon");
+    expect(formaterSeance({ ...fiche, heure: null })).toContain(
+      "heure inconnue",
+    );
+  });
+
+  it("dit depuis quand la fiche manque", () => {
+    expect(
+      formaterLecture({ derniereLecture: "2026-12-20T12:00:00Z", absences: 6 }),
+    ).toBe("Lue le 20/12/2026, absente des 6 dernières lectures");
+    expect(formaterLecture({ derniereLecture: null, absences: 1 })).toBe(
+      "Jamais lue, absente de la dernière lecture",
+    );
+    expect(formaterLecture({ derniereLecture: null, absences: 0 })).toBe(
+      "Jamais lue",
+    );
+  });
+});
+
+describe("situationModifiee", () => {
+  const vide = { latitude: "", longitude: "", ville: "", dept: "" };
+
+  it("n'envoie que ce qui change, virgule décimale acceptée", () => {
+    const champs = {
+      latitude: "48,86",
+      longitude: "2.35",
+      ville: "Paris",
+      dept: "2a",
+    };
+    expect(situationModifiee({ ville: "Paris" }, champs)).toEqual({
+      latitude: 48.86,
+      longitude: 2.35,
+      dept: "2A",
+    });
+  });
+
+  it("refuse une position incomplète ou illisible", () => {
+    expect(situationModifiee({}, { ...vide, latitude: "48.8" })).toBeNull();
+    expect(
+      situationModifiee({}, { ...vide, latitude: "x", longitude: "2" }),
+    ).toBeNull();
+  });
+
+  it("ne demande rien quand rien ne change", () => {
+    expect(
+      situationModifiee({ ville: "Lille" }, { ...vide, ville: "Lille" }),
+    ).toBeNull();
   });
 });

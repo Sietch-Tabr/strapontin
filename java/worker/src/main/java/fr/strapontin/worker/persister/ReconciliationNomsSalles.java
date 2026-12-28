@@ -85,7 +85,7 @@ class ReconciliationNomsSalles {
         jdbc.queryForList(
             "SELECT artiste_norm, date::text AS date, to_char(heure, 'HH24:MI') AS heure, dept,"
                 + " salle_norm"
-                + " FROM concerts"
+                + " FROM evenements"
                 + " WHERE artiste_norm IN (:artistesNorms)"
                 + " AND date >= (CURRENT_DATE - INTERVAL '7 days')",
             Map.of("artistesNorms", artistesNorms));

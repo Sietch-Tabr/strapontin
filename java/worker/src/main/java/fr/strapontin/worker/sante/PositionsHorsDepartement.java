@@ -50,6 +50,7 @@ final class PositionsHorsDepartement {
                 """
                 SELECT id, dept, latitude, longitude, origine_position FROM salles
                 WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND dept IS NOT NULL
+                  AND position_admin_le IS NULL
                 """,
                 Map.of(),
                 (rs, _) ->
