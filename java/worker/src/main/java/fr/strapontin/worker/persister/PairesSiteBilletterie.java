@@ -54,6 +54,8 @@ public final class PairesSiteBilletterie {
              CAST(c.heure AS text) AS heure, c.titre_site, c.titre_billetterie,
              c.fusionnable AND NOT c.artistes_divergents AS fusionnable,
              s.plusieurs_scenes AS declaree,
+             count(*) OVER (PARTITION BY c.salle_id, c.titre_site, c.titre_billetterie) > 1
+               AS serie,
              EXISTS (SELECT 1 FROM plusieurs_scenes p WHERE p.salle_id = c.salle_id) AS deduite
       FROM creneaux c JOIN salles s ON s.id = c.salle_id
       WHERE c.paire AND\
@@ -118,20 +120,22 @@ public final class PairesSiteBilletterie {
               verdict(
                   rs.getBoolean("fusionnable"),
                   rs.getBoolean("declaree"),
-                  rs.getBoolean("deduite"),
+                  rs.getBoolean("serie") && !rs.getBoolean("deduite"),
                   memeIntitule(titreSite, titreBilletterie)));
         });
   }
 
+  // Deux titres sans rapport ne désignent une même séance qu'en série : une
+  // rencontre isolée peut réunir deux spectacles.
   private static Verdict verdict(
       final boolean fusionnable,
       final boolean plusieursScenesDeclarees,
-      final boolean plusieursScenesDeduites,
+      final boolean serieDUnSeulSpectacle,
       final boolean memeIntitule) {
     if (plusieursScenesDeclarees && !memeIntitule) {
       return Verdict.SEANCES_DISTINCTES;
     }
-    if (fusionnable && (memeIntitule || !plusieursScenesDeduites)) {
+    if (fusionnable && (memeIntitule || serieDUnSeulSpectacle)) {
       return Verdict.MEME_SEANCE;
     }
     return Verdict.INDECISE;

@@ -792,6 +792,15 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
   }
 
   @Test
+  void fusionnerSiteDeSalleEtBilletterie_rencontreIsoleeDeDeuxTitres_neFusionnePas() {
+    final UUID triton = creerSalle("Le Triton");
+    evenementSource(triton, "groupe un", "eventim");
+    evenementSource(triton, "autre affiche", "site_salle");
+
+    assertEquals(0, fusionSeancesDeuxSources.fusionnerSiteDeSalleEtBilletterie());
+  }
+
+  @Test
   void fusionnerSiteDeSalleEtBilletterie_nomDUnSeulMotDansUnLieuAPlusieursScenes_fusionne() {
     final UUID kilowatt = creerSalle("Le Kilowatt");
     plusieursScenes(kilowatt);

@@ -104,6 +104,11 @@ class DecouverteLieuxEventimTest {
 
     assertThat(decouverte.prelever())
         .containsExactly(new LieuEventim(null, "Le Lieu", null, null, null));
+
+    decouverte.decouvrir(List.of("Saint Denis"), Set.of("93"), Set.of());
+
+    assertThat(requetes).hasSize(3);
+    assertThat(decouverte.prelever()).isEmpty();
   }
 
   @Test
