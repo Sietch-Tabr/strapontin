@@ -97,6 +97,10 @@ final class RechercheEntitesWikidata {
               .header("User-Agent", identite.userAgent())
               .retrieve()
               .body(TypesJson.TABLE);
+      // Wikidata annonce ses pannes passagères dans le corps d'une réponse 200.
+      if (reponse != null && reponse.get("error") instanceof Map<?, ?> erreur) {
+        return enEchec("erreur annoncée " + erreur.get("code"));
+      }
       final List<Map<String, Object>> trouves =
           reponse != null && reponse.get("search") instanceof List<?> liste
               ? JsonExterne.listeOuNull(liste)
@@ -113,11 +117,15 @@ final class RechercheEntitesWikidata {
       }
       return qIds;
     } catch (RuntimeException e) {
-      compteurBilan.enregistrerAppel();
-      compteurBilan.enregistrerErreur();
-      LOG.warn("Wikidata recherche d'entités erreur : {}", e.getMessage());
-      return List.of();
+      return enEchec(e.getMessage());
     }
+  }
+
+  private List<String> enEchec(final String motif) {
+    compteurBilan.enregistrerAppel();
+    compteurBilan.enregistrerErreur();
+    LOG.warn("Wikidata recherche d'entités erreur : {}", motif);
+    return List.of();
   }
 
   /**

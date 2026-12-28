@@ -4,6 +4,8 @@
  */
 package fr.strapontin.web.artiste;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import fr.strapontin.sources.http.IdentiteHttp;
@@ -13,6 +15,7 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.match.MockRestRequestMatchers;
 import org.springframework.test.web.client.response.MockRestResponseCreators;
@@ -57,6 +60,39 @@ class ArtisteServiceUrlsExternesTest {
 
     service.rechercherWikidata("Mylène, Farmer");
 
+    serveur.verify();
+  }
+
+  // Wikidata annonce une panne passagère dans le corps d'une réponse 200.
+  @Test
+  void rechercherWikidata_erreurDansUneReponse200_retentePuisReussit() {
+    serveur
+        .expect(MockRestRequestMatchers.requestTo(Matchers.containsString("search=Stromae&")))
+        .andRespond(
+            MockRestResponseCreators.withSuccess(
+                "{\"error\":{\"code\":\"maxlag\"}}", MediaType.APPLICATION_JSON));
+    serveur
+        .expect(MockRestRequestMatchers.requestTo(Matchers.containsString("search=Stromae&")))
+        .andRespond(
+            MockRestResponseCreators.withSuccess(
+                "{\"search\":[{\"id\":\"Q1\",\"label\":\"Stromae\"}]}",
+                MediaType.APPLICATION_JSON));
+
+    assertEquals(1, service.rechercherWikidata("Stromae").size());
+    serveur.verify();
+  }
+
+  @Test
+  void rechercherWikidata_erreurPersistante_abandonneApresDeuxEssais() {
+    serveur
+        .expect(
+            ExpectedCount.twice(),
+            MockRestRequestMatchers.requestTo(Matchers.containsString("search=Stromae&")))
+        .andRespond(
+            MockRestResponseCreators.withSuccess(
+                "{\"error\":{\"code\":\"maxlag\"}}", MediaType.APPLICATION_JSON));
+
+    assertTrue(service.rechercherWikidata("Stromae").isEmpty());
     serveur.verify();
   }
 

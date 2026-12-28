@@ -175,6 +175,22 @@ class ClientSparqlWikidataTest {
   }
 
   @Test
+  void rechercherEntites_erreurDansUneReponse200_compteUneErreur() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("www.wikidata.org/w/api.php")))
+        .andRespond(withSuccess("{\"error\":{\"code\":\"maxlag\"}}", MediaType.APPLICATION_JSON));
+    final ClientSparqlWikidata client = new ClientSparqlWikidata(builder.build(), IDENTITE);
+
+    assertTrue(client.rechercherEntites("Bataclan", 20).isEmpty());
+
+    final var bilan = client.preleverBilan();
+    assertEquals(1, bilan.erreursHttp());
+    assertEquals(0, bilan.reponsesVides());
+  }
+
+  @Test
   void rechercherEntites_aucunResultat_compteUneReponseVide() {
     final RestClient.Builder builder = RestClient.builder();
     final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
