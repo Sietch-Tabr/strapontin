@@ -173,7 +173,7 @@ final class ClientSparqlWikidata {
 
   /**
    * Exécute une requête SPARQL avec retry sur 429 (Retry-After +
-   * backoff) et 503 (×3). Retourne une map vide si toutes les
+   * backoff) et erreur du serveur (×3). Retourne une map vide si toutes les
    * tentatives échouent (traité comme une absence de résultat).
    * @param sparql corps de la requête SPARQL
    * @return corps JSON désérialisé, ou une map vide en cas d'échec
@@ -204,14 +204,12 @@ final class ClientSparqlWikidata {
             consommationRecente());
         cadenceur.ralentir();
         dormir(attenteMs);
-      } catch (HttpServerErrorException.ServiceUnavailable
-          | HttpServerErrorException.BadGateway
-          | UnknownContentTypeException e) {
+      } catch (HttpServerErrorException | UnknownContentTypeException e) {
         tentativesTransitoires++;
-        if (tentativesTransitoires >= RETRY_TRANSITOIRE_MAX) {
+        if (tentativesTransitoires >= RETRY_TRANSITOIRE_MAX || requeteTropLongue(e)) {
           LOG.warn(
-              "Wikidata erreur transitoire après {} tentatives, abandon : {}",
-              RETRY_TRANSITOIRE_MAX,
+              "Wikidata erreur serveur après {} tentative(s), abandon : {}",
+              tentativesTransitoires,
               e.getMessage());
           compteurBilan.enregistrerErreur();
           return Map.of();
@@ -226,6 +224,11 @@ final class ClientSparqlWikidata {
     compteurBilan.enregistrerErreur();
     LOG.warn("Wikidata SPARQL abandon après {} tentatives", RETRY_TOTAL_MAX);
     return Map.of();
+  }
+
+  // Délai de calcul dépassé chez Wikidata : la même requête échouerait encore.
+  private static boolean requeteTropLongue(final Exception erreur) {
+    return erreur.getMessage() != null && erreur.getMessage().contains("TimeoutException");
   }
 
   /**
