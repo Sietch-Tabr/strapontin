@@ -7,6 +7,7 @@ package fr.strapontin.worker.sante;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
 import fr.strapontin.worker.AbstractWorkerIntegrationTest;
@@ -249,5 +250,21 @@ class SignalementsSallesIntegrationTest extends AbstractWorkerIntegrationTest {
             Map.of(),
             Long.class);
     assertEquals(0L, flagues);
+  }
+
+  @Test
+  void detecter_nomsProchesMaisLieuxEloignes_neSignaleRien() {
+    final UUID paris = insererSalle("comedie de paris", 48.8829, 2.3332);
+    final UUID champs = insererSalle("comedie des champs elysees paris", 48.8656, 2.3032);
+    jdbc.update("UPDATE salles SET origine_position = 'sources'", Map.of());
+
+    coherence.detecterDoublons();
+    assertNull(doublonSignale(paris));
+    assertNull(doublonSignale(champs));
+
+    // Une position géocodée est celle d'un homonyme possible : elle ne prouve rien.
+    jdbc.update("UPDATE salles SET origine_position = 'geocodage'", Map.of());
+    coherence.detecterDoublons();
+    assertTrue(doublonSignale(paris) != null || doublonSignale(champs) != null);
   }
 }

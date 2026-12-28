@@ -100,3 +100,5 @@ Une salle restée sans position après un essai est publiée en `salle_sans_posi
 **Redécouverte Ticketmaster** : un appel en échec (`IllegalStateException`, sans la cause, qui porterait la clé API) ne conclut rien ; un lieu candidat d'un autre département est écarté ; seul l'identifiant mort est remplacé ou retiré, les autres lieux de la salle restant.
 
 **3.2.9 : décisions de l'administrateur** : les contrôles ignorent les fiches qui portent une décision (`decision_admin`) et les salles dont la valeur contrôlée a été saisie (`position_admin_le`, `ville_admin_le`, `dept_admin_le`). Un nouveau contrôle fait de même, sinon l'administrateur se voit resignaler ce qu'il vient de trancher. Un nouveau type déclare ses actions ou sa fermeture dans `web.admin.ActionsSignalement`.
+
+`DetectionDoublonsSalles` ne signale pas deux salles aux noms voisins dont les positions fiables (non géocodées) sont à plus de 1 km l'une de l'autre.
