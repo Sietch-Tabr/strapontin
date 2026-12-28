@@ -5,6 +5,8 @@
 package fr.strapontin.worker.persister;
 
 import fr.strapontin.core.CorrespondanceArtiste;
+import fr.strapontin.core.Normalisation;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +26,10 @@ final class CorrecteurArtisteParUrl {
 
   private static final Logger LOG = LoggerFactory.getLogger(CorrecteurArtisteParUrl.class);
 
+  // Séparateurs de string_agg, absents de tout nom réel.
+  private static final String SEPARATEUR_NOMS = "\u001e";
+  private static final String SEPARATEUR_SOURCE = "\u001f";
+
   private final NamedParameterJdbcTemplate jdbc;
   private final FusionEvenementsArtisteService fusion;
 
@@ -36,11 +42,9 @@ final class CorrecteurArtisteParUrl {
   }
 
   /**
-   * Corrige un artiste corrompu en s'ancrant sur l'URL de
-   * l'événement (détail : CLAUDE.md, Fiches package/VIP). Un nom existant
-   * qui n'est qu'une variante du nom entrant n'est pas corrompu : il est
-   * laissé à {@link ReconciliateurArtistes}. Sur une fiche à plusieurs
-   * sources, un nom qui en prolonge un autre est gardé.
+   * Corrige un artiste corrompu en s'ancrant sur l'URL de l'événement
+   * (détail : CLAUDE.md, Fiches package/VIP). Une variante du nom entrant,
+   * un nom qui le prolonge ou que publie une autre source est gardé.
    * @param lot concerts après résolution des identités sources
    */
   /* package-private : appelé par ReconciliateurArtistes (même package). */
@@ -59,7 +63,9 @@ final class CorrecteurArtisteParUrl {
     final List<Map<String, Object>> existants =
         jdbc.queryForList(
             "SELECT o.url AS url, MIN(e.artiste_norm) AS artiste_norm,"
-                + " COUNT(DISTINCT x.source) > 1 AS plusieurs_sources"
+                + " COUNT(DISTINCT x.source) > 1 AS plusieurs_sources,"
+                + " string_agg(DISTINCT x.source::text || chr(31) || x.artiste_brut, chr(30))"
+                + " AS noms_publies"
                 + " FROM observations o JOIN evenements e ON e.id = o.evenement_id"
                 + " JOIN observations x ON x.evenement_id = e.id"
                 + " WHERE o.url IN (:urls)"
@@ -73,18 +79,34 @@ final class CorrecteurArtisteParUrl {
 
     for (final ValeurConcert c : candidats) {
       final Map<String, Object> fiche = ficheParUrl.getOrDefault(c.url(), Map.of());
-      final String artisteNormExistant = (String) fiche.get("artiste_norm");
-      // Deux formes d'un même nom (« damien gillard rude ») relèvent de
-      // ReconciliateurArtistes : corrigées ici aussi, le nom oscillait.
-      if (artisteNormExistant == null
-          || artisteNormExistant.equals(c.artisteNorm())
-          || CorrespondanceArtiste.estDoublonArtiste(artisteNormExistant, c.artisteNorm())
-          || Boolean.TRUE.equals(fiche.get("plusieurs_sources"))
-              && prolonge(artisteNormExistant, c.artisteNorm())) {
-        continue;
+      if (nomCorrompu(fiche, c)) {
+        corrigerArtisteParUrl(c);
       }
-      corrigerArtisteParUrl(c);
     }
+  }
+
+  // Deux formes d'un même nom (« damien gillard rude ») relèvent de
+  // ReconciliateurArtistes : corrigées ici aussi, le nom oscillait.
+  private static boolean nomCorrompu(final Map<String, Object> fiche, final ValeurConcert concert) {
+    final String existant = (String) fiche.get("artiste_norm");
+    return existant != null
+        && !existant.equals(concert.artisteNorm())
+        && !CorrespondanceArtiste.estDoublonArtiste(existant, concert.artisteNorm())
+        && !(Boolean.TRUE.equals(fiche.get("plusieurs_sources"))
+            && prolonge(existant, concert.artisteNorm()))
+        && !publieParUneAutreSource(fiche, existant, concert.source());
+  }
+
+  // Un nom corrompu ne vient d'aucune billetterie : celui qu'une autre publie est
+  // le sien, et le remplacer le ferait osciller à chaque cycle.
+  private static boolean publieParUneAutreSource(
+      final Map<String, Object> fiche, final String artisteNorm, final String source) {
+    return fiche.get("noms_publies") instanceof String nomsPublies
+        && Arrays.stream(nomsPublies.split(SEPARATEUR_NOMS))
+            .map(nom -> nom.split(SEPARATEUR_SOURCE, 2))
+            .anyMatch(nom ->
+                !nom[0].equals(source)
+                    && Normalisation.normaliserTexte(nom[1]).equals(artisteNorm));
   }
 
   // Par mots entiers : une billetterie ajoute au nom le titre du spectacle.

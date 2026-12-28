@@ -7,7 +7,6 @@ package fr.strapontin.worker.fetch;
 import fr.strapontin.core.ConcertBrut;
 import fr.strapontin.core.ConcertFusionne;
 import fr.strapontin.sources.ReponseIncompleteException;
-import fr.strapontin.sources.SourceAvecFetchLot;
 import fr.strapontin.sources.SourceConcerts;
 import fr.strapontin.worker.maintenance.WorkerStatsService;
 import fr.strapontin.worker.persister.PersistanceIncompleteException;
@@ -86,7 +85,7 @@ class FetchArtistesBatchExecutor {
       final List<Map<String, Object>> lot, final boolean ticketmasterAutorise) {
     traiterLot(
         lot,
-        sources.stream().filter(s -> !(s instanceof SourceAvecFetchLot)).toList(),
+        WorkerFetchCommun.sourcesParArtiste(sources),
         ticketmasterAutorise,
         // Hors cycle, un ajout répété compterait autant d'absences que d'ajouts.
         (_, _) -> {});
@@ -103,9 +102,8 @@ class FetchArtistesBatchExecutor {
       return WorkerStatsService.ResultatJob.succes(new ResultatPersistance(0, 0));
     }
 
-    final List<SourceConcerts> sourcesSimples =
-        sources.stream().filter(s -> !(s instanceof SourceAvecFetchLot)).toList();
-    final ResultatPersistance resultat = traiterLots(rows, sourcesSimples, ticketmasterAutorise);
+    final ResultatPersistance resultat =
+        traiterLots(rows, WorkerFetchCommun.sourcesParArtiste(sources), ticketmasterAutorise);
     rapportage.datesFestivalEcartees().signaler();
 
     commun.sauvegarderQuota();

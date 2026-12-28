@@ -11,6 +11,7 @@ import fr.strapontin.core.CorrespondanceArtiste;
 import fr.strapontin.core.Dedoublonner;
 import fr.strapontin.core.Normalisation;
 import fr.strapontin.core.QuotaTM;
+import fr.strapontin.sources.SourceAvecFetchLot;
 import fr.strapontin.sources.SourceConcerts;
 import fr.strapontin.sources.enrichissement.ResolveurNomCanonique;
 import fr.strapontin.sources.ticketmaster.TicketmasterSource;
@@ -395,5 +396,18 @@ public class WorkerFetchCommun {
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
     }
+  }
+
+  /**
+   * Un site de salle se lit en entier une fois par jour : l'attendre pour
+   * chaque artiste allongeait le cycle à chaque site ajouté.
+   * @param sources toutes les sources de concerts
+   * @return sources à interroger artiste par artiste
+   */
+  /* package-private : appelé par FetchArtistesBatchExecutor (même package). */
+  static List<SourceConcerts> sourcesParArtiste(final List<SourceConcerts> sources) {
+    return sources.stream()
+        .filter(s -> !(s instanceof SourceAvecFetchLot) && s.interrogeableParArtiste())
+        .toList();
   }
 }

@@ -90,6 +90,11 @@ public abstract class SourceSiteSalle implements SourceConcerts, SourceAvecBilan
   }
 
   @Override
+  public final boolean interrogeableParArtiste() {
+    return false;
+  }
+
+  @Override
   public BilanFetch preleverBilan() {
     return compteurBilan.preleverBilan();
   }

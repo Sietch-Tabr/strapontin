@@ -80,6 +80,7 @@ class WorkerFetchServiceTest {
   void setUp() {
     tm = mock(TicketmasterSource.class);
     eventim = mock(EventimSource.class);
+    when(eventim.interrogeableParArtiste()).thenReturn(true);
     when(tm.nom()).thenReturn("ticketmaster");
     when(eventim.nom()).thenReturn("eventim");
     sources = List.of(tm, eventim);
