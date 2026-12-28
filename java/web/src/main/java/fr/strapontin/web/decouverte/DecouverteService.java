@@ -43,6 +43,23 @@ public class DecouverteService {
   private static final Logger LOG = LoggerFactory.getLogger(DecouverteService.class);
   private static final String CLE_DEPTS = "depts";
 
+  // Vue concerts sans la recherche de la meilleure observation de chaque fiche, que
+  // ni le total ni les filtres n'utilisent ; même règle de classification.
+  /* package-private : comparée à la vue par les tests. */
+  static final String FICHES_SANS_PUBLICATION =
+      """
+      (SELECT ev.id, ev.date, ev.dept, ev.disponible, ev.genre,
+              COALESCE(m.classification, ev.classification) AS classification
+       FROM evenements ev
+       LEFT JOIN (
+         SELECT DISTINCT ON (artiste_id) artiste_id, classification
+         FROM evenements
+         WHERE artiste_id IS NOT NULL AND classification IS NOT NULL
+         GROUP BY artiste_id, classification
+         ORDER BY artiste_id, count(*) DESC, classification
+       ) m ON m.artiste_id = ev.artiste_id)
+      """;
+
   private final NamedParameterJdbcTemplate jdbc;
   private final RestClient restClient;
 
@@ -205,10 +222,14 @@ public class DecouverteService {
     }
   }
 
+  // La recherche texte porte sur l'artiste et la salle affichés, lus par la vue.
   private int compterTotal(final StringBuilder where, final Map<String, Object> params) {
+    final String fiches = params.containsKey("q") ? "concerts" : FICHES_SANS_PUBLICATION;
     return Objects.requireNonNullElse(
         jdbc.queryForObject(
-            "SELECT COUNT(*) FROM concerts c WHERE " + where, new HashMap<>(params), Integer.class),
+            "SELECT COUNT(*) FROM " + fiches + " c WHERE " + where,
+            new HashMap<>(params),
+            Integer.class),
         0);
   }
 
@@ -218,7 +239,7 @@ public class DecouverteService {
         """
         WITH base AS (
           SELECT c.genre, to_char(c.date, 'YYYY-MM') AS mois, c.classification
-          FROM concerts c
+          FROM %s c
           WHERE %s
         )
         SELECT 'genre'          AS type, genre          AS valeur
@@ -231,7 +252,7 @@ public class DecouverteService {
           FROM (SELECT DISTINCT classification FROM base WHERE classification IS NOT NULL) cl
         ORDER BY type, valeur
         """
-            .formatted(whereBase);
+            .formatted(FICHES_SANS_PUBLICATION, whereBase);
 
     final List<String> genres = new ArrayList<>();
     final List<String> mois = new ArrayList<>();
@@ -263,7 +284,7 @@ public class DecouverteService {
       return List.of();
     }
     return jdbc.query(
-        "SELECT dept, MAX(updated_at) AS derniere_sync FROM concerts"
+        "SELECT dept, MAX(updated_at) AS derniere_sync FROM evenements"
             + " WHERE dept = ANY(:depts) GROUP BY dept",
         Map.of(CLE_DEPTS, deptsActifs.toArray(String[]::new)),
         (rs, _) -> {

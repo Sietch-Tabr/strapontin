@@ -126,4 +126,53 @@ class DecouverteRechercheIntegrationTest extends AbstractWebIntegrationTest {
         .extracting(ConcertDecouverte::artiste, ConcertDecouverte::dateAConfirmer)
         .containsExactlyInAnyOrder(tuple("Epsilon", true), tuple("Zeta", false));
   }
+
+  private void classee(final String nom, final UUID artiste, final String classification) {
+    final UUID id = evenement(nom);
+    observation(id, "eventim", nom, "Olympia");
+    jdbc.update(
+        "UPDATE evenements SET artiste_id = :artiste, classification = :classification,"
+            + " genre = 'Rock' WHERE id = :id",
+        new MapSqlParameterSource("id", id)
+            .addValue("artiste", artiste)
+            .addValue("classification", classification));
+  }
+
+  // La classification affichée est celle, majoritaire, de l'artiste : le total et les filtres la
+  // calculent sans la vue et doivent donner le même résultat qu'elle.
+  @Test
+  void decouvrir_classificationMajoritaireDeLArtiste_totalEtFiltresSuiventLaVue() {
+    final UUID artiste = UUID.randomUUID();
+    jdbc.update(
+        "INSERT INTO artistes (id, nom, nom_norm) VALUES (:id, 'Eta', 'eta')",
+        new MapSqlParameterSource("id", artiste));
+    classee("eta un", artiste, "music");
+    classee("eta deux", artiste, "music");
+    classee("eta trois", artiste, "theatre");
+    classee("eta quatre", artiste, null);
+    classee("theta", null, "film");
+
+    final FiltreConcerts musique =
+        new FiltreConcerts(
+            null, null, null, "music", null, null, null, null, null, null, List.of("75"));
+    final ReponseDecouverte reponse = service.decouvrir("utilisateur-sans-config", musique);
+
+    assertThat(reponse.concerts()).hasSize(4);
+    assertThat(reponse.totalConcerts()).isEqualTo(4);
+    assertThat(reponse.classificationsDisponibles())
+        .contains("music", "film")
+        .doesNotContain("theatre");
+    assertThat(empreinte(DecouverteService.FICHES_SANS_PUBLICATION))
+        .isEqualTo(empreinte("concerts"));
+  }
+
+  private String empreinte(final String fiches) {
+    return jdbc.queryForObject(
+        "SELECT string_agg(concat_ws('|', c.id, c.date, c.dept, c.disponible, c.genre,"
+            + " c.classification), ',' ORDER BY c.id) FROM "
+            + fiches
+            + " c",
+        new MapSqlParameterSource(),
+        String.class);
+  }
 }

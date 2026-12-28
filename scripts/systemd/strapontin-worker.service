@@ -15,6 +15,9 @@ RestartSec=5
 # cycle fetch en cours plutôt que de le tuer silencieusement lors d'un déploiement.
 TimeoutStopSec=90
 LimitNOFILE=65536
+# Une JVM inactive partait en swap alors que la mémoire suffisait : le noyau préférait garder
+# des fichiers en cache.
+MemorySwapMax=0
 # Aucun écrit hors /tmp, privé au service.
 NoNewPrivileges=yes
 ProtectSystem=strict
