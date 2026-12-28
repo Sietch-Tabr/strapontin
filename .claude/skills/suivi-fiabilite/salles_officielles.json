@@ -15,8 +15,8 @@
       "page": "https://lemelodamelie.com/pieces-a-l-affiche/",
       "lecture": "curl",
       "horizon": "inconnu",
-      "etat": "bloc « Dates des Représentations » de la page /movie/<spectacle>/",
-      "lue_le": "2026-12-27",
+      "etat": "dates de vente dans le code de https://lemelodamelie.vosbillets.fr/billetterie/representation/<id>/<spectacle> (Safari)",
+      "lue_le": "2026-12-28",
       "note": "Le site peut annoncer deux spectacles au même créneau."
     },
     {
@@ -52,7 +52,7 @@
       "lecture": "curl",
       "horizon": "calendrier jour par jour, environ deux semaines",
       "etat": "séances datées avec heure (« Lun 28 décembre … 19h00 »)",
-      "lue_le": "2026-12-27",
+      "lue_le": "2026-12-28",
       "note": ""
     },
     {
@@ -75,21 +75,21 @@
     },
     {
       "fragment": "2 anes",
-      "page": "https://2anes.com/",
+      "page": "https://billetterie-2anes.tickandlive.com/evenement/manu-tchao-theatre-2-anes-paris",
       "lecture": "safari",
       "horizon": "série du 24/12/2026 au 28/02/2027 (Manu Tchao)",
-      "etat": "billetterie billetterie-2anes.tickandlive.com : refuse curl (403 Akamai), lisible par Safari ; calendrier des séances en widget, mois suivant non atteint",
-      "lue_le": "2026-12-26",
-      "note": "Séances individuelles non lues."
+      "etat": "variable « daylist » et « events » du script de la page (date, heure, soldOut)",
+      "lue_le": "2026-12-28",
+      "note": "curl reçoit 403. Une séance complète reste listée (soldOut) : une date absente est retirée."
     },
     {
       "fragment": "baiser sale",
-      "page": "https://www.lebaisersale.com/fr/agenda",
-      "lecture": "safari",
-      "horizon": "environ 3 semaines ; ?mois=AAAA-MM rend le début du mois suivant (jusqu'au 14/01 le 26/12)",
-      "etat": "liste datée avec lien Réserver",
-      "lue_le": "2026-12-26",
-      "note": "Une séance de janvier ou mars n'y figure pas encore : non vérifiable, pas absente."
+      "page": "https://www.lebaisersale.com/fr/agenda/page-1",
+      "lecture": "curl",
+      "horizon": "juillet 2027 (page-1 à page-9)",
+      "etat": "liste datée avec heure",
+      "lue_le": "2026-12-28",
+      "note": "Le premier du mois s'écrit « 1<sup>er</sup> » : retirer les balises avant de comparer."
     },
     {
       "fragment": "maroquinerie",
@@ -133,7 +133,7 @@
       "lecture": "curl",
       "horizon": "liste datée, au moins jusqu'à mi-janvier",
       "etat": "date, heure et titre dans l'agenda de l'accueil",
-      "lue_le": "2026-12-27",
+      "lue_le": "2026-12-28",
       "note": "La page /agenda charge sa liste en JavaScript ; les fiches sont sous /evenement/."
     },
     {
@@ -201,20 +201,20 @@
     },
     {
       "fragment": "madeleine",
-      "page": "https://www.theatre-madeleine.com/",
-      "lecture": "curl",
+      "page": "https://billetterie-theatre-madeleine.tickandlive.com/",
+      "lecture": "Safari",
       "horizon": "séries, pas de dates une à une",
-      "etat": "inconnu",
-      "lue_le": "2026-12-26",
-      "note": ""
+      "etat": "« daylist » et « events » (soldOut) dans le script de /evenement/<spectacle>",
+      "lue_le": "2026-12-28",
+      "note": "curl reçoit 403."
     },
     {
       "fragment": "boussole",
-      "page": "https://www.theatrelaboussole.com/",
-      "lecture": "curl",
+      "page": "https://www.vostickets.fr/Billet?ID=THEATRE_BOUSSOLE",
+      "lecture": "Safari",
       "horizon": "jours et heure par spectacle, pas de dates",
-      "etat": "jours et heures sur la page de chaque spectacle",
-      "lue_le": "2026-12-27",
+      "etat": "toutes les dates (« SAMEDI 23 JANVIER 2027 à 16H00 ») dans le code de la page &SPC=<id> ; id dans l'onclick du catalogue",
+      "lue_le": "2026-12-28",
       "note": "Deux salles (Bleue et Rouge) : deux spectacles au même créneau sont possibles."
     },
     {
@@ -312,8 +312,8 @@
       "page": "https://www.sunset-sunside.com/",
       "lecture": "curl",
       "horizon": "liste datée",
-      "etat": "inconnu",
-      "lue_le": "2026-12-26",
+      "etat": "date et heure dans la recherche /?s=<nom>",
+      "lue_le": "2026-12-28",
       "note": "L'accueil ne montre pas tous les concerts d'un jour : lire la page du concert."
     },
     {
@@ -340,7 +340,7 @@
       "lecture": "curl",
       "horizon": "saison",
       "etat": "date, heure et salle par concert ; « Last tickets »",
-      "lue_le": "2026-12-27",
+      "lue_le": "2026-12-28",
       "note": ""
     },
     {
@@ -408,11 +408,11 @@
     },
     {
       "fragment": "la merise",
-      "page": "https://trappes.fr/equipement/halle-culturelle-la-merise/",
+      "page": "https://trappes.fr/la-merise/",
       "lecture": "curl",
       "horizon": "inconnu",
-      "etat": "inconnu",
-      "lue_le": "2026-12-26",
+      "etat": "dates par spectacle",
+      "lue_le": "2026-12-28",
       "note": "Programme de saison en PDF."
     },
     {
