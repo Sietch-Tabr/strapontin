@@ -11,4 +11,6 @@ Un seul jeu : `java/web/.../db/migration/`. Seul web migre la production ; les t
 
 Toute clé étrangère reçoit un index dont elle forme le préfixe (suppressions en cascade, `SET NULL`, vérification `NO ACTION`), sauf choix explicite documenté dans la migration.
 
+Une fonction ou un déclencheur ajouté, modifié ou retiré se reporte dans `java/exploitation-controle/src/main/resources/code-du-schema.sql`, tel que `pg_dump` l'écrit : `restore.sh` refuse tout autre code dans une sauvegarde (`DumpDuSchemaIntegrationTest` échoue sinon).
+
 Schéma actuel table par table : [wiki Schéma](https://github.com/Sietch-Tabr/strapontin/wiki/Schéma-de-base-de-données) ; historique des migrations : [wiki Roadmap](https://github.com/Sietch-Tabr/strapontin/wiki/Roadmap).
