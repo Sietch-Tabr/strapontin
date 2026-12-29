@@ -13,6 +13,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +60,14 @@ class FetchArtistesBatchExecutorTest {
       final NamedParameterJdbcTemplate jdbc,
       final TicketmasterSource tm,
       final WorkerFetchCommun commun) {
+    return executeur(jdbc, tm, commun, List.of(() -> "aucune-source-simple"));
+  }
+
+  private static FetchArtistesBatchExecutor executeur(
+      final NamedParameterJdbcTemplate jdbc,
+      final TicketmasterSource tm,
+      final WorkerFetchCommun commun,
+      final List<SourceConcerts> sources) {
     when(commun.obtenirJdbc()).thenReturn(jdbc);
     when(commun.obtenirTm()).thenReturn(tm);
     when(commun.obtenirGestionQuotaTM()).thenReturn(mock(GestionQuotaTM.class));
@@ -86,11 +95,7 @@ class FetchArtistesBatchExecutorTest {
             mock(SignalementDatesFestivalEcartees.class));
 
     return new FetchArtistesBatchExecutor(
-        List.of((SourceConcerts) () -> "aucune-source-simple"),
-        persisterConcerts,
-        mock(RecalculerMatchesService.class),
-        rapportage,
-        commun);
+        sources, persisterConcerts, mock(RecalculerMatchesService.class), rapportage, commun);
   }
 
   /**
@@ -155,6 +160,27 @@ class FetchArtistesBatchExecutorTest {
             org.mockito.ArgumentMatchers.argThat(echecs -> !echecs.isEmpty()),
             org.mockito.ArgumentMatchers.anyInt(),
             org.mockito.ArgumentMatchers.argThat(ids -> !ids.isEmpty()));
+  }
+
+  // Une pause par source réellement interrogée : un site de salle n'en ajoute aucune.
+  @Test
+  void executer_sourceNonInterrogeableParArtiste_niAppeleeNiAttendue() throws Exception {
+    final NamedParameterJdbcTemplate jdbc = mock(NamedParameterJdbcTemplate.class);
+    when(jdbc.queryForList(anyString(), anyMap()))
+        .thenReturn(List.of(ligneArtiste("a1"), ligneArtiste("a2")));
+    final TicketmasterSource tm = mock(TicketmasterSource.class);
+    when(tm.fetchArtistesLot(anyList())).thenReturn(List.<ConcertBrut>of());
+    final WorkerFetchCommun commun = mock(WorkerFetchCommun.class);
+    final SourceConcerts parArtiste = mock(SourceConcerts.class);
+    when(parArtiste.interrogeableParArtiste()).thenReturn(true);
+    final SourceConcerts site = mock(SourceConcerts.class);
+    when(site.interrogeableParArtiste()).thenReturn(false);
+
+    executeur(jdbc, tm, commun, List.of(parArtiste, site)).executer(null);
+
+    verify(parArtiste, times(2)).fetchArtiste(any(), any(), any(), anyList());
+    verify(site, never()).fetchArtiste(any(), any(), any(), anyList());
+    verify(commun, times(2)).attendreRateLimit();
   }
 
   private static FetchUnArtisteExecutor unArtiste(

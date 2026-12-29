@@ -53,6 +53,7 @@ public class WorkerStatsService {
   private final MeterRegistry meterRegistry;
   private final SuiviChroniciteService suiviChronicite;
   private final DeriveVolumeFetchService deriveVolumeFetchService;
+  private final DeriveDureeJob deriveDureeJob;
 
   /**
    * Bilan agrégé par source, cadencement/métriques et détection de repli de
@@ -78,6 +79,7 @@ public class WorkerStatsService {
     this.meterRegistry = meterRegistry;
     this.suiviChronicite = suiviChronicite;
     this.deriveVolumeFetchService = deriveVolumeFetchService;
+    this.deriveDureeJob = new DeriveDureeJob(jdbc, logsAdminWorker);
   }
 
   /**
@@ -115,6 +117,9 @@ public class WorkerStatsService {
     signalerJobNonRepertorie(typeJob);
     enregistrerMetriqueDuree(typeJob, dureeMs);
     enregistrerLignesFetchJobs(typeJob, maintenant, dureeMs, resultat, erreur, retryCible);
+    if (erreur == null && !retryCible) {
+      deriveDureeJob.verifier(typeJob, dureeMs, maintenant);
+    }
     if (typeJob.startsWith("fetch:")) {
       remonterBilansFetch(typeJob, resultat, erreur, maintenant, retryCible);
     }

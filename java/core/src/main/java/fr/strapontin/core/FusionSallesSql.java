@@ -86,17 +86,52 @@ public final class FusionSallesSql {
     jdbc.update(
         """
         UPDATE salles SET
-          wikidata_id = COALESCE(wikidata_id, CAST(:wikidata AS text)),
+          -- Un élément écarté de la salle conservée ferait rejeter toute la mise à jour.
+          wikidata_id = COALESCE(wikidata_id,
+            CASE WHEN CAST(:wikidata AS text) = ANY (wikidata_ecartes) THEN NULL
+                 ELSE CAST(:wikidata AS text) END),
           nom_affiche = COALESCE(nom_affiche, (SELECT nom_affiche FROM salles WHERE id = CAST(:source AS uuid))),
           plusieurs_scenes = plusieurs_scenes
-            OR COALESCE((SELECT plusieurs_scenes FROM salles WHERE id = CAST(:source AS uuid)), false)
+            OR COALESCE((SELECT plusieurs_scenes FROM salles WHERE id = CAST(:source AS uuid)), false),
+          wikidata_ecartes = wikidata_ecartes
+            || (SELECT wikidata_ecartes FROM salles WHERE id = CAST(:source AS uuid))
         WHERE id = CAST(:cible AS uuid)
         """,
         parametres);
+    reporterValeursAdministrateur(jdbc, ids);
     jdbc.update(
         "UPDATE salles SET salle_parent_id ="
             + " (SELECT salle_parent_id FROM salles WHERE id = CAST(:source AS uuid))"
             + " WHERE id = CAST(:cible AS uuid) AND salle_parent_id = CAST(:source AS uuid)",
+        ids);
+  }
+
+  // Une valeur décidée par l'administrateur sur la salle absorbée l'emporte sur
+  // une valeur calculée de la salle conservée.
+  private static void reporterValeursAdministrateur(
+      final NamedParameterJdbcTemplate jdbc, final Map<String, Object> ids) {
+    jdbc.update(
+        """
+        UPDATE salles c SET latitude = s.latitude, longitude = s.longitude,
+          origine_position = s.origine_position, position_admin_le = s.position_admin_le
+        FROM salles s
+        WHERE c.id = CAST(:cible AS uuid) AND s.id = CAST(:source AS uuid)
+          AND s.position_admin_le IS NOT NULL AND c.position_admin_le IS NULL
+        """,
+        ids);
+    jdbc.update(
+        """
+        UPDATE salles c SET
+          ville = CASE WHEN c.ville_admin_le IS NULL AND s.ville_admin_le IS NOT NULL
+                       THEN s.ville ELSE c.ville END,
+          dept = CASE WHEN c.dept_admin_le IS NULL AND s.dept_admin_le IS NOT NULL
+                      THEN s.dept ELSE c.dept END,
+          ville_admin_le = COALESCE(c.ville_admin_le, s.ville_admin_le),
+          dept_admin_le = COALESCE(c.dept_admin_le, s.dept_admin_le)
+        FROM salles s
+        WHERE c.id = CAST(:cible AS uuid) AND s.id = CAST(:source AS uuid)
+          AND (s.ville_admin_le IS NOT NULL OR s.dept_admin_le IS NOT NULL)
+        """,
         ids);
   }
 

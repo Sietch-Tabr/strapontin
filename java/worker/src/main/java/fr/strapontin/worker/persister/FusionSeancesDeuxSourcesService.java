@@ -140,6 +140,25 @@ public class FusionSeancesDeuxSourcesService {
   }
 
   /**
+   * Même séance publiée par le site de la salle et par une billetterie, même
+   * sous deux intitulés : la fiche du site rejoint celle de la billetterie, au
+   * nom de l'artiste. Les paires que {@link PairesSiteBilletterie} ne tranche
+   * pas sont signalées par les contrôles d'invariants.
+   * @return nombre de fusions effectuées
+   */
+  public int fusionnerSiteDeSalleEtBilletterie() {
+    int fusions = 0;
+    for (final PairesSiteBilletterie.Paire paire : new PairesSiteBilletterie(jdbc).lister()) {
+      if (paire.verdict() == PairesSiteBilletterie.Verdict.MEME_SEANCE) {
+        fusionEvenements.fusionnerDansFicheVivante(
+            paire.billetterie(), paire.site(), "même séance, site de la salle et billetterie");
+        fusions++;
+      }
+    }
+    return fusions;
+  }
+
+  /**
    * Un spectacle à deux têtes d'affiche publié par une billetterie sous l'un
    * des noms et par l'autre sous les deux (Vitaa et Slimane) : au même créneau
    * d'une salle, la fiche d'un artiste que le plateau de l'autre nomme rejoint
@@ -185,8 +204,8 @@ public class FusionSeancesDeuxSourcesService {
     return paires.size();
   }
 
-  // Décompte en Java (fonction de fenêtre trop lente en prod). Une fiche périmée
-  // ne compte pas : une série sous deux titres classerait sa salle à tort.
+  // Une fiche périmée ne compte pas : une série sous deux titres classerait sa
+  // salle à tort.
   private Set<UUID> sallesAPlusieursScenes() {
     final List<UUID> creneauxDoubles =
         jdbc.query(
@@ -235,14 +254,15 @@ public class FusionSeancesDeuxSourcesService {
                 AND e.artiste_id IS NULL AND e.statut IS DISTINCT FROM 'cancelled'
               GROUP BY e.id
               HAVING bool_and(o.source = 'eventim'))
-            SELECT a.id AS a, b.id AS b, a.artiste_norm AS titre_a, b.artiste_norm AS titre_b
-            FROM ev a
-            JOIN ev b ON b.salle_id = a.salle_id AND b.date = a.date AND b.heure = a.heure
-                     AND a.id < b.id
-            JOIN salles s ON s.id = a.salle_id
-            WHERE (SELECT count(*) FROM ev x
-                   WHERE x.salle_id = a.salle_id AND x.date = a.date AND x.heure = a.heure) = 2
-              AND\
+            SELECT c.a, c.b, c.titre_a, c.titre_b
+            FROM (
+              SELECT salle_id,
+                     (array_agg(id ORDER BY id))[1] AS a, (array_agg(id ORDER BY id))[2] AS b,
+                     (array_agg(artiste_norm ORDER BY id))[1] AS titre_a,
+                     (array_agg(artiste_norm ORDER BY id))[2] AS titre_b
+              FROM ev GROUP BY salle_id, date, heure HAVING count(*) = 2) c
+            JOIN salles s ON s.id = c.salle_id
+            WHERE\
             """
                 + SalleFiable.condition("s"),
             Map.of());

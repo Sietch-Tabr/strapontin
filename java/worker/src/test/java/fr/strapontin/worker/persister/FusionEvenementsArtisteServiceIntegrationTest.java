@@ -766,6 +766,82 @@ class FusionEvenementsArtisteServiceIntegrationTest extends AbstractWorkerIntegr
             Integer.class));
   }
 
+  // --- fusionnerSiteDeSalleEtBilletterie ---
+
+  private void plusieursScenes(final UUID salleId) {
+    jdbc.update(
+        "UPDATE salles SET plusieurs_scenes = true WHERE id = CAST(:id AS uuid)",
+        Map.of("id", salleId.toString()));
+  }
+
+  // Rond-Point : le nom de l'artiste aux billetteries, le titre du spectacle sur le site. La série
+  // entière ne doit pas faire passer la salle pour un lieu à plusieurs scènes.
+  @Test
+  void fusionnerSiteDeSalleEtBilletterie_serieSousDeuxIntitules_gardeLesFichesDeLaBilletterie() {
+    final UUID tardieu = creerSalle("Salle Jean Tardieu");
+    for (int jours = 30; jours < 36; jours++) {
+      final String date = LocalDate.now().plusDays(jours).toString();
+      evenementSource(tardieu, "jacques gamblin", "eventim", date);
+      evenementSource(tardieu, "ou va le son quand il nous quitte", "site_salle", date);
+    }
+
+    assertEquals(6, fusionSeancesDeuxSources.fusionnerSiteDeSalleEtBilletterie());
+    assertEquals(
+        List.of("jacques gamblin"),
+        jdbc.queryForList("SELECT DISTINCT artiste_norm FROM evenements", Map.of(), String.class));
+  }
+
+  @Test
+  void fusionnerSiteDeSalleEtBilletterie_rencontreIsoleeDeDeuxTitres_neFusionnePas() {
+    final UUID triton = creerSalle("Le Triton");
+    evenementSource(triton, "groupe un", "eventim");
+    evenementSource(triton, "autre affiche", "site_salle");
+
+    assertEquals(0, fusionSeancesDeuxSources.fusionnerSiteDeSalleEtBilletterie());
+  }
+
+  @Test
+  void fusionnerSiteDeSalleEtBilletterie_nomDUnSeulMotDansUnLieuAPlusieursScenes_fusionne() {
+    final UUID kilowatt = creerSalle("Le Kilowatt");
+    plusieursScenes(kilowatt);
+    final UUID eventim = evenementSource(kilowatt, "hk", "eventim");
+    final UUID site = evenementSource(kilowatt, "hk le coeur au vent", "site_salle");
+
+    assertEquals(1, fusionSeancesDeuxSources.fusionnerSiteDeSalleEtBilletterie());
+    assertTrue(existe(eventim));
+    assertFalse(existe(site));
+  }
+
+  @Test
+  void fusionnerSiteDeSalleEtBilletterie_deuxSpectaclesDUnLieuAPlusieursScenes_neFusionnePas() {
+    final UUID gymnase = creerSalle("Theatre du Gymnase");
+    plusieursScenes(gymnase);
+    evenementSource(gymnase, "le fantome de lopera", "ticketmaster");
+    evenementSource(gymnase, "christmas cheer", "site_salle");
+
+    assertEquals(0, fusionSeancesDeuxSources.fusionnerSiteDeSalleEtBilletterie());
+  }
+
+  @Test
+  void fusionnerSiteDeSalleEtBilletterie_deuxFichesDuSiteAuCreneau_neFusionnePas() {
+    final UUID triton = creerSalle("Le Triton");
+    evenementSource(triton, "concert un", "site_salle");
+    evenementSource(triton, "concert deux", "site_salle");
+    evenementSource(triton, "groupe trois", "eventim");
+
+    assertEquals(0, fusionSeancesDeuxSources.fusionnerSiteDeSalleEtBilletterie());
+  }
+
+  // Une fiche que sa source ne renvoie plus peut être un spectacle remplacé.
+  @Test
+  void fusionnerSiteDeSalleEtBilletterie_ficheEnAbsence_neFusionnePas() {
+    final UUID triton = creerSalle("Le Triton");
+    evenementSource(triton, "groupe un", "eventim");
+    avecAbsences(evenementSource(triton, "autre affiche", "site_salle"), 5);
+
+    assertEquals(0, fusionSeancesDeuxSources.fusionnerSiteDeSalleEtBilletterie());
+  }
+
   // Vitaa et Slimane : Ticketmaster annonce Vitaa, Eventim a une fiche Slimane que le plateau de
   // Vitaa nomme.
   @Test

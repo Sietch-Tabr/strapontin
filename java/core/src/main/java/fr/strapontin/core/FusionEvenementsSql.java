@@ -95,6 +95,26 @@ public final class FusionEvenementsSql {
   }
 
   /**
+   * Décision de l'administrateur après fusion : une annulation suit la séance ;
+   * une fiche écartée qui absorbe une fiche en vente redevient visible, sinon
+   * la séance disparaîtrait avec son doublon.
+   */
+  private static void reporterDecision(
+      final NamedParameterJdbcTemplate jdbc,
+      final String appariement,
+      final Map<String, Object> ids) {
+    jdbc.update(
+        "UPDATE evenements SET decision_admin = e1.decision_admin,"
+            + " decision_admin_le = e1.decision_admin_le,"
+            + " statut = e1.statut, annule_le = e1.annule_le"
+            + " FROM evenements e1, evenements e2 WHERE evenements.id = e2.id AND "
+            + appariement
+            + " AND (e1.decision_admin = 'annulee' AND e2.decision_admin IS DISTINCT FROM 'annulee'"
+            + " OR e1.decision_admin IS NULL AND e2.decision_admin = 'ecartee')",
+        ids);
+  }
+
+  /**
    * Reporte les matches de {@code e1} sur {@code e2} (masqué, vu, notifié).
    * @param jdbc accès JDBC (dans la transaction de la fusion)
    * @param appariement condition SQL constante liant {@code e1} et {@code e2}
@@ -107,6 +127,7 @@ public final class FusionEvenementsSql {
     Objects.requireNonNull(jdbc, "jdbc");
     Objects.requireNonNull(appariement, "appariement");
     Objects.requireNonNull(ids, "ids");
+    reporterDecision(jdbc, appariement, ids);
     jdbc.update(
         "INSERT INTO user_matches AS um (user_id, concert_id, notification_envoyee_le, masque_le,"
             + " statut_notifie, annonce_envoyee, vu_le, cree_le, canal_a_reprendre)"

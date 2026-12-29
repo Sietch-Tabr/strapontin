@@ -9,7 +9,6 @@ import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.SourceAvecBilanFetch;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.ConstantesSources;
-import fr.strapontin.sources.http.TypesJson;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
@@ -98,13 +97,10 @@ public class DeezerArtisteSource implements SourceEnrichissementArtiste, SourceA
     compteurBilan.enregistrerAppel();
     try {
       final Map<String, Object> data =
-          restClient
-              .get()
-              .uri(
-                  ConstantesSources.DEEZER_BASE_URL + "/search/artist?q={nom}&limit=25",
-                  artiste.nom())
-              .retrieve()
-              .body(TypesJson.TABLE);
+          AppelsDeezer.lire(
+              restClient,
+              ConstantesSources.DEEZER_BASE_URL + "/search/artist?q={nom}&limit=25",
+              artiste.nom());
       if (data == null || data.containsKey("error")) {
         return Optional.empty();
       }
@@ -156,11 +152,8 @@ public class DeezerArtisteSource implements SourceEnrichissementArtiste, SourceA
     compteurBilan.enregistrerAppel();
     try {
       final Map<String, Object> data =
-          restClient
-              .get()
-              .uri(ConstantesSources.DEEZER_BASE_URL + "/artist/" + artiste.deezerId())
-              .retrieve()
-              .body(TypesJson.TABLE);
+          AppelsDeezer.lire(
+              restClient, ConstantesSources.DEEZER_BASE_URL + "/artist/{id}", artiste.deezerId());
       if (data == null || data.get(CHAMP_NOM) == null || data.containsKey("error")) {
         return Optional.empty();
       }

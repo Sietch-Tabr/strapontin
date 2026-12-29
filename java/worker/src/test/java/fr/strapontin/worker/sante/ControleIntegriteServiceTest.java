@@ -109,7 +109,9 @@ class ControleIntegriteServiceTest {
   void verifier_evenementOrphelinAncien_signale() {
     final UUID evenementId = UUID.randomUUID();
     when(jdbc.query(
-            contains("evenements"), anyMap(), org.mockito.ArgumentMatchers.<RowMapper<UUID>>any()))
+            contains("salle_id IS NULL AND artiste_id IS NULL"),
+            anyMap(),
+            org.mockito.ArgumentMatchers.<RowMapper<UUID>>any()))
         .thenReturn(List.of(evenementId));
 
     final int total = service.verifier();

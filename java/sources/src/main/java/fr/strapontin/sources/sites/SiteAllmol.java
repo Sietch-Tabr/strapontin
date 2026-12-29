@@ -40,7 +40,9 @@ public class SiteAllmol extends SourceSiteSalle {
   private static final int TAILLE_PAGE = 100;
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private static final Pattern PREFIXE_DEPT_DATE =
-      Pattern.compile("^\\d{3}\\s*-\\s*\\d{1,2}/\\d{1,2}\\s*-\\s*");
+      Pattern.compile(
+          "^(?:report[eé]e?\\s*-\\s*)?\\d{3}\\s*-\\s*\\d{1,2}/\\d{1,2}\\s*-\\s*",
+          Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
   private static final Pattern LIEU_DANS_TITRE = Pattern.compile("\\s+@\\s+.*$");
   private static final Pattern EN_CONCERT =
       Pattern.compile("\\s+en\\s+(?:concert|live)\\b.*$", Pattern.CASE_INSENSITIVE);
@@ -117,12 +119,12 @@ public class SiteAllmol extends SourceSiteSalle {
   }
 
   private static ConcertBrut depuisProduit(final JsonNode produit) {
-    if (annuleOuReporte(produit)) {
+    if (estVrai(produit, "d:event_annuler")) {
       return null;
     }
     final String dept = texte(produit, "d:area_zip");
     final ZoneId fuseau = dept == null ? null : FUSEAUX.get(dept);
-    final String debut = texte(produit, "d:startevent");
+    final String debut = debut(produit);
     final String titre = nettoyerTitre(texte(produit, "d:name"));
     final String lieu = texte(produit, "d:lieu");
     final String chemin = texte(produit, "d:path");
@@ -145,8 +147,14 @@ public class SiteAllmol extends SourceSiteSalle {
     }
   }
 
-  private static boolean annuleOuReporte(final JsonNode produit) {
-    return "1".equals(texte(produit, "d:event_annuler")) || "1".equals(texte(produit, "d:report"));
+  // Reporté, d:startevent garde l'ancienne date : seule la nouvelle, si elle est
+  // publiée, est affichable.
+  private static String debut(final JsonNode produit) {
+    return texte(produit, estVrai(produit, "d:report") ? "d:dateReport" : "d:startevent");
+  }
+
+  private static boolean estVrai(final JsonNode produit, final String champ) {
+    return "1".equals(texte(produit, champ));
   }
 
   private static String texte(final JsonNode noeud, final String champ) {

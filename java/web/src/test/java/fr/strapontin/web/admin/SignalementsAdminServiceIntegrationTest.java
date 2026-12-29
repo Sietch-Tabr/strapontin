@@ -18,7 +18,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * Test d'intégration de {@link SignalementsAdminService} avec PostgreSQL réel (Testcontainers) —
@@ -32,6 +31,8 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
   private static NamedParameterJdbcTemplate jdbc;
 
   private SignalementsAdminService service;
+  private SignalementsEtablisService etablis;
+  private ElementWikidataService element;
 
   @BeforeAll
   static void migrerBase() {
@@ -53,7 +54,10 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
     jdbc.update("DELETE FROM artistes", Map.of());
     jdbc.update(
         "UPDATE salles SET contamination_signalee = NULL, doublon_signale = NULL", Map.of());
-    service = new SignalementsAdminService(jdbc, new LogAdminService(jdbc, new ObjectMapper()));
+    final ServicesSignalements services = new ServicesSignalements(jdbc);
+    service = services.signalements;
+    etablis = services.etablis;
+    element = services.element;
   }
 
   private UUID creerArtiste(final String nom) {
@@ -66,7 +70,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
 
   @Test
   void lister_signalementNouveauEtMecanismesEtablis_lesAgregeTous() {
-    final UUID artisteCollision = UUID.randomUUID();
+    final UUID artisteCollision = creerArtiste("Homonyme");
     jdbc.update(
         "INSERT INTO signalements_matching (type, entite_type, entite_id, confiance)"
             + " VALUES ('collision_wikidata_artiste', 'artiste', CAST(:id AS uuid), 'basse')",
@@ -87,7 +91,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             Map.of(),
             UUID.class);
 
-    final ReponseSignalements reponse = service.lister(0);
+    final ReponseSignalements reponse = lister();
 
     assertEquals(3, reponse.signalements().size());
     assertEquals(3L, reponse.total());
@@ -126,7 +130,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             + " CAST('{\"userId\": \"compte-signale\"}' AS jsonb))",
         Map.of());
 
-    final ReponseSignalements reponse = service.lister(0);
+    final ReponseSignalements reponse = lister();
 
     assertTrue(
         reponse.signalements().stream()
@@ -136,44 +140,67 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
   }
 
   @Test
-  void resoudre_signalementActif_leRetireDeLaListe() {
-    final long id =
-        jdbc.queryForObject(
-            "INSERT INTO signalements_matching (type, entite_type, entite_id, confiance)"
-                + " VALUES ('collision_wikidata_artiste', 'artiste', CAST(:id AS uuid), 'basse')"
-                + " RETURNING id",
-            Map.of("id", UUID.randomUUID().toString()),
-            Long.class);
+  void ecarter_signalementActif_leRetireEtLeMontreTraiteAvecSonMotif() {
+    final UUID artiste = creerArtiste("Jain");
+    final long id = signaler("collision_wikidata_artiste", "artiste", artiste);
 
-    final boolean resolu = service.resoudre(id);
+    assertTrue(service.ecarter(id, " Homonyme sans rapport "));
 
-    assertTrue(resolu);
-    assertEquals(0, service.lister(0).total());
-  }
-
-  @Test
-  void resoudre_signalementActif_memoriseLaDecisionDeLAdministrateur() {
-    final long id =
-        jdbc.queryForObject(
-            "INSERT INTO signalements_matching (type, entite_type, entite_id, confiance)"
-                + " VALUES ('creneau_double_meme_source', 'evenement', CAST(:id AS uuid), 'haute')"
-                + " RETURNING id",
-            Map.of("id", UUID.randomUUID().toString()),
-            Long.class);
-
-    service.resoudre(id);
-
+    assertEquals(0, lister().total());
+    final EntreeSignalement traite =
+        service.lister(VueSignalements.TRAITES, 0).signalements().getFirst();
+    assertEquals("Homonyme sans rapport", traite.decision().motif());
+    assertEquals("ecartee", traite.decision().resolution());
     assertTrue(
         jdbc.queryForObject(
             "SELECT resolu_manuellement FROM signalements_matching WHERE id = :id",
             Map.of("id", id),
-            Boolean.class));
+            Boolean.class),
+        "le contrôle nocturne ne le signale plus");
   }
 
-  // « Marquer comme traité » reconnaît l'absence de couverture : la nuit suivante, le département
+  @Test
+  void annulerDecision_signalementEcarte_leRemetATraiter() {
+    final long id = signaler("collision_wikidata_artiste", "artiste", creerArtiste("Jain"));
+    service.ecarter(id, "Erreur de clic");
+
+    assertTrue(service.annulerDecision(id));
+
+    assertEquals(1, lister().total());
+    assertEquals(0, lister().totaux().traites());
+    assertFalse(service.annulerDecision(id), "plus de décision à annuler");
+  }
+
+  @Test
+  void ecarter_typeQuiSeRefermeSeul_estRefuse() {
+    final long id = signaler("fusion_nocturne_repetee", "invariant", UUID.randomUUID());
+
+    assertFalse(service.ecarter(id, "motif"));
+    assertEquals(0, lister().total());
+    assertEquals(1, service.lister(VueSignalements.AUTOMATIQUES, 0).total());
+  }
+
+  private long derniereDecision() {
+    return Long.parseLong(
+        service.lister(VueSignalements.TRAITES, 0).signalements().getFirst().id());
+  }
+
+  private ReponseSignalements lister() {
+    return service.lister(VueSignalements.A_TRAITER, 0);
+  }
+
+  private long signaler(final String type, final String entiteType, final UUID entite) {
+    return jdbc.queryForObject(
+        "INSERT INTO signalements_matching (type, entite_type, entite_id, confiance)"
+            + " VALUES (:type, :entiteType, :id, 'basse') RETURNING id",
+        Map.of("type", type, "entiteType", entiteType, "id", entite),
+        Long.class);
+  }
+
+  // Écarter le signalement reconnaît l'absence de couverture : la nuit suivante, le département
   // n'est plus signalé tant qu'il reste sans concert.
   @Test
-  void resoudre_departementSansConcert_reconnaitLAbsenceDeCouverture() {
+  void ecarter_departementSansConcert_reconnaitLAbsenceDeCouverture() {
     jdbc.update("DELETE FROM couverture_departements", Map.of());
     jdbc.update(
         "INSERT INTO couverture_departements (dept, nb_concerts, sans_concert_depuis)"
@@ -187,7 +214,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             Map.of("id", UUID.randomUUID().toString()),
             Long.class);
 
-    assertTrue(service.resoudre(id));
+    assertTrue(service.ecarter(id, "Aucune billetterie"));
 
     assertTrue(
         jdbc.queryForObject(
@@ -205,12 +232,12 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             + " 'moyenne', CAST('{\"departement\": \"976\"}' AS jsonb))",
         Map.of("id", UUID.randomUUID().toString()));
 
-    assertEquals("Département 976", service.lister(0).signalements().getFirst().entite().nom());
+    assertEquals("Département 976", lister().signalements().getFirst().entite().nom());
   }
 
   @Test
-  void resoudre_signalementInconnu_retourneFalse() {
-    assertEquals(false, service.resoudre(999_999L));
+  void ecarter_signalementInconnu_retourneFalse() {
+    assertEquals(false, service.ecarter(999_999L, "motif"));
   }
 
   private UUID creerSalle(final String cle) {
@@ -234,7 +261,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             + " VALUES (CAST(:id AS uuid), 'eventim', 'internal:centre des congres agen')",
         Map.of("id", salle.toString()));
 
-    assertTrue(service.accepterContamination(salle));
+    assertTrue(etablis.accepterContamination(salle));
 
     final Long acceptees =
         jdbc.queryForObject(
@@ -243,7 +270,10 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             Map.of("id", salle.toString()),
             Long.class);
     assertEquals(1L, acceptees);
-    assertEquals(false, service.accepterContamination(salle), "plus rien à accepter");
+    assertEquals(false, etablis.accepterContamination(salle), "plus rien à accepter");
+
+    assertTrue(service.annulerDecision(derniereDecision()));
+    assertEquals("contamination_salle", lister().signalements().getFirst().type());
   }
 
   @Test
@@ -254,7 +284,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
         "UPDATE salles SET doublon_signale = CAST(:b AS uuid) WHERE id = CAST(:a AS uuid)",
         Map.of("a", salleA.toString(), "b", salleB.toString()));
 
-    assertTrue(service.declarerSallesDistinctes(salleA));
+    assertTrue(etablis.declarerSallesDistinctes(salleA));
 
     final Long paires =
         jdbc.queryForObject(
@@ -264,7 +294,10 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             Map.of("a", salleA.toString(), "b", salleB.toString()),
             Long.class);
     assertEquals(1L, paires);
-    assertEquals(0, service.lister(0).total());
+    assertEquals(0, lister().total());
+
+    assertTrue(service.annulerDecision(derniereDecision()));
+    assertEquals(salleB.toString(), lister().signalements().getFirst().autreSalle().id());
   }
 
   @Test
@@ -279,7 +312,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
         "UPDATE salles SET doublon_signale = CAST(:b AS uuid) WHERE id = CAST(:a AS uuid)",
         Map.of("a", salleA.toString(), "b", salleB.toString()));
 
-    final EntreeSignalement entree = service.lister(0).signalements().getFirst();
+    final EntreeSignalement entree = lister().signalements().getFirst();
 
     assertEquals(salleB.toString(), entree.autreSalle().id());
     assertEquals("Théâtre de Poche · Paris 75", entree.autreSalle().nom());
@@ -300,7 +333,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             "details",
             "{\"wikidataId\": \"Q123\", \"salleExistante\": \"" + porteuse + "\"}"));
 
-    final EntreeSignalement entree = service.lister(0).signalements().getFirst();
+    final EntreeSignalement entree = lister().signalements().getFirst();
 
     assertEquals(porteuse.toString(), entree.autreSalle().id());
     assertTrue(entree.details().contains("Q123"));
@@ -315,7 +348,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             + " VALUES ('wikidata_coordonnees_divergentes', 'salle', CAST(:id AS uuid), 'basse')",
         Map.of("id", salle.toString()));
 
-    assertNull(service.lister(0).signalements().getFirst().autreSalle());
+    assertNull(lister().signalements().getFirst().autreSalle());
   }
 
   private long signalerPositionEloignee(final UUID salle) {
@@ -329,7 +362,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
   }
 
   @Test
-  void alignerPositionSurWikidata_signalementActif_poseLaPositionDeWikidataEtCloture() {
+  void aligner_signalementActif_poseLaPositionDeWikidataEtCloture() {
     final UUID salle = creerSalle("sud de france arena");
     jdbc.update(
         "UPDATE salles SET latitude = 43.6108, longitude = 3.8767, origine_position = 'sources'"
@@ -337,7 +370,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
         Map.of("id", salle.toString()));
     final long signalement = signalerPositionEloignee(salle);
 
-    assertTrue(service.alignerPositionSurWikidata(signalement));
+    assertTrue(element.aligner(signalement));
 
     final Map<String, Object> position =
         jdbc.queryForMap(
@@ -346,11 +379,11 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
     assertEquals(43.5686, (Double) position.get("latitude"), 1e-9);
     assertEquals(3.9519, (Double) position.get("longitude"), 1e-9);
     assertEquals("wikidata", position.get("origine_position"));
-    assertEquals(false, service.alignerPositionSurWikidata(signalement), "déjà clos");
+    assertEquals(false, element.aligner(signalement), "déjà clos");
   }
 
   @Test
-  void alignerPositionSurWikidata_autreType_neModifieRien() {
+  void aligner_autreType_neModifieRien() {
     final UUID salle = creerSalle("olympia");
     jdbc.update(
         "UPDATE salles SET latitude = 48.87, longitude = 2.33, origine_position = 'sources'"
@@ -365,7 +398,7 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             Map.of("id", salle.toString()),
             Long.class);
 
-    assertEquals(false, service.alignerPositionSurWikidata(autre));
+    assertEquals(false, element.aligner(autre));
 
     assertEquals(
         48.87,
@@ -374,47 +407,5 @@ class SignalementsAdminServiceIntegrationTest extends AbstractWebIntegrationTest
             Map.of("id", salle.toString()),
             Double.class),
         1e-9);
-  }
-
-  private long signalerConcert(final String type) {
-    final UUID concert =
-        jdbc.queryForObject(
-            "INSERT INTO evenements (artiste_norm, salle_norm, date)"
-                + " VALUES ('selah sue', 'chapiteau', CURRENT_DATE + 4) RETURNING id",
-            Map.of(),
-            UUID.class);
-    return jdbc.queryForObject(
-        "INSERT INTO signalements_matching (type, entite_type, entite_id, confiance)"
-            + " VALUES (:type, 'evenement', CAST(:id AS uuid), 'moyenne') RETURNING id",
-        Map.of("type", type, "id", concert.toString()),
-        Long.class);
-  }
-
-  @Test
-  void supprimerConcertSignale_dateDeFestivalEcartee_supprimeEtClot() {
-    final long id = signalerConcert("date_festival_ecartee");
-
-    assertTrue(service.supprimerConcertSignale(id));
-    assertEquals(
-        0,
-        jdbc.queryForObject(
-            "SELECT count(*) FROM evenements WHERE artiste_norm = 'selah sue'",
-            Map.of(),
-            Integer.class));
-    assertFalse(service.supprimerConcertSignale(id), "signalement déjà clos");
-  }
-
-  // Seuls les signalements dont l'action attendue est la suppression la permettent.
-  @Test
-  void supprimerConcertSignale_autreType_neSupprimeRien() {
-    final long id = signalerConcert("notifications_non_envoyees");
-
-    assertFalse(service.supprimerConcertSignale(id));
-    assertEquals(
-        1,
-        jdbc.queryForObject(
-            "SELECT count(*) FROM evenements WHERE artiste_norm = 'selah sue'",
-            Map.of(),
-            Integer.class));
   }
 }

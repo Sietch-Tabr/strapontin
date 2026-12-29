@@ -76,8 +76,10 @@ public class PersisteurConcertsDb {
                 AND COALESCE(v.statut, 'onsale') IN ('onsale', 'presale')
                 -- Ticketmaster ne repasse qu'une fois par semaine sur une salle.
                 AND v.updated_at > now() - interval '8 days'
-                AND v.updated_at > (SELECT annule_le FROM evenements
-                                    WHERE id = v.evenement_id)
+                -- Séance maintenue par l'administrateur depuis l'annonce : l'autre vente suffit.
+                AND EXISTS (SELECT 1 FROM evenements ev
+                            WHERE ev.id = v.evenement_id
+                              AND (v.updated_at > ev.annule_le OR ev.maintenu_le > ev.annule_le))
                 AND EXISTS (SELECT 1 FROM observations a
                             WHERE a.evenement_id = v.evenement_id AND a.statut = 'cancelled')
                 AND NOT EXISTS (SELECT 1 FROM observations a

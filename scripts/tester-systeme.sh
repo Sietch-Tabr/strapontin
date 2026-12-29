@@ -146,10 +146,21 @@ export FAUX_ARGV="$TMP/arguments.txt"
 : > "$FAUX_ARGV"
 export ETAT_RETARD="$TMP/retard"
 controle() { bash "$LIVRAISON/controle-systeme.sh"; }
+export MEMINFO="$TMP/meminfo"
+memoire() { printf 'MemAvailable: 2097152 kB\nSwapTotal: 524288 kB\nSwapFree: %s kB\n' "$1" > "$MEMINFO"; }
+memoire 524288
 
 : > "$FAUX_APPELS"; rm -f "$ETAT_RETARD"
 FAUX_PAQUETS=0 verifier controle
 verifier test ! -s "$FAUX_APPELS"
+# Swap : sous le seuil, rien ; au-delà, l'écart donne la mémoire disponible.
+memoire 420000
+FAUX_PAQUETS=0 verifier controle
+verifier test ! -s "$FAUX_APPELS"
+memoire 262144
+FAUX_PAQUETS=0 verifier controle
+verifier grep -q 'swap : 256 Mo utilisés (seuil 128), 2048 Mo de mémoire disponible' "$FAUX_APPELS"
+memoire 524288
 # Un apt en échec est signalé et n'efface pas l'ancienneté du retard.
 cp "$FAUX/apt-get" "$TMP/apt-get.sain"
 printf '#!/bin/bash\necho "E: dépendances cassées" >&2\nexit 100\n' > "$FAUX/apt-get"

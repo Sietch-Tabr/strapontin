@@ -25,6 +25,15 @@ public interface SourceConcerts {
   String nom();
 
   /**
+   * Indique si la source sait chercher un artiste : les autres ne sont ni
+   * appelées ni attendues par la collecte artiste par artiste.
+   * @return {@code false} si {@link #fetchArtiste(String)} n'a aucun sens ici
+   */
+  default boolean interrogeableParArtiste() {
+    return true;
+  }
+
+  /**
    * Recherche les concerts d'un artiste par son nom.
    *
    * @param nom nom de l'artiste

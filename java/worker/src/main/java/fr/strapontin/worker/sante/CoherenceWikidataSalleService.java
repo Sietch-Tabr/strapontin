@@ -269,6 +269,7 @@ public class CoherenceWikidataSalleService {
     return jdbc.query(
         "SELECT id, nom, nom_norm, ville, dept, wikidata_id, latitude, longitude FROM salles"
             + " WHERE wikidata_id IS NOT NULL AND origine_position IS DISTINCT FROM 'wikidata'"
+            + " AND position_admin_le IS NULL"
             + " AND latitude IS NOT NULL AND longitude IS NOT NULL",
         Map.of(),
         (rs, _) -> versSalleAEnrichir(rs));

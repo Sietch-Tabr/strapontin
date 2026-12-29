@@ -110,9 +110,13 @@ final class CorrectionsSallesWikidata {
     if (!concertsAccordes) {
       return;
     }
-    jdbc.update(
-        "UPDATE salles SET ville = :ville WHERE id = :id",
-        Map.of(CLE_VILLE, commune, "id", salle.id()));
+    final int alignees =
+        jdbc.update(
+            "UPDATE salles SET ville = :ville WHERE id = :id AND ville_admin_le IS NULL",
+            Map.of(CLE_VILLE, commune, "id", salle.id()));
+    if (alignees == 0) {
+      return;
+    }
     logsAdminWorker.inserer(
         "info",
         SOURCE_LOG,

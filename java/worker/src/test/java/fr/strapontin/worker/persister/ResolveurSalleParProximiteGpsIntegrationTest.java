@@ -70,6 +70,15 @@ class ResolveurSalleParProximiteGpsIntegrationTest extends AbstractWorkerIntegra
     assertNull(resolveur.chercher(CAVES_SAINT_SABIN, "Les Caves Saint-Sabin", "75", "eventim"));
   }
 
+  // Les deux lieux arrivent dans le même lot : le libellé du premier n'est pas encore écrit.
+  @Test
+  void chercher_salleNommeeDansLeMemeLotSansLibelle_n_estPasCandidate() {
+    declarerLieu("eventim", "LA COMEDIE BASTILLE PARIS");
+    jdbc.update("UPDATE salle_sources SET libelle_source = NULL", Map.of());
+
+    assertNull(resolveur.chercher(CAVES_SAINT_SABIN, "Les Caves Saint-Sabin", "75", "eventim"));
+  }
+
   // Cas voulu (Ed&n / Espace Dollfus Noack) : la salle ne connaît ce lieu que par une autre
   // billetterie, deux noms sans rapport désignent alors le même endroit.
   @Test

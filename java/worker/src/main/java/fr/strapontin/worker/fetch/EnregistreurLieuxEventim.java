@@ -6,8 +6,11 @@ package fr.strapontin.worker.fetch;
 
 import fr.strapontin.sources.eventim.EventimSource;
 import fr.strapontin.sources.eventim.LieuEventim;
+import fr.strapontin.worker.LogsAdminWorker;
 import java.sql.Types;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -23,15 +26,20 @@ public class EnregistreurLieuxEventim {
 
   private final NamedParameterJdbcTemplate jdbc;
   private final EventimSource eventim;
+  private final LogsAdminWorker logsAdmin;
 
   /**
    * @param jdbc accès JDBC
    * @param eventim source des lieux observés
+   * @param logsAdmin avertissement sur un lieu resté absent de la base
    */
   public EnregistreurLieuxEventim(
-      final NamedParameterJdbcTemplate jdbc, final EventimSource eventim) {
+      final NamedParameterJdbcTemplate jdbc,
+      final EventimSource eventim,
+      final LogsAdminWorker logsAdmin) {
     this.jdbc = jdbc;
     this.eventim = eventim;
+    this.logsAdmin = logsAdmin;
   }
 
   /**
@@ -63,5 +71,36 @@ public class EnregistreurLieuxEventim {
             + " longitude = COALESCE(:longitude, longitude)"
             + " WHERE source = 'eventim' AND identifiant_externe = :identifiant",
         params);
+  }
+
+  /**
+   * Avertit des lieux qu'Eventim vend et que la collecte par région vient de
+   * lire sans que la base les connaisse ensuite. À appeler après persistance.
+   */
+  /* package-private : appelé par FetchRegionExecutor (même package). */
+  void signalerLieuxAbsents() {
+    final List<LieuEventim> decouverts = eventim.preleverLieuxDecouverts();
+    if (decouverts.isEmpty()) {
+      return;
+    }
+    final Set<String> enregistres =
+        Set.copyOf(
+            jdbc.queryForList(
+                "SELECT identifiant_externe FROM salle_sources WHERE source = 'eventim'",
+                Map.of(),
+                String.class));
+    final List<String> absents =
+        decouverts.stream()
+            .filter(lieu -> lieu.identifiant() == null || !enregistres.contains(lieu.identifiant()))
+            .map(LieuEventim::libelle)
+            .sorted()
+            .toList();
+    if (!absents.isEmpty()) {
+      logsAdmin.inserer(
+          "warn",
+          "lieux-eventim",
+          "Lieux vendus par Eventim et toujours absents de la base",
+          Map.of("lieux", absents));
+    }
   }
 }

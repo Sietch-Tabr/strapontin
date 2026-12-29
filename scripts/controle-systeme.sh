@@ -2,14 +2,16 @@
 set -euo pipefail
 
 # controle-systeme.sh — contrôle quotidien du système du LXC (timer strapontin-controle-systeme) :
-# réglages PostgreSQL, accès réseau (sshd, fail2ban, nftables), rétention des journaux et retard des mises à jour du
-# système, de PostgreSQL et de Java. Un écart est signalé à l'application (endpoint interne du
+# réglages PostgreSQL, accès réseau (sshd, fail2ban, nftables), rétention des journaux, swap et retard des mises à jour
+# du système, de PostgreSQL et de Java. Un écart est signalé à l'application (endpoint interne du
 # contrôle d'intégrité), qui le journalise en erreur et alerte l'administrateur ; sans écart,
 # rien n'est envoyé.
 # Usage (root) : bash /opt/strapontin/exploitation/controle-systeme.sh
 
 . "$(dirname "$0")/chemins.sh"
 
+SWAP_MAX_MO="${SWAP_MAX_MO:-128}"
+MEMINFO="${MEMINFO:-/proc/meminfo}"
 RETARD_MAX_JOURS="${RETARD_MAX_JOURS:-14}"
 ETAT_RETARD="${ETAT_RETARD:-$ETAT_DIR/retard-systeme}"
 EXPLOITATION="$(cd "$(dirname "$0")" && pwd)"
@@ -72,11 +74,23 @@ controler_droits_sauvegardes() {
     fi
 }
 
+# Les services de l'application n'ont pas droit au swap (MemorySwapMax=0) : au-delà du seuil,
+# une limite n'est plus appliquée ou la mémoire manque réellement.
+controler_swap() {
+    local utilise disponible
+    utilise="$(awk '/^SwapTotal:/ {t = $2} /^SwapFree:/ {l = $2} END {print int((t - l) / 1024)}' "$MEMINFO")"
+    disponible="$(awk '/^MemAvailable:/ {print int($2 / 1024)}' "$MEMINFO")"
+    if [ "$utilise" -gt "$SWAP_MAX_MO" ]; then
+        ajouter_ecarts "swap : $utilise Mo utilisés (seuil $SWAP_MAX_MO), $disponible Mo de mémoire disponible"
+    fi
+}
+
 controler "réglages PostgreSQL" bash "$EXPLOITATION/reglages-postgresql.sh" verifier
 controler "accès réseau" bash "$EXPLOITATION/durcissement-acces.sh" verifier
 controler "rétention des journaux" bash "$EXPLOITATION/retention-journaux.sh" verifier
 controler_retard
 controler_droits_sauvegardes
+controler_swap
 
 if [ -z "$detail" ]; then
     echo "[controle-systeme] aucun écart"

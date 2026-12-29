@@ -13,6 +13,9 @@ Restart=on-failure
 RestartSec=5
 TimeoutStopSec=30
 LimitNOFILE=65536
+# Une JVM inactive partait en swap alors que la mémoire suffisait : le noyau préférait garder
+# des fichiers en cache.
+MemorySwapMax=0
 # Seul écrit : le journal d'accès (/var/log/strapontin) et /tmp, privé au service. La variable
 # d'environnement prime sur application.properties : un JAR plus ancien (retour arrière) écrit
 # lui aussi dans ce dossier, le seul inscriptible.

@@ -127,7 +127,7 @@ public class ControleIntegriteService {
                      ROW_NUMBER() OVER (PARTITION BY s.id ORDER BY COUNT(*) DESC) AS rang
               FROM salles s
               JOIN evenements e ON e.salle_id = s.id AND e.dept IS NOT NULL
-              WHERE s.dept IS NOT NULL
+              WHERE s.dept IS NOT NULL AND s.dept_admin_le IS NULL
               GROUP BY s.id, s.dept, e.dept
             ) t
             WHERE rang = 1 AND dept_salle != dept_majoritaire
@@ -156,7 +156,7 @@ public class ControleIntegriteService {
             SELECT id FROM evenements
             WHERE salle_id IS NULL AND artiste_id IS NULL AND date >= CURRENT_DATE
               AND updated_at < now() - make_interval(days => :seuilJours)
-              AND suppression_suggeree_le IS NULL
+              AND suppression_suggeree_le IS NULL AND decision_admin IS NULL
             """,
             Map.of("seuilJours", SEUIL_JOURS_EVENEMENT_ORPHELIN),
             (rs, _) -> rs.getObject("id", UUID.class));

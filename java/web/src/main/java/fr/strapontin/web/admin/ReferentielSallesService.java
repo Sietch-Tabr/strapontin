@@ -246,6 +246,7 @@ public class ReferentielSallesService {
         jdbc.update(
             """
             UPDATE salles SET wikidata_id = NULL, nom_affiche = NULL, ville = NULL,
+              ville_admin_le = NULL,
               latitude = CASE WHEN origine_position = 'wikidata' THEN NULL ELSE latitude END,
               longitude = CASE WHEN origine_position = 'wikidata' THEN NULL ELSE longitude END,
               origine_position = CASE WHEN origine_position = 'wikidata' THEN NULL

@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
@@ -27,6 +28,7 @@ final class LieuxEventim {
   private static final Logger LOG = LoggerFactory.getLogger(LieuxEventim.class);
 
   private final EventimLieuxFetcher fetcher;
+  private final DecouverteLieuxEventim decouverte;
   // Clé : identifiant interne ; vidé à chaque prélèvement par le worker.
   private final Map<String, LieuEventim> lieuxObserves = new ConcurrentHashMap<>();
   private final AtomicReference<FournisseurVillesEventim> fournisseurVilles =
@@ -35,6 +37,12 @@ final class LieuxEventim {
   /* package-private : instancié par EventimSource (même package). */
   LieuxEventim(final EventimLieuxFetcher fetcher) {
     this.fetcher = fetcher;
+    this.decouverte = new DecouverteLieuxEventim(fetcher);
+  }
+
+  /* package-private : appelé par EventimSource (même package). */
+  List<LieuEventim> preleverLieuxDecouverts() {
+    return decouverte.prelever();
   }
 
   /* package-private : appelé par EventimSource (même package). */
@@ -80,7 +88,19 @@ final class LieuxEventim {
         villes.size(),
         resultat.concerts().size(),
         resultat.horizon());
-    return resultat;
+    return avecLieuxDecouverts(resultat, villes, depts);
+  }
+
+  private ResultatRegion avecLieuxDecouverts(
+      final ResultatRegion region, final List<String> villes, final List<String> depts) {
+    final Optional<List<String>> connus = fournisseurVilles.get().lieuxConnus(depts);
+    if (connus.isEmpty()) {
+      return region;
+    }
+    final List<ConcertBrut> concerts = new ArrayList<>(region.concerts());
+    concerts.addAll(
+        decouverte.decouvrir(villes, new HashSet<>(depts), new HashSet<>(connus.get())));
+    return new ResultatRegion(concerts, region.horizon());
   }
 
   /* package-private : appelé par EventimSource ; sans libellé, aucune requête. */

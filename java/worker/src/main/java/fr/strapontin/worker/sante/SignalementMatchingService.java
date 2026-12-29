@@ -31,13 +31,16 @@ public class SignalementMatchingService {
 
   private static final Logger LOG = LoggerFactory.getLogger(SignalementMatchingService.class);
 
+  private static final String CLE_JUMEAU = "jumeau";
+
   // Type -> clé des détails qui identifie précisément ce que l'administrateur
   // a tranché. Un type absent est identifié par l'empreinte de ses détails.
   private static final Map<String, String> CLES_DECISION_CONSERVEE =
       Map.of(
-          "creneau_double_meme_source", "jumeau",
-          "produit_eventim_double", "jumeau",
-          "seance_dans_deux_salles", "jumeau",
+          "creneau_double_meme_source", CLE_JUMEAU,
+          "produit_eventim_double", CLE_JUMEAU,
+          "seance_dans_deux_salles", CLE_JUMEAU,
+          "seance_site_et_billetterie", CLE_JUMEAU,
           "wikidata_coordonnees_divergentes", "wikidataId");
 
   // Au-delà, un contrôle est en régression plutôt qu'à traiter.

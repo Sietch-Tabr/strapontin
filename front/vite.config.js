@@ -36,7 +36,8 @@ export default defineConfig({
           "index.html",
           "offline-fallback.js",
           "assets/**/*.{js,css}",
-          "images/**/*.{png,webp}",
+          // Seules images affichées hors ligne : page de secours et notifications.
+          "images/{favicon,icon-192}.png",
           "icons/**/*.svg",
         ],
       },

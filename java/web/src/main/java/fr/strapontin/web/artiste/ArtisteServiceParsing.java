@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -45,6 +46,25 @@ final class ArtisteServiceParsing {
 
   private ArtisteServiceParsing() {}
 
+  /**
+   * Wikidata annonce ses pannes passagères dans le corps d'une réponse 200.
+   * @param objectMapper lecteur JSON
+   * @param json corps de la réponse
+   * @return {@code true} si le corps porte une erreur au lieu de résultats
+   */
+  /* package-private : appelé par ArtisteService (même package). */
+  static boolean annonceUneErreur(final ObjectMapper objectMapper, final String json) {
+    try {
+      return codeErreur(objectMapper.readValue(json, TypesJson.TABLE_JACKSON)) != null;
+    } catch (JacksonException _) {
+      return false;
+    }
+  }
+
+  private static Object codeErreur(final Map<String, Object> racine) {
+    return racine.get("error") instanceof Map<?, ?> erreur ? erreur.get("code") : null;
+  }
+
   @SuppressWarnings("PMD.AvoidCatchingGenericException")
   /* package-private : appelé par ArtisteService (même package). */
   // Frontière : l'échec est journalisé et l'appelant reçoit un repli.
@@ -55,6 +75,7 @@ final class ArtisteServiceParsing {
       final Map<String, Object> root = objectMapper.readValue(json, TypesJson.TABLE_JACKSON);
       final List<Map<String, Object>> search = JsonExterne.listeOuNull(root.get("search"));
       if (search == null) {
+        LOG.warn("Wikidata Search sans résultat lisible, erreur annoncée : {}", codeErreur(root));
         return resultats;
       }
 

@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -173,17 +174,7 @@ final class EventimLieuxFetcher {
   /* package-private : appelé par LieuxEventim (même package). */
   ResultatRegion fetchVilles(
       final List<String> villes, final Set<String> depts, final List<String> categories) {
-    final List<UnaryOperator<UriComponentsBuilder>> filtres = new ArrayList<>();
-    for (int i = 0; i < villes.size(); i += VILLES_PAR_REQUETE) {
-      final Object[] paquet =
-          villes.subList(i, Math.min(i + VILLES_PAR_REQUETE, villes.size())).toArray();
-      filtres.add(requete -> requete.queryParam("city_names", paquet));
-    }
-    if (depts.contains(DEPT_PARIS)) {
-      CODES_POSTAUX_PARIS.forEach(code ->
-          filtres.add(requete ->
-              requete.queryParam("postal_code", code).queryParam(ParcoursEventim.PARAM_TOP, TOP)));
-    }
+    final List<UnaryOperator<UriComponentsBuilder>> filtres = filtresDeZone(villes, depts);
     final LocalDate fin = LocalDate.now(horloge).plusMonths(MOIS_HORIZON_REGION);
     final List<ConcertBrut> concerts = new ArrayList<>();
     LocalDate horizon = fin.minusDays(1);
@@ -198,6 +189,49 @@ final class EventimLieuxFetcher {
       horizon = plusProche(horizon, resultat.horizon());
     }
     return new ResultatRegion(concerts, horizon);
+  }
+
+  /**
+   * Lieux qui vendent ces catégories dans une région : la facette des lieux est
+   * complète, une seule requête par zone suffit.
+   * @param villes villes à interroger (orthographe Eventim)
+   * @param depts départements (Paris aussi par code postal)
+   * @param categories catégories Eventim à inclure
+   * @return libellés des lieux, ceux d'une zone en échec manquant
+   */
+  /* package-private : appelé par DecouverteLieuxEventim (même package). */
+  Set<String> listerLieux(
+      final List<String> villes, final Set<String> depts, final List<String> categories) {
+    final LocalDate debut = LocalDate.now(horloge);
+    final LocalDate fin = debut.plusMonths(MOIS_HORIZON_REGION);
+    final Set<String> lieux = new LinkedHashSet<>();
+    for (final UnaryOperator<UriComponentsBuilder> filtre : filtresDeZone(villes, depts)) {
+      if (!attente.getAsBoolean()) {
+        break;
+      }
+      final UriComponentsBuilder requete =
+          filtre
+              .apply(requete(debut, fin).queryParam("categories", categories.toArray()))
+              .replaceQueryParam(ParcoursEventim.PARAM_TOP, 1);
+      lieux.addAll(chargeur.apply(UriSources.encoder(requete)).lieux());
+    }
+    return lieux;
+  }
+
+  private static List<UnaryOperator<UriComponentsBuilder>> filtresDeZone(
+      final List<String> villes, final Set<String> depts) {
+    final List<UnaryOperator<UriComponentsBuilder>> filtres = new ArrayList<>();
+    for (int i = 0; i < villes.size(); i += VILLES_PAR_REQUETE) {
+      final Object[] paquet =
+          villes.subList(i, Math.min(i + VILLES_PAR_REQUETE, villes.size())).toArray();
+      filtres.add(requete -> requete.queryParam("city_names", paquet));
+    }
+    if (depts.contains(DEPT_PARIS)) {
+      CODES_POSTAUX_PARIS.forEach(code ->
+          filtres.add(requete ->
+              requete.queryParam("postal_code", code).queryParam(ParcoursEventim.PARAM_TOP, TOP)));
+    }
+    return filtres;
   }
 
   /* package-private : départements interrogés même sans ville connue. */

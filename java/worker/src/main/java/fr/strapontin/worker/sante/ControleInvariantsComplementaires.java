@@ -18,7 +18,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 /**
  * Invariants de données complémentaires : secrets TOTP, envois push,
  * annulations, hommages, séances déclarées dans deux salles et salles aux
- * fiches en absence.
+ * fiches en absence. Une fiche annulée n'est plus une anomalie de séance.
  * @since 3.1.1
  * @author Kwaite
  */
@@ -65,6 +65,7 @@ final class ControleInvariantsComplementaires {
       JOIN salles sa ON sa.id = e1.salle_id
       JOIN salles sb ON sb.id = e2.salle_id
       WHERE e1.date >= CURRENT_DATE
+        AND e1.statut IS DISTINCT FROM 'cancelled' AND e2.statut IS DISTINCT FROM 'cancelled'
         AND (sa.id = sb.id OR sa.salle_parent_id = sb.id OR sb.salle_parent_id = sa.id
              OR (lower(sa.ville) = lower(sb.ville)
                  AND (sa.latitude IS NULL OR sa.longitude IS NULL
@@ -95,6 +96,7 @@ final class ControleInvariantsComplementaires {
   private final PublicationAnomalies publication;
 
   private final ControleDatesOrigineReport datesOrigineReport;
+  private final ControleSeancesSiteEtBilletterie seancesSiteEtBilletterie;
 
   /* package-private : instancié par ControleInvariantsDonnees. */
   ControleInvariantsComplementaires(
@@ -102,6 +104,7 @@ final class ControleInvariantsComplementaires {
     this.jdbc = jdbc;
     this.publication = new PublicationAnomalies(signalements);
     this.datesOrigineReport = new ControleDatesOrigineReport(jdbc, publication);
+    this.seancesSiteEtBilletterie = new ControleSeancesSiteEtBilletterie(jdbc, publication);
   }
 
   /**
@@ -116,6 +119,7 @@ final class ControleInvariantsComplementaires {
         + publication.publier("envois_push_en_panne", TYPE_ENTITE_GLOBAL, envoisPushEnPanne())
         + publication.publier("seance_dans_deux_salles", EVENEMENT, seancesDansDeuxSalles())
         + publication.publier("creneau_double_meme_source", EVENEMENT, creneauxDoublesMemeSource())
+        + seancesSiteEtBilletterie.verifier()
         + publication.publier("salle_fiches_en_absence", SALLE, sallesAvecFichesEnAbsence())
         + publication.publier("fiche_suivie_en_absence", EVENEMENT, fichesSuiviesEnAbsence())
         + publication.publier("plateau_identique_jours_voisins", EVENEMENT, plateauxIdentiques())
@@ -181,6 +185,7 @@ final class ControleInvariantsComplementaires {
          AND abs(e2.date - e1.date) <= :joursMax
         LEFT JOIN salles s ON s.id = e1.salle_id
         WHERE e1.date >= CURRENT_DATE AND NOT e1.date_a_confirmer AND NOT e2.date_a_confirmer
+          AND e1.statut IS DISTINCT FROM 'cancelled' AND e2.statut IS DISTINCT FROM 'cancelled'
           AND EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = e1.id
                         AND o.source = 'eventim')
           AND EXISTS (SELECT 1 FROM observations o WHERE o.evenement_id = e2.id
@@ -220,6 +225,7 @@ final class ControleInvariantsComplementaires {
         FROM evenements e LEFT JOIN salles s ON s.id = e.salle_id
         WHERE e.date >= CURRENT_DATE AND e.suppression_suggeree_le IS NULL
           AND e.maintenu_le IS NULL AND e.absences_consecutives >= :seuil
+          AND e.statut IS DISTINCT FROM 'cancelled'
           AND EXISTS (SELECT 1 FROM user_matches um WHERE um.concert_id = e.id)
         """,
         Map.of("seuil", SEUIL_FICHE_SUIVIE_EN_ABSENCE),
@@ -248,6 +254,7 @@ final class ControleInvariantsComplementaires {
         FROM evenements e JOIN salles s ON s.id = e.salle_id
         WHERE e.date >= CURRENT_DATE AND e.suppression_suggeree_le IS NULL
           AND e.maintenu_le IS NULL AND e.absences_consecutives >= :seuil
+          AND e.statut IS DISTINCT FROM 'cancelled'
         GROUP BY s.id, s.nom
         HAVING count(*) >= :minimum
         """,
@@ -276,6 +283,7 @@ final class ControleInvariantsComplementaires {
         WHERE e.date >= CURRENT_DATE AND e.artiste_id IS NOT NULL
           AND EXISTS (SELECT 1 FROM observations o
                       WHERE o.evenement_id = e.id AND o.url ~* '(tribute|hommage)')
+          AND e.decision_admin IS NULL
         """,
         Map.of(),
         rs -> {
@@ -303,7 +311,7 @@ final class ControleInvariantsComplementaires {
                  WHERE o.evenement_id = e.id AND o.statut IS DISTINCT FROM 'cancelled'
                    AND o.updated_at > now() - interval '8 days') AS encore_vue_par
         FROM evenements e
-        WHERE e.date >= CURRENT_DATE
+        WHERE e.date >= CURRENT_DATE AND e.decision_admin IS NULL
         """,
         Map.of(),
         rs -> {
@@ -429,24 +437,22 @@ final class ControleInvariantsComplementaires {
                      bool_and(o.source = 'eventim') AS eventim_seul
               FROM evenements e JOIN observations o ON o.evenement_id = e.id
               WHERE e.date >= CURRENT_DATE AND e.salle_id IS NOT NULL AND e.heure IS NOT NULL
-                AND e.artiste_id IS NULL
-              GROUP BY e.id)
-            SELECT CASE WHEN e1.first_seen >= e2.first_seen THEN e1.id ELSE e2.id END AS recent,
-                   CASE WHEN e1.first_seen >= e2.first_seen THEN e2.id ELSE e1.id END AS jumeau,
-                   e1.salle_id AS salle_id, e1.artiste_norm AS titre_a,
-                   e2.artiste_norm AS titre_b, s.nom AS salle,
-                   CAST(e1.date AS text) AS date, CAST(e1.heure AS text) AS heure,
+                AND e.artiste_id IS NULL AND e.statut IS DISTINCT FROM 'cancelled'
+              GROUP BY e.id),
+            paires AS (
+              SELECT salle_id, date, heure,
+                     (array_agg(id ORDER BY first_seen DESC, id))[1] AS recent,
+                     (array_agg(id ORDER BY first_seen DESC, id))[2] AS jumeau,
+                     (array_agg(artiste_norm ORDER BY id))[1] AS titre_a,
+                     (array_agg(artiste_norm ORDER BY id))[2] AS titre_b
+              FROM ev GROUP BY salle_id, date, heure
+              HAVING count(*) = 2 AND bool_and(eventim_seul))
+            SELECT p.recent, p.jumeau, p.salle_id, p.titre_a, p.titre_b, s.nom AS salle,
+                   CAST(p.date AS text) AS date, CAST(p.heure AS text) AS heure,
                    s.plusieurs_scenes AS plusieurs_scenes
-            FROM ev e1
-            JOIN ev e2 ON e2.salle_id = e1.salle_id AND e2.date = e1.date AND e2.heure = e1.heure
-                      AND e1.id < e2.id
-            JOIN salles s ON s.id = e1.salle_id
-            WHERE e1.eventim_seul AND e2.eventim_seul
-              AND (SELECT count(*) FROM ev x
-                   WHERE x.salle_id = e1.salle_id AND x.date = e1.date AND x.heure = e1.heure) = 2
+            FROM paires p JOIN salles s ON s.id = p.salle_id
             """,
             Map.of());
-    // Un comptage en SQL (fonction de fenêtre) multipliait la durée par plus de 70.
     final Map<Object, Long> parSalle =
         paires.stream()
             .collect(Collectors.groupingBy(paire -> paire.get("salle_id"), Collectors.counting()));

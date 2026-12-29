@@ -26,19 +26,21 @@ public final class ProduitsEcartes implements SourceAvecProduitsEcartes {
   }
 
   /**
-   * Retient les produits qui concernent l'artiste ({@link ProduitsDeLArtiste})
-   * et met les autres en file.
-   * @param produits produits d'une récupération par artiste
+   * Retient les spectacles ({@link ProduitSpectacle}) qui concernent l'artiste
+   * ({@link ProduitsDeLArtiste}) et met ceux d'un autre en file.
+   * @param produits produits reçus
    * @param artiste nom de l'artiste recherché, null pour tout garder
    * @return les produits retenus
    */
   /* package-private : appelé par EventimSource (même package). */
   List<Map<String, Object>> retenir(
       final List<Map<String, Object>> produits, final String artiste) {
+    final List<Map<String, Object>> spectacles =
+        produits.stream().filter(ProduitSpectacle::estSpectacle).toList();
     if (artiste == null) {
-      return produits;
+      return spectacles;
     }
-    return ProduitsDeLArtiste.retenir(produits, artiste, produit -> ajouter(artiste, produit));
+    return ProduitsDeLArtiste.retenir(spectacles, artiste, produit -> ajouter(artiste, produit));
   }
 
   private void ajouter(final String artiste, final Map<String, Object> produit) {

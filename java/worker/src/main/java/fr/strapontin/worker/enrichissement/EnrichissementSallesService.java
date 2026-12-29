@@ -160,19 +160,23 @@ public class EnrichissementSallesService {
    * mérite une revue manuelle plutôt qu'une non-découverte silencieuse.
    */
   private void remonterAmbiguites() {
+    final ElementsEcartes ecartes = ElementsEcartes.lire(jdbc);
     for (final SourceEnrichissementSalle source : sources) {
       if (!(source instanceof SourceAvecAmbiguitesDecouverte avecAmbiguites)) {
         continue;
       }
       avecAmbiguites
           .preleverAmbiguites()
-          .forEach((salleId, details) ->
+          .forEach((salleId, details) -> {
+            if (!ecartes.contient(salleId, details.get(CLE_WIKIDATA_ID))) {
               signalementMatchingService.signaler(
                   ClotureSignalementsCoordonnees.TYPE,
                   "salle",
                   salleId,
                   "basse",
-                  details.isEmpty() ? null : details));
+                  details.isEmpty() ? null : details);
+            }
+          });
     }
   }
 
@@ -187,6 +191,8 @@ public class EnrichissementSallesService {
       courant = appliquerWikidataIdConnu(courant, accumule);
     }
 
+    final ElementsEcartes ecartes = ElementsEcartes.lire(jdbc);
+    accumule.entrySet().removeIf(e -> ecartes.contient(e.getKey(), e.getValue().wikidataId()));
     filtre.ecarter(lot, accumule);
 
     int nbEnrichis = 0;

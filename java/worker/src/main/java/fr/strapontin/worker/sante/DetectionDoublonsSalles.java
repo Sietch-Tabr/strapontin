@@ -4,6 +4,7 @@
  */
 package fr.strapontin.worker.sante;
 
+import fr.strapontin.core.DistanceGeo;
 import fr.strapontin.core.NomsDeLieu;
 import fr.strapontin.worker.LogsAdminWorker;
 import java.util.HashMap;
@@ -27,6 +28,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 final class DetectionDoublonsSalles {
 
   private static final Logger LOG = LoggerFactory.getLogger(DetectionDoublonsSalles.class);
+  private static final double DISTANCE_LIEUX_DISTINCTS_METRES = 1000;
   private static final String CLE_DOUBLON = "doublon_signale";
 
   private final NamedParameterJdbcTemplate jdbc;
@@ -49,7 +51,10 @@ final class DetectionDoublonsSalles {
   int detecter() {
     final List<Map<String, Object>> salles =
         jdbc.queryForList(
-            "SELECT id, nom_norm, dept, doublon_signale, salle_parent_id FROM salles ORDER BY id",
+            "SELECT id, nom_norm, dept, doublon_signale, salle_parent_id,"
+                + " CASE WHEN origine_position <> 'geocodage' THEN latitude END AS latitude,"
+                + " CASE WHEN origine_position <> 'geocodage' THEN longitude END AS longitude"
+                + " FROM salles ORDER BY id",
             Map.of());
     final Set<String> distinctes = chargerPairesDistinctes();
     leverSignalementsCaducs(salles, distinctes);
@@ -127,8 +132,22 @@ final class DetectionDoublonsSalles {
     if (deptA != null && deptB != null && !deptA.equals(deptB)) {
       return false;
     }
-    return NomsDeLieu.nomContenuDansLAutre(
-        (String) salleA.get("nom_norm"), (String) salleB.get("nom_norm"));
+    return !eloignees(salleA, salleB)
+        && NomsDeLieu.nomContenuDansLAutre(
+            (String) salleA.get("nom_norm"), (String) salleB.get("nom_norm"));
+  }
+
+  // Comédie de Paris, Comédie des Champs-Élysées : deux positions fiables
+  // éloignées l'emportent sur des noms voisins.
+  private static boolean eloignees(
+      final Map<String, Object> salleA, final Map<String, Object> salleB) {
+    final Double latA = (Double) salleA.get("latitude");
+    final Double latB = (Double) salleB.get("latitude");
+    return latA != null
+        && latB != null
+        && DistanceGeo.metres(
+                latA, (Double) salleA.get("longitude"), latB, (Double) salleB.get("longitude"))
+            > DISTANCE_LIEUX_DISTINCTS_METRES;
   }
 
   /**

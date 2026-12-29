@@ -7,20 +7,22 @@ package fr.strapontin.web.admin;
 import static fr.strapontin.web.ControllerUtils.erreur;
 import static fr.strapontin.web.ControllerUtils.parseUuid;
 
+import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Contrôleur REST pour l'onglet admin « Signalements » (vue unifiée
- * du matching) — HTTP pur, délègue à {@link
- * SignalementsAdminService}, accessible aux seuls {@code ADMIN}.
+ * Onglet admin « À traiter » : liste des signalements, mise à l'écart avec un
+ * motif, retour sur une décision. HTTP pur, réservé aux {@code ADMIN}.
  * @since 2.9.0
  * @author Kwaite
  */
@@ -30,109 +32,93 @@ public class SignalementsAdminController {
 
   private static final String CLE_SUCCES = "succes";
 
-  private static final String MESSAGE_UUID_INVALIDE = "UUID de salle invalide.";
-
   private final SignalementsAdminService service;
+  private final SignalementsEtablisService etablis;
 
   /**
-   * @param service service de gestion des signalements
+   * @param service lecture et décisions sur les signalements
+   * @param etablis décisions portées par une salle ou un artiste
    */
-  public SignalementsAdminController(final SignalementsAdminService service) {
+  public SignalementsAdminController(
+      final SignalementsAdminService service, final SignalementsEtablisService etablis) {
     this.service = service;
+    this.etablis = etablis;
   }
 
   /**
-   * Liste paginée les signalements de matching actifs.
-   *
+   * @param vue partie demandée : à traiter (défaut), automatiques ou traités
    * @param page numéro de page (0-indexé, défaut 0)
    * @return 200 avec la page de résultats
    */
   @GetMapping
   public ResponseEntity<ReponseSignalements> lister(
+      @RequestParam(defaultValue = "A_TRAITER") final VueSignalements vue,
       @RequestParam(defaultValue = "0") final int page) {
-    return ResponseEntity.ok(service.lister(page));
+    return ResponseEntity.ok(service.lister(vue, page));
   }
 
   /**
-   * Marque un signalement comme résolu manuellement.
-   *
-   * @param id identifiant numérique du signalement
-   * @return 200 si résolu, 404 si signalement inconnu ou déjà résolu
+   * @param id identifiant du signalement
+   * @param requete motif, obligatoire
+   * @return 200 si écarté, 404 si inconnu, déjà traité ou refermé seul
    */
-  @PostMapping("/{id}/resoudre")
-  public ResponseEntity<Map<String, Object>> resoudre(@PathVariable final long id) {
-    final boolean resolu = service.resoudre(id);
-    if (!resolu) {
-      return erreur(404, "Signalement inconnu ou déjà résolu.");
-    }
-    return ResponseEntity.ok(Map.of(CLE_SUCCES, true));
+  @PostMapping("/{id}/ecarter")
+  public ResponseEntity<Map<String, Object>> ecarter(
+      @PathVariable final long id, @Valid @RequestBody final RequeteMotif requete) {
+    return service.ecarter(id, requete.motif())
+        ? ResponseEntity.ok(Map.of(CLE_SUCCES, true))
+        : erreur(404, "Signalement inconnu ou déjà traité.");
   }
 
   /**
-   * Supprime le concert désigné par un signalement (date attribuée à tort,
-   * concert en double) et clôt le signalement.
-   *
-   * @param id identifiant numérique du signalement
-   * @return 200 si supprimé, 404 si aucun signalement actif de ce type
+   * @param id identifiant du signalement traité
+   * @return 200 si la décision est annulée, 404 si aucune décision
    */
-  @PostMapping("/{id}/supprimer-concert")
-  public ResponseEntity<Map<String, Object>> supprimerConcert(@PathVariable final long id) {
-    if (!service.supprimerConcertSignale(id)) {
-      return erreur(404, "Signalement inconnu, déjà résolu ou sans concert à supprimer.");
-    }
-    return ResponseEntity.ok(Map.of(CLE_SUCCES, true));
+  @PostMapping("/{id}/annuler-decision")
+  public ResponseEntity<Map<String, Object>> annulerDecision(@PathVariable final long id) {
+    return service.annulerDecision(id)
+        ? ResponseEntity.ok(Map.of(CLE_SUCCES, true))
+        : erreur(404, "Aucune décision à annuler sur ce signalement.");
   }
 
   /**
-   * Aligne la position d'une salle sur son élément Wikidata (signalement de
-   * position de source éloignée) et clôt le signalement.
-   *
-   * @param id identifiant numérique du signalement
-   * @return 200 si alignée, 404 si aucun signalement actif de ce type
-   */
-  @PostMapping("/{id}/aligner-position-wikidata")
-  public ResponseEntity<Map<String, Object>> alignerPositionWikidata(@PathVariable final long id) {
-    if (!service.alignerPositionSurWikidata(id)) {
-      return erreur(404, "Signalement inconnu, déjà résolu ou sans position Wikidata.");
-    }
-    return ResponseEntity.ok(Map.of(CLE_SUCCES, true));
-  }
-
-  /**
-   * Déclare faux positif la contamination signalée sur une salle.
-   *
-   * @param salleId UUID de la salle
+   * @param salleId UUID de la salle signalée contaminée
    * @return 200 si levée, 400 si UUID invalide, 404 si aucun signalement actif
    */
   @PostMapping("/contamination/{salleId}/accepter")
   public ResponseEntity<Map<String, Object>> accepterContamination(
       @PathVariable final String salleId) {
-    final UUID uuid = parseUuid(salleId);
-    if (uuid == null) {
-      return erreur(400, MESSAGE_UUID_INVALIDE);
-    }
-    if (!service.accepterContamination(uuid)) {
-      return erreur(404, "Aucune contamination signalée pour cette salle.");
-    }
-    return ResponseEntity.ok(Map.of(CLE_SUCCES, true));
+    return decider(
+        salleId, etablis::accepterContamination, "Aucune contamination signalée pour cette salle.");
   }
 
   /**
-   * Déclare distinctes les deux salles d'un doublon potentiel signalé.
-   *
-   * @param salleId UUID de la salle portant le signalement
+   * @param salleId UUID de la salle portant le doublon signalé
    * @return 200 si levé, 400 si UUID invalide, 404 si aucun signalement actif
    */
   @PostMapping("/doublon/{salleId}/distinctes")
   public ResponseEntity<Map<String, Object>> declarerSallesDistinctes(
       @PathVariable final String salleId) {
-    final UUID uuid = parseUuid(salleId);
+    return decider(
+        salleId, etablis::declarerSallesDistinctes, "Aucun doublon signalé pour cette salle.");
+  }
+
+  /**
+   * @param artisteId UUID de l'artiste dont le nom publié est accepté
+   * @return 200 si levé, 400 si UUID invalide, 404 si aucun signalement actif
+   */
+  @PostMapping("/intervention/{artisteId}/accepter")
+  public ResponseEntity<Map<String, Object>> accepterNomPublie(
+      @PathVariable final String artisteId) {
+    return decider(artisteId, etablis::accepterNomPublie, "Aucun nom à vérifier pour cet artiste.");
+  }
+
+  private static ResponseEntity<Map<String, Object>> decider(
+      final String identifiant, final Predicate<UUID> decision, final String absent) {
+    final UUID uuid = parseUuid(identifiant);
     if (uuid == null) {
-      return erreur(400, MESSAGE_UUID_INVALIDE);
+      return erreur(400, "Identifiant invalide.");
     }
-    if (!service.declarerSallesDistinctes(uuid)) {
-      return erreur(404, "Aucun doublon signalé pour cette salle.");
-    }
-    return ResponseEntity.ok(Map.of(CLE_SUCCES, true));
+    return decision.test(uuid) ? ResponseEntity.ok(Map.of(CLE_SUCCES, true)) : erreur(404, absent);
   }
 }

@@ -138,13 +138,43 @@ class CorrecteurArtisteParUrlIntegrationTest extends AbstractWorkerIntegrationTe
     assertNomGarde("tosca de puccini", "tosca");
   }
 
-  private void assertNomGarde(final String existant, final String recu) {
-    final UUID id = fiche(existant, LocalDate.now().plusMonths(2), existant);
+  // Le nom de l'artiste chez l'une, le titre du spectacle chez l'autre : les deux sont publiés.
+  @Test
+  void corrigerParUrl_nomPublieParUneAutreSource_gardeLeNomExistant() {
+    final LocalDate date = LocalDate.now().plusMonths(2);
+    final UUID id = fiche("va aimer de et avec eva rami", date, "Eva Rami");
+    observationEventim(id, "Va Aimer ! De et Avec Eva Rami");
+
+    new CorrecteurArtisteParUrl(jdbc, fusion)
+        .corrigerParUrl(List.of(entrant("Eva Rami", "eva rami")));
+
+    assertEquals("va aimer de et avec eva rami", artisteNorm(id));
+    assertEquals(List.of("Eva Rami", "Va Aimer ! De et Avec Eva Rami"), artistesBruts());
+  }
+
+  // Le nom existant ne vient d'aucune billetterie : il est corrompu, deux sources ou non.
+  @Test
+  void corrigerParUrl_nomQuAucuneSourceNePublie_estCorrige() {
+    final UUID id = fiche("nino arbol", LocalDate.now().plusMonths(2), "Niño Árbol");
+    observationEventim(id, "Nino Arial");
+
+    new CorrecteurArtisteParUrl(jdbc, fusion)
+        .corrigerParUrl(List.of(entrant("Nino Arial", "nino arial")));
+
+    assertEquals("nino arial", artisteNorm(id));
+  }
+
+  private void observationEventim(final UUID id, final String brut) {
     jdbc.update(
         "INSERT INTO observations (evenement_id, source, url, artiste_brut, salle_brut)"
             + " VALUES (:id, CAST('eventim' AS source_concert), 'https://www.eventim.fr/e/1',"
             + " :brut, 'Zenith')",
-        Map.of("id", id, "brut", existant));
+        Map.of("id", id, "brut", brut));
+  }
+
+  private void assertNomGarde(final String existant, final String recu) {
+    final UUID id = fiche(existant, LocalDate.now().plusMonths(2), existant);
+    observationEventim(id, existant);
 
     new CorrecteurArtisteParUrl(jdbc, fusion).corrigerParUrl(List.of(entrant(recu, recu)));
 

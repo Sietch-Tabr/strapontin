@@ -349,12 +349,12 @@ public class ArtisteService {
       final String gabarit =
           WIKIDATA_API_URL
               + "?action=wbsearchentities&search={terme}&language=fr&format=json&type=item&limit=6";
-      final WorkerTriggerUtils.ReponseHttp reponse =
-          restClient
-              .get()
-              .uri(gabarit, terme)
-              .header("User-Agent", identite.userAgent())
-              .exchange((_, resp) -> WorkerTriggerUtils.lireBornee(resp));
+      WorkerTriggerUtils.ReponseHttp reponse = interrogerWikidata(gabarit, terme);
+      if (ArtisteServiceParsing.annonceUneErreur(objectMapper, reponse.corps())
+          && budgetRecherches.consommer(BudgetRecherchesExternes.Service.WIKIDATA)) {
+        LOG.info("Wikidata Search : erreur annoncée dans la réponse, nouvel essai");
+        reponse = interrogerWikidata(gabarit, terme);
+      }
       if (reponse.statut() != HttpStatus.OK.value()) {
         LOG.warn(
             "Wikidata Search erreur HTTP {} pour '{}'",
@@ -362,15 +362,20 @@ public class ArtisteService {
             SaisieJournal.neutraliser(terme, 100));
         return List.of();
       }
-      return parseWikidataResultats(reponse.corps());
+      return ArtisteServiceParsing.parseWikidataResultats(objectMapper, reponse.corps());
     } catch (Exception e) {
       LOG.warn("Wikidata Search échouée pour '{}'", SaisieJournal.neutraliser(terme, 100), e);
       return List.of();
     }
   }
 
-  private List<SuggestionArtiste> parseWikidataResultats(final String json) {
-    return ArtisteServiceParsing.parseWikidataResultats(objectMapper, json);
+  private WorkerTriggerUtils.ReponseHttp interrogerWikidata(
+      final String gabarit, final String terme) {
+    return restClient
+        .get()
+        .uri(gabarit, terme)
+        .header("User-Agent", identite.userAgent())
+        .exchange((_, resp) -> WorkerTriggerUtils.lireBornee(resp));
   }
 
   /**

@@ -255,6 +255,23 @@ class ResolutionSallesParPositionIntegrationTest extends AbstractWorkerIntegrati
             Integer.class));
   }
 
+  // Deux théâtres découverts dans le même lot, aux noms à une syllabe près : le second se
+  // compare à une salle créée à l'instant.
+  @Test
+  void resolution_salleCreeeDansLeMemeLot_sonCodePostalEcarteLeLieuSuivant() {
+    final UUID beliers =
+        resoudreLieuEventim(
+            "Theatre des Beliers Parisiens Paris 18",
+            "theatre des beliers parisiens paris 18",
+            "75018");
+
+    final UUID bouffes =
+        resoudreLieuEventim(
+            "Theatre des Bouffes Parisiens Paris", "theatre des bouffes parisiens paris", "75002");
+
+    assertNotEquals(beliers, bouffes);
+  }
+
   // Le nom du lieu contient entièrement celui de la salle (« les etoiles »), les codes postaux
   // diffèrent (75011 contre 75010) : deux théâtres distincts.
   @Test

@@ -127,7 +127,7 @@ final class ResolveurSallePosition {
             """
             SELECT latitude, longitude, nom_norm, concat_ws(' ', ville, nom) AS contexte FROM salles s
             WHERE s.id = CAST(:id AS uuid) AND s.latitude IS NOT NULL AND s.longitude IS NOT NULL
-              AND (s.origine_position = 'sources'
+              AND (s.origine_position IN ('sources', 'administrateur')
                    OR s.origine_position = 'wikidata' AND EXISTS (
                        SELECT 1 FROM salle_sources ss
                        WHERE ss.salle_id = s.id AND ss.latitude IS NOT NULL))

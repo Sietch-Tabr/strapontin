@@ -147,6 +147,10 @@
         v-if="configParCle['RESEND_API_KEY']?.presente"
         :key="generation"
       />
+      <AdminConfigSecuriteResend
+        v-if="configParCle['RESEND_API_KEY']?.presente"
+        :key="'securite-' + generation"
+      />
 
       <AdminConfigVapid
         :config-par-cle="configParCle"
@@ -183,6 +187,7 @@ import BadgeConfiguration from "./BadgeConfiguration.vue";
 import FormulaireSecret from "./FormulaireSecret.vue";
 import DialogueIdentiteAdmin from "./DialogueIdentiteAdmin.vue";
 import AdminConfigVapid from "./AdminConfigVapid.vue";
+import AdminConfigSecuriteResend from "./AdminConfigSecuriteResend.vue";
 import AdminConfigWebhooksResend from "./AdminConfigWebhooksResend.vue";
 import { useToasts } from "../../composables/useToasts.js";
 

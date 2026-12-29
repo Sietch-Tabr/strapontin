@@ -79,7 +79,9 @@ def observations(identifiants: list[str]) -> dict[str, dict]:
 def termes(titre: str) -> list[str]:
     mots = [m for m in titre.split() if len(m) > 1]
     utiles = [m for m in mots if m not in {"and", "et", "the"}]  # le « & » du titre disparaît
-    return [" ".join(mots)[:40], " ".join(utiles)[:40], " ".join(mots[:2])]
+    # Un compositeur est souvent vendu sous son seul nom (« antonio vivaldi » : « Vivaldi »).
+    essais = [" ".join(mots)[:40], " ".join(utiles)[:40], " ".join(mots[:2]), *mots[-1:]]
+    return list(dict.fromkeys(essais))
 
 
 def fenetres(date: str) -> list[tuple[str, str]]:

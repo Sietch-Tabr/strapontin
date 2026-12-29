@@ -419,6 +419,30 @@ class CorrespondanceSalleTest {
     assertFalse(CorrespondanceSalle.estDoublonSalle("la comedie bastille paris", "opera bastille"));
   }
 
+  // Un nom de quartier ne rapproche pas seul deux théâtres voisins.
+  @Test
+  void estDoublonSalle_memeQuartierSeulement_retourneFalse() {
+    assertFalse(
+        CorrespondanceSalle.estDoublonSalle("adn montmartre", "theatre montmartre galabru"));
+    assertFalse(
+        CorrespondanceSalle.estDoublonSalle("theatre montparnasse paris", "la gaite montparnasse"));
+    assertTrue(
+        CorrespondanceSalle.estDoublonSalle(
+            "theatre de la gaite montparnasse paris 14", "la gaite montparnasse"));
+  }
+
+  @Test
+  void estDoublonSalle_comedieEtTheatreDuMemeNom_retourneFalse() {
+    final String comedie = "comedie des champs elysees paris";
+    final String theatre = "theatre des champs elysees paris 08";
+
+    assertFalse(CorrespondanceSalle.estDoublonSalle(comedie, theatre));
+    assertFalse(CorrespondanceSalle.estDoublonSalle(theatre, comedie));
+    assertFalse(CorrespondanceSalle.estDoublonSalleParMots(comedie, theatre));
+    assertTrue(
+        CorrespondanceSalle.estDoublonSalle("theatre comedie odeon lyon", "comedie odeon lyon"));
+  }
+
   @Test
   void estDoublonSalle_memeComedieSousDeuxLibelles_resteTrue() {
     assertTrue(

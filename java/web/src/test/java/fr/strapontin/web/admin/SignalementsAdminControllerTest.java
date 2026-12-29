@@ -24,38 +24,46 @@ import org.springframework.http.ResponseEntity;
 class SignalementsAdminControllerTest {
 
   private SignalementsAdminService service;
+  private SignalementsEtablisService etablis;
   private SignalementsAdminController controller;
 
   @BeforeEach
   void setUp() {
     service = mock(SignalementsAdminService.class);
-    controller = new SignalementsAdminController(service);
+    etablis = mock(SignalementsEtablisService.class);
+    controller = new SignalementsAdminController(service, etablis);
   }
 
   @Test
   void lister_appelNominal_delegueAuService() {
-    when(service.lister(0)).thenReturn(new ReponseSignalements(List.of(), 0, 1, 0, List.of()));
+    when(service.lister(VueSignalements.TRAITES, 0))
+        .thenReturn(
+            new ReponseSignalements(
+                List.of(), 0, 1, 0, new ReponseSignalements.Totaux(0, 0, 0), List.of()));
 
-    final ResponseEntity<ReponseSignalements> reponse = controller.lister(0);
+    final ResponseEntity<ReponseSignalements> reponse =
+        controller.lister(VueSignalements.TRAITES, 0);
 
     assertEquals(200, reponse.getStatusCode().value());
-    verify(service).lister(0);
+    verify(service).lister(VueSignalements.TRAITES, 0);
   }
 
   @Test
-  void resoudre_signalementInconnuOuDejaResolu_retourne404() {
-    when(service.resoudre(1L)).thenReturn(false);
+  void ecarter_signalementInconnuOuDejaResolu_retourne404() {
+    when(service.ecarter(1L, "motif")).thenReturn(false);
 
-    final ResponseEntity<Map<String, Object>> reponse = controller.resoudre(1L);
+    final ResponseEntity<Map<String, Object>> reponse =
+        controller.ecarter(1L, new RequeteMotif("motif"));
 
     assertEquals(404, reponse.getStatusCode().value());
   }
 
   @Test
-  void resoudre_nominal_retourne200() {
-    when(service.resoudre(1L)).thenReturn(true);
+  void ecarter_nominal_retourne200() {
+    when(service.ecarter(1L, "motif")).thenReturn(true);
 
-    final ResponseEntity<Map<String, Object>> reponse = controller.resoudre(1L);
+    final ResponseEntity<Map<String, Object>> reponse =
+        controller.ecarter(1L, new RequeteMotif("motif"));
 
     assertEquals(200, reponse.getStatusCode().value());
   }
@@ -68,7 +76,7 @@ class SignalementsAdminControllerTest {
   @Test
   void declarerSallesDistinctes_aucunSignalement_retourne404() {
     final java.util.UUID id = java.util.UUID.randomUUID();
-    org.mockito.Mockito.when(service.declarerSallesDistinctes(id)).thenReturn(false);
+    org.mockito.Mockito.when(etablis.declarerSallesDistinctes(id)).thenReturn(false);
 
     assertEquals(404, controller.declarerSallesDistinctes(id.toString()).getStatusCode().value());
   }

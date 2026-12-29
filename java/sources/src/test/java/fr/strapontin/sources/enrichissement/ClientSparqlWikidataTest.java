@@ -5,6 +5,7 @@
 package fr.strapontin.sources.enrichissement;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -50,6 +51,40 @@ class ClientSparqlWikidataTest {
     final var resultat = client.executer("SELECT * WHERE {}");
 
     assertNotNull(resultat);
+    serveur.verify();
+  }
+
+  @Test
+  void executer_500Passagere_retentePuisReussit() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(ClientSparqlWikidata.BASE_URL))
+        .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR).body("{\"errorType\":\"x\"}"));
+    serveur
+        .expect(requestTo(ClientSparqlWikidata.BASE_URL))
+        .andRespond(
+            withSuccess(
+                "{\"head\":{\"vars\":[]},\"results\":{\"bindings\":[]}}",
+                MediaType.parseMediaType("application/sparql-results+json")));
+
+    assertFalse(
+        new ClientSparqlWikidata(builder.build(), IDENTITE).executer("SELECT * {}").isEmpty());
+    serveur.verify();
+  }
+
+  @Test
+  void executer_500DelaiDeCalculDepasse_nEstPasRetentee() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(ClientSparqlWikidata.BASE_URL))
+        .andRespond(
+            withStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body("java.util.concurrent.TimeoutException"));
+
+    assertTrue(
+        new ClientSparqlWikidata(builder.build(), IDENTITE).executer("SELECT * {}").isEmpty());
     serveur.verify();
   }
 
@@ -137,6 +172,22 @@ class ClientSparqlWikidataTest {
     assertEquals(List.of("Q810700", "Q4868519"), client.rechercherEntites("Bataclan", 20));
     assertEquals(0, client.preleverBilan().appels());
     serveur.verify();
+  }
+
+  @Test
+  void rechercherEntites_erreurDansUneReponse200_compteUneErreur() {
+    final RestClient.Builder builder = RestClient.builder();
+    final MockRestServiceServer serveur = MockRestServiceServer.bindTo(builder).build();
+    serveur
+        .expect(requestTo(org.hamcrest.Matchers.containsString("www.wikidata.org/w/api.php")))
+        .andRespond(withSuccess("{\"error\":{\"code\":\"maxlag\"}}", MediaType.APPLICATION_JSON));
+    final ClientSparqlWikidata client = new ClientSparqlWikidata(builder.build(), IDENTITE);
+
+    assertTrue(client.rechercherEntites("Bataclan", 20).isEmpty());
+
+    final var bilan = client.preleverBilan();
+    assertEquals(1, bilan.erreursHttp());
+    assertEquals(0, bilan.reponsesVides());
   }
 
   @Test

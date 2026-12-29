@@ -51,6 +51,9 @@ def lire(cible: str, commande: str) -> str:
     return resultat.stdout
 
 
+JOURNAL_NGINX = "/data/logs/proxy-host-26_access.log"
+
+
 def titre(texte: str) -> None:
     print(f"\n=== {texte}")
 
@@ -66,7 +69,8 @@ def nginx(borne: datetime) -> None:
         motif = f"{jour.day:02d}/{MOIS[jour.month - 1]}/{jour.year}"
         sortie = lire(
             "hote",
-            f"pct exec 100 -- grep -h '{motif}' /data/logs/proxy-host-26_access.log",
+            # La fenêtre peut chevaucher la rotation : journal précédent compressé, puis courant.
+            f"pct exec 100 -- zcat -f {JOURNAL_NGINX}.1.gz {JOURNAL_NGINX} | grep -h '{motif}'",
         )
         for ligne in sortie.splitlines():
             m = LIGNE_NGINX.search(ligne)

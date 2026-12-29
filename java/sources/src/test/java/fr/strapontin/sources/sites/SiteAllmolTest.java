@@ -30,11 +30,32 @@ class SiteAllmolTest {
   }
 
   @Test
-  void extraire_produitsAnnulesOuReportes_sontEcartes() {
-    // 17 produits dont 2 annulés (Nefertiti, 06/11 et 10/11) et 1 reporté (Rony Théophile).
-    assertEquals(14, concerts.size());
+  void extraire_produitsAnnules_sontEcartes() {
+    // 17 produits dont 2 annulés (Nefertiti, 06/11 et 10/11).
+    assertEquals(15, concerts.size());
     assertTrue(concerts.stream().noneMatch(c -> c.artiste().contains("NEFERTITI")));
-    assertTrue(concerts.stream().noneMatch(c -> c.artiste().contains("RONY")));
+  }
+
+  @Test
+  void extraire_produitReporteAvecNouvelleDate_estAfficheACetteDate() {
+    final ConcertBrut concert =
+        concerts.stream().filter(c -> c.artiste().contains("RONY")).findFirst().orElseThrow();
+
+    assertEquals("RONY THEOPHILE", concert.artiste());
+    assertEquals("2027-06-05", concert.date());
+    assertEquals("20:00", concert.heure());
+  }
+
+  @Test
+  void extraire_produitReporteSansNouvelleDate_estEcarte() {
+    final String json =
+        """
+        {"count": 1, "data": [{"d:name": "971 - 24/10 - RONY THEOPHILE @ Zion Park",
+          "d:lieu": "Zion Park", "d:area_zip": "971", "d:startevent": "1792886400",
+          "d:event_annuler": "0", "d:report": "1", "d:dateReport": "", "d:path": "rony"}]}
+        """;
+
+    assertTrue(SiteAllmol.extraire(json).concerts().isEmpty());
   }
 
   @Test

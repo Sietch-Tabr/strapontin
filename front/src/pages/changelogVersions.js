@@ -6,6 +6,36 @@
  */
 export const versionsChangelog = [
   {
+    entete: "v 3.2.9 — 28 décembre 2026",
+    categories: [
+      {
+        categorie: "Concerts et salles",
+        items: [
+          "Le nom d'un spectacle ne change plus d'un jour à l'autre quand deux billetteries le publient sous deux intitulés.",
+          "Aux Antilles et en Guyane, un concert reporté s'affiche à sa nouvelle date.",
+          "Une séance vendue à la fois par la salle et par une billetterie n'apparaît plus qu'une fois.",
+          "Les théâtres et salles d'humour vendus par Eventim dans vos départements sont tous proposés, même sans concert à l'affiche.",
+          "Les concerts des artistes suivis sont actualisés plus vite.",
+        ],
+      },
+      {
+        categorie: "Interface",
+        items: ["Les images et les icônes pèsent six fois moins."],
+      },
+      {
+        categorie: "Administration",
+        items: [
+          "Chaque anomalie se corrige depuis l'onglet « À traiter », avec une recommandation et sa preuve quand les données la désignent.",
+          "Les fiches concernées se comparent côte à côte : masquer celle en trop, annoncer une annulation ou maintenir la séance.",
+          "Une salle sans position ou sans commune se situe depuis les adresses proposées.",
+          "Une correction n'est plus remplacée par la collecte suivante, et peut être annulée pendant 30 jours.",
+          "Les anomalies qui se referment seules sont listées à part, et une anomalie corrigée disparaît aussitôt.",
+          "La sécurité du compte Resend s'affiche dans la configuration.",
+        ],
+      },
+    ],
+  },
+  {
     entete: "v 3.2.8 — 25 décembre 2026",
     categories: [
       {
