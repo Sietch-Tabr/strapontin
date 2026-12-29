@@ -14,7 +14,6 @@ import fr.strapontin.core.Normalisation;
 import fr.strapontin.sources.SourceAvecBilanFetch;
 import fr.strapontin.sources.http.ClientHttpFactory;
 import fr.strapontin.sources.http.ConstantesSources;
-import fr.strapontin.sources.http.TypesJson;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -107,14 +106,13 @@ public class ResolveurNomCanonique implements SourceAvecBilanFetch {
             + "/search/artist?q={nom}&limit="
             + LIMITE_CANDIDATS_DEEZER;
     compteurBilan.enregistrerAppel();
-    final Map<String, Object> data =
-        restClient.get().uri(gabarit, nom).retrieve().body(TypesJson.TABLE);
+    final Map<String, Object> data = AppelsDeezer.lire(restClient, gabarit, nom);
     if (data == null) {
       return null;
     }
     // Deezer annonce ses erreurs en HTTP 200.
     if (data.containsKey("error")) {
-      throw new IllegalStateException("Deezer a répondu une erreur");
+      throw new IllegalStateException("Deezer a répondu une erreur : " + data.get("error"));
     }
     final List<Map<String, Object>> dataList = JsonExterne.listeOuNull(data.get("data"));
     if (dataList == null || dataList.isEmpty()) {
